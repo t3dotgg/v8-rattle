@@ -262,31 +262,31 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
-// There are several kinds of ObjectData values.
-//
-// kSmi: The underlying V8 object is a Smi and the data is an instance of the
-//   base class (ObjectData), i.e. it's basically just the handle.  Because the
-//   object is a Smi, it's safe to access the handle in order to extract the
-//   number value, and AsSmi() does exactly that.
-//
-// kBackgroundSerializedHeapObject: The underlying V8 object is a HeapObject
-//   and the data is an instance of the corresponding (most-specific) subclass,
-//   e.g. JSFunctionData, which provides serialized information about the
-//   object. Allows serialization from the background thread.
-//
-// kUnserializedHeapObject: The underlying V8 object is a HeapObject and the
-//   data is an instance of the base class (ObjectData), i.e. it basically
-//   carries no information other than the handle.
-//
-// kNeverSerializedHeapObject: The underlying V8 object is a (potentially
-//   mutable) HeapObject and the data is an instance of ObjectData. Its handle
-//   must be persistent so that the GC can update it at a safepoint. Via this
-//   handle, the object can be accessed concurrently to the main thread.
-//
-// kUnserializedReadOnlyHeapObject: The underlying V8 object is a read-only
-//   HeapObject and the data is an instance of ObjectData. For
-//   ReadOnlyHeapObjects, it is OK to access heap even from off-thread, so
-//   these objects need not be serialized.
+/// There are several kinds of ObjectData values.
+///
+/// kSmi: The underlying V8 object is a Smi and the data is an instance of the
+///   base class (ObjectData), i.e. it's basically just the handle.  Because the
+///   object is a Smi, it's safe to access the handle in order to extract the
+///   number value, and AsSmi() does exactly that.
+///
+/// kBackgroundSerializedHeapObject: The underlying V8 object is a HeapObject
+///   and the data is an instance of the corresponding (most-specific) subclass,
+///   e.g. JSFunctionData, which provides serialized information about the
+///   object. Allows serialization from the background thread.
+///
+/// kUnserializedHeapObject: The underlying V8 object is a HeapObject and the
+///   data is an instance of the base class (ObjectData), i.e. it basically
+///   carries no information other than the handle.
+///
+/// kNeverSerializedHeapObject: The underlying V8 object is a (potentially
+///   mutable) HeapObject and the data is an instance of ObjectData. Its handle
+///   must be persistent so that the GC can update it at a safepoint. Via this
+///   handle, the object can be accessed concurrently to the main thread.
+///
+/// kUnserializedReadOnlyHeapObject: The underlying V8 object is a read-only
+///   HeapObject and the data is an instance of ObjectData. For
+///   ReadOnlyHeapObjects, it is OK to access heap even from off-thread, so
+///   these objects need not be serialized.
 pub type ObjectDataKind = u8;
 pub const kSmi: ObjectDataKind = 0;
 pub const kBackgroundSerializedHeapObject: ObjectDataKind = 1;
@@ -304,9 +304,9 @@ pub struct ObjectData {
 }
 
 impl ObjectData {
-    // This constructor is called from CREATE_DATA macro and exists just for
-    // signature compatibility with HeapObjectData's constructor. We create
-    // ObjectData for Smis and never serialized/unserialized HeapObjects.
+    /// This constructor is called from CREATE_DATA macro and exists just for
+    /// signature compatibility with HeapObjectData's constructor. We create
+    /// ObjectData for Smis and never serialized/unserialized HeapObjects.
     #[inline]
     pub unsafe fn ctor_InstanceType(
         this: *mut Self,
@@ -394,12 +394,12 @@ impl ObjectData {
 pub struct HeapObjectData {
     pub object_: Handle<Object>,
     pub kind_: ObjectDataKind,
-    // This instance type defines HeapObjectData's subclass type and used by
-    // ObjectData::IsBlah() predicates. This works since usually we don't expect
-    // objects to drastically change their instance types - i.e. JSArray objects
-    // should always match IsJSArray(object) predicate even if V8 decides to
-    // change the object's instance type "a little bit". Example of an instance
-    // type change is JS_TYPED_ARRAY_TYPE -> JS_DETACHED_TYPED_ARRAY_TYPE.
+    /// This instance type defines HeapObjectData's subclass type and used by
+    /// ObjectData::IsBlah() predicates. This works since usually we don't expect
+    /// objects to drastically change their instance types - i.e. JSArray objects
+    /// should always match IsJSArray(object) predicate even if V8 decides to
+    /// change the object's instance type "a little bit". Example of an instance
+    /// type change is JS_TYPED_ARRAY_TYPE -> JS_DETACHED_TYPED_ARRAY_TYPE.
     pub data_instance_type_: InstanceType,
     pub map_: *mut ObjectData,
 }
@@ -496,6 +496,15 @@ impl PropertyCellData {
             (*(this as *const ObjectData)).object(),
             SourceLocation::CurrentIfDebug(),
         );
+        // While this code runs on a background thread, the property cell might
+        // undergo state transitions via calls to PropertyCell::Transition. These
+        // transitions follow a certain protocol on which we rely here to ensure that
+        // we only report success when we can guarantee consistent data. A key
+        // property is that after transitioning from cell type A to B (A != B), there
+        // will never be a transition back to A, unless A is kConstant and the new
+        // value is the hole (i.e. the property cell was invalidated, which is a final
+        // state).
+
         let property_details = PropertyCell::property_details_AcquireLoadTag(
             cell.internal_op_arrow_const_e867b().op_arrow(),
             kAcquireLoad,
@@ -612,8 +621,8 @@ impl JSProxyData {
     }
 }
 
-// Separate function for racy HeapNumber value read, so that we can explicitly
-// suppress it in TSAN.
+/// Separate function for racy HeapNumber value read, so that we can explicitly
+/// suppress it in TSAN.
 pub unsafe fn RacyReadHeapNumberBits(value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) -> usize {
     let result = HeapNumber::value_as_bits(value.op_arrow());
     result
@@ -682,6 +691,10 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
         return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
     }
     if field_index.is_inobject() {
+        // The main thread can store into this field while we read it. The race is
+        // benign: the snapshot protocol keeps the load in bounds, and
+        // OwnConstantDataPropertyDependency revalidates the value on the main
+        // thread.
         constant = JSObject::RawInobjectPropertyAt(
             JSObjectRef::object(&raw const holder).internal_op_arrow_const_e867b().op_arrow(),
             map,
@@ -972,8 +985,8 @@ pub unsafe fn GetOwnFastConstantDataPropertyFromHeap(
     constant
 }
 
-// Tries to get the property at {dict_index}. If we are within bounds of the
-// object, we are guaranteed to see valid heap words even if the data is wrong.
+/// Tries to get the property at {dict_index}. If we are within bounds of the
+/// object, we are guaranteed to see valid heap words even if the data is wrong.
 pub unsafe fn GetOwnDictionaryPropertyFromHeap(
     broker: *mut JSHeapBroker,
     receiver: DirectHandle<JSObject>,
@@ -993,8 +1006,8 @@ pub unsafe fn GetOwnDictionaryPropertyFromHeap(
     TryMakeRef_Object(broker, constant, Flags::<u32, u32>::base_new_fa6b1())
 }
 
-// Separate function for racy JSTypedArray length read, so that we can
-// explicitly suppress it in TSAN.
+/// Separate function for racy JSTypedArray length read, so that we can
+/// explicitly suppress it in TSAN.
 pub unsafe fn RacyReadJSTypedArrayLength(object: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>) -> usize {
     let field_address = HeapObject::address(object.op_arrow() as *const HeapObject)
         .wrapping_add(offset_of!(JSArrayBufferView, raw_byte_length_));
@@ -1129,8 +1142,8 @@ impl JSBoundFunctionData {
 #[derive(Clone, Copy)]
 pub struct JSFunctionData {
     pub base: JSObjectData,
-    // Only used while this data is queued for caching, see
-    // JSHeapBroker::DrainJSFunctionCacheWorklist.
+    /// Only used while this data is queued for caching, see
+    /// JSHeapBroker::DrainJSFunctionCacheWorklist.
     pub next_in_cache_worklist_: *mut JSFunctionData,
     pub used_fields_: Flags<u32, u32>,
     pub prototype_or_initial_map_: *mut ObjectData,
@@ -1138,10 +1151,14 @@ pub struct JSFunctionData {
     pub has_instance_prototype_: bool,
     pub PrototypeRequiresRuntimeLookup_: bool,
     pub context_: *mut ObjectData,
+    /// Derives from prototype_or_initial_map_.
     pub initial_map_: *mut MapData,
+    /// Derives from prototype_or_initial_map_.
     pub instance_prototype_: *mut ObjectData,
     pub shared_: *mut ObjectData,
     pub feedback_cell_: *mut ObjectData,
+    /// Derives from
+    /// prototype_or_initial_map_.
     pub initial_map_instance_size_with_min_slack_: i32,
 }
 
@@ -1207,8 +1224,8 @@ impl JSFunctionData {
     }
 }
 
-// Track serialized fields that are actually used, in order to relax
-// ConsistentJSFunctionView dependency validation as much as possible.
+/// Track serialized fields that are actually used, in order to relax
+/// ConsistentJSFunctionView dependency validation as much as possible.
 pub type JSFunctionData_UsedField = u32;
 impl JSFunctionData {
     pub const kHasFeedbackVector: JSFunctionData_UsedField = 1 << 0;
@@ -1323,6 +1340,9 @@ impl BigIntData {
 #[derive(Clone, Copy)]
 pub struct MapData {
     pub base: HeapObjectData,
+    // The following fields should be const in principle, but construction
+    // requires locking the MapUpdater lock. For this reason, it's easier to
+    // initialize these inside the constructor body, not in the initializer list.
     pub instance_type_: InstanceType,
     pub instance_size_: i32,
     pub inobject_properties_start_or_constructor_function_index_: u8,
@@ -1380,6 +1400,7 @@ pub unsafe fn InstanceSizeWithMinSlack(mut broker: *mut JSHeapBroker, map: MapRe
     // having to deal with related deadlock issues.
     let mut maps = ZoneVector::<Handle<Map>>::new(JSHeapBroker::zone(broker));
     ZoneVector::<Handle<Map>>::internal_push_back_T_ed28d(&raw mut maps, &mut MapRef::object(&raw const map));
+    // Has to be an initial map.
     {
         rt::temp!(t_1, __Cr_function_fn_4630d);
         TransitionsAccessor::TraverseTransitionTree(
@@ -1430,12 +1451,12 @@ impl InstanceSizeWithMinSlack_Lambda {
 }
 
 impl JSFunctionData {
-    // IMPORTANT: Keep this sync'd with JSFunctionData::IsConsistentWithHeapState.
-    // IMPORTANT: This runs deferred (see
-    // JSHeapBroker::DrainJSFunctionCacheWorklist) and must therefore not read
-    // cached fields of another JSFunctionData, which may not be cached yet; the
-    // DCHECKs in the accessors guard against that. Reading ObjectData kinds and
-    // MapData is fine, both are complete once their constructor has run.
+    /// IMPORTANT: Keep this sync'd with JSFunctionData::IsConsistentWithHeapState.
+    /// IMPORTANT: This runs deferred (see
+    /// JSHeapBroker::DrainJSFunctionCacheWorklist) and must therefore not read
+    /// cached fields of another JSFunctionData, which may not be cached yet; the
+    /// DCHECKs in the accessors guard against that. Reading ObjectData kinds and
+    /// MapData is fine, both are complete once their constructor has run.
     pub unsafe fn Cache(this: *mut Self, broker: *mut JSHeapBroker) {
         let _tracer = rt::scoped(TraceScope::new_ObjectData_ptr(
             broker,
@@ -1450,6 +1471,13 @@ impl JSFunctionData {
                 (*(this as *const ObjectData)).object(),
                 SourceLocation::CurrentIfDebug(),
             ));
+        // This function may run on the background thread and thus must be individual
+        // fields in a thread-safe manner. Consistency between fields is *not*
+        // guaranteed here, instead we verify it in `IsConsistentWithHeapState`,
+        // called during job finalization. Relaxed loads are thus okay: we're
+        // guaranteed to see an initialized JSFunction object, and after
+        // initialization fields remain in a valid state.
+
         // `context` can be updated in-place with a newly allocated Context by
         // `Compiler::GetFunctionFromEval` using `kReleaseStore`, so it needs
         // `kAcquireLoad` to synchronize with the new Context's initialization.
@@ -1542,7 +1570,7 @@ impl JSFunctionData {
         (*this).feedback_cell_ = ObjectRef::data(&raw const feedback_cell.base.base);
     }
 
-    // IMPORTANT: Keep this sync'd with JSFunctionData::Cache.
+    /// IMPORTANT: Keep this sync'd with JSFunctionData::Cache.
     pub unsafe fn IsConsistentWithHeapState(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         let f = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
             Object,
@@ -1956,6 +1984,9 @@ impl JSFunctionData {
 }
 
 impl JSFunctionRef {
+    /// Returns true, iff the serialized JSFunctionData contents are consistent
+    /// with the state of the underlying JSFunction object. Must be called from
+    /// the main thread.
     pub unsafe fn IsConsistentWithHeapState(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         JSFunctionData::IsConsistentWithHeapState(
             ObjectData::AsJSFunction(ObjectRef::data(&raw const (*this).base.base.base.base)),
@@ -2044,6 +2075,7 @@ impl HeapObjectData {
             MapRef::ctor(t_1, Self::map(this), true);
             MapRef::is_undetectable(t_1)
         } {
+            // Undetectable object is false.
             return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
         } else if IsString_InstanceType(t) {
             // TODO(jgruber): Implement in possible cases.
@@ -2059,6 +2091,9 @@ impl HeapObjectData {
     pub unsafe fn GetMapInstanceType(this: *const Self) -> InstanceType {
         let map_data = Self::map(this);
         if (*map_data).should_access_heap() {
+            // The map instance type is used to check if a static_cast to the right
+            // subclass is valid. We shouldn't read the value from the heap except if
+            // it's coming from the ReadOnly pages.
             let _cmp = base_CmpEQImpl_T_T_424_b1995((*map_data).kind(), kUnserializedReadOnlyHeapObject);
             rt::check!(_cmp, V8_Fatal, c"map_data->kind() == kUnserializedReadOnlyHeapObject");
             return Map::instance_type(
@@ -2071,6 +2106,10 @@ impl HeapObjectData {
             );
         }
         if this as *const ObjectData == map_data as *const ObjectData {
+            // Handle infinite recursion in case this object is a meta map (i.e. has
+            // itself as a map) by customizing ObjectData::AsMap() implementation
+            // for the meta map case and reading instance type from this MapData
+            // object.
             rt::check!(
                 IsMap_InstanceType((*this).data_instance_type_),
                 V8_Fatal,
@@ -2091,10 +2130,10 @@ pub unsafe fn IsReadOnlyLengthDescriptor(broker: *mut JSHeapBroker, jsarray_map:
     DescriptorArrayRef::GetPropertyDetails(&raw const descriptors, offset).IsReadOnly()
 }
 
-// Important: this predicate does not check Protectors::IsNoElementsIntact. The
-// compiler checks protectors through the compilation dependency mechanism; it
-// doesn't make sense to do that here as part of every MapData construction.
-// Callers *must* take care to take the correct dependency themselves.
+/// Important: this predicate does not check Protectors::IsNoElementsIntact. The
+/// compiler checks protectors through the compilation dependency mechanism; it
+/// doesn't make sense to do that here as part of every MapData construction.
+/// Callers *must* take care to take the correct dependency themselves.
 pub unsafe fn SupportsFastArrayIteration(broker: *mut JSHeapBroker, map: MapRef) -> bool {
     if MapRef::instance_type(&raw const map) != instance_types::JS_ARRAY_TYPE
         || !IsFastElementsKind(MapRef::elements_kind(&raw const map))
@@ -2234,7 +2273,7 @@ impl FixedArrayData {
     }
 }
 
-// Only used in JSNativeContextSpecialization.
+/// Only used in JSNativeContextSpecialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptContextTableData {
@@ -3334,6 +3373,9 @@ impl ObjectRef {
 }
 
 impl ContextRef {
+    /// {previous} decrements {depth} by 1 for each previous link successfully
+    /// followed. If {depth} != 0 on function return, then it only got partway to
+    /// the desired depth.
     pub unsafe fn previous(this: *const Self, broker: *mut JSHeapBroker, depth: *mut usize) -> Self {
         if *depth == 0 {
             return *this;
@@ -3351,6 +3393,7 @@ impl ContextRef {
         MakeRefAssumeMemoryFence_Context(broker, current)
     }
 
+    /// Only returns a value if the index is valid for this ContextRef.
     pub unsafe fn get(this: *const Self, broker: *mut JSHeapBroker, index: i32) -> OptionalRef<ObjectRef> {
         let _cmp = CmpLEImpl_i32_i32(0, index);
         rt::check!(_cmp, V8_Fatal, c"0 <= index");
@@ -3405,6 +3448,8 @@ pub unsafe fn ObjectDataKindFor(kind: RefSerializationKind) -> ObjectDataKind {
 }
 
 impl JSHeapBroker {
+    /// Gets data only if we have it. However, thin wrappers will be created for
+    /// smis, read-only objects and never-serialized objects.
     pub unsafe fn TryGetOrCreateData(
         this: *mut Self,
         object: Handle<Object>,
@@ -3541,29 +3586,29 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsJSFunctionWithoutPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_3 = Self::zone(this);
-            let a_4 = UncheckedCast::<Object, JSFunctionWithoutPrototype>(object);
-            let a_5 = ObjectDataKindFor(ref_traits_JSFunctionWithoutPrototype::ref_serialization_kind);
             Zone::New_JSFunctionWithoutPrototypeData(
-                this_3,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<JSFunction>::new_T_172::<JSFunctionWithoutPrototype>(a_4),
-                a_5,
+                Handle::<JSFunction>::new_T_172::<JSFunctionWithoutPrototype>(UncheckedCast::<
+                    Object,
+                    JSFunctionWithoutPrototype,
+                >(object)),
+                ObjectDataKindFor(ref_traits_JSFunctionWithoutPrototype::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSFunctionWithPrototype_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_6 = Self::zone(this);
-            let a_7 = UncheckedCast::<Object, JSFunctionWithPrototype>(object);
-            let a_8 = ObjectDataKindFor(ref_traits_JSFunctionWithPrototype::ref_serialization_kind);
             Zone::New_JSFunctionWithPrototypeData(
-                this_6,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<JSFunction>::new_T_172::<JSFunctionWithPrototype>(a_7),
-                a_8,
+                Handle::<JSFunction>::new_T_172::<JSFunctionWithPrototype>(UncheckedCast::<
+                    Object,
+                    JSFunctionWithPrototype,
+                >(object)),
+                ObjectDataKindFor(ref_traits_JSFunctionWithPrototype::ref_serialization_kind),
             ) as *mut ObjectData
         } else if IsJSGlobalObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3607,29 +3652,26 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsNativeContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_9 = Self::zone(this);
-            let a_10 = UncheckedCast::<Object, NativeContext>(object);
-            let a_11 = ObjectDataKindFor(ref_traits_NativeContext::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_9,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<NativeContext>(a_10),
-                a_11,
+                Handle::<Object>::new_T_172::<NativeContext>(UncheckedCast::<Object, NativeContext>(object)),
+                ObjectDataKindFor(ref_traits_NativeContext::ref_serialization_kind),
             )
         } else if IsObjectBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_12 = Self::zone(this);
-            let a_13 = UncheckedCast::<Object, ObjectBoilerplateDescription>(object);
-            let a_14 = ObjectDataKindFor(ref_traits_ObjectBoilerplateDescription::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_12,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<ObjectBoilerplateDescription>(a_13),
-                a_14,
+                Handle::<Object>::new_T_172::<ObjectBoilerplateDescription>(UncheckedCast::<
+                    Object,
+                    ObjectBoilerplateDescription,
+                >(object)),
+                ObjectDataKindFor(ref_traits_ObjectBoilerplateDescription::ref_serialization_kind),
             )
         } else if IsScriptContextTable_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3643,16 +3685,13 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsInternalizedString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_15 = Self::zone(this);
-            let a_16 = UncheckedCast::<Object, InternalizedString>(object);
-            let a_17 = ObjectDataKindFor(ref_traits_InternalizedString::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_15,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<InternalizedString>(a_16),
-                a_17,
+                Handle::<Object>::new_T_172::<InternalizedString>(UncheckedCast::<Object, InternalizedString>(object)),
+                ObjectDataKindFor(ref_traits_InternalizedString::ref_serialization_kind),
             )
         } else if IsFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3666,42 +3705,33 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsFixedDoubleArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_18 = Self::zone(this);
-            let a_19 = UncheckedCast::<Object, FixedDoubleArray>(object);
-            let a_20 = ObjectDataKindFor(ref_traits_FixedDoubleArray::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_18,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<FixedDoubleArray>(a_19),
-                a_20,
+                Handle::<Object>::new_T_172::<FixedDoubleArray>(UncheckedCast::<Object, FixedDoubleArray>(object)),
+                ObjectDataKindFor(ref_traits_FixedDoubleArray::ref_serialization_kind),
             )
         } else if IsString_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_21 = Self::zone(this);
-            let a_22 = UncheckedCast::<Object, String_>(object);
-            let a_23 = ObjectDataKindFor(ref_traits_String_::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_21,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<String_>(a_22),
-                a_23,
+                Handle::<Object>::new_T_172::<String_>(UncheckedCast::<Object, String_>(object)),
+                ObjectDataKindFor(ref_traits_String_::ref_serialization_kind),
             )
         } else if IsSymbol_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_24 = Self::zone(this);
-            let a_25 = UncheckedCast::<Object, Symbol>(object);
-            let a_26 = ObjectDataKindFor(ref_traits_Symbol::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_24,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Symbol>(a_25),
-                a_26,
+                Handle::<Object>::new_T_172::<Symbol>(UncheckedCast::<Object, Symbol>(object)),
+                ObjectDataKindFor(ref_traits_Symbol::ref_serialization_kind),
             )
         } else if IsJSObject_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3725,42 +3755,36 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsAccessorInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_27 = Self::zone(this);
-            let a_28 = UncheckedCast::<Object, AccessorInfo>(object);
-            let a_29 = ObjectDataKindFor(ref_traits_AccessorInfo::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_27,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<AccessorInfo>(a_28),
-                a_29,
+                Handle::<Object>::new_T_172::<AccessorInfo>(UncheckedCast::<Object, AccessorInfo>(object)),
+                ObjectDataKindFor(ref_traits_AccessorInfo::ref_serialization_kind),
             )
         } else if IsAllocationSite_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_30 = Self::zone(this);
-            let a_31 = UncheckedCast::<Object, AllocationSite>(object);
-            let a_32 = ObjectDataKindFor(ref_traits_AllocationSite::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_30,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<AllocationSite>(a_31),
-                a_32,
+                Handle::<Object>::new_T_172::<AllocationSite>(UncheckedCast::<Object, AllocationSite>(object)),
+                ObjectDataKindFor(ref_traits_AllocationSite::ref_serialization_kind),
             )
         } else if IsArrayBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_33 = Self::zone(this);
-            let a_34 = UncheckedCast::<Object, ArrayBoilerplateDescription>(object);
-            let a_35 = ObjectDataKindFor(ref_traits_ArrayBoilerplateDescription::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_33,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<ArrayBoilerplateDescription>(a_34),
-                a_35,
+                Handle::<Object>::new_T_172::<ArrayBoilerplateDescription>(UncheckedCast::<
+                    Object,
+                    ArrayBoilerplateDescription,
+                >(object)),
+                ObjectDataKindFor(ref_traits_ArrayBoilerplateDescription::ref_serialization_kind),
             )
         } else if IsBigInt_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3774,107 +3798,83 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsBytecodeArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_36 = Self::zone(this);
-            let a_37 = UncheckedCast::<Object, BytecodeArray>(object);
-            let a_38 = ObjectDataKindFor(ref_traits_BytecodeArray::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_36,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<BytecodeArray>(a_37),
-                a_38,
+                Handle::<Object>::new_T_172::<BytecodeArray>(UncheckedCast::<Object, BytecodeArray>(object)),
+                ObjectDataKindFor(ref_traits_BytecodeArray::ref_serialization_kind),
             )
         } else if IsCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_39 = Self::zone(this);
-            let a_40 = UncheckedCast::<Object, Cell>(object);
-            let a_41 = ObjectDataKindFor(ref_traits_Cell::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_39,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Cell>(a_40),
-                a_41,
+                Handle::<Object>::new_T_172::<Cell>(UncheckedCast::<Object, Cell>(object)),
+                ObjectDataKindFor(ref_traits_Cell::ref_serialization_kind),
             )
         } else if IsCode_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_42 = Self::zone(this);
-            let a_43 = UncheckedCast::<Object, Code>(object);
-            let a_44 = ObjectDataKindFor(ref_traits_Code::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_42,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Code>(a_43),
-                a_44,
+                Handle::<Object>::new_T_172::<Code>(UncheckedCast::<Object, Code>(object)),
+                ObjectDataKindFor(ref_traits_Code::ref_serialization_kind),
             )
         } else if IsContext_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_45 = Self::zone(this);
-            let a_46 = UncheckedCast::<Object, Context>(object);
-            let a_47 = ObjectDataKindFor(ref_traits_Context::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_45,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Context>(a_46),
-                a_47,
+                Handle::<Object>::new_T_172::<Context>(UncheckedCast::<Object, Context>(object)),
+                ObjectDataKindFor(ref_traits_Context::ref_serialization_kind),
             )
         } else if IsDataHandler_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_48 = Self::zone(this);
-            let a_49 = UncheckedCast::<Object, DataHandler>(object);
-            let a_50 = ObjectDataKindFor(ref_traits_DataHandler::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_48,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<DataHandler>(a_49),
-                a_50,
+                Handle::<Object>::new_T_172::<DataHandler>(UncheckedCast::<Object, DataHandler>(object)),
+                ObjectDataKindFor(ref_traits_DataHandler::ref_serialization_kind),
             )
         } else if IsDescriptorArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_51 = Self::zone(this);
-            let a_52 = UncheckedCast::<Object, DescriptorArray>(object);
-            let a_53 = ObjectDataKindFor(ref_traits_DescriptorArray::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_51,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<DescriptorArray>(a_52),
-                a_53,
+                Handle::<Object>::new_T_172::<DescriptorArray>(UncheckedCast::<Object, DescriptorArray>(object)),
+                ObjectDataKindFor(ref_traits_DescriptorArray::ref_serialization_kind),
             )
         } else if IsFeedbackCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_54 = Self::zone(this);
-            let a_55 = UncheckedCast::<Object, FeedbackCell>(object);
-            let a_56 = ObjectDataKindFor(ref_traits_FeedbackCell::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_54,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<FeedbackCell>(a_55),
-                a_56,
+                Handle::<Object>::new_T_172::<FeedbackCell>(UncheckedCast::<Object, FeedbackCell>(object)),
+                ObjectDataKindFor(ref_traits_FeedbackCell::ref_serialization_kind),
             )
         } else if IsFeedbackVector_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_57 = Self::zone(this);
-            let a_58 = UncheckedCast::<Object, FeedbackVector>(object);
-            let a_59 = ObjectDataKindFor(ref_traits_FeedbackVector::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_57,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<FeedbackVector>(a_58),
-                a_59,
+                Handle::<Object>::new_T_172::<FeedbackVector>(UncheckedCast::<Object, FeedbackVector>(object)),
+                ObjectDataKindFor(ref_traits_FeedbackVector::ref_serialization_kind),
             )
         } else if IsFixedArrayBase_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3888,55 +3888,47 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsFunctionTemplateInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_60 = Self::zone(this);
-            let a_61 = UncheckedCast::<Object, FunctionTemplateInfo>(object);
-            let a_62 = ObjectDataKindFor(ref_traits_FunctionTemplateInfo::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_60,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<FunctionTemplateInfo>(a_61),
-                a_62,
+                Handle::<Object>::new_T_172::<FunctionTemplateInfo>(UncheckedCast::<Object, FunctionTemplateInfo>(
+                    object,
+                )),
+                ObjectDataKindFor(ref_traits_FunctionTemplateInfo::ref_serialization_kind),
             )
         } else if IsHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_63 = Self::zone(this);
-            let a_64 = UncheckedCast::<Object, HeapNumber>(object);
-            let a_65 = ObjectDataKindFor(ref_traits_HeapNumber::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_63,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<HeapNumber>(a_64),
-                a_65,
+                Handle::<Object>::new_T_172::<HeapNumber>(UncheckedCast::<Object, HeapNumber>(object)),
+                ObjectDataKindFor(ref_traits_HeapNumber::ref_serialization_kind),
             )
         } else if IsUninitializedHeapNumber_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_66 = Self::zone(this);
-            let a_67 = UncheckedCast::<Object, UninitializedHeapNumber>(object);
-            let a_68 = ObjectDataKindFor(ref_traits_UninitializedHeapNumber::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_66,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<UninitializedHeapNumber>(a_67),
-                a_68,
+                Handle::<Object>::new_T_172::<UninitializedHeapNumber>(
+                    UncheckedCast::<Object, UninitializedHeapNumber>(object),
+                ),
+                ObjectDataKindFor(ref_traits_UninitializedHeapNumber::ref_serialization_kind),
             )
         } else if IsContextCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_69 = Self::zone(this);
-            let a_70 = UncheckedCast::<Object, ContextCell>(object);
-            let a_71 = ObjectDataKindFor(ref_traits_ContextCell::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_69,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<ContextCell>(a_70),
-                a_71,
+                Handle::<Object>::new_T_172::<ContextCell>(UncheckedCast::<Object, ContextCell>(object)),
+                ObjectDataKindFor(ref_traits_ContextCell::ref_serialization_kind),
             )
         } else if IsJSReceiver_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3960,16 +3952,13 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsName_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_72 = Self::zone(this);
-            let a_73 = UncheckedCast::<Object, Name>(object);
-            let a_74 = ObjectDataKindFor(ref_traits_Name::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_72,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Name>(a_73),
-                a_74,
+                Handle::<Object>::new_T_172::<Name>(UncheckedCast::<Object, Name>(object)),
+                ObjectDataKindFor(ref_traits_Name::ref_serialization_kind),
             )
         } else if IsPropertyCell_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -3983,94 +3972,82 @@ impl JSHeapBroker {
             ) as *mut ObjectData
         } else if IsRegExpBoilerplateDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_75 = Self::zone(this);
-            let a_76 = UncheckedCast::<Object, RegExpBoilerplateDescription>(object);
-            let a_77 = ObjectDataKindFor(ref_traits_RegExpBoilerplateDescription::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_75,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<RegExpBoilerplateDescription>(a_76),
-                a_77,
+                Handle::<Object>::new_T_172::<RegExpBoilerplateDescription>(UncheckedCast::<
+                    Object,
+                    RegExpBoilerplateDescription,
+                >(object)),
+                ObjectDataKindFor(ref_traits_RegExpBoilerplateDescription::ref_serialization_kind),
             )
         } else if IsScopeInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_78 = Self::zone(this);
-            let a_79 = UncheckedCast::<Object, ScopeInfo>(object);
-            let a_80 = ObjectDataKindFor(ref_traits_ScopeInfo::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_78,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<ScopeInfo>(a_79),
-                a_80,
+                Handle::<Object>::new_T_172::<ScopeInfo>(UncheckedCast::<Object, ScopeInfo>(object)),
+                ObjectDataKindFor(ref_traits_ScopeInfo::ref_serialization_kind),
             )
         } else if IsSharedFunctionInfo_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_81 = Self::zone(this);
-            let a_82 = UncheckedCast::<Object, SharedFunctionInfo>(object);
-            let a_83 = ObjectDataKindFor(ref_traits_SharedFunctionInfo::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_81,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<SharedFunctionInfo>(a_82),
-                a_83,
+                Handle::<Object>::new_T_172::<SharedFunctionInfo>(UncheckedCast::<Object, SharedFunctionInfo>(object)),
+                ObjectDataKindFor(ref_traits_SharedFunctionInfo::ref_serialization_kind),
             )
         } else if IsSourceTextModule_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_84 = Self::zone(this);
-            let a_85 = UncheckedCast::<Object, SourceTextModule>(object);
-            let a_86 = ObjectDataKindFor(ref_traits_SourceTextModule::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_84,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<SourceTextModule>(a_85),
-                a_86,
+                Handle::<Object>::new_T_172::<SourceTextModule>(UncheckedCast::<Object, SourceTextModule>(object)),
+                ObjectDataKindFor(ref_traits_SourceTextModule::ref_serialization_kind),
             )
         } else if IsTemplateObjectDescription_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_87 = Self::zone(this);
-            let a_88 = UncheckedCast::<Object, TemplateObjectDescription>(object);
-            let a_89 = ObjectDataKindFor(ref_traits_TemplateObjectDescription::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_87,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<TemplateObjectDescription>(a_88),
-                a_89,
+                Handle::<Object>::new_T_172::<TemplateObjectDescription>(UncheckedCast::<
+                    Object,
+                    TemplateObjectDescription,
+                >(object)),
+                ObjectDataKindFor(ref_traits_TemplateObjectDescription::ref_serialization_kind),
             )
         } else if IsTuple2_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_90 = Self::zone(this);
-            let a_91 = UncheckedCast::<Object, Tuple2>(object);
-            let a_92 = ObjectDataKindFor(ref_traits_Tuple2::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_90,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<Tuple2>(a_91),
-                a_92,
+                Handle::<Object>::new_T_172::<Tuple2>(UncheckedCast::<Object, Tuple2>(object)),
+                ObjectDataKindFor(ref_traits_Tuple2::ref_serialization_kind),
             )
         } else if IsWeakHomomorphicFixedArray_InstanceType(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
-            let this_93 = Self::zone(this);
-            let a_94 = UncheckedCast::<Object, WeakHomomorphicFixedArray>(object);
-            let a_95 = ObjectDataKindFor(ref_traits_WeakHomomorphicFixedArray::ref_serialization_kind);
             Zone::New_ObjectData_InstanceType(
-                this_93,
+                Self::zone(this),
                 this,
                 &raw mut (*entry).value,
                 instance_type,
-                Handle::<Object>::new_T_172::<WeakHomomorphicFixedArray>(a_94),
-                a_95,
+                Handle::<Object>::new_T_172::<WeakHomomorphicFixedArray>(UncheckedCast::<
+                    Object,
+                    WeakHomomorphicFixedArray,
+                >(object)),
+                ObjectDataKindFor(ref_traits_WeakHomomorphicFixedArray::ref_serialization_kind),
             )
         } else if crate::src::objects::instance_type::IsHeapObject(instance_type) {
             entry = RefsMap::InsertNew((*this).refs_, &object.base.address());
@@ -4085,10 +4062,18 @@ impl JSHeapBroker {
         } else {
             rt::fatal!(V8_Fatal, c"unreachable code")
         };
+        // At this point the entry pointer is not guaranteed to be valid as
+        // the refs_ hash hable could be resized by one of the constructors above.
         Self::DrainJSFunctionCacheWorklist(this);
         object_data
     }
 
+    /// JSFunctionData::Cache creates data for the function's prototype, which may
+    /// be another JSFunction. Caching straight from the constructor would thus
+    /// recurse once per link of a prototype chain whose length is under script
+    /// control, and overflow the stack. Construction instead only adds to this
+    /// worklist, which TryGetOrCreateData drains iteratively before returning; no
+    /// caller can observe an uncached JSFunctionData.
     pub unsafe fn AddToJSFunctionCacheWorklist(this: *mut Self, data: *mut JSFunctionData) {
         (*data).next_in_cache_worklist_ = (*this).js_function_cache_worklist_;
         (*this).js_function_cache_worklist_ = data;
@@ -6208,6 +6193,8 @@ impl MapRef {
         false
     }
 
+    /// Note: Only returns a value if the requested elements kind matches the
+    /// current kind, or if the current map is an unmodified JSArray initial map.
     pub unsafe fn AsElementsKind(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -6394,6 +6381,9 @@ impl JSObjectRef {
         )
     }
 
+    /// Usable only for in-object properties. Only use this if the underlying
+    /// value can be an uninitialized-sentinel. Otherwise, use the higher-level
+    /// GetOwnFastConstantDataProperty/GetOwnFastConstantDoubleProperty.
     pub unsafe fn RawInobjectPropertyAt(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -6568,6 +6558,8 @@ impl MapRef {
 }
 
 impl StringRef {
+    /// With concurrent inlining on, we return std::nullopt due to not being able
+    /// to use LookupIterator in a thread-safe way.
     pub unsafe fn GetCharAsStringOrUndefined(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -6636,6 +6628,9 @@ impl StringRef {
         ))
     }
 
+    /// With concurrent inlining on, we currently support reading directly
+    /// internalized strings, and thin strings (which are pointers to internalized
+    /// strings).
     pub unsafe fn SupportedStringKind(this: *const Self) -> bool {
         ObjectRef::IsInternalizedString(&raw const (*this).base.base.base)
             || IsThinString_Tagged_HeapObject(Self::object(this).internal_op_deref_const_a21ff().base)
@@ -6649,8 +6644,10 @@ impl StringRef {
         String_::IsOneByteRepresentation(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
-    // TODO(leszeks): The broker is only needed here for tracing, maybe we could get
-    // it from a thread local instead.
+    /// When concurrently accessing non-read-only non-supported strings, we return
+    /// std::nullopt for these methods.
+    /// TODO(leszeks): The broker is only needed here for tracing, maybe we could get
+    /// it from a thread local instead.
     pub unsafe fn ObjectIfContentAccessible(
         this: *mut Self,
         broker: *mut JSHeapBroker,
@@ -6868,6 +6865,8 @@ impl StringRef {
         )
     }
 
+    /// Returns ThinString::actual() if the current (uncached) map is a ThinString
+    /// map, a self reference for all other strings.
     pub unsafe fn UnpackIfThin(this: *mut Self, broker: *mut JSHeapBroker) -> Self {
         let obj = Self::object(this);
         if IsThinString(HeapObject::map_AcquireLoadTag(
@@ -6918,6 +6917,7 @@ impl FixedArrayRef {
             Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             kAcquireLoad,
         )) {
+            // Right-trimming happened.
             let _cmp = CmpLTImpl_u32_u32(i, FixedArrayBaseRef::length(this as *const FixedArrayBaseRef));
             rt::check!(_cmp, V8_Fatal, c"i < length()");
             return OptionalRef::<ObjectRef>::new();
@@ -6927,6 +6927,9 @@ impl FixedArrayRef {
 }
 
 impl FixedDoubleArrayRef {
+    /// Due to 64-bit unaligned reads, only usable for
+    /// immutable-after-initialization FixedDoubleArrays protected by
+    /// acquire-release semantics (such as boilerplate elements).
     pub unsafe fn GetFromImmutableFixedDoubleArray(this: *const Self, i: i32) -> Float64 {
         rt::check!((*(*this).base.base.base.data_).should_access_heap(), V8_Fatal, c"data_->should_access_heap()");
         Float64::FromBits(FixedDoubleArray::get_representation(
@@ -6950,6 +6953,7 @@ impl BytecodeArrayRef {
         )
     }
 
+    /// Exception handler table.
     pub unsafe fn handler_table_address(this: *const Self) -> usize {
         PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
             BytecodeArray::handler_table(Self::object(this).internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -7006,6 +7010,10 @@ impl BigIntRef {
 }
 
 impl BytecodeArrayRef {
+    // NOTE: Concurrent reads of the actual bytecodes as well as the constant pool
+    // (both immutable) do not go through BytecodeArrayRef but are performed
+    // directly through the handle by BytecodeArrayIterator.
+
     pub unsafe fn length(this: *const Self) -> i32 {
         BytecodeArray::length(Self::object(this).internal_op_arrow_const_e867b().op_arrow())
     }
@@ -7108,6 +7116,7 @@ impl JSBoundFunctionRef {
 
 impl JSDataViewRef {
     pub unsafe fn byte_length(this: *const Self) -> usize {
+        // Immutable after initialization.
         JSArrayBufferView::byte_length(
             Self::object(this).internal_op_arrow_const_e867b().op_arrow() as *const JSArrayBufferView
         )
@@ -7271,6 +7280,8 @@ impl RegExpBoilerplateDescriptionRef {
 }
 
 impl FunctionTemplateInfoRef {
+    /// Function pointer and a data value that should be passed to the callback.
+    /// The |callback_data| must be read before the |callback|.
     pub unsafe fn callback(this: *const Self, broker: *mut JSHeapBroker) -> usize {
         FunctionTemplateInfo::callback(
             Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
@@ -7610,6 +7621,7 @@ impl MapRef {
         DescriptorArrayRef::GetStrongValue(&Self::instance_descriptors(this, broker), broker, descriptor_index)
     }
 
+    /// Concerning the underlying instance_descriptors:
     pub unsafe fn instance_descriptors(this: *const Self, broker: *mut JSHeapBroker) -> DescriptorArrayRef {
         MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray(
             broker,
@@ -8612,7 +8624,7 @@ impl ObjectRef {
 }
 
 impl JSProxyRef {
-    // TODO(leszeks): Could/should these use the BIMODAL_ACCESSORS macro?
+    /// TODO(leszeks): Could/should these use the BIMODAL_ACCESSORS macro?
     pub unsafe fn GetTarget(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb::<internal_Union_e13b5<JSReceiver, Null>>(
             broker,
@@ -8635,6 +8647,10 @@ impl JSProxyRef {
 }
 
 impl JSObjectRef {
+    /// Return the element at key {index} if {index} is known to be an own data
+    /// property of the object that is non-writable and non-configurable. If
+    /// {dependencies} is non-null, a dependency will be taken to protect
+    /// against inconsistency due to weak memory concurrency.
     pub unsafe fn GetOwnConstantElement(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -8668,6 +8684,9 @@ impl JSObjectRef {
         result
     }
 
+    /// The direct-read implementation of the above, extracted into a helper since
+    /// it's also called from compilation-dependency validation. This helper is
+    /// guaranteed to not create new Ref instances.
     pub unsafe fn GetOwnConstantElementFromHeap(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -8773,6 +8792,14 @@ impl JSObjectRef {
         __Cr_optional_15d95::<Tagged_Object>::__Cr_new_T_389_124fd(maybe_element)
     }
 
+    /// Return the value of the property identified by the field {index}
+    /// if {index} is known to be an own data property of the object and the field
+    /// is constant.
+    /// If a property was successfully read, then the function will take a
+    /// dependency to check the value of the property at code finalization time.
+    ///
+    /// This is *not* allowed to be a double representation field. Those should use
+    /// GetOwnFastDoubleProperty, to avoid unnecessary HeapNumber allocation.
     pub unsafe fn GetOwnFastConstantDataProperty(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -8780,6 +8807,7 @@ impl JSObjectRef {
         index: FieldIndex,
         dependencies: *mut CompilationDependencies,
     ) -> OptionalRef<ObjectRef> {
+        // Use GetOwnFastConstantDoubleProperty for doubles.
         let mut constant = GetOwnFastConstantDataPropertyFromHeap(broker, *this, field_representation, index);
         if !constant.__Cr_to_bool_const_b2e93() {
             return OptionalRef::<ObjectRef>::new();
@@ -8805,6 +8833,11 @@ impl JSObjectRef {
         result
     }
 
+    /// Return the value of the double property identified by the field {index}
+    /// if {index} is known to be an own data property of the object and the field
+    /// is constant.
+    /// If a property was successfully read, then the function will take a
+    /// dependency to check the value of the property at code finalization time.
     pub unsafe fn GetOwnFastConstantDoubleProperty(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -8831,6 +8864,8 @@ impl JSObjectRef {
         __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(unboxed_value)
     }
 
+    /// Return the value of the dictionary property at {index} in the dictionary
+    /// if {index} is known to be an own data property of the object.
     pub unsafe fn GetOwnDictionaryProperty(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -8856,6 +8891,9 @@ impl JSObjectRef {
 }
 
 impl JSArrayRef {
+    /// The `length` property of boilerplate JSArray objects. Boilerplates are
+    /// immutable after initialization. Must not be used for non-boilerplate
+    /// JSArrays.
     pub unsafe fn GetBoilerplateLength(this: *const Self, broker: *mut JSHeapBroker) -> ObjectRef {
         // Safe to read concurrently because:
         // - boilerplates are immutable after initialization.
@@ -8864,6 +8902,10 @@ impl JSArrayRef {
         Self::length_unsafe(this, broker).compiler_value_const_89a8a()
     }
 
+    /// The `JSArray::length` property; not safe to use in general, but can be
+    /// used in some special cases that guarantee a valid `length` value despite
+    /// concurrent reads. The result needs to be optional in case the
+    /// return value was created too recently to pass the gc predicate.
     pub unsafe fn length_unsafe(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<ObjectRef> {
         compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013::<internal_Union_e13b5<Smi, HeapNumber>>(
             broker,
@@ -8872,12 +8914,20 @@ impl JSArrayRef {
         )
     }
 
+    /// Return the element at key {index} if the array has a copy-on-write elements
+    /// storage and {index} is known to be an own data property.
+    /// Note the value returned by this function is only valid if we ensure at
+    /// runtime that the backing store has not changed.
     pub unsafe fn GetOwnCowElement(
         this: *const Self,
         broker: *mut JSHeapBroker,
         elements_ref: FixedArrayBaseRef,
         index: u32,
     ) -> OptionalRef<ObjectRef> {
+        // Note: we'd like to check `elements_ref == elements()` here, but due to
+        // concurrency this may not hold. The code below must be able to deal with
+        // concurrent `elements` modifications.
+
         // Due to concurrency, the kind read here may not be consistent with
         // `elements_ref`. The caller has to guarantee consistency at runtime by
         // other means (e.g. through a runtime equality check or a compilation
@@ -8963,6 +9013,8 @@ impl Tuple2Ref {
 }
 
 impl HeapObjectRef {
+    /// Only for use in special situations where we need to read the object's
+    /// current map (instead of returning the cached map). Use with care.
     pub unsafe fn map_direct_read(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<MapRef> {
         TryMakeRef_Map_Tagged_Map(
             broker,
@@ -8990,6 +9042,7 @@ pub unsafe fn GetOddballType(isolate: *mut Isolate, map: internal_Tagged_c3d49<M
 }
 
 impl HeapObjectRef {
+    /// See the comment on the HeapObjectType class.
     pub unsafe fn GetHeapObjectType(this: *const Self, broker: *mut JSHeapBroker) -> HeapObjectType {
         if (*(*this).base.data_).should_access_heap() {
             let map = HeapObject::map(
@@ -9049,6 +9102,9 @@ impl AllocationSiteRef {
 }
 
 impl JSObjectRef {
+    /// When concurrent inlining is enabled, reads the elements through a direct
+    /// relaxed read. This is to ease the transition to unserialized (or
+    /// background-serialized) elements.
     pub unsafe fn elements(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -9118,6 +9174,7 @@ impl DescriptorArrayRef {
 }
 
 impl FeedbackCellRef {
+    /// Convenience wrappers around {value()}:
     pub unsafe fn feedback_vector(this: *const Self, broker: *mut JSHeapBroker) -> OptionalRef<FeedbackVectorRef> {
         let contents = Self::value(this, broker);
         if !ObjectRef::IsFeedbackVector(&raw const contents) {
@@ -9156,6 +9213,8 @@ impl FeedbackVectorRef {
 }
 
 impl NameRef {
+    /// Returns ThinString::actual() if the current (uncached) map is a ThinString
+    /// map, a self reference for all other cases.
     pub unsafe fn UnpackIfThin(this: *mut Self, broker: *mut JSHeapBroker) -> Self {
         if ObjectRef::IsString(&raw const (*this).base.base) {
             return StringRef::UnpackIfThin(&mut ObjectRef::AsString(&raw const (*this).base.base), broker).base;
@@ -9750,6 +9809,10 @@ impl SharedFunctionInfoRef {
         )
     }
 
+    /// TODO(370343328): The compiler should not rely on the parameter count
+    /// stored on the SFI but instead use the parameter count from the
+    /// BytecodeArray or JSDispatchTable. Once remaining uses of the field are
+    /// gone, these accessors should probably be removed.
     pub unsafe fn internal_formal_parameter_count_with_receiver_deprecated(this: *const Self) -> i32 {
         SharedFunctionInfo::internal_formal_parameter_count_with_receiver(
             Self::object(this).internal_op_arrow_const_e867b().op_arrow(),
@@ -9804,7 +9867,9 @@ impl JSObjectRef {
             object_create_map,
             JSHeapBroker::GetOrCreateData_HeapObject(
                 broker,
-                maybe_object_create_map.base.GetHeapObjectAssumeWeak(),
+                maybe_object_create_map
+                    .base
+                    .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
                 Flags::<u32, u32>::base_new_T_a7beb(kAssumeMemoryFence),
             ),
             true,
@@ -9826,6 +9891,8 @@ impl JSObjectRef {
         OptionalRef::<MapRef>::new_MapRef(*object_create_map)
     }
 
+    /// Check if this object is its creation context's %ArrayPrototype% or
+    /// %ObjectPrototype%.
     pub unsafe fn IsArrayOrObjectPrototype(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         let map = HeapObjectRef::map(&raw const (*this).base.base, broker);
         if MapRef::instance_type(&raw const map) == instance_types::JS_OBJECT_PROTOTYPE_TYPE {
@@ -9889,6 +9956,7 @@ impl NativeContextRef {
 }
 
 impl JSGlobalObjectRef {
+    /// Can be called even when there is no property cell for the given name.
     pub unsafe fn GetPropertyCell(
         this: *const Self,
         broker: *mut JSHeapBroker,
@@ -10015,12 +10083,12 @@ impl DataHandlerRef {
     }
 }
 
-// Whether we are loading a property or storing to a property.
-// For a store during literal creation, do not walk up the prototype chain.
-// For a define operation, we behave similarly to kStoreInLiteral, but with
-// distinct semantics for private class fields (in which private field
-// accesses must throw when storing a field which does not exist, or
-// adding/defining a field which already exists).
+/// Whether we are loading a property or storing to a property.
+/// For a store during literal creation, do not walk up the prototype chain.
+/// For a define operation, we behave similarly to kStoreInLiteral, but with
+/// distinct semantics for private class fields (in which private field
+/// accesses must throw when storing a field which does not exist, or
+/// adding/defining a field which already exists).
 pub type AccessMode = u8;
 pub mod access_mode {
     pub const kLoad: u8 = 0;
@@ -10042,7 +10110,9 @@ pub unsafe fn IsDefiningStore(mode: AccessMode) -> bool {
 
 pub type OddballType = u8;
 pub mod oddball_type {
+    /// Not an Oddball.
     pub const kNone: u8 = 0;
+    /// True or False.
     pub const kBoolean: u8 = 1;
     pub const kUndefined: u8 = 2;
     pub const kNull: u8 = 3;
@@ -10050,6 +10120,7 @@ pub mod oddball_type {
 
 pub type HoleType = u8;
 pub mod hole_type {
+    /// Not a Hole.
     pub const kNone: u8 = 0;
     pub const kTheHole: u8 = 1;
     pub const kPropertyCellHole: u8 = 2;
@@ -10069,7 +10140,9 @@ pub mod hole_type {
 
 pub type RefSerializationKind = i32;
 pub mod ref_serialization_kind {
+    /// Skips serialization.
     pub const kNeverSerialized: i32 = 0;
+    /// Can be serialized on demand from the background thread.
     pub const kBackgroundSerialized: i32 = 1;
 }
 
@@ -10563,9 +10636,9 @@ impl ref_traits_WeakHomomorphicFixedArray {
     pub const ref_serialization_kind: RefSerializationKind = ref_serialization_kind::kNeverSerialized;
 }
 
-// Wrapper around heap refs which works roughly like a std::optional, but
-// doesn't use extra storage for a boolean, but instead uses a null data pointer
-// as a sentinel no value.
+/// Wrapper around heap refs which works roughly like a std::optional, but
+/// doesn't use extra storage for a boolean, but instead uses a null data pointer
+/// as a sentinel no value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionalRef<TRef> {
@@ -10573,12 +10646,12 @@ pub struct OptionalRef<TRef> {
     pub _of: std::marker::PhantomData<TRef>,
 }
 
-// {ArrowOperatorHelper} is returned by {OptionalRef::operator->}. It should
-// never be stored anywhere or used in any other code; no one should ever have
-// to spell out {ArrowOperatorHelper} in code. Its only purpose is to be
-// dereferenced immediately by "operator-> chaining". Returning the address of
-// the field is valid because this objects lifetime only ends at the end of
-// the full statement.
+/// {ArrowOperatorHelper} is returned by {OptionalRef::operator->}. It should
+/// never be stored anywhere or used in any other code; no one should ever have
+/// to spell out {ArrowOperatorHelper} in code. Its only purpose is to be
+/// dereferenced immediately by "operator-> chaining". Returning the address of
+/// the field is valid because this objects lifetime only ends at the end of
+/// the full statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionalRef_ArrowOperatorHelper<TRef> {
@@ -10597,11 +10670,11 @@ impl<TRef: Copy> OptionalRef<TRef> {
     #[inline]
     pub unsafe fn new() -> Self { Self { data_: std::ptr::null_mut::<ObjectData>(), _of: std::marker::PhantomData } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_nullopt_t(p1: nullopt_t) -> Self { Self::new() }
 
-    // Allow implicit upcasting from compatible refs.
+    /// Allow implicit upcasting from compatible refs.
     #[inline(always)]
     pub unsafe fn new_CellRef(ref_: CellRef) -> Self {
         Self { data_: ref_.base.base.data_, _of: std::marker::PhantomData }
@@ -10653,7 +10726,7 @@ impl<TRef: Copy> OptionalRef<TRef> {
 }
 
 impl OptionalRef<ObjectRef> {
-    // Allow implicit upcasting from OptionalRefs with compatible refs.
+    /// Allow implicit upcasting from OptionalRefs with compatible refs.
     #[inline(always)]
     pub unsafe fn new_T<SRef: Copy>(ref_: OptionalRef<SRef>) -> Self {
         Self { data_: ref_.data_, _of: std::marker::PhantomData }
@@ -11283,6 +11356,7 @@ pub unsafe fn hash_value_MapRef(ref_: OptionalRef<MapRef>) -> usize { ref_.hash_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectRef {
+    /// Should be used only by object() getters.
     pub data_: *mut ObjectData,
 }
 
@@ -11318,13 +11392,13 @@ pub unsafe fn op_ne(lhs: ObjectRef, rhs: ObjectRef) -> bool { !ObjectRef::equals
 #[inline]
 pub unsafe fn op_lt(lhs: ObjectRef, rhs: ObjectRef) -> bool { lhs.data_ < rhs.data_ }
 
-// Temporary class that carries information from a Map. We'd like to remove
-// this class and use MapRef instead, but we can't as long as we support the
-// kDisabled broker mode. That's because obtaining the MapRef via
-// HeapObjectRef::map() requires a HandleScope when the broker is disabled.
-// During OptimizeGraph we generally don't have a HandleScope, however. There
-// are two places where we therefore use GetHeapObjectType() instead. Both that
-// function and this class should eventually be removed.
+/// Temporary class that carries information from a Map. We'd like to remove
+/// this class and use MapRef instead, but we can't as long as we support the
+/// kDisabled broker mode. That's because obtaining the MapRef via
+/// HeapObjectRef::map() requires a HandleScope when the broker is disabled.
+/// During OptimizeGraph we generally don't have a HandleScope, however. There
+/// are two places where we therefore use GetHeapObjectType() instead. Both that
+/// function and this class should eventually be removed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectType {
@@ -11360,7 +11434,7 @@ impl HeapObjectType {
     #[inline]
     pub unsafe fn oddball_type(self) -> OddballType { self.oddball_type_ }
 
-    // For compatibility with MapRef.
+    /// For compatibility with MapRef.
     #[inline]
     pub unsafe fn oddball_type_JSHeapBroker_ptr(self, broker: *mut JSHeapBroker) -> OddballType { self.oddball_type_ }
 
@@ -11415,6 +11489,8 @@ impl PropertyCellRef {
     #[inline]
     pub unsafe fn CacheAsProtector(this: *const Self, broker: *mut JSHeapBroker) {
         let cached = Self::Cache(this, broker);
+        // A protector always holds a Smi value and its cell type never changes, so
+        // Cache can't fail.
         rt::check!(cached, V8_Fatal, c"cached");
     }
 }
@@ -11579,12 +11655,12 @@ impl RegExpBoilerplateDescriptionRef {
     }
 }
 
-// HeapNumberRef is only created for immutable HeapNumbers and for initialized
-// Double fields of boilerplate objects read via RawInobjectPropertyAt.
-// Mutable HeapNumbers (those owned by in-object or backing store fields with
-// representation type Double) are not exposed to the compiler through
-// HeapNumberRef. Instead, we read their value, and protect that read
-// with a field-constness Dependency.
+/// HeapNumberRef is only created for immutable HeapNumbers and for initialized
+/// Double fields of boilerplate objects read via RawInobjectPropertyAt.
+/// Mutable HeapNumbers (those owned by in-object or backing store fields with
+/// representation type Double) are not exposed to the compiler through
+/// HeapNumberRef. Instead, we read their value, and protect that read
+/// with a field-constness Dependency.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapNumberRef {
@@ -11601,8 +11677,8 @@ impl HeapNumberRef {
     }
 }
 
-// UninitializedHeapNumberRef is only created for uninitialized Double fields
-// of boilerplate objects read via RawInobjectPropertyAt.
+/// UninitializedHeapNumberRef is only created for uninitialized Double fields
+/// of boilerplate objects read via RawInobjectPropertyAt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UninitializedHeapNumberRef {

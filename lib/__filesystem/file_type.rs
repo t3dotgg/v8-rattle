@@ -9,8 +9,8 @@
 //
 // From third_party/libc++/src/include/__filesystem/file_type.h
 
-// On Windows, the library never identifies files as block, character, fifo
-// or socket.
+/// On Windows, the library never identifies files as block, character, fifo
+/// or socket.
 pub type file_type = i8;
 pub mod file_type_ {
     pub const none: i8 = 0;

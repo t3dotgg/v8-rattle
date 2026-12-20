@@ -30,8 +30,8 @@ pub const kZeroBytesStep: usize = 0;
 
 pub static kZeroBytesStep_: rt::Const<usize> = rt::Const::new(kZeroBytesStep);
 
-// Minimum number of bytes that should be marked during an incremental
-// marking step.
+/// Minimum number of bytes that should be marked during an incremental
+/// marking step.
 pub const kMinimumMarkedBytesPerIncrementalStep: usize = IncrementalMarkingSchedule::kStepSizeWhenNotMakingProgress;
 
 pub static kMinimumMarkedBytesPerIncrementalStep_: rt::Const<usize> =
@@ -385,6 +385,8 @@ impl IncrementalMarkingScheduleTest_EmptyStepDuration_Test {
     }
 }
 
+/// If marking is not behind schedule and very small time passed between steps
+/// the oracle should return the minimum step duration.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Test {
@@ -429,6 +431,8 @@ impl IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Test {
         (*this).base.base.vptr =
             &raw const IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // If marking is not behind schedule and very small time passed between steps
+        // the oracle should return the minimum step duration.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -692,9 +696,9 @@ impl IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStepDuration_Test {
     }
 }
 
-// Add incrementally marked bytes to tell oracle this is not the first step.
-// Add at least `kStepSizeWhenNotMakingProgress` bytes or otherwise we'd get
-// the step size for not making progress.
+/// Add incrementally marked bytes to tell oracle this is not the first step.
+/// Add at least `kStepSizeWhenNotMakingProgress` bytes or otherwise we'd get
+/// the step size for not making progress.
 pub const IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStepDuration_Test_TestBody_kMarkedBytes: usize =
     IncrementalMarkingSchedule::kStepSizeWhenNotMakingProgress;
 

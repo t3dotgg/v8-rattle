@@ -93,7 +93,7 @@ impl Lambda_64 {
     }
 }
 
-// Return the sum of the squares of this sample set
+/// Return the sum of the squares of this sample set
 pub const SumSquares: Lambda_64 = Lambda_64 { _empty: 0 };
 
 pub static SumSquares_: rt::Const<Lambda_64> = rt::Const::new(SumSquares);
@@ -234,8 +234,8 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
             continue;
         }
         GetNullLogInstance();
-        vector_f64::__Cr_emplace_back_T_1088_2584d(&raw mut real_accumulated_time_stat, (*run).real_accumulated_time);
-        vector_f64::__Cr_emplace_back_T_1088_2584d(&raw mut cpu_accumulated_time_stat, (*run).cpu_accumulated_time);
+        vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut real_accumulated_time_stat, (*run).real_accumulated_time);
+        vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut cpu_accumulated_time_stat, (*run).cpu_accumulated_time);
         // user counters
         let mut begin_4 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*run).counters);
         let end_4 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*run).counters);
@@ -335,7 +335,7 @@ impl ComputeStats_Lambda {
     pub unsafe fn call(this: *const Self, run: *const BenchmarkReporter_Run) -> bool { (*run).skipped == NotSkipped }
 }
 
-// create stats for user counters
+/// create stats for user counters
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ComputeStats_CounterStat {

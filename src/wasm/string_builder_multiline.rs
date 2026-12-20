@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__vector::vector::{vector_BigO, vector_Line};
 use crate::src::wasm::string_builder::StringBuilder;
 
-// Computes the number of decimal digits required to print {value}.
+/// Computes the number of decimal digits required to print {value}.
 #[inline]
 pub unsafe fn GetNumDigits(value: u32) -> i32 {
     let mut digits: i32 = 1;
@@ -95,14 +95,14 @@ impl MultiLineStringBuilder {
     #[inline]
     pub unsafe fn current_line_bytecode_offset(this: *mut Self) -> u32 { (*this).pending_bytecode_offset_ }
 
-    // Label backpatching support. Parameters:
-    // {label}: Information about where to insert the label. Fields {line_number},
-    // {offset}, and {length} must already be populated; {start} will be populated
-    // with the location where the inserted label was written in memory. Note that
-    // this will become stale/invalid if the same line is patched again!
-    // {label_source}: Pointer to the characters forming the snippet that is to
-    // be inserted into the position described by {label}. The length of this
-    // snippet is passed in {label.length}.
+    /// Label backpatching support. Parameters:
+    /// {label}: Information about where to insert the label. Fields {line_number},
+    /// {offset}, and {length} must already be populated; {start} will be populated
+    /// with the location where the inserted label was written in memory. Note that
+    /// this will become stale/invalid if the same line is patched again!
+    /// {label_source}: Pointer to the characters forming the snippet that is to
+    /// be inserted into the position described by {label}. The length of this
+    /// snippet is passed in {label.length}.
     #[inline]
     pub unsafe fn PatchLabel(this: *mut Self, label: *mut LabelInfo, mut label_source: *const i8) {
         // Step 1: Patching a line makes it longer, and we can't grow it in-place
@@ -123,9 +123,9 @@ impl MultiLineStringBuilder {
             // with `n` labels. If that ever becomes a problem, we could allocate a
             // separate new chunk for patched copies of old lines, then we wouldn't
             // need to shift the unfinished line around.
-            let unfinished_start = StringBuilder::start(this as *const StringBuilder);
-            let unfinished_length = StringBuilder::length(this as *const StringBuilder);
-            StringBuilder::rewind_to_start(this as *mut StringBuilder);
+            let unfinished_start = StringBuilder::start(this as *const StringBuilder); // Remember the unfinished
+            let unfinished_length = StringBuilder::length(this as *const StringBuilder); // line, and...
+            StringBuilder::rewind_to_start(this as *mut StringBuilder); // ...free up its space.
             patched_line = StringBuilder::allocate(this as *mut StringBuilder, patched_length);
             // Write the unfinished line into its new location.
             StringBuilder::start_here(this as *mut StringBuilder);
@@ -179,7 +179,7 @@ impl MultiLineStringBuilder {
             }
             let width = GetNumDigits(largest_offset);
             // We could have used std::setw(width), but this is faster.
-            let kBufSize: i32 = 12;
+            let kBufSize: i32 = 12; // Enough for any uint32 plus '|'.
             let mut buffer: [i8; 12] = [32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, b'|' as i8];
             let buffer_end = (&raw mut buffer as *mut i8).offset(kBufSize as isize).sub(1);
             let buffer_start = buffer_end.offset((width as isize).wrapping_neg());
@@ -205,7 +205,7 @@ impl MultiLineStringBuilder {
                         break;
                     }
                 }
-                ostream::write(out, buffer_start, width.wrapping_add(1) as isize);
+                ostream::write(out, buffer_start, width.wrapping_add(1) as isize); // +1 for the '|'.
                 ostream::write(out, (*l).data, (*l).len as isize);
             }
             return;

@@ -68,11 +68,16 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::{
     BoolFromGTestEnv, CaptureStderr, GetCapturedStderr, GetInjectableArgvs, GetThreadCount, StringFromGTestEnv,
 };
 
-// The default death test style.
 //
-// This is defined in internal/gtest-port.h as "fast", but can be overridden by
-// a definition in internal/custom/gtest-port.h. The recommended value, which is
-// used internally at Google, is "threadsafe".
+// This file implements death tests.
+
+// Constants.
+
+/// The default death test style.
+///
+/// This is defined in internal/gtest-port.h as "fast", but can be overridden by
+/// a definition in internal/custom/gtest-port.h. The recommended value, which is
+/// used internally at Google, is "threadsafe".
 pub static kDefaultDeathTestStyle: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"fast"));
 
 pub static FLAGS_gtest_death_test_style: rt::Global<string> = rt::Global::zeroed();
@@ -98,13 +103,16 @@ pub unsafe fn start_FLAGS_gtest_internal_run_death_test() {
     rt::at_exit!(FLAGS_gtest_internal_run_death_test.p());
 }
 
+// Valid only for fast death tests. Indicates the code is running in the
+// child process of a fast style death test.
+
 pub static g_in_fast_death_test_child: rt::Global<bool> = rt::Global::new(false);
 
-// Returns a Boolean value indicating whether the caller is currently
-// executing in the context of the death test child process.  Tools such as
-// Valgrind heap checkers may need this to modify their behavior in death
-// tests.  IMPORTANT: This is an internal utility.  Using it may break the
-// implementation of death tests.  User code MUST NOT use it.
+/// Returns a Boolean value indicating whether the caller is currently
+/// executing in the context of the death test child process.  Tools such as
+/// Valgrind heap checkers may need this to modify their behavior in death
+/// tests.  IMPORTANT: This is an internal utility.  Using it may break the
+/// implementation of death tests.  User code MUST NOT use it.
 pub unsafe fn InDeathTestChild() -> bool {
     if op_eq_i8_char_traits_i8_allocator_i8(FLAGS_gtest_death_test_style.p(), c"threadsafe".as_ptr()) {
         !string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p())
@@ -114,27 +122,29 @@ pub unsafe fn InDeathTestChild() -> bool {
 }
 
 impl ExitedWithCode {
-    // ExitedWithCode constructor.
+    /// ExitedWithCode constructor.
     pub unsafe fn ctor(this: *mut Self, exit_code: i32) { (*this).exit_code_ = exit_code; }
 
-    // ExitedWithCode function-call operator.
+    /// ExitedWithCode function-call operator.
     pub unsafe fn call(this: *const Self, exit_status: i32) -> bool {
         (exit_status & 0x7f) == 0 && (exit_status & 0xff00) >> 8 == (*this).exit_code_
     }
 }
 
 impl KilledBySignal {
-    // KilledBySignal constructor.
+    /// KilledBySignal constructor.
     pub unsafe fn ctor(this: *mut Self, signum: i32) { (*this).signum_ = signum; }
 
-    // KilledBySignal function-call operator.
+    /// KilledBySignal function-call operator.
     pub unsafe fn call(this: *const Self, exit_status: i32) -> bool {
         (exit_status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 && (exit_status & 0x7f) == (*this).signum_
     }
 }
 
-// Generates a textual description of a given exit code, in the format
-// specified by wait(2).
+// Utilities needed for death tests.
+
+/// Generates a textual description of a given exit code, in the format
+/// specified by wait(2).
 pub unsafe fn ExitSummary(ret: *mut string, exit_code: i32) {
     rt::local!(m, Message);
     Message::ctor(m);
@@ -156,18 +166,18 @@ pub unsafe fn ExitSummary(ret: *mut string, exit_code: i32) {
     Message::GetString(ret, m);
 }
 
-// Returns true if exit_status describes a process that was terminated
-// by a signal, or exited normally with a nonzero exit code.
+/// Returns true if exit_status describes a process that was terminated
+/// by a signal, or exited normally with a nonzero exit code.
 pub unsafe fn ExitedUnsuccessfully(exit_status: i32) -> bool {
     let mut t_1 = rt::room!(ExitedWithCode);
     ExitedWithCode::ctor(&raw mut t_1, 0);
     !ExitedWithCode::call(&raw mut t_1, exit_status)
 }
 
-// Generates a textual failure message when a death test finds more than
-// one thread running, or cannot determine the number of threads, prior
-// to executing the given statement.  It is the responsibility of the
-// caller not to pass a thread_count of 1.
+/// Generates a textual failure message when a death test finds more than
+/// one thread running, or cannot determine the number of threads, prior
+/// to executing the given statement.  It is the responsibility of the
+/// caller not to pass a thread_count of 1.
 pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
     rt::local!(msg, Message);
     Message::ctor(msg);
@@ -210,7 +220,7 @@ pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
     Message::GetString(ret, msg);
 }
 
-// Flag characters for reporting a death test that did not die.
+/// Flag characters for reporting a death test that did not die.
 pub const kDeathTestLived: i8 = b'L' as i8;
 
 pub const kDeathTestReturned: i8 = b'R' as i8;
@@ -219,13 +229,13 @@ pub const kDeathTestThrew: i8 = b'T' as i8;
 
 pub const kDeathTestInternalError: i8 = b'I' as i8;
 
-// An enumeration describing all of the possible ways that a death test can
-// conclude.  DIED means that the process died while executing the test
-// code; LIVED means that process lived beyond the end of the test code;
-// RETURNED means that the test statement attempted to execute a return
-// statement, which is not allowed; THREW means that the test statement
-// returned control by throwing an exception.  IN_PROGRESS means the test
-// has not yet concluded.
+/// An enumeration describing all of the possible ways that a death test can
+/// conclude.  DIED means that the process died while executing the test
+/// code; LIVED means that process lived beyond the end of the test code;
+/// RETURNED means that the test statement attempted to execute a return
+/// statement, which is not allowed; THREW means that the test statement
+/// returned control by throwing an exception.  IN_PROGRESS means the test
+/// has not yet concluded.
 pub type DeathTestOutcome = u32;
 pub const IN_PROGRESS: DeathTestOutcome = 0;
 pub const DIED: DeathTestOutcome = 1;
@@ -251,7 +261,7 @@ pub unsafe fn DeathTestAbort(message: *const string) -> ! {
     }
 }
 
-// Returns the message describing the last system error in errno.
+/// Returns the message describing the last system error in errno.
 pub unsafe fn GetLastErrnoDescription(ret: *mut string) {
     string::ctor_0(
         ret,
@@ -260,10 +270,10 @@ pub unsafe fn GetLastErrnoDescription(ret: *mut string) {
     );
 }
 
-// This is called from a death test parent process to read a failure
-// message from the death test child process and log it with the FATAL
-// severity. On Windows, the message is read from a pipe handle. On other
-// platforms, it is read from a file descriptor.
+/// This is called from a death test parent process to read a failure
+/// message from the death test child process and log it with the FATAL
+/// severity. On Windows, the message is read from a pipe handle. On other
+/// platforms, it is read from a file descriptor.
 pub unsafe fn FailFromInternalError(fd: i32) {
     rt::local!(error, Message);
     Message::ctor(error);
@@ -333,8 +343,8 @@ pub unsafe fn FailFromInternalError(fd: i32) {
 }
 
 impl DeathTest {
-    // Death test constructor.  Increments the running death test count
-    // for the current test.
+    /// Death test constructor.  Increments the running death test count
+    /// for the current test.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).vptr = &raw const DeathTest_VTABLE.0.0.slots as *const rt::Table;
         let info = UnitTestImpl::current_test_info(GetUnitTestImpl());
@@ -351,8 +361,16 @@ impl DeathTest {
         }
     }
 
-    // Creates and returns a death test by dispatching to the current
-    // death test factory.
+    /// Create returns false if there was an error determining the
+    /// appropriate action to take for the current death test; for example,
+    /// if the gtest_death_test_style flag is set to an invalid value.
+    /// The LastMessage method will return a more detailed message in that
+    /// case.  Otherwise, the DeathTest pointer pointed to by the "test"
+    /// argument is set.  If the death test should be skipped, the pointer
+    /// is set to NULL; otherwise, it is set to the address of a new concrete
+    /// DeathTest object that controls the execution of the current test.
+    /// Creates and returns a death test by dispatching to the current
+    /// death test factory.
     pub unsafe fn Create(
         statement: *const i8,
         matcher: *mut Matcher_string_ref,
@@ -371,6 +389,8 @@ impl DeathTest {
         )
     }
 
+    /// Returns a human-readable outcome message regarding the outcome of
+    /// the last death test.
     pub unsafe fn LastMessage() -> *const i8 { string::__Cr_c_str_const_e0295(DeathTest_last_death_test_message_.p()) }
 
     pub unsafe fn set_last_death_test_message(message: *const string) {
@@ -384,29 +404,29 @@ pub unsafe fn start_DeathTest_last_death_test_message_() {
     rt::at_exit!(DeathTest_last_death_test_message_.p());
 }
 
-// Provides cross platform implementation for some death functionality.
+/// Provides cross platform implementation for some death functionality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTestImpl {
     pub base: DeathTest,
-    // The textual content of the code this object is testing.  This class
-    // doesn't own this string and should not attempt to delete it.
+    /// The textual content of the code this object is testing.  This class
+    /// doesn't own this string and should not attempt to delete it.
     pub statement_: *const i8,
-    // A matcher that's expected to match the stderr output by the child process.
+    /// A matcher that's expected to match the stderr output by the child process.
     pub matcher_: Matcher_string_ref,
-    // True if the death test child process has been successfully spawned.
+    /// True if the death test child process has been successfully spawned.
     pub spawned_: bool,
-    // The exit status of the child process.
+    /// The exit status of the child process.
     pub status_: i32,
-    // How the death test concluded.
+    /// How the death test concluded.
     pub outcome_: DeathTestOutcome,
-    // Descriptor to the read end of the pipe to the child process.  It is
-    // always -1 in the child process.  The child keeps its write end of the
-    // pipe in write_fd_.
+    /// Descriptor to the read end of the pipe to the child process.  It is
+    /// always -1 in the child process.  The child keeps its write end of the
+    /// pipe in write_fd_.
     pub read_fd_: i32,
-    // Descriptor to the child's write end of the pipe to the parent process.
-    // It is always -1 in the parent process.  The parent keeps its end of the
-    // pipe in read_fd_.
+    /// Descriptor to the child's write end of the pipe to the parent process.
+    /// It is always -1 in the parent process.  The parent keeps its end of the
+    /// pipe in read_fd_.
     pub write_fd_: i32,
 }
 
@@ -453,7 +473,7 @@ impl DeathTestImpl {
         (*this).write_fd_ = -1;
     }
 
-    // read_fd_ is expected to be closed and cleared by a derived class.
+    /// read_fd_ is expected to be closed and cleared by a derived class.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DeathTestImpl_VTABLE.0.0.slots as *const rt::Table;
@@ -547,10 +567,10 @@ impl DeathTestImpl {
     #[inline]
     pub unsafe fn set_write_fd(this: *mut Self, fd: i32) { (*this).write_fd_ = fd; }
 
-    // Called in the parent process only. Reads the result code of the death
-    // test child process via a pipe, interprets it to set the outcome_
-    // member, and closes read_fd_.  Outputs diagnostics and terminates in
-    // case of unexpected codes.
+    /// Called in the parent process only. Reads the result code of the death
+    /// test child process via a pipe, interprets it to set the outcome_
+    /// member, and closes read_fd_.  Outputs diagnostics and terminates in
+    /// case of unexpected codes.
     pub unsafe fn ReadAndInterpretStatusByte(this: *mut Self) {
         let mut flag: i8 = 0;
         let mut bytes_read: i32 = 0;
@@ -578,7 +598,7 @@ impl DeathTestImpl {
                     Self::set_outcome(this, LIVED);
                 }
                 kDeathTestInternalError => {
-                    FailFromInternalError(Self::read_fd(this));
+                    FailFromInternalError(Self::read_fd(this)); // Does not return.
                 }
                 _ => {
                     rt::temp!(t_1, GTestLog);
@@ -696,12 +716,13 @@ impl DeathTestImpl {
         Self::set_read_fd(this, -1);
     }
 
+    /// Returns stderr output from the child process.
     pub unsafe fn GetErrorLogs(ret: *mut string, this: *mut Self) { GetCapturedStderr(ret); }
 
-    // Signals that the death test code which should have exited, didn't.
-    // Should be called only in a death test child process.
-    // Writes a status byte to the child's status file descriptor, then
-    // calls _Exit(1).
+    /// Signals that the death test code which should have exited, didn't.
+    /// Should be called only in a death test child process.
+    /// Writes a status byte to the child's status file descriptor, then
+    /// calls _Exit(1).
     pub unsafe fn Abort(this: *mut Self, reason: DeathTest_AbortReason) {
         // The parent process considers the death test to be a failure if
         // it finds any data in our pipe.  So, here we write a single flag byte
@@ -789,13 +810,14 @@ impl DeathTestImpl {
         // may assert. As there are no in-process buffers to flush here, we are
         // relying on the OS to close the descriptor after the process terminates
         // when the destructors are not run.
+        // Exits w/o any normal exit hooks (we were supposed to crash)
         _Exit(1)
     }
 }
 
-// Returns an indented copy of stderr output for a death test.
-// This makes distinguishing death test output lines from regular log lines
-// much easier.
+/// Returns an indented copy of stderr output for a death test.
+/// This makes distinguishing death test output lines from regular log lines
+/// much easier.
 pub unsafe fn FormatDeathTestOutput(ret: *mut string, output: *const string) {
     string::ctor(ret);
     let _ret = rt::guard(ret);
@@ -822,27 +844,27 @@ pub unsafe fn FormatDeathTestOutput(ret: *mut string, output: *const string) {
 }
 
 impl DeathTestImpl {
-    // Assesses the success or failure of a death test, using both private
-    // members which have previously been set, and one argument:
-    //
-    // Private data members:
-    //   outcome:  An enumeration describing how the death test
-    //             concluded: DIED, LIVED, THREW, or RETURNED.  The death test
-    //             fails in the latter three cases.
-    //   status:   The exit status of the child process. On *nix, it is in the
-    //             in the format specified by wait(2). On Windows, this is the
-    //             value supplied to the ExitProcess() API or a numeric code
-    //             of the exception that terminated the program.
-    //   matcher_: A matcher that's expected to match the stderr output by the child
-    //             process.
-    //
-    // Argument:
-    //   status_ok: true if exit_status is acceptable in the context of
-    //              this particular death test, which fails if it is false
-    //
-    // Returns true if and only if all of the above conditions are met.  Otherwise,
-    // the first failing condition, in the order given above, is the one that is
-    // reported. Also sets the last death test message string.
+    /// Assesses the success or failure of a death test, using both private
+    /// members which have previously been set, and one argument:
+    ///
+    /// Private data members:
+    ///   outcome:  An enumeration describing how the death test
+    ///             concluded: DIED, LIVED, THREW, or RETURNED.  The death test
+    ///             fails in the latter three cases.
+    ///   status:   The exit status of the child process. On *nix, it is in the
+    ///             in the format specified by wait(2). On Windows, this is the
+    ///             value supplied to the ExitProcess() API or a numeric code
+    ///             of the exception that terminated the program.
+    ///   matcher_: A matcher that's expected to match the stderr output by the child
+    ///             process.
+    ///
+    /// Argument:
+    ///   status_ok: true if exit_status is acceptable in the context of
+    ///              this particular death test, which fails if it is false
+    ///
+    /// Returns true if and only if all of the above conditions are met.  Otherwise,
+    /// the first failing condition, in the order given above, is the one that is
+    /// reported. Also sets the last death test message string.
     pub unsafe fn Passed(this: *mut Self, status_ok: bool) -> bool {
         if !Self::spawned(this) {
             return false;
@@ -1009,8 +1031,8 @@ impl DeathTestImpl {
     }
 }
 
-// Note: The return value points into args, so the return value's lifetime is
-// bound to that of args.
+/// Note: The return value points into args, so the return value's lifetime is
+/// bound to that of args.
 pub unsafe fn CreateArgvFromArgs(ret: *mut vector_i8_ptr, args: *mut vector_string) {
     *ret = vector_i8_ptr::new();
     let _result = rt::guard(ret);
@@ -1018,37 +1040,37 @@ pub unsafe fn CreateArgvFromArgs(ret: *mut vector_i8_ptr, args: *mut vector_stri
     for arg in rt::each(vector_string::begin(args).__i_, vector_string::end(args).__i_) {
         vector_i8_ptr::__Cr_push_back_T_780bf(ret, string::__Cr_op_index_usize_7901d(arg, 0));
     }
-    vector_i8_ptr::__Cr_push_back_T_780bf(ret, std::ptr::null_mut::<i8>());
+    vector_i8_ptr::__Cr_push_back_T_780bf(ret, std::ptr::null_mut::<i8>()); // Extra null terminator.
     core::mem::forget(_result);
 }
 
-// ForkingDeathTest provides implementations for most of the abstract
-// methods of the DeathTest interface.  Only the AssumeRole method is
-// left undefined.
+/// ForkingDeathTest provides implementations for most of the abstract
+/// methods of the DeathTest interface.  Only the AssumeRole method is
+/// left undefined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForkingDeathTest {
     pub base: DeathTest,
-    // The textual content of the code this object is testing.  This class
-    // doesn't own this string and should not attempt to delete it.
+    /// The textual content of the code this object is testing.  This class
+    /// doesn't own this string and should not attempt to delete it.
     pub statement_: *const i8,
-    // A matcher that's expected to match the stderr output by the child process.
+    /// A matcher that's expected to match the stderr output by the child process.
     pub matcher_: Matcher_string_ref,
-    // True if the death test child process has been successfully spawned.
+    /// True if the death test child process has been successfully spawned.
     pub spawned_: bool,
-    // The exit status of the child process.
+    /// The exit status of the child process.
     pub status_: i32,
-    // How the death test concluded.
+    /// How the death test concluded.
     pub outcome_: DeathTestOutcome,
-    // Descriptor to the read end of the pipe to the child process.  It is
-    // always -1 in the child process.  The child keeps its write end of the
-    // pipe in write_fd_.
+    /// Descriptor to the read end of the pipe to the child process.  It is
+    /// always -1 in the child process.  The child keeps its write end of the
+    /// pipe in write_fd_.
     pub read_fd_: i32,
-    // Descriptor to the child's write end of the pipe to the parent process.
-    // It is always -1 in the parent process.  The parent keeps its end of the
-    // pipe in read_fd_.
+    /// Descriptor to the child's write end of the pipe to the parent process.
+    /// It is always -1 in the parent process.  The parent keeps its end of the
+    /// pipe in read_fd_.
     pub write_fd_: i32,
-    // PID of child process during death test; 0 in the child process itself.
+    /// PID of child process during death test; 0 in the child process itself.
     pub child_pid_: i32,
 }
 
@@ -1088,7 +1110,7 @@ impl ForkingDeathTest {
     #[inline]
     pub unsafe fn set_child_pid(this: *mut Self, child_pid: i32) { (*this).child_pid_ = child_pid; }
 
-    // Constructs a ForkingDeathTest.
+    /// Constructs a ForkingDeathTest.
     pub unsafe fn ctor(this: *mut Self, a_statement: *const i8, matcher: *mut Matcher_string_ref) {
         DeathTestImpl::ctor(
             this as *mut DeathTestImpl,
@@ -1099,9 +1121,10 @@ impl ForkingDeathTest {
         (*this).child_pid_ = -1;
     }
 
-    // Waits for the child in a death test to exit, returning its exit
-    // status, or 0 if no child process exists.  As a side effect, sets the
-    // outcome data member.
+    /// All of these virtual functions are inherited from DeathTest.
+    /// Waits for the child in a death test to exit, returning its exit
+    /// status, or 0 if no child process exists.  As a side effect, sets the
+    /// outcome data member.
     pub unsafe fn Wait(this: *mut Self) -> i32 {
         if !DeathTestImpl::spawned(this as *const DeathTestImpl) {
             return 0;
@@ -1181,8 +1204,8 @@ impl ForkingDeathTest {
     }
 }
 
-// A concrete death test class that forks, then immediately runs the test
-// in the child process.
+/// A concrete death test class that forks, then immediately runs the test
+/// in the child process.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoExecDeathTest {
@@ -1232,8 +1255,8 @@ impl NoExecDeathTest {
         (*this).base.base.vptr = &raw const NoExecDeathTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    // The AssumeRole process for a fork-and-run death test.  It implements a
-    // straightforward fork, with a simple pipe to transmit the status byte.
+    /// The AssumeRole process for a fork-and-run death test.  It implements a
+    /// straightforward fork, with a simple pipe to transmit the status byte.
     pub unsafe fn AssumeRole(this: *mut Self) -> DeathTest_TestRole {
         let thread_count = GetThreadCount();
         if thread_count != 1 {
@@ -1529,16 +1552,16 @@ impl NoExecDeathTest {
     }
 }
 
-// A concrete death test class that forks and re-executes the main
-// program from the beginning, with command-line flags set that cause
-// only this specific death test to be run.
+/// A concrete death test class that forks and re-executes the main
+/// program from the beginning, with command-line flags set that cause
+/// only this specific death test to be run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecDeathTest {
     pub base: ForkingDeathTest,
-    // The name of the file in which the death test is located.
+    /// The name of the file in which the death test is located.
     pub file_: *const i8,
-    // The line number on which the death test is located.
+    /// The line number on which the death test is located.
     pub line_: i32,
 }
 
@@ -1601,18 +1624,20 @@ impl ExecDeathTest {
     }
 }
 
-// A struct that encompasses the arguments to the child process of a
-// threadsafe-style death test process.
+/// A struct that encompasses the arguments to the child process of a
+/// threadsafe-style death test process.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecDeathTestArgs {
+    /// Command-line arguments for the child's call to exec
     pub argv: *const *mut i8,
+    /// File descriptor to close; the read end of a pipe
     pub close_fd: i32,
 }
 
-// The main function for a threadsafe-style death test child process.
-// This function is called in a clone()-ed process and thus must avoid
-// any potentially unsafe operations like malloc or libc functions.
+/// The main function for a threadsafe-style death test child process.
+/// This function is called in a clone()-ed process and thus must avoid
+/// any potentially unsafe operations like malloc or libc functions.
 pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
     let args = child_arg as *mut ExecDeathTestArgs;
     loop {
@@ -1784,6 +1809,21 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
     }
 }
 
+/// Two utility routines that together determine the direction the stack
+/// grows.
+/// This could be accomplished more elegantly by a single recursive
+/// function, but we want to guard against the unlikely possibility of
+/// a smart compiler optimizing the recursion away.
+///
+/// GTEST_NO_INLINE_ is required to prevent GCC 4.6 from inlining
+/// StackLowerThanAddress into StackGrowsDown, which then doesn't give
+/// correct answer.
+/// Make sure sanitizers do not tamper with the stack here.
+/// Ideally, we want to use `__builtin_frame_address` instead of a local variable
+/// address with sanitizer disabled, but it does not work when the
+/// compiler optimizes the stack frame out, which happens on PowerPC targets.
+/// HWAddressSanitizer add a random tag to the MSB of the local variable address,
+/// making comparison result unpredictable.
 #[inline(never)]
 pub unsafe fn StackLowerThanAddress(ptr: *const rt::c_void, result: *mut bool) {
     let mut dummy: i32 = 0;
@@ -1791,6 +1831,7 @@ pub unsafe fn StackLowerThanAddress(ptr: *const rt::c_void, result: *mut bool) {
         .__Cr_call_T_T_const_a3153(&raw mut dummy as *const rt::c_void, ptr);
 }
 
+/// Make sure AddressSanitizer does not tamper with the stack here.
 pub unsafe fn StackGrowsDown() -> bool {
     let mut dummy: i32 = 0;
     let mut result = false;
@@ -1798,13 +1839,13 @@ pub unsafe fn StackGrowsDown() -> bool {
     result
 }
 
-// Spawns a child process with the same executable as the current process in
-// a thread-safe manner and instructs it to run the death test.  The
-// implementation uses fork(2) + exec.  On systems where clone(2) is
-// available, it is used instead, being slightly more thread-safe.  On QNX,
-// fork supports only single-threaded environments, so this function uses
-// spawn(2) there instead.  The function dies with an error message if
-// anything goes wrong.
+/// Spawns a child process with the same executable as the current process in
+/// a thread-safe manner and instructs it to run the death test.  The
+/// implementation uses fork(2) + exec.  On systems where clone(2) is
+/// available, it is used instead, being slightly more thread-safe.  On QNX,
+/// fork supports only single-threaded environments, so this function uses
+/// spawn(2) there instead.  The function dies with an error message if
+/// anything goes wrong.
 pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i32 {
     let mut args = ExecDeathTestArgs { argv, close_fd };
     let mut child_pid: i32 = -1;
@@ -2197,10 +2238,10 @@ pub static ExecDeathTestSpawnChild_stack_grows_down: rt::Late<bool> = rt::Late::
 pub static ExecDeathTestSpawnChild_stack_grows_down_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ExecDeathTest {
-    // The AssumeRole process for a fork-and-exec death test.  It re-executes the
-    // main program from the beginning, setting the --gtest_filter
-    // and --gtest_internal_run_death_test flags to cause only the current
-    // death test to be re-run.
+    /// The AssumeRole process for a fork-and-exec death test.  It re-executes the
+    /// main program from the beginning, setting the --gtest_filter
+    /// and --gtest_internal_run_death_test flags to cause only the current
+    /// death test to be re-run.
     pub unsafe fn AssumeRole(this: *mut Self) -> DeathTest_TestRole {
         let impl_ = GetUnitTestImpl() as *const UnitTestImpl;
         let flag = UnitTestImpl::internal_run_death_test_flag(impl_);
@@ -2264,6 +2305,8 @@ impl ExecDeathTest {
                 break;
             }
         }
+        // Clear the close-on-exec flag on the write end of the pipe, lest
+        // it be closed when the child process does an exec:
         loop {
             if !IsTrue(fcntl_c695b(pipe_fd[1], 2, 0) != -1) {
                 {
@@ -2529,11 +2572,11 @@ impl ExecDeathTest {
 }
 
 impl DefaultDeathTestFactory {
-    // Creates a concrete DeathTest-derived class that depends on the
-    // --gtest_death_test_style flag, and sets the pointer pointed to
-    // by the "test" argument to its address.  If the test should be
-    // skipped, sets that pointer to NULL.  Returns true, unless the
-    // flag is set to an invalid value.
+    /// Creates a concrete DeathTest-derived class that depends on the
+    /// --gtest_death_test_style flag, and sets the pointer pointed to
+    /// by the "test" argument to its address.  If the test should be
+    /// skipped, sets that pointer to NULL.  Returns true, unless the
+    /// flag is set to an invalid value.
     pub unsafe fn Create(
         this: *mut Self,
         statement: *const i8,
@@ -2602,6 +2645,7 @@ impl DefaultDeathTestFactory {
                 return true;
             }
         }
+        // GTEST_OS_WINDOWS
         if op_eq_i8_char_traits_i8_allocator_i8(FLAGS_gtest_death_test_style.p(), c"threadsafe".as_ptr()) {
             {
                 rt::temp!(t_9, Matcher_string_ref);
@@ -2619,6 +2663,7 @@ impl DefaultDeathTestFactory {
                 *test = &raw mut (*p_10).base.base;
             }
         } else {
+            // NOLINT - this is more readable than unbalanced brackets inside #if.
             {
                 rt::temp!(t_13, string);
                 rt::temp!(t_12, string);
@@ -2642,9 +2687,9 @@ impl DefaultDeathTestFactory {
     }
 }
 
-// Returns a newly created InternalRunDeathTestFlag object with fields
-// initialized from the GTEST_FLAG(internal_run_death_test) flag if
-// the flag is specified; otherwise returns NULL.
+/// Returns a newly created InternalRunDeathTestFlag object with fields
+/// initialized from the GTEST_FLAG(internal_run_death_test) flag if
+/// the flag is specified; otherwise returns NULL.
 pub unsafe fn ParseInternalRunDeathTestFlag() -> *mut InternalRunDeathTestFlag {
     if string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p()) {
         return std::ptr::null_mut::<InternalRunDeathTestFlag>();

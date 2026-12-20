@@ -34,6 +34,10 @@ use crate::src::codegen::x64::register_x64::{
 };
 
 impl CallInterfaceDescriptor {
+    /// Helper for defining the default register set.
+    ///
+    /// Use auto for the return type to allow different architectures to have
+    /// differently sized default register arrays.
     #[inline]
     pub unsafe fn DefaultRegisterArray() -> __Cr_array_b7f31<Register, 5> {
         let registers = RegisterArray_Register_fac1(rax, rbx, rcx, rdx, rdi);
@@ -48,7 +52,6 @@ impl CallInterfaceDescriptor {
 }
 
 impl WriteBarrierDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 6> {
         RegisterArray_Register_e0e1(rdi, rbx, rdx, rcx, rax, rsi)
@@ -56,179 +59,144 @@ impl WriteBarrierDescriptor {
 }
 
 impl LoadDescriptor {
-    // static
     #[inline]
     pub unsafe fn ReceiverRegister() -> Register { rdx }
 
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { rcx }
 
-    // static
     #[inline]
     pub unsafe fn SlotRegister() -> Register { rax }
 }
 
 impl LoadWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn VectorRegister() -> Register { rbx }
 }
 
 impl KeyedLoadBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn ReceiverRegister() -> Register { rdx }
 
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { kInterpreterAccumulatorRegister }
 
-    // static
     #[inline]
     pub unsafe fn SlotRegister() -> Register { rcx }
 }
 
 impl KeyedLoadWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn VectorRegister() -> Register { rbx }
 }
 
 impl EnumeratedKeyedLoadBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn EnumIndexRegister() -> Register { rdi }
 
-    // static
     #[inline]
     pub unsafe fn CacheTypeRegister() -> Register { r8 }
 
-    // static
     #[inline]
     pub unsafe fn SlotRegister() -> Register { rcx }
 }
 
 impl KeyedHasICBaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn ReceiverRegister() -> Register { kInterpreterAccumulatorRegister }
 
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { rdx }
 
-    // static
     #[inline]
     pub unsafe fn SlotRegister() -> Register { rcx }
 }
 
 impl KeyedHasICWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn VectorRegister() -> Register { rbx }
 }
 
 impl LoadWithReceiverAndVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn LookupStartObjectRegister() -> Register { rdi }
 }
 
 impl StoreDescriptor {
-    // static
     #[inline]
     pub unsafe fn ReceiverRegister() -> Register { rdx }
 
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { rcx }
 
-    // static
     #[inline]
     pub unsafe fn ValueRegister() -> Register { rax }
 
-    // static
     #[inline]
     pub unsafe fn SlotRegister() -> Register { rdi }
 }
 
 impl StoreWithVectorDescriptor {
-    // static
     #[inline]
     pub unsafe fn VectorRegister() -> Register { rbx }
 }
 
 impl DefineKeyedOwnDescriptor {
-    // static
     #[inline]
     pub unsafe fn FlagsRegister() -> Register { r11 }
 }
 
 impl StoreTransitionDescriptor {
-    // static
     #[inline]
     pub unsafe fn MapRegister() -> Register { r11 }
 }
 
 impl CallApiGetterDescriptor {
-    // static
     #[inline]
     pub unsafe fn NameRegister() -> Register { (*kCArgRegs.p())[0] }
 
-    // static
     #[inline]
     pub unsafe fn CallbackRegister() -> Register { rbx }
 }
 
 impl GrowArrayElementsDescriptor {
-    // static
     #[inline]
     pub unsafe fn ObjectRegister() -> Register { rax }
 
-    // static
     #[inline]
     pub unsafe fn KeyRegister() -> Register { rbx }
 }
 
 impl BaselineLeaveFrameDescriptor {
-    // static
     #[inline]
     pub unsafe fn ParamsSizeRegister() -> Register { rbx }
 
-    // static
     #[inline]
     pub unsafe fn WeightRegister() -> Register { rcx }
 }
 
 impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    // static
     #[inline]
     pub unsafe fn FlagsRegister() -> Register { r8 }
 
-    // static
     #[inline]
     pub unsafe fn FeedbackVectorRegister() -> Register { r9 }
 
-    // static
     #[inline]
     pub unsafe fn TemporaryRegister() -> Register { r11 }
 }
 
 impl TypeConversionDescriptor {
-    // static
     #[inline]
     pub unsafe fn ArgumentRegister() -> Register { rax }
 }
 
 impl TypeofDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> { RegisterArray_Register_680(rax) }
 }
 
 impl CallTrampolineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         // rax : number of arguments
@@ -238,7 +206,6 @@ impl CallTrampolineDescriptor {
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         // rdi : the source
@@ -248,7 +215,6 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rdi : the source
@@ -259,7 +225,6 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
 }
 
 impl CallVarargsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         // rax : number of arguments (on the stack)
@@ -271,7 +236,6 @@ impl CallVarargsDescriptor {
 }
 
 impl CallForwardVarargsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rax : number of arguments
@@ -282,7 +246,6 @@ impl CallForwardVarargsDescriptor {
 }
 
 impl CallFunctionTemplateDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         // rdx: the function template info
@@ -292,7 +255,6 @@ impl CallFunctionTemplateDescriptor {
 }
 
 impl CallFunctionTemplateGenericDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rdx: the function template info
@@ -303,7 +265,6 @@ impl CallFunctionTemplateGenericDescriptor {
 }
 
 impl CallWithSpreadDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rax : number of arguments (on the stack)
@@ -314,7 +275,6 @@ impl CallWithSpreadDescriptor {
 }
 
 impl CallWithArrayLikeDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         // rdi : the target to call
@@ -324,7 +284,6 @@ impl CallWithArrayLikeDescriptor {
 }
 
 impl ConstructVarargsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
         // rax : number of arguments (on the stack)
@@ -337,7 +296,6 @@ impl ConstructVarargsDescriptor {
 }
 
 impl ConstructForwardVarargsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         // rax : number of arguments
@@ -349,7 +307,6 @@ impl ConstructForwardVarargsDescriptor {
 }
 
 impl ConstructWithSpreadDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         // rax : number of arguments (on the stack)
@@ -361,7 +318,6 @@ impl ConstructWithSpreadDescriptor {
 }
 
 impl ConstructWithArrayLikeDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rdi : the target to call
@@ -372,7 +328,6 @@ impl ConstructWithArrayLikeDescriptor {
 }
 
 impl ConstructStubDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
         // rax : number of arguments
@@ -383,13 +338,11 @@ impl ConstructStubDescriptor {
 }
 
 impl AbortDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> { RegisterArray_Register_680(rdx) }
 }
 
 impl CompareDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(rdx, rax)
@@ -397,7 +350,6 @@ impl CompareDescriptor {
 }
 
 impl BinaryOpDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680(rdx, rax)
@@ -405,13 +357,11 @@ impl BinaryOpDescriptor {
 }
 
 impl Compare_BaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rdx, rax, rbx) }
 }
 
 impl CompareAndTryPatchCodeDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(rdx, rax, rbx, rdi)
@@ -419,7 +369,6 @@ impl CompareAndTryPatchCodeDescriptor {
 }
 
 impl BinaryOpAndTryPatchCodeDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(rdx, rax, rbx, rdi)
@@ -427,59 +376,48 @@ impl BinaryOpAndTryPatchCodeDescriptor {
 }
 
 impl UnaryOpAndTryPatchCodeDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rax, rbx, rdi) }
 }
 
 impl Compare_WithEmbeddedFeedbackOffsetDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rdx, rax, rbx) }
 }
 
 impl BinaryOp_BaselineDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rdx, rax, rbx) }
 }
 
 impl BinaryOp_WithEmbeddedFeedbackOffsetDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rdx, rax, rbx) }
 }
 
 impl CallApiCallbackOptimizedDescriptor {
-    // static
     #[inline]
     pub unsafe fn ApiFunctionAddressRegister() -> Register { rdx }
 
-    // static
     #[inline]
     pub unsafe fn ActualArgumentsCountRegister() -> Register { rcx }
 
-    // static
     #[inline]
     pub unsafe fn FunctionTemplateInfoRegister() -> Register { rbx }
 }
 
 impl CallApiCallbackGenericDescriptor {
-    // static
     #[inline]
     pub unsafe fn ActualArgumentsCountRegister() -> Register { rcx }
 
-    // static
     #[inline]
     pub unsafe fn FunctionTemplateInfoRegister() -> Register { rbx }
 
-    // static
     #[inline]
     pub unsafe fn TopmostScriptHavingContextRegister() -> Register { rdx }
 }
 
 impl InterpreterDispatchDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 4> {
         RegisterArray_Register_Register_Register(
@@ -492,35 +430,41 @@ impl InterpreterDispatchDescriptor {
 }
 
 impl InterpreterPushArgsThenCallDescriptor {
-    // static
     #[inline]
-    pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> { RegisterArray_Register_Register(rax, rbx, rdi) }
+    pub unsafe fn registers() -> __Cr_array_b7f31<Register, 3> {
+        // the target callable to be call
+        RegisterArray_Register_Register(/* argument count */ rax, /* address of first argument */ rbx, rdi)
+    }
 }
 
 impl InterpreterPushArgsThenConstructDescriptor {
-    // static
     #[inline]
-    pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> { RegisterArray_Register_fac1(rax, rcx, rdi, rdx, rbx) }
+    pub unsafe fn registers() -> __Cr_array_b7f31<Register, 5> {
+        // allocation site feedback if available, undefined otherwise
+        RegisterArray_Register_fac1(
+            /* argument count */ rax, /* address of first argument */ rcx,
+            /* constructor to call */ rdi, /* new target */ rdx, rbx,
+        )
+    }
 }
 
 impl ConstructForwardAllArgsDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
-        RegisterArray_Register_Register_Register_680(rdi, rdx)
+        // new target
+        RegisterArray_Register_Register_Register_680(/* constructor to call */ rdi, rdx)
     }
 }
 
 impl ResumeGeneratorDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
-        RegisterArray_Register_Register_Register_680(rax, rdx)
+        // the JSGeneratorObject / JSAsyncGeneratorObject to resume
+        RegisterArray_Register_Register_Register_680(/* the value to pass to the generator */ rax, rdx)
     }
 }
 
 impl RunMicrotasksEntryDescriptor {
-    // static
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 2> {
         RegisterArray_Register_Register_Register_680((*kCArgRegs.p())[0], (*kCArgRegs.p())[1])
@@ -528,6 +472,12 @@ impl RunMicrotasksEntryDescriptor {
 }
 
 impl WasmJSToWasmWrapperDescriptor {
+    /// Only the first parameter, `WrapperBuffer` gets passed over a register, the
+    /// instance and the js-array get passed over the stack. The reason is that
+    /// these parameters get forwarded to another function, and GC's may happen
+    /// until this other function gets called. By passing these parameters over the
+    /// stack the references get scanned as part of the caller frame, and the GC
+    /// does not have to scan anything on the `WasmJSToWasmWrapper` frame.
     #[inline]
     pub unsafe fn registers() -> __Cr_array_b7f31<Register, 1> {
         // Arbitrarily picked register.

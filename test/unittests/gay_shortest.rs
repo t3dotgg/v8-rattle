@@ -29,6 +29,10 @@
 
 use crate::src::base::vector::base_Vector_d161b;
 
+// This file contains 100.000 decimal representations of random doubles. They
+// have been generated using Gay's dtoa to produce the shortest representation:
+//          decimal_rep = dtoa(v, 0, 0, &decimal_point, &sign, nullptr);
+
 pub static kShortestTestNumbers: rt::Const<[PrecomputedShortest; 100000]> = rt::Const::new([
     PrecomputedShortest {
         v: 1.3252057186783201e-106,

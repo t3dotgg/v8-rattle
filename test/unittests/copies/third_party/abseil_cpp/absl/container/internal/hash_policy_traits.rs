@@ -50,35 +50,35 @@ use crate::third_party::re2::src::re2::dfa::DFA_State;
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 
 impl hash_policy_traits<FlatHashMapPolicy_FastTypeIdType_fn> {
-    // Provides generalized access to the key for elements, both for elements in
-    // the table and for elements that have not yet been inserted (or even
-    // constructed).  We would like an API that allows us to say: `key(args...)`
-    // but we cannot do that for all cases, so we use this more general API that
-    // can be used for many things, including the following:
-    //
-    //   - Given an element in a table, get its key.
-    //   - Given an element initializer, get its key.
-    //   - Given `emplace()` arguments, get the element key.
-    //
-    // Implementations of this must adhere to a very strict technical
-    // specification around aliasing and consuming arguments:
-    //
-    // Let `value_type` be the result type of `element()` without ref- and
-    // cv-qualifiers. The first argument is a functor, the rest are constructor
-    // arguments for `value_type`. Returns `std::forward<F>(f)(k, xs...)`, where
-    // `k` is the element key, and `xs...` are the new constructor arguments for
-    // `value_type`. It's allowed for `k` to alias `xs...`, and for both to alias
-    // `ts...`. The key won't be touched once `xs...` are used to construct an
-    // element; `ts...` won't be touched at all, which allows `apply()` to consume
-    // any rvalues among them.
-    //
-    // If `value_type` is constructible from `Ts&&...`, `Policy::apply()` must not
-    // trigger a hard compile error unless it originates from `f`. In other words,
-    // `Policy::apply()` must be SFINAE-friendly. If `value_type` is not
-    // constructible from `Ts&&...`, either SFINAE or a hard compile error is OK.
-    //
-    // If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
-    // `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
+    /// Provides generalized access to the key for elements, both for elements in
+    /// the table and for elements that have not yet been inserted (or even
+    /// constructed).  We would like an API that allows us to say: `key(args...)`
+    /// but we cannot do that for all cases, so we use this more general API that
+    /// can be used for many things, including the following:
+    ///
+    ///   - Given an element in a table, get its key.
+    ///   - Given an element initializer, get its key.
+    ///   - Given `emplace()` arguments, get the element key.
+    ///
+    /// Implementations of this must adhere to a very strict technical
+    /// specification around aliasing and consuming arguments:
+    ///
+    /// Let `value_type` be the result type of `element()` without ref- and
+    /// cv-qualifiers. The first argument is a functor, the rest are constructor
+    /// arguments for `value_type`. Returns `std::forward<F>(f)(k, xs...)`, where
+    /// `k` is the element key, and `xs...` are the new constructor arguments for
+    /// `value_type`. It's allowed for `k` to alias `xs...`, and for both to alias
+    /// `ts...`. The key won't be touched once `xs...` are used to construct an
+    /// element; `ts...` won't be touched at all, which allows `apply()` to consume
+    /// any rvalues among them.
+    ///
+    /// If `value_type` is constructible from `Ts&&...`, `Policy::apply()` must not
+    /// trigger a hard compile error unless it originates from `f`. In other words,
+    /// `Policy::apply()` must be SFINAE-friendly. If `value_type` is not
+    /// constructible from `Ts&&...`, either SFINAE or a hard compile error is OK.
+    ///
+    /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
+    /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
     pub unsafe fn apply_0510(f: *mut EqualElement_FastTypeIdType_9acc, ts: *mut pair_FastTypeIdType_fn) -> bool {
         FlatHashMapPolicyBase::apply_4df4(f, ts)

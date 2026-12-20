@@ -151,6 +151,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     GetTypeName_FuzzBinopOp, GetTypeName_RefType, GetTypeName_SubType, GetTypeName_ValType,
 };
 
+// IWYU pragma: private, include "fuzztest/fuzztest.h"
+// IWYU pragma: friend fuzztest/.*
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainBuilder {
@@ -177,8 +180,8 @@ impl DomainBuilder {
         }
     }
 
-    // Return a domain referred by `name`. Such a domain doesn't know what type of
-    // values it can handle until we call Set on the name.
+    /// Return a domain referred by `name`. Such a domain doesn't know what type of
+    /// values it can handle until we call Set on the name.
     #[inline]
     pub unsafe fn Get_Value(ret: *mut Domain<Value>, this: *mut Self, name: basic_string_view<i8, char_traits_i8>) {
         {
@@ -252,11 +255,11 @@ impl DomainBuilder {
         );
     }
 
-    // Return the top level domain that is used for generating and mutating
-    // values. This is also the only domain that a user should actually use. We
-    // should set every named domain in the builder before we call Finalize. And
-    // after calling it, the domain builder is invalidated and cannot be used
-    // anymore.
+    /// Return the top level domain that is used for generating and mutating
+    /// values. This is also the only domain that a user should actually use. We
+    /// should set every named domain in the builder before we call Finalize. And
+    /// after calling it, the domain builder is invalidated and cannot be used
+    /// anymore.
     #[inline]
     pub unsafe fn Finalize_Value(
         ret: *mut Domain<Value>,
@@ -349,7 +352,7 @@ impl DomainBuilder {
         };
     }
 
-    // Return the raw pointer of the indirections.
+    /// Return the raw pointer of the indirections.
     #[inline]
     pub unsafe fn GetIndirect_Value(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> *mut MoveOnlyAny {
         // Cast `name` to absl::string_view for platforms where this type is not
@@ -385,8 +388,8 @@ impl DomainBuilder {
     }
 }
 
-// Domains that uses a layer of indirection. This allows us to create domains
-// for recursive data structures.
+/// Domains that uses a layer of indirection. This allows us to create domains
+/// for recursive data structures.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainBuilder_IndirectDomain_Value {
@@ -526,14 +529,14 @@ impl DomainBuilder_IndirectDomain_Value {
     }
 }
 
-// Same as Domain<T>, but also holds ownership of the lookup table.
-// This is for toplevel domains.
+/// Same as Domain<T>, but also holds ownership of the lookup table.
+/// This is for toplevel domains.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainBuilder_OwningDomain_Value {
     pub base: DomainBase_57a8,
     pub inner_: Domain<Value>,
-    // Domains are copy constructible, so we need shared access to this table.
+    /// Domains are copy constructible, so we need shared access to this table.
     pub domain_lookup_table_: shared_ptr<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb>,
 }
 
@@ -694,17 +697,20 @@ impl DomainBuilder_OwningDomain_Value {
     }
 }
 
-// Arbitrary<T>() represents any value of type T.
-//
-// Example usage:
-//
-//   Arbitrary<int>()  // Any `int` value.
-//
-// The Arbitrary<T>() domain is implemented for all native C++ types and for
-// protocol buffers. E.g.,:
-//
-//   Arbitrary<absl::flat_hash_map<uint32_t, MyProtoMessage>>()
-//
+// This namespace is here only as a way to disable ADL (argument-dependent
+// lookup). Names should be used from the fuzztest:: namespace.
+
+/// Arbitrary<T>() represents any value of type T.
+///
+/// Example usage:
+///
+///   Arbitrary<int>()  // Any `int` value.
+///
+/// The Arbitrary<T>() domain is implemented for all native C++ types and for
+/// protocol buffers. E.g.,:
+///
+///   Arbitrary<absl::flat_hash_map<uint32_t, MyProtoMessage>>()
+///
 pub unsafe fn Arbitrary_bool(ret: *mut ArbitraryImpl_bool) {
     *ret = ArbitraryImpl_bool { base: DomainBase_ArbitraryImpl_bool_bool::domain_implementor_new_42b12() };
 }
@@ -727,13 +733,13 @@ pub unsafe fn Arbitrary_u32(ret: *mut ArbitraryImpl<u32>) { *ret = ArbitraryImpl
 
 pub unsafe fn Arbitrary_u16(ret: *mut ArbitraryImpl<u16>) { *ret = ArbitraryImpl::<u16>::internal_new_0f3b7(); }
 
-// ElementOf(values) represents the input domain composed of the explicitly
-// listed `values`.
-//
-// Example usage:
-//
-//   ElementOf({0xDEADBEEF, 0xBADDCAFE, 0xFEEDFACE})
-//
+/// ElementOf(values) represents the input domain composed of the explicitly
+/// listed `values`.
+///
+/// Example usage:
+///
+///   ElementOf({0xDEADBEEF, 0xBADDCAFE, 0xFEEDFACE})
+///
 pub unsafe fn ElementOf_i32(ret: *mut ElementOfImpl<i32, vector_i32>, values: initializer_list<i32>) {
     {
         rt::temp!(t_1, vector_i32);
@@ -858,8 +864,7 @@ pub unsafe fn Just_Value(ret: *mut ElementOfImpl<Value, __Cr_vector_Value_e452e>
             t_1.p(),
             initializer_list::<Value> {
                 __begin_: {
-                    let a_3 = t_2.p() as *mut Value;
-                    Json_ctor_Value_ref_6eaf1(a_3, val);
+                    Json_ctor_Value_ref_6eaf1(t_2.p() as *mut Value, val);
                     t_2.live()
                 } as *const Value,
                 __size_: 1,
@@ -1264,16 +1269,16 @@ pub unsafe fn OneOf_aafc(
     }
 }
 
-// Filter(predicate, inner) combinator creates a domain that filters out values
-// with `predicate` from an `inner` domain.
-//
-// IMPORTANT: Use this only to filter out a small subset of the original domain,
-// otherwise fuzzing won't be effective.
-//
-// Example usage:
-//
-//   Filter([](int x) { return x != kSentinel; }, Arbitrary<int>())
-//
+/// Filter(predicate, inner) combinator creates a domain that filters out values
+/// with `predicate` from an `inner` domain.
+///
+/// IMPORTANT: Use this only to filter out a small subset of the original domain,
+/// otherwise fuzzing won't be effective.
+///
+/// Example usage:
+///
+///   Filter([](int x) { return x != kSentinel; }, Arbitrary<int>())
+///
 pub unsafe fn Filter_30de(
     ret: *mut FilterImpl_Flags,
     predicate: ArbitraryFlags_Lambda_58,
@@ -1309,13 +1314,13 @@ pub unsafe fn Filter_94d8(
     }
 }
 
-// InRange(min, max) represents any value between [min, max], closed interval.
-// Supports integral and floating point types.
-//
-// Example usage:
-//
-//   InRange(0.0, 1.0)  // Any probability value.
-//
+/// InRange(min, max) represents any value between [min, max], closed interval.
+/// Supports integral and floating point types.
+///
+/// Example usage:
+///
+///   InRange(0.0, 1.0)  // Any probability value.
+///
 pub unsafe fn InRange_i8(ret: *mut InRangeImpl<i8>, min: i8, max: i8) { InRangeImpl::<i8>::ctor_i8(ret, min, max); }
 
 pub unsafe fn InRange_i32(ret: *mut InRangeImpl<i32>, min: i32, max: i32) {
@@ -1328,36 +1333,36 @@ pub unsafe fn InRange_u32(ret: *mut InRangeImpl<u32>, min: u32, max: u32) {
     InRangeImpl::<u32>::ctor_u32(ret, min, max);
 }
 
-// BitFlagCombinationOf(flags) represents any combination of binary `flags` via
-// bitwise operations.
-//
-// Example usage:
-//
-//   enum Options {
-//     kFirst  = 1 << 0,
-//     kSecond = 1 << 1,
-//     kThird  = 1 << 2,
-//   };
-//
-//   BitFlagCombinationOf({kFirst, kThird})
-//
-// will includes {0, kFirst, kThird,  kFirst | kThird}.
+/// BitFlagCombinationOf(flags) represents any combination of binary `flags` via
+/// bitwise operations.
+///
+/// Example usage:
+///
+///   enum Options {
+///     kFirst  = 1 << 0,
+///     kSecond = 1 << 1,
+///     kThird  = 1 << 2,
+///   };
+///
+///   BitFlagCombinationOf({kFirst, kThird})
+///
+/// will includes {0, kFirst, kThird,  kFirst | kThird}.
 pub unsafe fn BitFlagCombinationOf_Flag(ret: *mut BitFlagCombinationOfImpl_Flag, flags: initializer_list<i32>) {
     BitFlagCombinationOfImpl_Flag::ctor(ret, MakeSpan_const_Flag(flags.begin(), flags.end()));
 }
 
-// ContainerOf<T>(inner) combinator creates a domain for a container T (eg, a
-// std::vector, std::set, etc) where elements are created from `inner`.
-//
-// Example usage:
-//
-//   ContainerOf<std::vector<int>>(InRange(1, 2021))
-//
-// The domain also supports customizing the minimum and maximum size via the
-// `WithSize`, `WithMinSize` and `WithMaxSize` functions. Eg:
-//
-//   ContainerOf<std::vector<int>>(Arbitrary<int>()).WithMaxSize(5)
-//
+/// ContainerOf<T>(inner) combinator creates a domain for a container T (eg, a
+/// std::vector, std::set, etc) where elements are created from `inner`.
+///
+/// Example usage:
+///
+///   ContainerOf<std::vector<int>>(InRange(1, 2021))
+///
+/// The domain also supports customizing the minimum and maximum size via the
+/// `WithSize`, `WithMinSize` and `WithMaxSize` functions. Eg:
+///
+///   ContainerOf<std::vector<int>>(Arbitrary<int>()).WithMaxSize(5)
+///
 pub unsafe fn ContainerOf_map_string_Value_30a9(
     ret: *mut AssociativeContainerOfImpl_map_string_Value_0029,
     inner: *mut AggregateOfImpl_22b7,
@@ -1609,13 +1614,13 @@ pub unsafe fn AsciiChar(ret: *mut InRangeImpl<i8>) { InRange_i8(ret, 0, 127); }
 #[inline]
 pub unsafe fn PrintableAsciiChar(ret: *mut InRangeImpl<i8>) { InRange_i8(ret, 32, 126); }
 
-// StringOf(inner) combinator creates a `std::string` domain with characters of
-// the `inner` domain.
-//
-// Example usage:
-//
-//   StringOf(AsciiChar())
-//
+/// StringOf(inner) combinator creates a `std::string` domain with characters of
+/// the `inner` domain.
+///
+/// Example usage:
+///
+///   StringOf(AsciiChar())
+///
 #[inline]
 pub unsafe fn StringOf_InRangeImpl_i8(
     ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i8,
@@ -1628,7 +1633,7 @@ pub unsafe fn StringOf_InRangeImpl_i8(
     }
 }
 
-// AsciiString() represents `std::string`-s composed of ASCII characters.
+/// AsciiString() represents `std::string`-s composed of ASCII characters.
 #[inline]
 pub unsafe fn AsciiString(ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i8) {
     {
@@ -1638,18 +1643,18 @@ pub unsafe fn AsciiString(ret: *mut SequenceContainerOfImpl_string_InRangeImpl_i
     }
 }
 
-// StructOf<T>(inner...) combinator creates a user-defined type `T` domain with
-// fields of the `inner...` domains.
-//
-// Example usage:
-//
-//   struct Thing {
-//     int id;
-//     std::string name;
-//   };
-//
-//   StructOf<MyType>(InRange(0, 10), Arbitrary<std::string>())
-//
+/// StructOf<T>(inner...) combinator creates a user-defined type `T` domain with
+/// fields of the `inner...` domains.
+///
+/// Example usage:
+///
+///   struct Thing {
+///     int id;
+///     std::string name;
+///   };
+///
+///   StructOf<MyType>(InRange(0, 10), Arbitrary<std::string>())
+///
 pub unsafe fn StructOf_DriverActionSpec_0600(
     ret: *mut AggregateOfImpl_DriverActionSpec_3f17,
     inner: *mut ElementOfImpl_DriverActionKind,
@@ -1886,14 +1891,14 @@ pub unsafe fn StructOf_StructType_adc6(
     }
 }
 
-// PairOf(inner1, inner2) combinator creates a `std::pair` domain where the
-// first element is of `inner1` domain, and the second element is of `inner2`
-// domain.
-//
-// Example usage:
-//
-//   PairOf(InRange(0, 10), Arbitrary<std::string>())
-//
+/// PairOf(inner1, inner2) combinator creates a `std::pair` domain where the
+/// first element is of `inner1` domain, and the second element is of `inner2`
+/// domain.
+///
+/// Example usage:
+///
+///   PairOf(InRange(0, 10), Arbitrary<std::string>())
+///
 pub unsafe fn PairOf_fa21(
     ret: *mut AggregateOfImpl_22b7,
     inner1: *mut ArbitraryImpl_string,
@@ -1913,13 +1918,13 @@ pub unsafe fn PairOf_fa21(
     }
 }
 
-// TupleOf(inner...) combinator creates a `std::tuple` domain with elements of
-// `inner...` domains.
-//
-// Example usage:
-//
-//   TupleOf(InRange(0, 10), Arbitrary<std::string>())
-//
+/// TupleOf(inner...) combinator creates a `std::tuple` domain with elements of
+/// `inner...` domains.
+///
+/// Example usage:
+///
+///   TupleOf(InRange(0, 10), Arbitrary<std::string>())
+///
 pub unsafe fn TupleOf_6a69(
     ret: *mut AggregateOfImpl_0eec,
     inner: *mut AggregateOfImpl_array_Simd128_4_f915,
@@ -2474,22 +2479,22 @@ pub unsafe fn TupleOf_7fab(
     }
 }
 
-// VariantOf(inner...) combinator creates a `std::variant` domain with elements
-// of `inner...` domains.
-//
-// Example usage:
-//
-//   VariantOf(InRange(0, 10), Arbitrary<std::string>())
-//
-// VariantOf<T>(inner...) allows specifying a custom variant type `T`.
-//
-// Example usage:
-//
-//   VariantOf<absl::variant<int,std::string>>(InRange(0, 10),
-//                                             Arbitrary<std::string>())
-//
-// `T` can be an instantiation of `std::variant` or any other class that matches
-// its API. E.g., `absl::variant`.
+/// VariantOf(inner...) combinator creates a `std::variant` domain with elements
+/// of `inner...` domains.
+///
+/// Example usage:
+///
+///   VariantOf(InRange(0, 10), Arbitrary<std::string>())
+///
+/// VariantOf<T>(inner...) allows specifying a custom variant type `T`.
+///
+/// Example usage:
+///
+///   VariantOf<absl::variant<int,std::string>>(InRange(0, 10),
+///                                             Arbitrary<std::string>())
+///
+/// `T` can be an instantiation of `std::variant` or any other class that matches
+/// its API. E.g., `absl::variant`.
 pub unsafe fn VariantOf_4f04(
     ret: *mut VariantOfImpl_53a7,
     inner: *mut ElementOfImpl_GenericKind,
@@ -2590,13 +2595,13 @@ pub unsafe fn VariantOf_91ad(
     }
 }
 
-// Map(mapper, inner...) combinator creates a domain that uses the `mapper`
-// function to map the values created by the `inner...` domains.
-// Example usage:
-//
-//   Map([](int i) { return 2 * i; }, Arbitrary<int>())
-//
-// Note: `Map` doesn't support seeds. See `ReversibleMap` if you needs seeds.
+/// Map(mapper, inner...) combinator creates a domain that uses the `mapper`
+/// function to map the values created by the `inner...` domains.
+/// Example usage:
+///
+///   Map([](int i) { return 2 * i; }, Arbitrary<int>())
+///
+/// Note: `Map` doesn't support seeds. See `ReversibleMap` if you needs seeds.
 pub unsafe fn Map_Lambda_ArbitraryImpl_bool(
     ret: *mut MapImpl_Lambda_ArbitraryImpl_bool,
     mapper: ArbitraryJsonPrimitive_Lambda<bool>,
@@ -2854,64 +2859,64 @@ pub unsafe fn Map_fn_Domain_Value(
     }
 }
 
-// ReversibleMap(mapper, inv_mapper, inner...) combinator creates a domain that
-// uses the `mapper` function to map the values created by the `inner...`
-// domains, and it uses the `inv_mapper` function to map the domain values back
-// into the `inner...` domains. This enables seed support via the `.WithSeeds()`
-// methods.
-//
-// The return type of `inv_mapper` should be `std::optional<std::tuple<T...>>`,
-// where `T...` are the input types of `mapper`. Note that `std::tuple` is
-// necessary even if `mapper` has a single parameter.
-//
-// Example:
-//
-//   ReversibleMap(
-//       [](double real, double imag) {
-//         return std::complex<double>{real, imag};
-//       },
-//       [](std::complex<double> z) {
-//         return std::optional{std::tuple{z.real(), z.imag()}};
-//       },
-//       Arbitrary<double>(), Arbitrary<double>())
-//
-// The function `mapper` doesn't necessarily need to be one-to-one. If it isn't
-// and it maps several inner domain tuples to the same value `y`, then
-// `inv_mapper` can map `y` back to any of these inner domain tuples.
-//
-// Example:
-//
-//   ReversibleMap([](int a, int b) { return std::max(a, b); },
-//                 [](int c) {
-//                   return std::optional{std::tuple{c, c}};
-//                 },
-//                 Arbitrary<int>(), Arbitrary<int>())
-//
-// Importantly, if `inv_mapper` maps `y` to `std::tuple{x...}` and all values
-// `x...` are in the respective inner domains, then `mapper` must map `x...` to
-// `y`. By slightly abusing the notation, we can write this as
-// `mapper(inv_mapper(y)) == y`.
-//
-// To ensure this property, `inv_mapper` may need to return `std::nullopt`.
-//
-// Example:
-//
-//   ReversibleMap(
-//       [](int a, int b) {
-//         return a > b ? std::pair{a, b} : std::pair{b, a};
-//       },
-//       [](std::pair<int, int> p) {
-//         auto [a, b] = p;
-//         return a >= b ? std::optional{std::tuple{a, b}} : std::nullopt;
-//       },
-//       Arbitrary<int>(), Arbitrary<int>())
-//
-// In this example, `mapper` always returns a pair `(a, b)` such that `a >= b`.
-// Thus, when `a < b`, `inv_mapper` must return `std::nullopt` because there is
-// no possible value it could return so that
-//
-//   `mapper(inv_mapper(std::pair{a, b})) == std::pair{a, b}`.
-//
+/// ReversibleMap(mapper, inv_mapper, inner...) combinator creates a domain that
+/// uses the `mapper` function to map the values created by the `inner...`
+/// domains, and it uses the `inv_mapper` function to map the domain values back
+/// into the `inner...` domains. This enables seed support via the `.WithSeeds()`
+/// methods.
+///
+/// The return type of `inv_mapper` should be `std::optional<std::tuple<T...>>`,
+/// where `T...` are the input types of `mapper`. Note that `std::tuple` is
+/// necessary even if `mapper` has a single parameter.
+///
+/// Example:
+///
+///   ReversibleMap(
+///       [](double real, double imag) {
+///         return std::complex<double>{real, imag};
+///       },
+///       [](std::complex<double> z) {
+///         return std::optional{std::tuple{z.real(), z.imag()}};
+///       },
+///       Arbitrary<double>(), Arbitrary<double>())
+///
+/// The function `mapper` doesn't necessarily need to be one-to-one. If it isn't
+/// and it maps several inner domain tuples to the same value `y`, then
+/// `inv_mapper` can map `y` back to any of these inner domain tuples.
+///
+/// Example:
+///
+///   ReversibleMap([](int a, int b) { return std::max(a, b); },
+///                 [](int c) {
+///                   return std::optional{std::tuple{c, c}};
+///                 },
+///                 Arbitrary<int>(), Arbitrary<int>())
+///
+/// Importantly, if `inv_mapper` maps `y` to `std::tuple{x...}` and all values
+/// `x...` are in the respective inner domains, then `mapper` must map `x...` to
+/// `y`. By slightly abusing the notation, we can write this as
+/// `mapper(inv_mapper(y)) == y`.
+///
+/// To ensure this property, `inv_mapper` may need to return `std::nullopt`.
+///
+/// Example:
+///
+///   ReversibleMap(
+///       [](int a, int b) {
+///         return a > b ? std::pair{a, b} : std::pair{b, a};
+///       },
+///       [](std::pair<int, int> p) {
+///         auto [a, b] = p;
+///         return a >= b ? std::optional{std::tuple{a, b}} : std::nullopt;
+///       },
+///       Arbitrary<int>(), Arbitrary<int>())
+///
+/// In this example, `mapper` always returns a pair `(a, b)` such that `a >= b`.
+/// Thus, when `a < b`, `inv_mapper` must return `std::nullopt` because there is
+/// no possible value it could return so that
+///
+///   `mapper(inv_mapper(std::pair{a, b})) == std::pair{a, b}`.
+///
 pub unsafe fn ReversibleMap_Lambda_Lambda_ArbitraryImpl_u32(
     ret: *mut ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32,
     mapper: ArbitraryFloat32_Lambda_277,
@@ -2949,13 +2954,13 @@ pub unsafe fn ReversibleMap_Lambda_Lambda_c53e(
     }
 }
 
-// VectorOf(inner) combinator creates a `std::vector` domain with elements of
-// the `inner` domain.
-//
-// Example usage:
-//
-//   VectorOf(InRange(1, 2021))  // std::vector of years.
-//
+/// VectorOf(inner) combinator creates a `std::vector` domain with elements of
+/// the `inner` domain.
+///
+/// Example usage:
+///
+///   VectorOf(InRange(1, 2021))  // std::vector of years.
+///
 pub unsafe fn VectorOf_Domain_FuzzBinopOp(ret: *mut SequenceContainerOfImpl_a678, inner: *mut Domain<FuzzBinopOp>) {
     {
         rt::temp!(t_1, Domain<FuzzBinopOp>);
@@ -3079,13 +3084,13 @@ pub unsafe fn VectorOf_ab0d(ret: *mut SequenceContainerOfImpl_6df2, inner: *mut 
     }
 }
 
-// SetOf(inner) combinator creates a `std::set` domain with elements of the
-// `inner` domain.
-//
-// Example usage:
-//
-//   SetOf(InRange(1, 2021))
-//
+/// SetOf(inner) combinator creates a `std::set` domain with elements of the
+/// `inner` domain.
+///
+/// Example usage:
+///
+///   SetOf(InRange(1, 2021))
+///
 pub unsafe fn SetOf_InRangeImpl_i32(
     ret: *mut AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
     inner: *mut InRangeImpl<i32>,
@@ -3097,13 +3102,13 @@ pub unsafe fn SetOf_InRangeImpl_i32(
     }
 }
 
-// MapOf(key_domain, value_domain) combinator creates a `std::map` domain with
-// keys from the `key_domain` domain, and values from the `value_domain` domain.
-//
-// Example usage:
-//
-//   MapOf(InRange(1, 100), Arbitrary<std::string>())
-//
+/// MapOf(key_domain, value_domain) combinator creates a `std::map` domain with
+/// keys from the `key_domain` domain, and values from the `value_domain` domain.
+///
+/// Example usage:
+///
+///   MapOf(InRange(1, 100), Arbitrary<std::string>())
+///
 pub unsafe fn MapOf_b569(
     ret: *mut AssociativeContainerOfImpl_map_string_Value_0029,
     key_domain: *mut ArbitraryImpl_string,
@@ -3131,23 +3136,23 @@ pub unsafe fn MapOf_b569(
     }
 }
 
-// ArrayOf(inner...) combinator creates a `std::array` domain with N elements,
-// one for each of the N domains of `inner...`. ArrayOf<N>(inner) is an overload
-// for the case where a single domain `inner` generates values for all the `N`
-// elements in the `std::array`.
-//
-// Example usage:
-//
-//   ArrayOf(InRange(1, 2021), InRange(1, 12))
-//
-// Generates `std::array<int, 2>` instances, where the values might represent
-// year and month.
-//
-//   ArrayOf<3>(InRange(0.0, 1.0))
-//
-// Generates `std::array<double, 3>` instances, where the values might represent
-// corrdinates in a unit cube.
-//
+/// ArrayOf(inner...) combinator creates a `std::array` domain with N elements,
+/// one for each of the N domains of `inner...`. ArrayOf<N>(inner) is an overload
+/// for the case where a single domain `inner` generates values for all the `N`
+/// elements in the `std::array`.
+///
+/// Example usage:
+///
+///   ArrayOf(InRange(1, 2021), InRange(1, 12))
+///
+/// Generates `std::array<int, 2>` instances, where the values might represent
+/// year and month.
+///
+///   ArrayOf<3>(InRange(0.0, 1.0))
+///
+/// Generates `std::array<double, 3>` instances, where the values might represent
+/// corrdinates in a unit cube.
+///
 pub unsafe fn ArrayOf_Domain_Simd128_5a68(
     ret: *mut AggregateOfImpl_array_Simd128_4_f915,
     inner: *mut Domain<Simd128>,
@@ -3635,18 +3640,18 @@ impl ArrayOf_16_InRangeImpl_u8_Lambda {
     }
 }
 
-// ConstructorOf<T>(inner...) combinator creates a user-defined type `T` domain
-// by passing values from the `inner...` domains to T's constructor.
-//
-// Example usage:
-//
-//   class Thing {
-//    public:
-//     Thing(int a, std::string b);
-//   };
-//
-//   ConstructorOf<Thing>(InRange(0, 5), Arbitrary<std::string>())
-//
+/// ConstructorOf<T>(inner...) combinator creates a user-defined type `T` domain
+/// by passing values from the `inner...` domains to T's constructor.
+///
+/// Example usage:
+///
+///   class Thing {
+///    public:
+///     Thing(int a, std::string b);
+///   };
+///
+///   ConstructorOf<Thing>(InRange(0, 5), Arbitrary<std::string>())
+///
 pub unsafe fn ConstructorOf_FuzzBinopOp_6c6f(
     ret: *mut MapImpl_Lambda_8872,
     inner: *mut InRangeImpl<i32>,

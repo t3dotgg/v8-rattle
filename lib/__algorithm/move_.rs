@@ -122,7 +122,7 @@ impl __move_impl__ClassicAlgPolicy {
         __in_out_result::<*mut string, *mut string> { __in_: __first, __out_: __result }
     }
 
-    // At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
+    /// At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
     #[inline]
     pub unsafe fn __Cr_call_T_T_T_const_104_c9459<_In: Copy>(
         self,

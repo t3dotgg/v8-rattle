@@ -10,27 +10,27 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::string::string;
 
-// *
-// `HeapStatistics` contains memory consumption and utilization statistics for a
-// cppgc heap.
+/// *
+/// `HeapStatistics` contains memory consumption and utilization statistics for a
+/// cppgc heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics {
-    // * Overall committed amount of memory for the heap.
+    /// * Overall committed amount of memory for the heap.
     pub committed_size_bytes: usize,
-    // * Resident amount of memory held by the heap.
+    /// * Resident amount of memory held by the heap.
     pub resident_size_bytes: usize,
-    // * Amount of memory actually used on the heap.
+    /// * Amount of memory actually used on the heap.
     pub used_size_bytes: usize,
-    // * Memory retained in the page pool, not used directly by the heap.
+    /// * Memory retained in the page pool, not used directly by the heap.
     pub pooled_memory_size_bytes: usize,
-    // * Detail level of this HeapStatistics.
+    /// * Detail level of this HeapStatistics.
     pub detail_level: HeapStatistics_DetailLevel,
-    // * Statistics for each of the spaces in the heap. Filled only when
-    // `detail_level` is `DetailLevel::kDetailed`.
+    /// * Statistics for each of the spaces in the heap. Filled only when
+    /// `detail_level` is `DetailLevel::kDetailed`.
     pub space_stats: vector_SpaceStatistics,
-    // *
-    // Vector of `cppgc::GarbageCollected` type names.
+    /// *
+    /// Vector of `cppgc::GarbageCollected` type names.
     pub type_names: vector_string,
 }
 
@@ -76,49 +76,49 @@ impl HeapStatistics {
     }
 }
 
-// *
-// Specifies the detail level of the heap statistics. Brief statistics contain
-// only the top-level allocated and used memory statistics for the entire
-// heap. Detailed statistics also contain a break down per space and page, as
-// well as freelist statistics and object type histograms. Note that used
-// memory reported by brief statistics and detailed statistics might differ
-// slightly.
+/// *
+/// Specifies the detail level of the heap statistics. Brief statistics contain
+/// only the top-level allocated and used memory statistics for the entire
+/// heap. Detailed statistics also contain a break down per space and page, as
+/// well as freelist statistics and object type histograms. Note that used
+/// memory reported by brief statistics and detailed statistics might differ
+/// slightly.
 pub type HeapStatistics_DetailLevel = u8;
 impl HeapStatistics {
     pub const kBrief: HeapStatistics_DetailLevel = 0;
     pub const kDetailed: HeapStatistics_DetailLevel = 1;
 }
 
-// *
-// Object statistics for a single type.
+/// *
+/// Object statistics for a single type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_ObjectStatsEntry {
-    // *
-    // Number of allocated bytes.
+    /// *
+    /// Number of allocated bytes.
     pub allocated_bytes: usize,
-    // *
-    // Number of allocated objects.
+    /// *
+    /// Number of allocated objects.
     pub object_count: usize,
 }
 
-// *
-// Page granularity statistics. For each page the statistics record the
-// allocated memory size and overall used memory size for the page.
+/// *
+/// Page granularity statistics. For each page the statistics record the
+/// allocated memory size and overall used memory size for the page.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_PageStatistics {
-    // * Overall committed amount of memory for the page.
+    /// * Overall committed amount of memory for the page.
     pub committed_size_bytes: usize,
-    // * Resident amount of memory held by the page.
+    /// * Resident amount of memory held by the page.
     pub resident_size_bytes: usize,
-    // * Amount of memory actually used on the page.
+    /// * Amount of memory actually used on the page.
     pub used_size_bytes: usize,
-    // *
-    // Statistics for object allocated on the page. If an object provides a
-    // name by inheriting from NameProvider, its name will be recorded in the
-    // statistics. Other objects, without an explicit name, are merged under a
-    // single type unless the CPPGC_SUPPORTS_OBJECT_NAME build flag is enabled.
+    /// *
+    /// Statistics for object allocated on the page. If an object provides a
+    /// name by inheriting from NameProvider, its name will be recorded in the
+    /// statistics. Other objects, without an explicit name, are merged under a
+    /// single type unless the CPPGC_SUPPORTS_OBJECT_NAME build flag is enabled.
     pub object_statistics: vector_ObjectStatsEntry,
 }
 
@@ -149,19 +149,19 @@ impl HeapStatistics_PageStatistics {
     }
 }
 
-// *
-// Statistics of the freelist (used only in non-large object spaces). For
-// each bucket in the freelist the statistics record the bucket size, the
-// number of freelist entries in the bucket, and the overall allocated memory
-// consumed by these freelist entries.
+/// *
+/// Statistics of the freelist (used only in non-large object spaces). For
+/// each bucket in the freelist the statistics record the bucket size, the
+/// number of freelist entries in the bucket, and the overall allocated memory
+/// consumed by these freelist entries.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_FreeListStatistics {
-    // * bucket sizes in the freelist.
+    /// * bucket sizes in the freelist.
     pub bucket_size: vector_ElementOfImplCorpusType,
-    // * number of freelist entries per bucket.
+    /// * number of freelist entries per bucket.
     pub free_count: vector_ElementOfImplCorpusType,
-    // * memory size consumed by freelist entries per size.
+    /// * memory size consumed by freelist entries per size.
     pub free_size: vector_ElementOfImplCorpusType,
 }
 
@@ -192,25 +192,25 @@ impl HeapStatistics_FreeListStatistics {
     }
 }
 
-// *
-// Space granularity statistics. For each space the statistics record the
-// space name, the amount of allocated memory and overall used memory for the
-// space. The statistics also contain statistics for each of the space's
-// pages, its freelist and the objects allocated on the space.
+/// *
+/// Space granularity statistics. For each space the statistics record the
+/// space name, the amount of allocated memory and overall used memory for the
+/// space. The statistics also contain statistics for each of the space's
+/// pages, its freelist and the objects allocated on the space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatistics_SpaceStatistics {
-    // * The space name
+    /// * The space name
     pub name: string,
-    // * Overall committed amount of memory for the heap.
+    /// * Overall committed amount of memory for the heap.
     pub committed_size_bytes: usize,
-    // * Resident amount of memory held by the heap.
+    /// * Resident amount of memory held by the heap.
     pub resident_size_bytes: usize,
-    // * Amount of memory actually used on the space.
+    /// * Amount of memory actually used on the space.
     pub used_size_bytes: usize,
-    // * Statistics for each of the pages in the space.
+    /// * Statistics for each of the pages in the space.
     pub page_stats: vector_PageStatistics,
-    // * Statistics for the freelist of the space.
+    /// * Statistics for the freelist of the space.
     pub free_list_stats: HeapStatistics_FreeListStatistics,
 }
 

@@ -14,8 +14,8 @@ use crate::lib::__compare::ordering::{
 use crate::lib::__compare::synth_three_way::Lambda;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_d2053, __wrap_iter};
 
-// Fast path for random access iterators which computes the number of loop iterations up-front and
-// then skips the iterator comparisons inside the loop.
+/// Fast path for random access iterators which computes the number of loop iterations up-front and
+/// then skips the iterator comparisons inside the loop.
 #[inline]
 pub unsafe fn __lexicographical_compare_three_way_fast_path_47cd(
     mut __first1: __wrap_iter<*const u16>,

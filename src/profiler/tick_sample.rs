@@ -29,8 +29,8 @@ pub unsafe fn IsSamePage(ptr1: usize, ptr2: usize) -> bool {
     (ptr1 & mask) == (ptr2 & mask)
 }
 
-// Check if the code at specified address could potentially be a
-// frame setup code.
+/// Check if the code at specified address could potentially be a
+/// frame setup code.
 pub unsafe fn IsNoFrameRegion(address: usize) -> bool {
     let pc = address as *mut u8;
     let mut pattern = IsNoFrameRegion_patterns.p() as *mut IsNoFrameRegion_Pattern;
@@ -47,13 +47,19 @@ pub unsafe fn IsNoFrameRegion(address: usize) -> bool {
                 {
                     return true;
                 }
-            } else if rt::memcmp(
-                pc as *const rt::c_void,
-                (&raw mut (*pattern).bytes as *mut u8).offset(offset as isize) as *const rt::c_void,
-                (*pattern).bytes_count.wrapping_sub(offset) as usize,
-            ) == 0
-            {
-                return true;
+            } else {
+                // It is not safe to examine bytes on another page as it might not be
+                // allocated thus causing a SEGFAULT.
+                // Check the pattern part that's on the same page and
+                // pessimistically assume it could be the entire pattern match.
+                if rt::memcmp(
+                    pc as *const rt::c_void,
+                    (&raw mut (*pattern).bytes as *mut u8).offset(offset as isize) as *const rt::c_void,
+                    (*pattern).bytes_count.wrapping_sub(offset) as usize,
+                ) == 0
+                {
+                    return true;
+                }
             }
             offset_ptr = offset_ptr.add(1);
         }
@@ -78,6 +84,17 @@ pub static IsNoFrameRegion_patterns: rt::Global<[IsNoFrameRegion_Pattern; 4]> = 
 ]);
 
 impl TickSample {
+    /// *
+    /// Initialize a tick sample from the isolate.
+    /// \param isolate The isolate.
+    /// \param state Execution state.
+    /// \param record_c_entry_frame Include or skip the runtime function.
+    /// \param update_stats Whether update the sample to the aggregated stats.
+    /// \param use_simulator_reg_state When set to true and V8 is running under a
+    ///                               simulator, the method will use the simulator
+    ///                               register state rather than the one provided
+    ///                               with |state| argument. Otherwise the method
+    ///                               will use provided register |state| as is.
     pub unsafe fn Init(
         this: *mut Self,
         v8_isolate: *mut Isolate,
@@ -121,6 +138,11 @@ impl TickSample {
         if (*this).has_external_callback {
             *(*this).external_callback_entry() = info.external_callback_entry;
         } else if (*this).frames_count != 0 {
+            // sp register may point at an arbitrary place in memory, make
+            // sure sanitizers don't complain about it.
+            // Sample potential return address value for frameless invocation of
+            // stubs (we'll figure out later, if this value makes sense).
+
             // TODO(petermarshall): This read causes guard page violations on Windows.
             // Either fix this mechanism for frameless stubs or remove it.
             // tos =
@@ -135,10 +157,36 @@ impl TickSample {
         (*this).timestamp = TimeTicks::Now();
     }
 
-    // IMPORTANT: 'GetStackSample' is sensitive to stack overflows. For this reason
-    // we try not to use any function/method marked as V8_EXPORT_PRIVATE with their
-    // only use-site in 'GetStackSample': The resulting linker stub needs quite
-    // a bit of stack space and has caused stack overflow crashes in the past.
+    /// *
+    /// Get a call stack sample from the isolate.
+    /// \param isolate The isolate.
+    /// \param state Register state.
+    /// \param record_c_entry_frame Include or skip the runtime function.
+    /// \param frames Caller allocated buffer to store stack frames.
+    /// \param frames_limit Maximum number of frames to capture. The buffer must
+    ///                    be large enough to hold the number of frames.
+    /// \param sample_info The sample info is filled up by the function
+    ///                   provides number of actual captured stack frames and
+    ///                   the current VM state.
+    /// \param out_state Output parameter. If non-nullptr pointer is provided,
+    ///                 and the execution is currently in a fast API call,
+    ///                 records StateTag::EXTERNAL to it. The caller could then
+    ///                 use this as a marker to not take into account the actual
+    ///                 VM state recorded in |sample_info|. In the case of fast
+    ///                 API calls, the VM state must be EXTERNAL, as the callback
+    ///                 is always an external C++ function.
+    /// \param use_simulator_reg_state When set to true and V8 is running under a
+    ///                               simulator, the method will use the simulator
+    ///                               register state rather than the one provided
+    ///                               with |state| argument. Otherwise the method
+    ///                               will use provided register |state| as is.
+    /// \note GetStackSample is thread and signal safe and should only be called
+    ///                     when the JS thread is paused or interrupted.
+    ///                     Otherwise the behavior is undefined.
+    /// IMPORTANT: 'GetStackSample' is sensitive to stack overflows. For this reason
+    /// we try not to use any function/method marked as V8_EXPORT_PRIVATE with their
+    /// only use-site in 'GetStackSample': The resulting linker stub needs quite
+    /// a bit of stack space and has caused stack overflow crashes in the past.
     pub unsafe fn GetStackSample(
         v8_isolate: *mut Isolate,
         regs: *mut RegisterState,
@@ -178,6 +226,7 @@ impl TickSample {
         }
         let mut js_entry_sp = Isolate::js_entry_sp(isolate);
         if js_entry_sp == 0 {
+            // Not executing JS now.
             return true;
         }
         // With stack-switching, the js_entry_sp and current sp may be in different
@@ -324,26 +373,34 @@ impl TickSample {
     }
 }
 
-// TickSample captures the information collected for each sample.
+/// TickSample captures the information collected for each sample.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TickSample {
+    /// Instruction pointer.
     pub pc: *mut rt::c_void,
+    /// Top stack value (*sp).
     pub tos: *mut rt::c_void,
+    /// Address of the incumbent native context.
     pub context: *mut rt::c_void,
+    /// Address of the embedder native context.
     pub embedder_context: *mut rt::c_void,
     pub timestamp: TimeTicks,
+    /// Sampling interval used to capture.
     pub sampling_interval_: TimeDelta,
+    /// The state of the VM.
     pub state: StateTag,
     pub embedder_state: EmbedderStateTag,
+    /// Number of captured frames.
     pub frames_count: u16,
     pub has_external_callback: bool,
-    // Whether the sample should update aggregated stats.
+    /// Whether the sample should update aggregated stats.
     pub update_stats_: bool,
-    // An identifier to associate the sample with a trace event.
+    /// An identifier to associate the sample with a trace event.
     pub trace_id_: __Cr_optional_15d95<usize>,
-    // Embedder-supplied opaque value captured by SampleContextExtractor.
+    /// Embedder-supplied opaque value captured by SampleContextExtractor.
     pub sample_context_: *mut rt::c_void,
+    /// Call stack.
     pub stack: [*mut rt::c_void; TickSample::kMaxFramesCount as usize],
 }
 
@@ -354,9 +411,9 @@ impl TickSample {
     }
 }
 
-// Internal profiling (with --prof + tools/$OS-tick-processor) wants to
-// include the runtime function we're calling. Externally exposed tick
-// samples don't care.
+/// Internal profiling (with --prof + tools/$OS-tick-processor) wants to
+/// include the runtime function we're calling. Externally exposed tick
+/// samples don't care.
 pub type TickSample_RecordCEntryFrame = u32;
 impl TickSample {
     pub const kIncludeCEntryFrame: TickSample_RecordCEntryFrame = 0;

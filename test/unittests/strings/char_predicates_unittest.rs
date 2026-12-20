@@ -1063,6 +1063,7 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                 }
             }
         }
+        // Line terminators
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsWhiteSpaceOrLineTerminator(0x000A)),
@@ -1458,6 +1459,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                 }
             }
         }
+        // http://www.unicode.org/reports/tr31/
+        // curl http://www.unicode.org/Public/UCD/latest/ucd/PropList.txt |
+        // grep 'Other_ID_Start'
+        // Other_ID_Start
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x1885)),
@@ -1680,6 +1685,8 @@ impl CharPredicatesTest_IdentifierStart_Test {
                 }
             }
         }
+        // Issue 2892:
+        // \u2E2F has the Pattern_Syntax property, excluding it from ID_Start.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x2E2F)),
@@ -1717,6 +1724,8 @@ impl CharPredicatesTest_IdentifierStart_Test {
                 }
             }
         }
+        // New in Unicode 8.0 (6,847 code points)
+        // [:ID_Start:] & [[:Age=8.0:] - [:Age=7.0:]]
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x08B3)),
@@ -2013,6 +2022,9 @@ impl CharPredicatesTest_IdentifierStart_Test {
                 }
             }
         }
+        // New in Unicode 9.0 (7,177 code points)
+        // [:ID_Start:] & [[:Age=9.0:] - [:Age=8.0:]]
+
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x1C80)),
@@ -2409,6 +2421,8 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // New in Unicode 8.0 (6,847 code points)
+        // [:ID_Start:] & [[:Age=8.0:] - [:Age=7.0:]]
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x08B3)),
@@ -2705,6 +2719,8 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // [[:ID_Continue:]-[:ID_Start:]] &  [[:Age=8.0:]-[:Age=7.0:]]
+        // 162 code points
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x08E3)),
@@ -2816,6 +2832,8 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // New in Unicode 9.0 (7,177 code points)
+        // [:ID_Start:] & [[:Age=9.0:] - [:Age=8.0:]]
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x1C80)),
@@ -2927,6 +2945,8 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // [[:ID_Continue:]-[:ID_Start:]] &  [[:Age=9.0:]-[:Age=8.0:]]
+        // 162 code points
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x08D4)),
@@ -3075,6 +3095,11 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // http://www.unicode.org/reports/tr31/
+        // curl http://www.unicode.org/Public/UCD/latest/ucd/PropList.txt |
+        // grep 'Other_ID_(Continue|Start)'
+
+        // Other_ID_Start
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x1885)),
@@ -3297,6 +3322,7 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // Other_ID_Continue
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x00B7)),
@@ -3519,6 +3545,8 @@ impl CharPredicatesTest_IdentifierPart_Test {
                 }
             }
         }
+        // Issue 2892:
+        // \u2E2F has the Pattern_Syntax property, excluding it from ID_Start.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierPart(0x2E2F)),
@@ -3659,6 +3687,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Both ID_Start and ID_Continue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x10403)),
@@ -4029,6 +4058,8 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                 }
             }
         }
+        // New in Unicode 8.0
+        // [ [:ID_Start=Yes:] & [:Age=8.0:]] - [:Age=7.0:]
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x108E0)),
@@ -4103,6 +4134,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                 }
             }
         }
+        // Only ID_Continue.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x101FD)),
@@ -4325,6 +4357,7 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                 }
             }
         }
+        // Neither.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsIdentifierStart(0x10111)),

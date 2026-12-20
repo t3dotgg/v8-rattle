@@ -25,6 +25,9 @@ use crate::src::objects::string::InternalizedString;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl Variable {
+    // ----------------------------------------------------------------------------
+    // Implementation Variable.
+
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         (*this).scope_ = (*other).scope_;
         (*this).name_ = (*other).name_;
@@ -43,6 +46,8 @@ impl Variable {
             && Scope::is_script_scope((*this).scope_)
     }
 
+    /// True for 'let' and 'const' variables declared in the script scope of a REPL
+    /// script.
     pub unsafe fn IsReplGlobal(this: *const Self) -> bool {
         Scope::is_repl_mode_scope(Self::scope(this))
             && (Self::mode(this) == variable_mode::kLet
@@ -51,6 +56,7 @@ impl Variable {
                 || Self::mode(this) == variable_mode::kAwaitUsing)
     }
 
+    /// Rewrites the VariableLocation of repl script scope 'lets' to REPL_GLOBAL.
     pub unsafe fn RewriteLocationForRepl(this: *mut Self) {
         if Self::mode(this) == variable_mode::kLet
             || Self::mode(this) == variable_mode::kConst
@@ -73,19 +79,19 @@ impl Variable {
     }
 }
 
-// The AST refers to variables via VariableProxies - placeholders for the actual
-// variables. Variables themselves are never directly referred to from the AST,
-// they are maintained by scopes, and referred to from VariableProxies and Slots
-// after binding and variable allocation.
+/// The AST refers to variables via VariableProxies - placeholders for the actual
+/// variables. Variables themselves are never directly referred to from the AST,
+/// they are maintained by scopes, and referred to from VariableProxies and Slots
+/// after binding and variable allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Variable {
     pub scope_: *mut Scope,
     pub name_: *const AstRawString,
-    // If this field is set, this variable references the stored locally bound
-    // variable, but it might be shadowed by variable bindings introduced by with
-    // blocks or sloppy 'eval' calls between the reference scope (inclusive) and
-    // the binding scope (exclusive).
+    /// If this field is set, this variable references the stored locally bound
+    /// variable, but it might be shadowed by variable bindings introduced by with
+    /// blocks or sloppy 'eval' calls between the reference scope (inclusive) and
+    /// the binding scope (exclusive).
     pub local_if_not_shadowed_: *mut Variable,
     pub next_: *mut Variable,
     pub index_: i32,
@@ -105,6 +111,7 @@ impl Variable {
         maybe_assigned_flag: MaybeAssignedFlag,
         is_static_flag: IsStaticFlag,
     ) -> Self {
+        // Var declared variables never need initialization.
         Self {
             scope_: scope,
             name_: name,
@@ -130,15 +137,15 @@ impl Variable {
         }
     }
 
-    // The source code for an eval() call may refer to a variable that is
-    // in an outer scope about which we don't know anything (it may not
-    // be the script scope). scope() is nullptr in that case. Currently the
-    // scope is only used to follow the context chain length.
+    /// The source code for an eval() call may refer to a variable that is
+    /// in an outer scope about which we don't know anything (it may not
+    /// be the script scope). scope() is nullptr in that case. Currently the
+    /// scope is only used to follow the context chain length.
     #[inline]
     pub unsafe fn scope(this: *const Self) -> *mut Scope { (*this).scope_ }
 
-    // This is for adjusting the scope of temporaries used when desugaring
-    // parameter initializers.
+    /// This is for adjusting the scope of temporaries used when desugaring
+    /// parameter initializers.
     #[inline]
     pub unsafe fn set_scope(this: *mut Self, scope: *mut Scope) { (*this).scope_ = scope; }
 
@@ -277,10 +284,10 @@ impl Variable {
     #[inline]
     pub unsafe fn is_dynamic(this: *const Self) -> bool { IsDynamicVariableMode(Self::mode(this)) }
 
-    // Returns the InitializationFlag this Variable was created with.
-    // Scope analysis may allow us to relax this initialization
-    // requirement, which will be reflected in the return value of
-    // binding_needs_init().
+    /// Returns the InitializationFlag this Variable was created with.
+    /// Scope analysis may allow us to relax this initialization
+    /// requirement, which will be reflected in the return value of
+    /// binding_needs_init().
     #[inline]
     pub unsafe fn initialization_flag(this: *const Self) -> InitializationFlag {
         BitField_InitializationFlag_12_1_u16::base_decode_u16_6fadb::<
@@ -289,8 +296,8 @@ impl Variable {
         >((*this).bit_field_)
     }
 
-    // Whether this variable needs to be initialized with the hole at
-    // declaration time. Only returns valid results after scope analysis.
+    /// Whether this variable needs to be initialized with the hole at
+    /// declaration time. Only returns valid results after scope analysis.
     #[inline]
     pub unsafe fn binding_needs_init(this: *const Self) -> bool {
         // Always initialize if hole initialization was forced during
@@ -359,18 +366,18 @@ impl Variable {
         (Self::force_hole_initialization_flag_field(this) & Self::kHasHoleCheckUseInSameClosureScope) as i32 != 0
     }
 
-    // Called during scope analysis when a VariableProxy is found to
-    // reference this Variable in such a way that a hole check will
-    // be required at runtime.
+    /// Called during scope analysis when a VariableProxy is found to
+    /// reference this Variable in such a way that a hole check will
+    /// be required at runtime.
     #[inline]
     pub unsafe fn ForceHoleInitialization(this: *mut Self, flag: Variable_ForceHoleInitializationFlag) {
         (*this).hole_check_analysis_bit_field_ |= BitField_dd00::encode_ForceHoleInitializationFlag(flag);
     }
 
-    // The 0th index is reserved for bindings for which the BytecodeGenerator
-    // should not elide hole checks, such as for bindings beyond the first N-1.
-    //
-    // This index in the bitmap must always be 0.
+    /// The 0th index is reserved for bindings for which the BytecodeGenerator
+    /// should not elide hole checks, such as for bindings beyond the first N-1.
+    ///
+    /// This index in the bitmap must always be 0.
     pub const kUncacheableHoleCheckBitmapIndex: u8 = 0;
 
     pub const kHoleCheckBitmapBits: u8 = 64;
@@ -451,13 +458,17 @@ impl Variable {
     #[inline]
     pub unsafe fn index(this: *const Self) -> i32 { (*this).index_ }
 
-    // LINT.IfChange(VariableIsReceiver)
+    /// LINT.IfChange(VariableIsReceiver)
     #[inline]
     pub unsafe fn IsReceiver(this: *const Self) -> bool { (*this).index_ == -1 }
 
-    // LINT.IfChange(VariableIsExport)
+    // LINT.ThenChange(/src/debug/debug-scope-info.cc:VariableIsReceiver)
+
+    /// LINT.IfChange(VariableIsExport)
     #[inline]
     pub unsafe fn IsExport(this: *const Self) -> bool { Self::index(this) > 0 }
+
+    // LINT.ThenChange(/src/debug/debug-scope-info.h:VariableIsExport)
 
     #[inline]
     pub unsafe fn AllocateTo(this: *mut Self, location: VariableLocation, index: i32) {

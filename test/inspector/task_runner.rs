@@ -113,6 +113,7 @@ impl TaskRunner {
         Thread::dtor(this as *mut Thread);
     }
 
+    /// Thread implementation.
     pub unsafe fn Run(this: *mut Self) {
         {
             rt::temp!(t_2, vector_unique_ptr_SetupGlobalTask);
@@ -127,6 +128,7 @@ impl TaskRunner {
         Self::RunMessageLoop(this, false);
     }
 
+    /// Should be called from the same thread and only from task.
     pub unsafe fn RunMessageLoop(this: *mut Self, only_protocol: bool) {
         let _isolate_scope = rt::scoped(Isolate_Scope::new(Self::isolate(this)));
         (*this).nested_loop_count_ = (*this).nested_loop_count_.wrapping_add(1);
@@ -286,9 +288,9 @@ pub struct TaskRunner {
     pub catch_exceptions_: CatchExceptions,
     pub ready_semaphore_: *mut Semaphore,
     pub data_: unique_ptr_InspectorIsolateData,
-    // deferred_queue_ combined with queue_ (in this order) have all tasks in the
-    // correct order. Sometimes we skip non-protocol tasks by moving them from
-    // queue_ to deferred_queue_.
+    /// deferred_queue_ combined with queue_ (in this order) have all tasks in the
+    /// correct order. Sometimes we skip non-protocol tasks by moving them from
+    /// queue_ to deferred_queue_.
     pub queue_: LockedQueue<__Cr_unique_ptr_Task_e37ca>,
     pub deferred_queue_: LockedQueue<__Cr_unique_ptr_Task_e37ca>,
     pub process_queue_semaphore_: Semaphore,

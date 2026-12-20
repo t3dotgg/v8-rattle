@@ -714,6 +714,7 @@ impl RecordingVisitor {
     pub unsafe fn visited(this: *const Self) -> *const vector_Tagged_Object { &raw const (*this).visited_ }
 }
 
+/// Sanity check. Ensure a microtask is stored in a queue and run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueTest_EnqueueAndRun_Test {
@@ -773,6 +774,7 @@ pub static MicrotaskQueueTest_EnqueueAndRun_Test_VTABLE: rt::Const<(
 impl MicrotaskQueueTest_EnqueueAndRun_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Sanity check. Ensure a microtask is stored in a queue and run.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -806,6 +808,7 @@ impl MicrotaskQueueTest_EnqueueAndRun_Test {
             &raw const MicrotaskQueueTest_EnqueueAndRun_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_MicrotaskQueueTestConfig.vptr =
             &raw const MicrotaskQueueTest_EnqueueAndRun_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Sanity check. Ensure a microtask is stored in a queue and run.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1112,6 +1115,8 @@ impl MicrotaskQueueTest_EnqueueAndRun_Test_TestBody_Lambda {
     }
 }
 
+/// The public v8::MicrotaskQueue policy accessors control auto-running for
+/// this queue, independently of Isolate::SetMicrotasksPolicy().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueTest_SetMicrotasksPolicy_Test {
@@ -1171,6 +1176,8 @@ pub static MicrotaskQueueTest_SetMicrotasksPolicy_Test_VTABLE: rt::Const<(
 impl MicrotaskQueueTest_SetMicrotasksPolicy_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // The public v8::MicrotaskQueue policy accessors control auto-running for
+        // this queue, independently of Isolate::SetMicrotasksPolicy().
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -1204,6 +1211,8 @@ impl MicrotaskQueueTest_SetMicrotasksPolicy_Test {
             &raw const MicrotaskQueueTest_SetMicrotasksPolicy_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_MicrotaskQueueTestConfig.vptr =
             &raw const MicrotaskQueueTest_SetMicrotasksPolicy_Test_VTABLE.0.1.slots as *const rt::Table;
+        // The public v8::MicrotaskQueue policy accessors control auto-running for
+        // this queue, independently of Isolate::SetMicrotasksPolicy().
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1471,6 +1480,7 @@ impl MicrotaskQueueTest_SetMicrotasksPolicy_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self) { *(*this).ran = true; }
 }
 
+/// Check for a buffer growth.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueTest_BufferGrowth_Test {
@@ -1530,6 +1540,7 @@ pub static MicrotaskQueueTest_BufferGrowth_Test_VTABLE: rt::Const<(
 impl MicrotaskQueueTest_BufferGrowth_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Check for a buffer growth.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -1563,6 +1574,7 @@ impl MicrotaskQueueTest_BufferGrowth_Test {
             &raw const MicrotaskQueueTest_BufferGrowth_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_MicrotaskQueueTestConfig.vptr =
             &raw const MicrotaskQueueTest_BufferGrowth_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Check for a buffer growth.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1796,6 +1808,7 @@ impl MicrotaskQueueTest_BufferGrowth_Test {
                 }
             }
         }
+        // Run all pending Microtasks to ensure they run in the proper order.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_isize_i32(&raw mut gtest_ar, c"MicrotaskQueue::kMinimumCapacity + 1".as_ptr(), c"microtask_queue()->RunMicrotasks(isolate())".as_ptr(), &(*MicrotaskQueue_kMinimumCapacity.p()).wrapping_add(1), &MicrotaskQueue::RunMicrotasks(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>)));
@@ -1977,6 +1990,8 @@ impl MicrotaskQueueTest_BufferGrowth_Test_TestBody_Lambda_252 {
     }
 }
 
+/// Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
+/// visited exactly once.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueTest_VisitRoot_Test {
@@ -2036,6 +2051,8 @@ pub static MicrotaskQueueTest_VisitRoot_Test_VTABLE: rt::Const<(
 impl MicrotaskQueueTest_VisitRoot_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
+        // Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
+        // visited exactly once.
         {
             rt::temp!(t_1, string);
             rt::temp!(t_3, string);
@@ -2069,6 +2086,8 @@ impl MicrotaskQueueTest_VisitRoot_Test {
             &raw const MicrotaskQueueTest_VisitRoot_Test_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_WithParamInterface_MicrotaskQueueTestConfig.vptr =
             &raw const MicrotaskQueueTest_VisitRoot_Test_VTABLE.0.1.slots as *const rt::Table;
+        // Pending Microtasks in MicrotaskQueues are strong roots. Ensure they are
+        // visited exactly once.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2978,6 +2997,9 @@ impl MicrotaskQueueTest_PromiseHandlerContext_Test {
                 return;
             }
         }
+        // |microtask3| corresponds to a PromiseReaction for |revoked_proxy|.
+        // As |revoked_proxy| doesn't have a context, the current context should be
+        // used as the fallback context.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<NativeContext, crate::src::objects::contexts::Context>(&raw mut gtest_ar, c"*native_context()".as_ptr(), c"Cast<PromiseFulfillReactionJobTask>(microtask3)->context()".as_ptr(), &WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>::native_context::<WithDefaultPlatformMixin<Test>>(this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>).internal_op_deref_const_6bcd5(), &PromiseReactionJobTask::context(internal_Cast_T_SourceLocation_520_cef79::<Microtask, PromiseFulfillReactionJobTask>(microtask3, SourceLocation::CurrentIfDebug()).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const PromiseReactionJobTask));
@@ -3235,6 +3257,7 @@ impl MicrotaskQueueTest_DetachGlobal_Enqueue_Test {
         >::context::<WithDefaultPlatformMixin<Test>>(
             this as *const WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>,
         )));
+        // No microtask should be enqueued after DetachGlobal call.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(
@@ -3784,6 +3807,7 @@ impl MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test {
             c"var resolve;var promise = new Promise(r => { resolve = r; });promise.then(() => {});resolve({});"
                 .as_ptr(),
         );
+        // A PromiseResolveThenableJobTask is pending in the MicrotaskQueue.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(
@@ -3817,6 +3841,11 @@ impl MicrotaskQueueTest_DetachGlobal_PromiseResolveThenableJobTask_Test {
         >::context::<WithDefaultPlatformMixin<Test>>(
             this as *const WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>,
         )));
+        // RunMicrotasks processes the pending Microtask, but Microtasks that are
+        // associated to a detached context should be cancelled and should not take
+        // effect.
+        // As PromiseResolveThenableJobTask queues another task for resolution,
+        // the return value is 2 if it ran.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1".as_ptr(), c"microtask_queue()->RunMicrotasks(isolate())".as_ptr(), &1, &MicrotaskQueue::RunMicrotasks(MicrotaskQueueTest::microtask_queue(this as *const MicrotaskQueueTest), WithInternalIsolateMixin::<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate>>)));
@@ -4011,9 +4040,10 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableForeignThen_Test {
             );
             let sub_context = Context::New(
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
+                /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
+                /* global_template= */ MaybeLocal::<ObjectTemplate>::new(),
+                /* global_object= */ MaybeLocal::<Value>::new(),
+                /* internal_fields_deserializer= */
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 GetRaw_MicrotaskQueue(sub_microtask_queue) as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -4700,9 +4730,10 @@ impl MicrotaskQueueTest_DetachGlobal_ResolveThenableNativeThen_Test {
             );
             let sub_context = Context::New(
                 WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-                std::ptr::null_mut::<ExtensionConfiguration>(),
-                MaybeLocal::<ObjectTemplate>::new(),
-                MaybeLocal::<Value>::new(),
+                /* extensions= */ std::ptr::null_mut::<ExtensionConfiguration>(),
+                /* global_template= */ MaybeLocal::<ObjectTemplate>::new(),
+                /* global_object= */ MaybeLocal::<Value>::new(),
+                /* internal_fields_deserializer= */
                 DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
                 GetRaw_MicrotaskQueue(sub_microtask_queue) as *mut crate::include::v8_microtask_queue::MicrotaskQueue,
                 DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5036,6 +5067,21 @@ impl MicrotaskQueueTest_DetachGlobal_HandlerContext_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // EnqueueMicrotask should use the context associated to the handler instead
+        // of the current context. E.g.
+        //   // At Context A.
+        //   let resolved = Promise.resolve();
+        //   // Call DetachGlobal on A, so that microtasks associated to A is
+        //   // cancelled.
+        //
+        //   // At Context B.
+        //   let handler = () => {
+        //     console.log("here");
+        //   };
+        //   // The microtask to run |handler| should be associated to B instead of A,
+        //   // so that handler runs even |resolved| is on the detached context A.
+        //   resolved.then(handler);
+
         let results =
             DirectHandle::<JSReceiver>::internal_new_T_674_84c5b::<JSObject>(Factory::NewJSObjectWithNullProto(
                 crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
@@ -5789,6 +5835,11 @@ impl MicrotaskQueueTest_DetachGlobal_InactiveHandler_Test {
         }
         Context::DetachGlobal(Local::<Context>::op_arrow(&raw const sub_context));
         IndirectHandleBase::Clear(&raw mut sub_context.base.base);
+        // The context of |stale_handler| and |stale_promise| is detached at this
+        // point.
+        // Ensure that resolution handling for |stale_handler| is cancelled without
+        // crash. Also, the resolution of |stale_promise| is also cancelled.
+
         WithContextMixin::<WithFinalizationRegistryMixin_TestWithIsolate>::SetGlobalProperty::<
             WithDefaultPlatformMixin<Test>,
         >(

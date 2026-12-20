@@ -108,12 +108,11 @@ pub struct RegExpImpl {
 }
 
 impl RegExp {
-    // static
+    /// Whether the irregexp engine generates interpreter bytecode.
     pub unsafe fn CanGenerateBytecode() -> bool {
         (*v8_flags.p()).regexp_interpret_all.to_bool() || (*v8_flags.p()).regexp_tier_up.to_bool()
     }
 
-    // static
     pub unsafe fn VerifyFlags(flags: Flags<i32, i32>) -> bool {
         if IsUnicode(flags) && IsUnicodeSets(flags) {
             return false;
@@ -121,7 +120,8 @@ impl RegExp {
         true
     }
 
-    // static
+    /// Verify the given pattern, i.e. check that parsing succeeds. If
+    /// verification fails, `regexp_error_out` is set.
     pub unsafe fn VerifySyntax_u8(
         zone: *mut Zone,
         stack_limit: usize,
@@ -171,12 +171,12 @@ impl RegExp {
             ),
         );
         let flag_string = JSRegExp::StringFromFlags(isolate, JSRegExp::AsJSRegExpFlags(flags));
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewSyntaxError_5d75(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kMalformedRegExp,
                     original_source,
                     flag_string,
@@ -212,8 +212,8 @@ impl RegExp {
     }
 }
 
-// Identifies the sort of regexps where the regexp engine is faster
-// than the code used for atom matches.
+/// Identifies the sort of regexps where the regexp engine is faster
+/// than the code used for atom matches.
 pub unsafe fn HasFewDifferentCharacters(pattern: DirectHandle<String_>) -> bool {
     let length =
         kMaxLookaheadForBoyerMoore.min(String_::length(pattern.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
@@ -240,14 +240,16 @@ pub unsafe fn HasFewDifferentCharacters(pattern: DirectHandle<String_>) -> bool 
     true
 }
 
+// Helpers for escaping the RegExp source.
+
 pub unsafe fn IsLineTerminator(c: i32) -> bool {
     // Expected to return true for '\n', '\r', 0x2028, and 0x2029.
     crate::src::strings::unicode::IsLineTerminator(c as u32)
 }
 
-// TODO(jgruber): Consider merging CountAdditionalEscapeChars and
-// WriteEscapedRegExpSource into a single function to deduplicate dispatch logic
-// and move related code closer to each other.
+/// TODO(jgruber): Consider merging CountAdditionalEscapeChars and
+/// WriteEscapedRegExpSource into a single function to deduplicate dispatch logic
+/// and move related code closer to each other.
 pub unsafe fn CountAdditionalEscapeChars_u8(source: DirectHandle<String_>, needs_escapes_out: *mut bool) -> u32 {
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let mut escapes: u32 = 0;
@@ -567,7 +569,12 @@ pub unsafe fn EscapeRegExpSource(isolate: *mut Isolate, source: DirectHandle<Str
 }
 
 impl RegExp {
-    // static
+    // Generic RegExp methods. Dispatches to implementation specific methods.
+
+    /// Parses the RegExp pattern and prepares the JSRegExp object with
+    /// generic data and choice of implementation - as well as what
+    /// the implementation wants to store in the data field.
+    /// Returns false if compilation fails.
     pub unsafe fn Compile(
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
@@ -704,7 +711,9 @@ impl RegExp {
         MaybeDirectHandle::<Object>::new_T_259::<JSRegExp>(re)
     }
 
-    // static
+    /// Ensures that a regexp is fully compiled and ready to be executed on a
+    /// subject string.  Returns true on success. Throw and return false on
+    /// failure.
     pub unsafe fn EnsureFullyCompiled(
         isolate: *mut Isolate,
         re_data: DirectHandle<RegExpData>,
@@ -749,7 +758,6 @@ impl RegExp {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn ExperimentalOneshotExec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<RegExpData>,
@@ -768,7 +776,6 @@ impl RegExp {
         )
     }
 
-    // static
     pub unsafe fn Exec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<RegExpData>,
@@ -819,10 +826,12 @@ impl RegExp {
             }
             _ => {}
         }
+        // This UNREACHABLE() is necessary because we don't return a value here,
+        // which causes the compiler to emit potentially unsafe code for the switch
+        // above. See the commit message and b/326086002 for more details.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn Exec_Single(
         isolate: *mut Isolate,
         regexp: DirectHandle<JSRegExp>,
@@ -870,7 +879,6 @@ impl RegExp {
         ))
     }
 
-    // static
     pub unsafe fn AtomExecRaw(
         isolate: *mut Isolate,
         data_address: usize,
@@ -924,7 +932,6 @@ impl CaptureIndexLess {
 }
 
 impl RegExp {
-    // static
     pub unsafe fn CreateCaptureNameMap(
         isolate: *mut Isolate,
         named_captures: *mut ZoneVector<*mut Capture>,
@@ -932,6 +939,9 @@ impl RegExp {
         if named_captures.is_null() {
             return DirectHandle::<TrustedFixedArray>::new();
         }
+        // Named captures are sorted by name (because the set is used to ensure
+        // name uniqueness). But the capture name map must to be sorted by index.
+
         sort_Capture_ptr_ptr_CaptureIndexLess(
             ZoneVector::<*mut Capture>::begin(named_captures),
             ZoneVector::<*mut Capture>::end(named_captures),
@@ -978,7 +988,8 @@ impl RegExp {
         array
     }
 
-    // static
+    /// Set last match info.  If match is nullptr, then setting captures is
+    /// omitted.
     pub unsafe fn SetLastMatchInfo(
         isolate: *mut Isolate,
         last_match_info: DirectHandle<RegExpMatchInfo>,
@@ -1039,10 +1050,8 @@ impl RegExp {
         result
     }
 
-    // static
     pub unsafe fn DotPrintForTesting(label: *const i8, node: *mut Node) {}
 
-    // static
     pub unsafe fn CompileForTesting(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1056,6 +1065,8 @@ impl RegExp {
         RegExpImpl::Compile(isolate, zone, data, flags, sample_subject, re_data, is_one_byte)
     }
 }
+
+// RegExp Atom implementation: Simple string search using indexOf.
 
 pub unsafe fn AtomExecRawImpl_u8_u8(
     isolate: *mut Isolate,
@@ -1074,15 +1085,17 @@ pub unsafe fn AtomExecRawImpl_u8_u8(
     let mut i: i32 = 0;
     while i < output_size {
         if index > max_index {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         }
         index = StringSearch::<u8, u8>::Search(&raw mut search, subject, index);
         if index == -1 {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         } else {
-            *output.offset(i as isize) = index;
+            *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index;
+            *output.offset(i.wrapping_add(1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1106,15 +1119,17 @@ pub unsafe fn AtomExecRawImpl_u8_u16(
     let mut i: i32 = 0;
     while i < output_size {
         if index > max_index {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         }
         index = StringSearch::<u16, u8>::Search(&raw mut search, subject, index);
         if index == -1 {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         } else {
-            *output.offset(i as isize) = index;
+            *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index;
+            *output.offset(i.wrapping_add(1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1147,15 +1162,17 @@ pub unsafe fn AtomExecRawImpl_u16_u8(
             }
         }
         if index > max_index {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         }
         index = StringSearch::<u8, u16>::Search(&raw mut search, subject, index);
         if index == -1 {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         } else {
-            *output.offset(i as isize) = index;
+            *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index;
+            *output.offset(i.wrapping_add(1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1188,15 +1205,17 @@ pub unsafe fn AtomExecRawImpl_u16_u16(
             }
         }
         if index > max_index {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         }
         index = StringSearch::<u16, u16>::Search(&raw mut search, subject, index);
         if index == -1 {
+            // Return number of matches.
             return i / JSRegExp::kAtomRegisterCount;
         } else {
-            *output.offset(i as isize) = index;
+            *output.offset(i as isize) = index; // match start
             index = index.wrapping_add(pattern_length);
-            *output.offset(i.wrapping_add(1) as isize) = index;
+            *output.offset(i.wrapping_add(1) as isize) = index; // match end
         }
         i = i.wrapping_add(JSRegExp::kAtomRegisterCount);
     }
@@ -1204,7 +1223,6 @@ pub unsafe fn AtomExecRawImpl_u16_u16(
 }
 
 impl RegExpImpl {
-    // static
     pub unsafe fn AtomCompile(
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
@@ -1223,7 +1241,6 @@ impl RegExpImpl {
         );
     }
 
-    // static
     pub unsafe fn AtomExecRaw(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<AtomRegExpData>,
@@ -1258,7 +1275,6 @@ impl RegExpImpl {
         )
     }
 
-    // static
     pub unsafe fn AtomExecRaw_FlatContent_ref(
         isolate: *mut Isolate,
         pattern: *const String__FlatContent,
@@ -1320,7 +1336,6 @@ impl RegExpImpl {
         }
     }
 
-    // static
     pub unsafe fn AtomExec(
         isolate: *mut Isolate,
         re_data: DirectHandle<AtomRegExpData>,
@@ -1334,7 +1349,15 @@ impl RegExpImpl {
         res
     }
 
-    // static
+    // Irregexp implementation.
+
+    // Ensures that the regexp object contains a compiled version of the
+    // source for either one-byte or two-byte subject strings.
+    // If the compiled version doesn't already exist, it is compiled
+    // from the source pattern.
+    // If compilation fails, an exception is thrown and this function
+    // returns false.
+
     #[inline]
     pub unsafe fn EnsureCompiledIrregexp(
         isolate: *mut Isolate,
@@ -1390,7 +1413,6 @@ impl RegExpImpl {
         Self::CompileIrregexpFromSource(isolate, re_data, sample_subject, is_one_byte, compilation_target)
     }
 
-    // static
     pub unsafe fn CompileIrregexpFromSource(
         isolate: *mut Isolate,
         re_data: DirectHandle<IrRegExpData>,
@@ -1444,6 +1466,8 @@ impl RegExpImpl {
             );
             return false;
         }
+        // The capture_count cannot change in any valid scenario. Prevent corrupted
+        // pattern strings from generating invalid regexp code.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             compile_data.capture_count,
             IrRegExpData::capture_count(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -1517,7 +1541,7 @@ impl RegExpImpl {
     }
 }
 
-// Create the correct assembler for the architecture.
+/// Create the correct assembler for the architecture.
 pub unsafe fn CreateNativeMacroAssembler(
     isolate: *mut Isolate,
     zone: *mut Zone,
@@ -1565,7 +1589,6 @@ pub unsafe fn SetBacktrackAndExperimentalFallback(
 }
 
 impl RegExpImpl {
-    // static
     pub unsafe fn CompileIrregexpFromBytecode(
         isolate: *mut Isolate,
         re_data: DirectHandle<IrRegExpData>,
@@ -1573,6 +1596,9 @@ impl RegExpImpl {
         is_one_byte: bool,
     ) -> bool {
         if !IrRegExpData::has_bytecode(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(), is_one_byte) {
+            // This can only happen if we decided to immediately tier-up for long
+            // subject strings or global mode. For this case we create bytecode and
+            // immediately assemble JIT code from it.
             if !Self::CompileIrregexpFromSource(
                 isolate,
                 re_data,
@@ -1615,6 +1641,8 @@ impl RegExpImpl {
         let result =
             CodeGenerator::Assemble(code_gen, DirectHandle::<RegExpData>::new_T_669::<IrRegExpData>(re_data), flags);
         if !result.Succeeded() {
+            // We only expect unsupported bytecodes here if assembling failed.
+            // This is an internal error, so we won't raise an exception.
             return false;
         }
         IrRegExpData::set_code(
@@ -1628,7 +1656,7 @@ impl RegExpImpl {
         true
     }
 
-    // static
+    /// Prepares a JSRegExp object with Irregexp-specific data.
     pub unsafe fn IrregexpInitialize(
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
@@ -1655,7 +1683,13 @@ impl RegExpImpl {
         );
     }
 
-    // static
+    /// Prepare a RegExp for being executed one or more times (using
+    /// IrregexpExecOnce) on the subject.
+    /// This ensures that the regexp is compiled for the subject, and that
+    /// the subject is flat.
+    /// Returns the number of integer spaces required by IrregexpExecOnce
+    /// as its "registers" argument.  If the regexp cannot be compiled,
+    /// an exception is thrown as indicated by a negative return value.
     pub unsafe fn IrregexpPrepare(
         isolate: *mut Isolate,
         re_data: DirectHandle<IrRegExpData>,
@@ -1673,7 +1707,12 @@ impl RegExpImpl {
         ))
     }
 
-    // static
+    /// Execute a regular expression on the subject, starting from index.
+    /// If matching succeeds, return the number of matches.  This can be larger
+    /// than one in the case of global regular expressions.
+    /// The captures and subcaptures are stored into the registers vector.
+    /// If matching fails, returns RE_FAILURE.
+    /// If execution fails, sets an exception and returns RE_EXCEPTION.
     pub unsafe fn IrregexpExecRaw(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
@@ -1748,7 +1787,8 @@ impl RegExpImpl {
         }
     }
 
-    // static
+    /// Execute an Irregexp bytecode pattern. Returns the number of matches, or an
+    /// empty handle in case of an exception.
     pub unsafe fn IrregexpExec(
         isolate: *mut Isolate,
         regexp_data: DirectHandle<IrRegExpData>,
@@ -1807,6 +1847,8 @@ impl RegExpImpl {
                 return __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(0);
             }
         }
+        // TODO(jgruber): Consider changing these into DCHECKs once we're convinced
+        // the conditions hold.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(original_register_count, output_register_count);
         rt::check!(_cmp, V8_Fatal, c"original_register_count == output_register_count");
         let _cmp = CmpLEImpl_u32_u32(output_register_count as u32, result_offsets_vector_length);
@@ -1840,7 +1882,7 @@ impl RegExpImpl {
         }
     }
 
-    // static
+    /// Returns true on success, false on failure.
     pub unsafe fn Compile(
         isolate: *mut Isolate,
         zone: *mut Zone,
@@ -1899,6 +1941,7 @@ impl RegExpImpl {
         let mut macro_assembler = unique_ptr_RegExpMacroAssembler::new_157();
         let _macro_assembler = rt::guard(&raw mut macro_assembler);
         if (*data).compilation_target == compilation_target::kNative {
+            // Native regexp implementation.
             let output_register_count = JSRegExp::RegistersForCaptureCount((*data).capture_count);
             unique_ptr_RegExpMacroAssembler::op_assign_unique_ptr_RegExpMacroAssembler_ref(
                 &raw mut macro_assembler,
@@ -1966,7 +2009,7 @@ impl RegExpImpl {
     }
 }
 
-// Sample some characters from the middle of the string.
+/// Sample some characters from the middle of the string.
 pub const RegExpImpl_Compile_kSampleSize: i32 = 128;
 
 pub const RegExpImpl_Compile_kMaxBacksearchLimit: i32 = 1024;
@@ -2002,7 +2045,7 @@ impl GlobalExecRunner {
                     (*this).subject_,
                 );
                 if (*this).registers_per_match_ < 0 {
-                    (*this).num_matches_ = -1;
+                    (*this).num_matches_ = -1; // Signal exception.
                     return;
                 }
                 if IrRegExpData::ShouldProduceBytecode(
@@ -2036,7 +2079,7 @@ impl GlobalExecRunner {
                         SourceLocation::CurrentIfDebug(),
                     ),
                 ) {
-                    (*this).num_matches_ = -1;
+                    (*this).num_matches_ = -1; // Signal exception.
                     return;
                 }
                 (*this).registers_per_match_ = JSRegExp::RegistersForCaptureCount(IrRegExpData::capture_count(
@@ -2053,6 +2096,8 @@ impl GlobalExecRunner {
             }
             _ => {}
         }
+        // Cache the result vector location.
+
         (*this).register_array_ =
             ResultVectorScope::Initialize(&raw mut (*this).result_vector_scope_, (*this).register_array_size_);
         // Set state so that fetching the results the first time triggers a call
@@ -2086,13 +2131,17 @@ impl GlobalExecRunner {
         last_index.wrapping_add(1)
     }
 
+    /// Fetch the next entry in the cache for global regexp match results.
+    /// This does not set the last match info.  Upon failure, nullptr is
+    /// returned. The cause can be checked with Result().  The previous result is
+    /// still in available in memory when a failure happens.
     pub unsafe fn FetchNext(this: *mut Self) -> *mut i32 {
         (*this).current_match_index_ = (*this).current_match_index_.wrapping_add(1);
         if (*this).current_match_index_ >= (*this).num_matches_ {
             // Current batch of results exhausted.
             // Fail if last batch was not even fully filled.
             if (*this).num_matches_ < Self::max_matches(this) {
-                (*this).num_matches_ = 0;
+                (*this).num_matches_ = 0; // Signal failed match.
                 return std::ptr::null_mut::<i32>();
             }
             let last_match =
@@ -2139,7 +2188,7 @@ impl GlobalExecRunner {
                     if last_end_index as u32
                         > String_::length((*this).subject_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                     {
-                        (*this).num_matches_ = 0;
+                        (*this).num_matches_ = 0; // Signal failed match.
                         return std::ptr::null_mut::<i32>();
                     }
                     (*this).num_matches_ = RegExpImpl::IrregexpExecRaw(
@@ -2173,6 +2222,12 @@ impl GlobalExecRunner {
             if (*this).num_matches_ <= 0 {
                 return std::ptr::null_mut::<i32>();
             }
+            // Number of matches can't exceed maximum matches.
+            // This check is enough to prevent OOB accesses to register_array_ in the
+            // else branch below, since current_match_index < num_matches_ in this
+            // branch, it follows that current_match_index < max_matches(). And since
+            // max_matches() = register_array_size_ / registers_per_match it follows
+            // that current_match_index * registers_per_match_ < register_array_size_.
             let _cmp = CmpLEImpl_i32_i32((*this).num_matches_, Self::max_matches(this));
             rt::check!(_cmp, V8_Fatal, c"num_matches_ <= max_matches()");
             (*this).current_match_index_ = 0;
@@ -2194,10 +2249,10 @@ impl GlobalExecRunner {
     }
 }
 
-// The split cache is by far the largest of the regexp caches, so it is
-// allocated on first use rather than deserialized into every isolate. Enter is
-// the only place that has to materialize it: a lookup cannot hit before
-// something was entered, so it just misses.
+/// The split cache is by far the largest of the regexp caches, so it is
+/// allocated on first use rather than deserialized into every isolate. Enter is
+/// the only place that has to materialize it: a lookup cannot hit before
+/// something was entered, so it just misses.
 pub unsafe fn EnsureRegExpSplitCache(isolate: *mut Isolate) -> DirectHandle<FixedArray> {
     let mut cache =
         DirectHandle::<FixedArray>::internal_new_T_674_f08ef(Factory::regexp_split_cache(Isolate::factory(isolate)));
@@ -2219,6 +2274,8 @@ pub unsafe fn EnsureRegExpSplitCache(isolate: *mut Isolate) -> DirectHandle<Fixe
 }
 
 impl ResultsCache {
+    /// Attempt to retrieve a cached result.  On failure, 0 is returned as a Smi.
+    /// On success, the returned result is guaranteed to be a COW-array.
     pub unsafe fn Lookup(
         heap: *mut Heap,
         key_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -2297,6 +2354,8 @@ impl ResultsCache {
         )
     }
 
+    /// Attempt to add value_array to the cache specified by type.  On success,
+    /// value_array is turned into a COW-array.
     pub unsafe fn Enter(
         isolate: *mut Isolate,
         key_string: DirectHandle<String_>,
@@ -2494,7 +2553,9 @@ impl ResultsCache {
         );
     }
 
-    // static
+    /// Enter, for generated code. {raw_pattern} is a JSRegExp, keyed on its
+    /// RegExpData wrapper; {raw_value_array} a JSArray, cached by its elements.
+    /// Does not allocate.
     pub unsafe fn EnterRaw(
         isolate: *mut Isolate,
         raw_key_string: usize,
@@ -2581,7 +2642,6 @@ impl ResultsCache {
 }
 
 impl ResultsCache_MatchGlobalAtom {
-    // static
     pub unsafe fn TryInsert(
         isolate: *mut Isolate,
         subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -2617,7 +2677,6 @@ impl ResultsCache_MatchGlobalAtom {
         );
     }
 
-    // static
     pub unsafe fn TryGet(
         isolate: *mut Isolate,
         subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -2696,6 +2755,8 @@ impl ResultsCache_MatchGlobalAtom {
     }
 }
 
+// clang-format on
+
 pub unsafe fn op_shl(os: *mut ostream, flags: Flags<i32, i32>) -> *mut ostream {
     if base_op_and_T_T_10d27(flags, flag::kHasIndices).to_i32() != 0 {
         op_shl_char_traits_i8(os, b'd' as i8);
@@ -2733,38 +2794,38 @@ pub mod compilation_target {
     pub const kNative: i32 = 1;
 }
 
-// TODO(jgruber): Do not expose in regexp.h.
-// TODO(jgruber): Consider splitting between ParseData and CompileData.
+/// TODO(jgruber): Do not expose in regexp.h.
+/// TODO(jgruber): Consider splitting between ParseData and CompileData.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileData {
-    // The parsed AST as produced by the Parser.
+    /// The parsed AST as produced by the Parser.
     pub tree: *mut Tree,
-    // The compiled Node graph as produced by Tree::ToNode methods.
+    /// The compiled Node graph as produced by Tree::ToNode methods.
     pub node: *mut Node,
-    // Either the generated code as produced by the compiler or a trampoline
-    // to the interpreter.
+    /// Either the generated code as produced by the compiler or a trampoline
+    /// to the interpreter.
     pub code: DirectHandle<Object>,
-    // True, iff the pattern is a 'simple' atom with zero captures. In other
-    // words, the pattern consists of a string with no metacharacters and special
-    // regexp features, and can be implemented as a standard string search.
+    /// True, iff the pattern is a 'simple' atom with zero captures. In other
+    /// words, the pattern consists of a string with no metacharacters and special
+    /// regexp features, and can be implemented as a standard string search.
     pub simple: bool,
-    // True, iff the pattern is anchored at the start of the string with '^'.
+    /// True, iff the pattern is anchored at the start of the string with '^'.
     pub contains_anchor: bool,
-    // Only set if the pattern contains named captures.
-    // Note: the lifetime equals that of the parse/compile zone.
+    /// Only set if the pattern contains named captures.
+    /// Note: the lifetime equals that of the parse/compile zone.
     pub named_captures: *mut ZoneVector<*mut Capture>,
-    // The error message. Only used if an error occurred during parsing or
-    // compilation.
+    /// The error message. Only used if an error occurred during parsing or
+    /// compilation.
     pub error: Error,
-    // The position at which the error was detected. Only used if an
-    // error occurred.
+    /// The position at which the error was detected. Only used if an
+    /// error occurred.
     pub error_pos: i32,
-    // The number of capture groups, without the global capture \0.
+    /// The number of capture groups, without the global capture \0.
     pub capture_count: i32,
-    // The number of registers used by the generated code.
+    /// The number of registers used by the generated code.
     pub register_count: i32,
-    // The compilation target (bytecode or native code).
+    /// The compilation target (bytecode or native code).
     pub compilation_target: CompilationTarget,
 }
 
@@ -2798,7 +2859,7 @@ impl RegExp {
     pub const kFromRuntime: RegExp_CallOrigin = 0;
     pub const kFromJs: RegExp_CallOrigin = 1;
 
-    // Integral return values used throughout regexp code layers.
+    /// Integral return values used throughout regexp code layers.
     pub const kInternalRegExpFailure: i32 = 0;
 
     pub const kInternalRegExpSuccess: i32 = 1;
@@ -2823,9 +2884,9 @@ impl RegExp {
     pub const kMaxOptimizedPatternLength: i32 = 20 * KB;
 }
 
-// Uses a special global mode of irregexp-generated code to perform a global
-// search and return multiple results at once. As such, this is essentially an
-// iterator over multiple results (retrieved batch-wise in advance).
+/// Uses a special global mode of irregexp-generated code to perform a global
+/// search and return multiple results at once. As such, this is essentially an
+/// iterator over multiple results (retrieved batch-wise in advance).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalExecRunner {
@@ -2833,7 +2894,7 @@ pub struct GlobalExecRunner {
     pub num_matches_: i32,
     pub current_match_index_: i32,
     pub registers_per_match_: i32,
-    // Pointer to the last set of captures.
+    /// Pointer to the last set of captures.
     pub register_array_: *mut i32,
     pub register_array_size_: i32,
     pub regexp_data_: DirectHandle<RegExpData>,
@@ -2859,9 +2920,9 @@ impl GlobalExecRunner {
     }
 }
 
-// Caches results for specific regexp queries on the isolate. At the time of
-// writing, this is used during global calls to RegExp.prototype.exec and
-// @@split.
+/// Caches results for specific regexp queries on the isolate. At the time of
+/// writing, this is used during global calls to RegExp.prototype.exec and
+/// @@split.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResultsCache {
@@ -2876,8 +2937,8 @@ impl ResultsCache {
 
     pub const kRegExpResultsCacheSize: i32 = 0x100;
 
-    // Splits reuse many more distinct (subject, pattern) pairs than the other
-    // cache types.
+    /// Splits reuse many more distinct (subject, pattern) pairs than the other
+    /// cache types.
     pub const kRegExpSplitResultsCacheSize: i32 = 0x400;
 
     pub const kStringOffset: i32 = 0;
@@ -2901,22 +2962,22 @@ impl ResultsCache {
     }
 }
 
-// Caches results of RegExpPrototypeMatch when:
-// - the subject is a SlicedString
-// - the pattern is an ATOM type regexp.
-//
-// This is intended for usage patterns where we search ever-growing slices of
-// some large string. After a cache hit, RegExpMatchGlobalAtom only needs to
-// process the trailing part of the subject string that was *not* part of the
-// cached SlicedString.
-//
-// For example:
-//
-// long_string.substring(0, 100).match(pattern);
-// long_string.substring(0, 200).match(pattern);
-//
-// The second call hits the cache for the slice [0, 100[ and only has to search
-// the slice [100, 200].
+/// Caches results of RegExpPrototypeMatch when:
+/// - the subject is a SlicedString
+/// - the pattern is an ATOM type regexp.
+///
+/// This is intended for usage patterns where we search ever-growing slices of
+/// some large string. After a cache hit, RegExpMatchGlobalAtom only needs to
+/// process the trailing part of the subject string that was *not* part of the
+/// cached SlicedString.
+///
+/// For example:
+///
+/// long_string.substring(0, 100).match(pattern);
+/// long_string.substring(0, 200).match(pattern);
+///
+/// The second call hits the cache for the slice [0, 100[ and only has to search
+/// the slice [100, 200].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResultsCache_MatchGlobalAtom {
@@ -2924,15 +2985,20 @@ pub struct ResultsCache_MatchGlobalAtom {
 }
 
 impl ResultsCache_MatchGlobalAtom {
+    /// SlicedString.
     pub const kSubjectIndex: i32 = 0;
 
+    /// String.
     pub const kPatternIndex: i32 = 1;
 
+    /// Smi.
     pub const kNumberOfMatchesIndex: i32 = 2;
 
+    /// Smi.
     pub const kLastMatchIndexIndex: i32 = 3;
 
     pub const kEntrySize: i32 = 4;
 
+    /// Single-entry cache.
     pub const kSize: i32 = Self::kEntrySize;
 }

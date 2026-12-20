@@ -2033,8 +2033,8 @@ impl SchedulerTest_NestedFloatingDiamondWithLoop_Test {
             CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
             br1,
         );
-        Node::ReplaceInput(loop_, 1, t1);
-        Node::ReplaceInput(ind, 1, ind);
+        Node::ReplaceInput(loop_, 1, t1); // close loop.
+        Node::ReplaceInput(ind, 1, ind); // close induction variable.
         let m = TFGraph::NewNode_Node_ptr_Node_ptr(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
@@ -2265,8 +2265,8 @@ impl SchedulerTest_LoopedFloatingDiamond1_Test {
             p0,
             m1,
         );
-        Node::ReplaceInput(loop_, 1, t);
-        Node::ReplaceInput(ind, 1, phi1);
+        Node::ReplaceInput(loop_, 1, t); // close loop.
+        Node::ReplaceInput(ind, 1, phi1); // close induction variable.
         let zero = TFGraph::NewNode(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
@@ -2486,8 +2486,8 @@ impl SchedulerTest_LoopedFloatingDiamond2_Test {
             CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        Node::ReplaceInput(loop_, 1, t);
-        Node::ReplaceInput(ind, 1, add);
+        Node::ReplaceInput(loop_, 1, t); // close loop.
+        Node::ReplaceInput(ind, 1, add); // close induction variable.
         let zero = TFGraph::NewNode(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
@@ -2703,8 +2703,8 @@ impl SchedulerTest_LoopedFloatingDiamond3_Test {
             CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
             br2,
         );
-        Node::ReplaceInput(loop1, 1, t2);
-        Node::ReplaceInput(ind1, 1, ind1);
+        Node::ReplaceInput(loop1, 1, t2); // close inner loop.
+        Node::ReplaceInput(ind1, 1, ind1); // close inner induction variable.
         let m1 = TFGraph::NewNode_Node_ptr_Node_ptr(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Merge(SchedulerTest::common(this as *mut SchedulerTest), 2),
@@ -2748,8 +2748,8 @@ impl SchedulerTest_LoopedFloatingDiamond3_Test {
             CommonOperatorBuilder::IfFalse(SchedulerTest::common(this as *mut SchedulerTest)),
             br,
         );
-        Node::ReplaceInput(loop_, 1, t);
-        Node::ReplaceInput(ind, 1, add);
+        Node::ReplaceInput(loop_, 1, t); // close loop.
+        Node::ReplaceInput(ind, 1, add); // close induction variable.
         let zero = TFGraph::NewNode(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Int32Constant(SchedulerTest::common(this as *mut SchedulerTest), 0),
@@ -3194,6 +3194,7 @@ impl SchedulerTest_BranchHintTrue_Test {
         );
         TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
         let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 14);
+        // Make sure the false block is marked as deferred.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, t))),
@@ -3447,6 +3448,7 @@ impl SchedulerTest_BranchHintFalse_Test {
         );
         TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
         let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 14);
+        // Make sure the true block is marked as deferred.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, t))),
@@ -3709,6 +3711,7 @@ impl SchedulerTest_CallException_Test {
         );
         TFGraph::SetEnd(SchedulerTest::graph(this as *mut SchedulerTest), end);
         let schedule = SchedulerTest::ComputeAndVerifySchedule(this as *mut SchedulerTest, 18);
+        // Make sure the exception blocks as well as the handler are deferred.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(BasicBlock::deferred(Schedule::block(schedule, ex1))),
@@ -4464,7 +4467,7 @@ impl SchedulerTest_Terminate_Test {
             start,
             start,
         );
-        Node::ReplaceInput(loop_, 1, loop_);
+        Node::ReplaceInput(loop_, 1, loop_); // self loop, NTL.
         let effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::EffectPhi(SchedulerTest::common(this as *mut SchedulerTest), 2),
@@ -4472,7 +4475,7 @@ impl SchedulerTest_Terminate_Test {
             start,
             loop_,
         );
-        Node::ReplaceInput(effect, 1, effect);
+        Node::ReplaceInput(effect, 1, effect); // self loop.
         let terminate = TFGraph::NewNode_Node_ptr_Node_ptr(
             SchedulerTest::graph(this as *mut SchedulerTest),
             CommonOperatorBuilder::Terminate(SchedulerTest::common(this as *mut SchedulerTest)),

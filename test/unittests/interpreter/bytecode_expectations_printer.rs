@@ -73,7 +73,6 @@ pub unsafe fn NameForNativeContextIntrinsicIndex(idx: u32) -> *const i8 {
     }
 }
 
-// static
 pub static BytecodeExpectationsPrinter_kIndent: rt::Const<*const i8> = rt::Const::new(c"  ".as_ptr());
 
 impl BytecodeExpectationsPrinter {
@@ -359,6 +358,7 @@ impl BytecodeExpectationsPrinter {
                     );
                 }
                 operand_type::kEmbeddedFeedback => {
+                    // Ignore embedded feedback bytes in bytecode expectation test.
                     op_shl_char_traits_i8_i8_ptr(stream, c"EmbeddedFeedback(".as_ptr());
                 }
                 operand_type::kConstantPoolIndex => {

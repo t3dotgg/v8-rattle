@@ -347,7 +347,7 @@ impl shared_ptr<CardinalityInterface, *const CardinalityInterface> {
     #[inline]
     pub unsafe fn new_const_CardinalityInterface_0(__p: *const CardinalityInterface) -> Self {
         let mut hold = __Cr_unique_ptr_b9cf3::<CardinalityInterface>::new_165(__p);
-        let ___hold = rt::guard(&raw mut hold);
+        let _hold = rt::guard(&raw mut hold);
         let this = Self {
             __ptr_: __p,
             __cntrl_: rt::new_at(
@@ -369,7 +369,7 @@ impl shared_ptr<Expectation, *mut Expectation> {
     #[inline]
     pub unsafe fn new_Expectation_0(__p: *mut Expectation) -> Self {
         let mut hold = unique_ptr_Expectation::new_165(__p);
-        let ___hold = rt::guard(&raw mut hold);
+        let _hold = rt::guard(&raw mut hold);
         let this = Self {
             __ptr_: __p,
             __cntrl_: rt::new_at(
@@ -395,7 +395,7 @@ impl shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
         __cntrl: *mut __shared_ptr_emplace<FrontendChannelImpl, 48>,
     ) -> Self {
         let mut r = Self::__Cr_new_2f63b();
-        let ___r = rt::guard(&raw mut r);
+        let _r = rt::guard(&raw mut r);
         r.__ptr_ = __p;
         r.__cntrl_ = __cntrl as *mut __shared_weak_count;
         Self::__enable_weak_this(
@@ -407,10 +407,14 @@ impl shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
             },
             r.__ptr_,
         );
-        core::mem::forget(___r);
+        core::mem::forget(_r);
         r
     }
 }
+
+//
+// std::allocate_shared and std::make_shared
+//
 
 pub unsafe fn __allocate_shared_impl_3fb8(
     __alloc: allocator<FrontendChannelImpl>,
@@ -421,10 +425,14 @@ pub unsafe fn __allocate_shared_impl_3fb8(
 ) -> shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl> {
     rt::local!(guard, __allocation_guard_92ce);
     __allocation_guard_92ce::__Cr_ctor_T_usize_52_dbd29::<FrontendChannelImpl>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_92ce::__get(guard);
+    let _guard = rt::guard(guard);
     __shared_ptr_emplace::<FrontendChannelImpl, 48>::ctor_TaskRunner_ptr_3f4e(
-        p_1, __alloc, __args, __args_3, __args_4, __args_5,
+        __allocation_guard_92ce::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+        __args_4,
+        __args_5,
     );
     let control_block = __allocation_guard_92ce::__release_ptr(guard);
     shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::__create_with_control_block_6ae3(
@@ -441,9 +449,14 @@ pub unsafe fn __allocate_shared_impl_8998(
 ) -> shared_ptr<FuncData, *mut FuncData> {
     rt::local!(guard, __allocation_guard_abbc);
     __allocation_guard_abbc::__Cr_ctor_T_usize_52_dbd29::<FuncData>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_abbc::__get(guard);
-    __shared_ptr_emplace::<FuncData, 48>::ctor_Store_ptr_ref_ef33(p_1, __alloc, __args, __args_3, __args_4);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<FuncData, 48>::ctor_Store_ptr_ref_ef33(
+        __allocation_guard_abbc::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+        __args_4,
+    );
     let control_block = __allocation_guard_abbc::__release_ptr(guard);
     shared_ptr::<FuncData, *mut FuncData>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<FuncData, 48>,
@@ -457,9 +470,13 @@ pub unsafe fn __allocate_shared_impl_5c6f(
 ) -> shared_ptr<ManagedData, *mut ManagedData> {
     rt::local!(guard, __allocation_guard_8f39);
     __allocation_guard_8f39::__Cr_ctor_T_usize_52_dbd29::<ManagedData>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_8f39::__get(guard);
-    __shared_ptr_emplace::<ManagedData, 16>::ctor_void_ptr_ref_fn_ref(p_1, __alloc, __args, __args_3);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<ManagedData, 16>::ctor_void_ptr_ref_fn_ref(
+        __allocation_guard_8f39::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+    );
     let control_block = __allocation_guard_8f39::__release_ptr(guard);
     shared_ptr::<ManagedData, *mut ManagedData>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<ManagedData, 16>,

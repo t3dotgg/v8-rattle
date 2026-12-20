@@ -15,12 +15,12 @@
 
 use crate::lib::third_party::icu::source::i18n::unicode::measure::Measure;
 
-// *
-//
-// A currency together with a numeric amount, such as 200 USD.
-//
-// @author Alan Liu
-// @stable ICU 3.0
+/// *
+///
+/// A currency together with a numeric amount, such as 200 USD.
+///
+/// @author Alan Liu
+/// @stable ICU 3.0
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CurrencyAmount {

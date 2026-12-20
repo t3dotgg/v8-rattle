@@ -58,7 +58,7 @@ impl SelectLowering {
     }
 }
 
-// Lowers Select nodes to diamonds.
+/// Lowers Select nodes to diamonds.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectLowering {

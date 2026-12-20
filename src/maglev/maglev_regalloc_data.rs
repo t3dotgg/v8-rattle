@@ -44,7 +44,7 @@ pub struct RegisterStateFlags {
 }
 
 impl RegisterStateFlags {
-    // TODO(v8:7700): Use the good old Flags mechanism.
+    /// TODO(v8:7700): Use the good old Flags mechanism.
     pub const kIsMergeShift: i32 = 0;
 
     pub const kIsInitializedShift: i32 = 1;

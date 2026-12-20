@@ -32,6 +32,9 @@ pub unsafe fn KernelHasPkruFix() -> bool {
     {
         return false;
     }
+    // anything >= 5.13
+    // 5.4 >= 5.4.182
+    // 5.10 >= 5.10.103
     kernel > 5
         || (kernel == 5 && major >= 13)
         || (kernel == 5 && major == 4 && minor >= 182)
@@ -73,8 +76,8 @@ impl DefaultThreadIsolatedAllocator {
         ThreadIsolatedAllocator::dtor(this as *mut ThreadIsolatedAllocator);
     }
 
-    // TODO(sroettger): this should return thread isolated (e.g. pkey-tagged) memory
-    //                  for testing.
+    /// TODO(sroettger): this should return thread isolated (e.g. pkey-tagged) memory
+    ///                  for testing.
     pub unsafe fn Allocate(this: *mut Self, size: usize) -> *mut rt::c_void { rt::malloc(size) }
 
     pub unsafe fn Free(this: *mut Self, object: *mut rt::c_void) { rt::free(object); }

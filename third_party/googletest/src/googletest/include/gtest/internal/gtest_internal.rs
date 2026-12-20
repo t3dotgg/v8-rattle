@@ -108,66 +108,67 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     internal_Types_e7ad7, internal_Types_eb993, internal_Types_fc36b,
 };
 
-// Returns the optimal edits to go from 'left' to 'right'.
-// All edits cost the same, with replace having lower priority than
-// add/remove.
-// Simple implementation of the Wagner-Fischer algorithm.
-// See https://en.wikipedia.org/wiki/Wagner-Fischer_algorithm
+/// Returns the optimal edits to go from 'left' to 'right'.
+/// All edits cost the same, with replace having lower priority than
+/// add/remove.
+/// Simple implementation of the Wagner-Fischer algorithm.
+/// See https://en.wikipedia.org/wiki/Wagner-Fischer_algorithm
 pub type EditType = u32;
 pub const kMatch: EditType = 0;
 pub const kAdd: EditType = 1;
 pub const kRemove: EditType = 2;
 pub const kReplace: EditType = 3;
 
-// This template class represents an IEEE floating-point number
-// (either single-precision or double-precision, depending on the
-// template parameters).
-//
-// The purpose of this class is to do more sophisticated number
-// comparison.  (Due to round-off error, etc, it's very unlikely that
-// two floating-points will be equal exactly.  Hence a naive
-// comparison by the == operation often doesn't work.)
-//
-// Format of IEEE floating-point:
-//
-//   The most-significant bit being the leftmost, an IEEE
-//   floating-point looks like
-//
-//     sign_bit exponent_bits fraction_bits
-//
-//   Here, sign_bit is a single bit that designates the sign of the
-//   number.
-//
-//   For float, there are 8 exponent bits and 23 fraction bits.
-//
-//   For double, there are 11 exponent bits and 52 fraction bits.
-//
-//   More details can be found at
-//   https://en.wikipedia.org/wiki/IEEE_floating-point_standard.
-//
-// Template parameter:
-//
-//   RawType: the raw floating-point type (either float or double)
+/// This template class represents an IEEE floating-point number
+/// (either single-precision or double-precision, depending on the
+/// template parameters).
+///
+/// The purpose of this class is to do more sophisticated number
+/// comparison.  (Due to round-off error, etc, it's very unlikely that
+/// two floating-points will be equal exactly.  Hence a naive
+/// comparison by the == operation often doesn't work.)
+///
+/// Format of IEEE floating-point:
+///
+///   The most-significant bit being the leftmost, an IEEE
+///   floating-point looks like
+///
+///     sign_bit exponent_bits fraction_bits
+///
+///   Here, sign_bit is a single bit that designates the sign of the
+///   number.
+///
+///   For float, there are 8 exponent bits and 23 fraction bits.
+///
+///   For double, there are 11 exponent bits and 52 fraction bits.
+///
+///   More details can be found at
+///   https://en.wikipedia.org/wiki/IEEE_floating-point_standard.
+///
+/// Template parameter:
+///
+///   RawType: the raw floating-point type (either float or double)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatingPoint<RawType, T> {
+    /// The bits that represent the number.
     pub bits_: T,
     pub _of: std::marker::PhantomData<RawType>,
 }
 
 impl<RawType: Copy, T: Copy> FloatingPoint<RawType, T> {
-    // Constructs a FloatingPoint from a raw floating-point number.
-    //
-    // On an Intel CPU, passing a non-normalized NAN (Not a Number)
-    // around may change its bits, although the new value is guaranteed
-    // to be also a NAN.  Therefore, don't expect this constructor to
-    // preserve the bits in x when x is a NAN.
+    /// Constructs a FloatingPoint from a raw floating-point number.
+    ///
+    /// On an Intel CPU, passing a non-normalized NAN (Not a Number)
+    /// around may change its bits, although the new value is guaranteed
+    /// to be also a NAN.  Therefore, don't expect this constructor to
+    /// preserve the bits in x when x is a NAN.
     #[inline]
     pub unsafe fn new(x: RawType) -> Self { Self { bits_: rt::bit_cast(x), _of: std::marker::PhantomData } }
 }
 
-// Defines the abstract factory interface that creates instances
-// of a Test object.
+/// Defines the abstract factory interface that creates instances
+/// of a Test object.
 #[cfg(feature = "testing")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -211,8 +212,8 @@ impl TestFactoryBase {
     pub unsafe fn new() -> Self { Self { vptr: &raw const TestFactoryBase_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// This class provides implementation of TestFactoryBase interface.
-// It is used in TEST and TEST_F macros.
+/// This class provides implementation of TestFactoryBase interface.
+/// It is used in TEST and TEST_F macros.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestFactoryImpl<TestClass> {
@@ -696,12 +697,12 @@ impl<T: Copy> SuiteApiResolver<T> {
     }
 }
 
-// State of the definition of a type-parameterized test suite.
-// Uses an intrusive linked list of caller-allocated POD RegisteredTest nodes
-// rather than an STL container.
-// REQUIRES: TypedTestSuitePState must be constexpr-constructible and trivially
-// destructible so that namespace-scope static instances defined by
-// TYPED_TEST_SUITE_P avoid -Wglobal-constructors and -Wexit-time-destructors.
+/// State of the definition of a type-parameterized test suite.
+/// Uses an intrusive linked list of caller-allocated POD RegisteredTest nodes
+/// rather than an STL container.
+/// REQUIRES: TypedTestSuitePState must be constexpr-constructible and trivially
+/// destructible so that namespace-scope static instances defined by
+/// TYPED_TEST_SUITE_P avoid -Wglobal-constructors and -Wexit-time-destructors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedTestSuitePState {
@@ -709,8 +710,8 @@ pub struct TypedTestSuitePState {
     pub registered_tests_: *mut TypedTestSuitePState_RegisteredTest,
 }
 
-// Caller-owned POD node linked into registered_tests_; must outlive this
-// TypedTestSuitePState instance.
+/// Caller-owned POD node linked into registered_tests_; must outlive this
+/// TypedTestSuitePState instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedTestSuitePState_RegisteredTest {
@@ -737,8 +738,8 @@ impl TypedTestSuitePState {
     }
 }
 
-// Skips to the first non-space char after the first comma in 'str';
-// returns NULL if no comma is found in 'str'.
+/// Skips to the first non-space char after the first comma in 'str';
+/// returns NULL if no comma is found in 'str'.
 #[cfg(feature = "testing")]
 #[inline]
 pub unsafe fn SkipComma(str_: *const i8) -> *const i8 {
@@ -753,8 +754,8 @@ pub unsafe fn SkipComma(str_: *const i8) -> *const i8 {
     comma
 }
 
-// Returns the prefix of 'str' before the first comma in it; returns
-// the entire string if it contains no comma.
+/// Returns the prefix of 'str' before the first comma in it; returns
+/// the entire string if it contains no comma.
 #[inline]
 pub unsafe fn GetPrefixUntilComma(ret: *mut string, str_: *const i8) {
     let comma = strchr_i8_ptr_i32_83a14(str_, b',' as i32);
@@ -765,8 +766,8 @@ pub unsafe fn GetPrefixUntilComma(ret: *mut string, str_: *const i8) {
     }
 }
 
-// The default argument to the template below for the case when the user does
-// not provide a name generator.
+/// The default argument to the template below for the case when the user does
+/// not provide a name generator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultNameGenerator {
@@ -1335,13 +1336,13 @@ pub unsafe fn GenerateNames<T: Copy, U: Copy>(ret: *mut vector_string) {
     core::mem::forget(_result);
 }
 
-// TypeParameterizedTest<Fixture, TestSel, Types>::Register()
-// registers a list of type-parameterized tests with Google Test.  The
-// return value is insignificant - we just need to return something
-// such that we can call this function in a namespace scope.
-//
-// Implementation note: The GTEST_TEMPLATE_ macro declares a template
-// template parameter.  It's defined in gtest-type-util.h.
+/// TypeParameterizedTest<Fixture, TestSel, Types>::Register()
+/// registers a list of type-parameterized tests with Google Test.  The
+/// return value is insignificant - we just need to return something
+/// such that we can call this function in a namespace scope.
+///
+/// Implementation note: The GTEST_TEMPLATE_ macro declares a template
+/// template parameter.  It's defined in gtest-type-util.h.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_TypeParameterizedTest_97c4b<Types> {
@@ -1377,7 +1378,7 @@ pub type TypeParameterizedTest_SpanTest_25ba = internal_TypeParameterizedTest_97
 #[cfg(feature = "unittests")]
 pub type TypeParameterizedTest_2698 = internal_TypeParameterizedTest_97c4b<internal_Types_d7d49<vector_JsType, string>>;
 
-// The base case for the compile time recursion.
+/// The base case for the compile time recursion.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_TypeParameterizedTest_5692f {
@@ -1398,16 +1399,16 @@ impl internal_TypeParameterizedTest_5692f {
     }
 }
 
-// Always returns false.
+/// Always returns false.
 #[cfg(feature = "testing")]
 #[inline]
 pub unsafe fn AlwaysFalse() -> bool { !AlwaysTrue() }
 
-// A simple Linear Congruential Generator for generating random
-// numbers with a uniform distribution.  Unlike rand() and srand(), it
-// doesn't use global state (and therefore can't interfere with user
-// code).  Unlike rand_r(), it's portable.  An LCG isn't very random,
-// but it's good enough for our purposes.
+/// A simple Linear Congruential Generator for generating random
+/// numbers with a uniform distribution.  Unlike rand() and srand(), it
+/// doesn't use global state (and therefore can't interfere with user
+/// code).  Unlike rand_r(), it's portable.  An LCG isn't very random,
+/// but it's good enough for our purposes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Random {
@@ -1424,10 +1425,10 @@ impl Random {
     pub unsafe fn Reseed(this: *mut Self, seed: u32) { (*this).state_ = seed; }
 }
 
-// The relation between an NativeArray object (see below) and the
-// native array it represents.
-// We use 2 different structs to allow non-copyable types to be used, as long
-// as RelationToSourceReference() is passed.
+/// The relation between an NativeArray object (see below) and the
+/// native array it represents.
+/// We use 2 different structs to allow non-copyable types to be used, as long
+/// as RelationToSourceReference() is passed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelationToSourceReference {
@@ -1736,15 +1737,15 @@ impl<const I: usize> FlatTupleElemBase<internal_FlatTuple_6abb3<FlagAndName, Fla
     }
 }
 
-// Analog to std::tuple but with different tradeoffs.
-// This class minimizes the template instantiation depth, thus allowing more
-// elements than std::tuple would. std::tuple has been seen to require an
-// instantiation depth of more than 10x the number of elements in some
-// implementations.
-// FlatTuple and ElemFromList are not recursive and have a fixed depth
-// regardless of T...
-// std::make_index_sequence, on the other hand, it is recursive but with an
-// instantiation depth of O(ln(N)).
+/// Analog to std::tuple but with different tradeoffs.
+/// This class minimizes the template instantiation depth, thus allowing more
+/// elements than std::tuple would. std::tuple has been seen to require an
+/// instantiation depth of more than 10x the number of elements in some
+/// implementations.
+/// FlatTuple and ElemFromList are not recursive and have a fixed depth
+/// regardless of T...
+/// std::make_index_sequence, on the other hand, it is recursive but with an
+/// instantiation depth of O(ln(N)).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FlatTuple_66f09<T0, T> {

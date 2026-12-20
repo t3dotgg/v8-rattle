@@ -40,6 +40,8 @@ impl RedundancyElimination {
             return Reducer::NoChange();
         }
         match Node::opcode(node) {
+            // These are not really check nodes, but behave the same in that they can be
+            // folded together if repeated with identical inputs.
             IrOpcode::kCheckBigInt
             | IrOpcode::kCheckedBigIntToBigInt64
             | IrOpcode::kCheckBounds
@@ -137,12 +139,10 @@ impl RedundancyElimination {
 }
 
 impl RedundancyElimination_EffectPathChecks {
-    // static
     pub unsafe fn Copy_(zone: *mut Zone, checks: *const Self) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(zone, *checks)
     }
 
-    // static
     pub unsafe fn Empty(zone: *mut Zone) -> *const Self {
         Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(std::ptr::null_mut::<RedundancyElimination_Check>(), 0))
     }
@@ -164,6 +164,9 @@ impl RedundancyElimination_EffectPathChecks {
     }
 
     pub unsafe fn Merge(this: *mut Self, that: *const Self) {
+        // Change the current check list to a longest common tail of this check
+        // list and the other list.
+
         // First, we throw away the prefix of the longer list, so that
         // we have lists of the same length.
         let mut that_head = (*that).head_;
@@ -235,122 +238,109 @@ impl Subsumption {
     }
 }
 
-// Does check {a} subsume check {b}?
+/// Does check {a} subsume check {b}?
 pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut MachineOperatorBuilder) -> Subsumption {
     let mut subsumption = Subsumption::Implicit();
     if Node::op(a) != Node::op(b) {
-        if !(Node::opcode(a) == IrOpcode::kCheckInternalizedString && Node::opcode(b) == IrOpcode::kCheckString) {
-            if !(Node::opcode(a) == IrOpcode::kCheckString && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper)
-            {
-                if !(Node::opcode(a) == IrOpcode::kCheckInternalizedString
-                    && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper)
-                {
-                    if !(Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumber) {
-                        if !(Node::opcode(a) == IrOpcode::kCheckSmi
-                            && Node::opcode(b) == IrOpcode::kCheckNumberFitsInt32)
-                        {
-                            if !(Node::opcode(a) == IrOpcode::kCheckNumberFitsInt32
-                                && Node::opcode(b) == IrOpcode::kCheckNumber)
-                            {
-                                if !(Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
-                                    && Node::opcode(b) == IrOpcode::kCheckedTaggedToInt32)
-                                {
-                                    if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
-                                        && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
-                                    {
-                                        // CheckedTaggedSignedToInt32(node) implies
-                                        // CheckedTaggedToArrayIndex(node)
-                                        if MachineOperatorBuilder::Is64(machine) {
-                                            // On 64 bit architectures, ArrayIndex is 64 bit.
-                                            subsumption = Subsumption::WithConversion(
-                                                MachineOperatorBuilder::ChangeInt32ToInt64(machine),
-                                            );
-                                        }
-                                    } else if Node::opcode(a) == IrOpcode::kCheckedTaggedToInt32
-                                        && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
-                                    {
-                                        // CheckedTaggedToInt32(node) implies CheckedTaggedToArrayIndex(node)
-                                        if MachineOperatorBuilder::Is64(machine) {
-                                            // On 64 bit architectures, ArrayIndex is 64 bit.
-                                            subsumption = Subsumption::WithConversion(
-                                                MachineOperatorBuilder::ChangeInt32ToInt64(machine),
-                                            );
-                                        }
-                                    } else if !(Node::opcode(a) == IrOpcode::kCheckReceiver
-                                        && Node::opcode(b) == IrOpcode::kCheckReceiverOrNullOrUndefined)
-                                    {
-                                        if Node::opcode(a) != Node::opcode(b) {
-                                            return Subsumption::None_();
-                                        } else {
-                                            match Node::opcode(a) {
-                                                IrOpcode::kCheckBounds
-                                                | IrOpcode::kCheckSmi
-                                                | IrOpcode::kCheckString
-                                                | IrOpcode::kCheckStringOrStringWrapper
-                                                | IrOpcode::kCheckNumber
-                                                | IrOpcode::kCheckNumberFitsInt32
-                                                | IrOpcode::kCheckBigInt
-                                                | IrOpcode::kCheckedBigIntToBigInt64 => {}
-                                                IrOpcode::kTypeGuard => {
-                                                    let at = TypeGuardTypeOf(Node::op(a));
-                                                    let bt = TypeGuardTypeOf(Node::op(b));
-                                                    // {a}.type has to be narrower than (or equal to) {b}.type for
-                                                    // {b}.type to be a redundant check.
-                                                    if !Type::Is(&raw const at, bt) {
-                                                        return Subsumption::None_();
-                                                    }
-                                                }
-                                                IrOpcode::kCheckedInt32ToTaggedSigned
-                                                | IrOpcode::kCheckedInt32ToUint64
-                                                | IrOpcode::kCheckedInt64ToUint64
-                                                | IrOpcode::kCheckedInt64ToInt32
-                                                | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
-                                                | IrOpcode::kCheckedInt64ToTaggedSigned
-                                                | IrOpcode::kCheckedTaggedSignedToInt32
-                                                | IrOpcode::kCheckedTaggedToTaggedPointer
-                                                | IrOpcode::kCheckedTaggedToTaggedSigned
-                                                | IrOpcode::kCheckedTaggedToArrayIndex
-                                                | IrOpcode::kCheckedUint32Bounds
-                                                | IrOpcode::kCheckedUint32ToInt32
-                                                | IrOpcode::kCheckedUint32ToTaggedSigned
-                                                | IrOpcode::kCheckedUint64Bounds
-                                                | IrOpcode::kCheckedUint64ToInt32
-                                                | IrOpcode::kCheckedUint64ToTaggedSigned => {}
-                                                IrOpcode::kCheckedFloat64ToInt32
-                                                | IrOpcode::kCheckedFloat64ToAdditiveSafeInteger
-                                                | IrOpcode::kCheckedFloat64ToInt64
-                                                | IrOpcode::kCheckedTaggedToInt32
-                                                | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
-                                                | IrOpcode::kCheckedTaggedToInt64 => {
-                                                    let ap = CheckMinusZeroParametersOf(Node::op(a));
-                                                    let bp = CheckMinusZeroParametersOf(Node::op(b));
-                                                    if CheckMinusZeroParameters::mode(ap)
-                                                        != CheckMinusZeroParameters::mode(bp)
-                                                    {
-                                                        return Subsumption::None_();
-                                                    }
-                                                }
-                                                IrOpcode::kCheckedTaggedToFloat64
-                                                | IrOpcode::kCheckedTruncateTaggedToWord32 => {
-                                                    let ap = CheckTaggedInputParametersOf(Node::op(a));
-                                                    let bp = CheckTaggedInputParametersOf(Node::op(b));
-                                                    // {a} subsumes {b} if the modes are either the same, or {a} is
-                                                    // a stricter check.
-                                                    if CheckTaggedInputParameters::mode(ap)
-                                                        > CheckTaggedInputParameters::mode(bp)
-                                                    {
-                                                        return Subsumption::None_();
-                                                    }
-                                                }
-                                                _ => return Subsumption::None_(),
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+        if Node::opcode(a) == IrOpcode::kCheckInternalizedString && Node::opcode(b) == IrOpcode::kCheckString {
+            // CheckInternalizedString(node) implies CheckString(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckString && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper
+        {
+            // CheckString(node) implies CheckStringOrStringWrapper(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckInternalizedString
+            && Node::opcode(b) == IrOpcode::kCheckStringOrStringWrapper
+        {
+            // CheckInteralizedString(node) implies CheckStringOrStringWrapper(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumber {
+            // CheckSmi(node) implies CheckNumber(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckSmi && Node::opcode(b) == IrOpcode::kCheckNumberFitsInt32 {
+            // CheckSmi(node) implies CheckNumberFitsInt32(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckNumberFitsInt32 && Node::opcode(b) == IrOpcode::kCheckNumber {
+            // CheckNumberFitsInt32(node) implies CheckNumber(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
+            && Node::opcode(b) == IrOpcode::kCheckedTaggedToInt32
+        {
+            // CheckedTaggedSignedToInt32(node) implies CheckedTaggedToInt32(node)
+        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedSignedToInt32
+            && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
+        {
+            // CheckedTaggedSignedToInt32(node) implies
+            // CheckedTaggedToArrayIndex(node)
+            if MachineOperatorBuilder::Is64(machine) {
+                // On 64 bit architectures, ArrayIndex is 64 bit.
+                subsumption = Subsumption::WithConversion(MachineOperatorBuilder::ChangeInt32ToInt64(machine));
+            }
+        } else if Node::opcode(a) == IrOpcode::kCheckedTaggedToInt32
+            && Node::opcode(b) == IrOpcode::kCheckedTaggedToArrayIndex
+        {
+            // CheckedTaggedToInt32(node) implies CheckedTaggedToArrayIndex(node)
+            if MachineOperatorBuilder::Is64(machine) {
+                // On 64 bit architectures, ArrayIndex is 64 bit.
+                subsumption = Subsumption::WithConversion(MachineOperatorBuilder::ChangeInt32ToInt64(machine));
+            }
+        } else if Node::opcode(a) == IrOpcode::kCheckReceiver
+            && Node::opcode(b) == IrOpcode::kCheckReceiverOrNullOrUndefined
+        {
+            // CheckReceiver(node) implies CheckReceiverOrNullOrUndefined(node)
+        } else if Node::opcode(a) != Node::opcode(b) {
+            return Subsumption::None_();
+        } else {
+            match Node::opcode(a) {
+                IrOpcode::kCheckBounds
+                | IrOpcode::kCheckSmi
+                | IrOpcode::kCheckString
+                | IrOpcode::kCheckStringOrStringWrapper
+                | IrOpcode::kCheckNumber
+                | IrOpcode::kCheckNumberFitsInt32
+                | IrOpcode::kCheckBigInt
+                | IrOpcode::kCheckedBigIntToBigInt64 => {}
+                IrOpcode::kTypeGuard => {
+                    let at = TypeGuardTypeOf(Node::op(a));
+                    let bt = TypeGuardTypeOf(Node::op(b));
+                    // {a}.type has to be narrower than (or equal to) {b}.type for
+                    // {b}.type to be a redundant check.
+                    if !Type::Is(&raw const at, bt) {
+                        return Subsumption::None_();
                     }
                 }
+                IrOpcode::kCheckedInt32ToTaggedSigned
+                | IrOpcode::kCheckedInt32ToUint64
+                | IrOpcode::kCheckedInt64ToUint64
+                | IrOpcode::kCheckedInt64ToInt32
+                | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
+                | IrOpcode::kCheckedInt64ToTaggedSigned
+                | IrOpcode::kCheckedTaggedSignedToInt32
+                | IrOpcode::kCheckedTaggedToTaggedPointer
+                | IrOpcode::kCheckedTaggedToTaggedSigned
+                | IrOpcode::kCheckedTaggedToArrayIndex
+                | IrOpcode::kCheckedUint32Bounds
+                | IrOpcode::kCheckedUint32ToInt32
+                | IrOpcode::kCheckedUint32ToTaggedSigned
+                | IrOpcode::kCheckedUint64Bounds
+                | IrOpcode::kCheckedUint64ToInt32
+                | IrOpcode::kCheckedUint64ToTaggedSigned => {}
+                IrOpcode::kCheckedFloat64ToInt32
+                | IrOpcode::kCheckedFloat64ToAdditiveSafeInteger
+                | IrOpcode::kCheckedFloat64ToInt64
+                | IrOpcode::kCheckedTaggedToInt32
+                | IrOpcode::kCheckedTaggedToAdditiveSafeInteger
+                | IrOpcode::kCheckedTaggedToInt64 => {
+                    let ap = CheckMinusZeroParametersOf(Node::op(a));
+                    let bp = CheckMinusZeroParametersOf(Node::op(b));
+                    if CheckMinusZeroParameters::mode(ap) != CheckMinusZeroParameters::mode(bp) {
+                        return Subsumption::None_();
+                    }
+                }
+                IrOpcode::kCheckedTaggedToFloat64 | IrOpcode::kCheckedTruncateTaggedToWord32 => {
+                    let ap = CheckTaggedInputParametersOf(Node::op(a));
+                    let bp = CheckTaggedInputParametersOf(Node::op(b));
+                    // {a} subsumes {b} if the modes are either the same, or {a} is
+                    // a stricter check.
+                    if CheckTaggedInputParameters::mode(ap) > CheckTaggedInputParameters::mode(bp) {
+                        return Subsumption::None_();
+                    }
+                }
+                _ => return Subsumption::None_(),
             }
         }
     }
@@ -694,8 +684,8 @@ impl RedundancyElimination_Check {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundancyElimination_EffectPathChecks {
-    // We keep track of the list length so that we can find the longest
-    // common tail easily.
+    /// We keep track of the list length so that we can find the longest
+    /// common tail easily.
     pub head_: *mut RedundancyElimination_Check,
     pub size_: usize,
 }

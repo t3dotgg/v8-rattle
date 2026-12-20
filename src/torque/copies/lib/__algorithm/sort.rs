@@ -22,27 +22,35 @@ use crate::src::torque::declarable::ExternMacro;
 use crate::src::torque::rust_generator::NameOverloads_Lambda_1474;
 use crate::src::torque::types::ObjectSlotKind;
 
+/// x <= y && y <= z
 #[inline]
 pub unsafe fn __sort3_0199(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __Cr___less_9257e) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__y, __x) {
+        // if y <= z
         if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -54,25 +62,32 @@ pub unsafe fn __sort3_fada(
     __z: *mut ObjectSlotKind,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_T_T_const_42_177b5(*__y, *__x) {
+        // if y <= z
         if !(*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).__Cr_call_T_T_const_42_177b5(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_T_T_const_42_177b5(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectSlotKind>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -165,8 +180,8 @@ pub unsafe fn __sort5_716c(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_8fef(
     __first: __wrap_iter<*mut *const ExternMacro>,
     __last: __wrap_iter<*mut *const ExternMacro>,
@@ -218,7 +233,7 @@ pub unsafe fn __insertion_sort_2f29(__first: *mut string, __last: *mut string, _
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -275,11 +290,11 @@ pub unsafe fn __insertion_sort_b869(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
-// The implementation below has no bounds check (unguarded) for the inner loop.
-// Assumes that there is an element in the position (__first - 1) and that each
-// element in the input range is greater or equal to the element at __first - 1.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
+/// The implementation below has no bounds check (unguarded) for the inner loop.
+/// Assumes that there is an element in the position (__first - 1) and that each
+/// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_5199(
     __first: *mut string,
     __last: *mut string,
@@ -298,7 +313,7 @@ pub unsafe fn __insertion_sort_unguarded_5199(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -313,7 +328,7 @@ pub unsafe fn __insertion_sort_unguarded_5199(
                 if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(t, a_1) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
@@ -345,7 +360,7 @@ pub unsafe fn __insertion_sort_unguarded_dacc(
                 if !(*__comp).__Cr_call_T_T_const_42_177b5(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -420,7 +435,7 @@ pub unsafe fn __insertion_sort_incomplete_ed75(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -541,24 +556,24 @@ pub unsafe fn __insertion_sort_incomplete_5b93(
     true
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the right of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the right of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_df57(
     mut __first: *mut string,
     mut __last: *mut string,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut string, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -629,7 +644,7 @@ pub unsafe fn __partition_with_equals_on_right_da03(
     mut __last: *mut ObjectSlotKind,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut u8, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -694,21 +709,21 @@ pub unsafe fn __partition_with_equals_on_right_da03(
     __Cr_make_pair_T_T_525_9be21::<*mut ObjectSlotKind, bool>(pivot_pos, already_partitioned)
 }
 
-// Similar to the above function.  Elements equivalent to the pivot are put to
-// the left of the pivot.  Returns the iterator to the pivot element.
+/// Similar to the above function.  Elements equivalent to the pivot are put to
+/// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_7c07(
     mut __first: *mut string,
     mut __last: *mut string,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut string {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_610a3(pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -770,7 +785,7 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
     mut __last: *mut ObjectSlotKind,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut ObjectSlotKind {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectSlotKind>(__first);
     if (*__comp).__Cr_call_T_T_const_42_177b5(pivot, *__last.sub(1)) {
@@ -826,13 +841,13 @@ pub unsafe fn __partition_with_equals_on_left_4c44(
     __first
 }
 
-// The main sorting function.  Implements introsort combined with other ideas:
-//  - option of using block quick sort for partitioning,
-//  - guarded and unguarded insertion sort for small lengths,
-//  - Tuckey's ninther technique for computing the pivot,
-//  - check on whether partition was not required.
-// The implementation is partly based on Orson Peters' pattern-defeating
-// quicksort, published at: <https://github.com/orlp/pdqsort>.
+/// The main sorting function.  Implements introsort combined with other ideas:
+///  - option of using block quick sort for partitioning,
+///  - guarded and unguarded insertion sort for small lengths,
+///  - Tuckey's ninther technique for computing the pivot,
+///  - check on whether partition was not required.
+/// The implementation is partly based on Orson Peters' pattern-defeating
+/// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_74f8(
     mut __first: *mut string,
     mut __last: *mut string,
@@ -840,7 +855,9 @@ pub unsafe fn __introsort_74f8(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -975,7 +992,9 @@ pub unsafe fn __introsort_16a6(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1107,6 +1126,7 @@ pub unsafe fn __introsort_16a6(
 
 #[inline]
 pub unsafe fn __sort_dispatch_3297(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -1123,6 +1143,7 @@ pub unsafe fn __sort_dispatch_4815(
     __last: *mut ObjectSlotKind,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }

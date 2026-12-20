@@ -69,7 +69,7 @@ impl __formatter_string_i8 {
     }
 }
 
-// Formatter const char*.
+/// Formatter const char*.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct formatter_const_i8_ptr {
@@ -97,7 +97,7 @@ impl formatter_const_i8_ptr {
     }
 }
 
-// Formatter std::string_view.
+/// Formatter std::string_view.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct formatter_string_view {

@@ -250,6 +250,8 @@ impl GraphBackwardProcessor_ad07 {
             &raw const process_constants,
             Graph::trusted_constants(graph),
         );
+        // LINT.ThenChange(/src/maglev/maglev-graph-processor.h:maglev_constant_nodes)
+
         maglev_NodeMultiProcessor_fc233::<FirstBackwardProcessor, SecondBackwardProcessor>::maglev_PostProcessGraph_Graph_ptr_1b515(&raw mut (*this).node_processor_, graph);
     }
 
@@ -2520,9 +2522,12 @@ impl maglev_NodeMultiProcessor_fc233<FirstBackwardProcessor, SecondBackwardProce
                 return FirstBackwardProcessor::PostProcessBasicBlock(&raw mut (*this).processor_, block);
             }
             block_process_result::kRevisitLoop => {
+                // TODO(dmercadier): How to combine this with multiple processors
+                // depends on the needs of the actual processors. Implement once needed.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             block_process_result::kSkip => {
+                // The block has already been processed, there is nothing to skip.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -2572,9 +2577,12 @@ impl maglev_NodeMultiProcessor_09f8b<SecondBackwardProcessor> {
                 return SecondBackwardProcessor::PostProcessBasicBlock(&raw mut (*this).processor_, block);
             }
             block_process_result::kRevisitLoop => {
+                // TODO(dmercadier): How to combine this with multiple processors
+                // depends on the needs of the actual processors. Implement once needed.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             block_process_result::kSkip => {
+                // The block has already been processed, there is nothing to skip.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

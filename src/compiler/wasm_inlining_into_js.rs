@@ -171,6 +171,7 @@ impl WasmIntoJSInlinerImpl {
 
     #[inline]
     pub unsafe fn Param(this: *mut Self, index: i32, debug_name: *const i8) -> *mut Node {
+        // Turbofan allows negative parameter indices.
         let array_index = index.wrapping_sub(kMinParameterIndex);
         if (*(*this).parameters_.offset(array_index as isize)).is_null() {
             let mut param = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
@@ -193,6 +194,7 @@ impl WasmIntoJSInlinerImpl {
     #[inline]
     pub unsafe fn TryInlining(this: *mut Self) -> bool {
         if Signature::<ValueType>::return_count((*(*this).body_).sig) > 1 {
+            // Multi-return is not supported.
             return false;
         }
         // Parse locals.
@@ -389,7 +391,7 @@ impl WasmIntoJSInlinerImpl {
         Self::SetSourcePosition(this, GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr());
     }
 
-    // TODO(14616): Implement for shared types.
+    /// TODO(14616): Implement for shared types.
     #[inline]
     pub unsafe fn ParseRefCast(
         this: *mut Self,
@@ -600,8 +602,8 @@ impl WasmIntoJSInliner {
     }
 }
 
-// The WasmIntoJsInliner provides support for inlining very small wasm functions
-// which only contain very specific supported instructions into JS.
+/// The WasmIntoJsInliner provides support for inlining very small wasm functions
+/// which only contain very specific supported instructions into JS.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmIntoJSInliner {

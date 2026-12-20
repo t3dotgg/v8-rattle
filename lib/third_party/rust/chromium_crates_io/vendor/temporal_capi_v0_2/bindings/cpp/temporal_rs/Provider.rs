@@ -7,8 +7,8 @@ use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatU32View,
 Err_, Ok_, result_unique_ptr_Provider_monostate};
 
-// *
-// A time zone data provider
+/// *
+/// A time zone data provider
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Provider {
@@ -23,6 +23,10 @@ pub struct temporal_rs_Provider_new_zoneinfo64_result {
 }
 
 impl Provider {
+    /// *
+    /// Construct a provider backed by a zoneinfo64.res file
+    ///
+    /// This failing to construct is not a Temporal error, so it just returns ()
     #[inline]
     pub unsafe fn new_zoneinfo64(
         ret: *mut result_unique_ptr_Provider_monostate,
@@ -43,6 +47,8 @@ impl Provider {
         };
     }
 
+    /// *
+    /// Fallback type in case construction does not work.
     #[inline]
     pub unsafe fn empty() -> unique_ptr_Provider {
         let result = temporal_rs_Provider_empty();

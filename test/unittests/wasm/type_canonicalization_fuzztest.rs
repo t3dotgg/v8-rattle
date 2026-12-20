@@ -126,6 +126,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertionFailureMessage;
 
+// Introduce a separate representation for recursion groups to be used by this
+// fuzz test.
+
 pub static kAllGenericKinds: rt::Const<__Cr_array_b7f31<u32, 12>> = rt::Const::new(__Cr_array_b7f31::<u32, 12> {
     __elems_: [
         generic_kind::kFunc,
@@ -143,7 +146,7 @@ pub static kAllGenericKinds: rt::Const<__Cr_array_b7f31<u32, 12>> = rt::Const::n
     ],
 });
 
-// Provide operator<<(std::ostream&, T> for types with T.Print(std::ostream*).
+/// Provide operator<<(std::ostream&, T> for types with T.Print(std::ostream*).
 pub unsafe fn op_shl_ArrayType(os: *mut ostream, t: *const ArrayType) -> *mut ostream {
     ArrayType::Print(t, os);
     os
@@ -189,7 +192,7 @@ pub unsafe fn op_shl_ValType(os: *mut ostream, t: *const ValType) -> *mut ostrea
     os
 }
 
-// Variance for type adaptation when deriving a subtype from a supertype.
+/// Variance for type adaptation when deriving a subtype from a supertype.
 pub type Variance = i32;
 pub mod variance {
     pub const kInvariant: i32 = 0;
@@ -197,28 +200,28 @@ pub mod variance {
     pub const kContravariant: i32 = 2;
 }
 
-// `reftype` in the spec (`ref null? heaptype`, where `heaptype` is either
-// `absheaptype` or `typeidx`).
+/// `reftype` in the spec (`ref null? heaptype`, where `heaptype` is either
+/// `absheaptype` or `typeidx`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RefType {
-    // For indexed heap types (`uint32_t`), the fuzzer domain initially chooses an
-    // unconstrained index. `FixupRefType` will restrict this index to be within
-    // [0, current_rec_group_end) and will potentially set `index_in_recgroup`.
-    // `CanonicalizeIndexes` will replace the index by a canonical index if it
-    // references a type from an earlier recgroup (i.e. if `index_in_recgroup` is
-    // not set).
+    /// For indexed heap types (`uint32_t`), the fuzzer domain initially chooses an
+    /// unconstrained index. `FixupRefType` will restrict this index to be within
+    /// [0, current_rec_group_end) and will potentially set `index_in_recgroup`.
+    /// `CanonicalizeIndexes` will replace the index by a canonical index if it
+    /// references a type from an earlier recgroup (i.e. if `index_in_recgroup` is
+    /// not set).
     pub heap_type: variant_GenericKind_u32,
     pub shared: StrongAlias<SharedFlagTag, bool>,
     pub nullable: Nullability,
-    // `ref_type_kind` and `index_in_recgroup` will be set by `FixupRefType` for
-    // indexed heap types.
+    /// `ref_type_kind` and `index_in_recgroup` will be set by `FixupRefType` for
+    /// indexed heap types.
     pub ref_type_kind: RefTypeKind,
     pub index_in_recgroup: __Cr_optional_15d95<u32>,
 }
 
 impl RefType {
-    // Construction only passes the first three fields.
+    /// Construction only passes the first three fields.
     #[inline]
     pub unsafe fn new(
         heap_type: variant_GenericKind_u32,
@@ -238,6 +241,7 @@ impl RefType {
     pub unsafe fn FixupRefType(this: *mut Self, available_ref_types: *const vector_JsType, recgroup_start: u32) {
         let index = get_if_u32_GenericKind_u32(&raw mut (*this).heap_type);
         if index.is_null() {
+            // Abstract heap types never have a `RefTypeKind` or recgroup offset.
             return;
         }
         // Restrict the index to anything until the end of the current rec group.
@@ -264,6 +268,7 @@ impl RefType {
         }
         let index = get_if_u32_GenericKind_u32(&raw mut (*this).heap_type);
         if !index.is_null() {
+            // Update the index to the canonical index from a previous recgroup.
             *index = *vector_BigO::op_index_const(canonical_indexes, *index as usize);
         }
     }
@@ -320,7 +325,7 @@ impl RefType {
     }
 }
 
-// `numtype` or `vectype` in the spec.
+/// `numtype` or `vectype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumType {
@@ -350,7 +355,7 @@ impl NumType {
     pub unsafe fn value_type(self) -> ValueType { self.type_ }
 }
 
-// `valtype` in the spec.
+/// `valtype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValType {
@@ -442,7 +447,7 @@ impl ValType_Print_Lambda {
     pub unsafe fn call_const_RefType(this: *const Self, t: *const RefType) { RefType::Print(t, (*this).os); }
 }
 
-// `fieldtype` in the spec.
+/// `fieldtype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldType {
@@ -511,7 +516,7 @@ impl FieldType_Print_Lambda {
     pub unsafe fn call_const_RefType(this: *const Self, t: *const RefType) { op_shl_RefType((*this).os, t); }
 }
 
-// `structtype` in the spec.
+/// `structtype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructType {
@@ -607,21 +612,20 @@ impl StructType {
         is_final: bool,
         supertype: ModuleTypeIndex,
     ) {
+        // If this fails, we need to constrain vector sizes in the fuzzer domains.
         let field_count = vector_FieldType::size(&raw const (*this).field_types) as u32;
         // Offsets are not used and never accessed, hence we can pass nullptr.
         let kNoOffsets: *mut u32 = std::ptr::null_mut::<u32>();
         let reps = Zone::AllocateArray::<ValueType>(zone, field_count as usize);
         let mutabilities = Zone::AllocateArray::<bool>(zone, field_count as usize);
-        let mut i: u32 = 0;
-        while i < field_count {
+        for i in 0..field_count {
             *reps.offset(i as isize) = ValType::value_type(
                 &raw const (*vector_FieldType::op_index_const(&raw const (*this).field_types, i as usize)).val_type,
             );
             *mutabilities.offset(i as isize) =
                 (*vector_FieldType::op_index_const(&raw const (*this).field_types, i as usize)).mutability;
-            i = i.wrapping_add(1);
         }
-        let is_descriptor = false;
+        let is_descriptor = false; // TODO(403372470): Add support.
         // TODO(42204563): Add support for SharedFlag{true}.
         WasmModuleBuilder::AddStructType(
             builder,
@@ -655,7 +659,7 @@ impl StructType {
     }
 }
 
-// `arraytype` in the spec.
+/// `arraytype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayType {
@@ -723,7 +727,7 @@ impl ArrayType {
     }
 }
 
-// `functype` in the spec.
+/// `functype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionType {
@@ -947,22 +951,22 @@ impl op_shl_Lambda {
     pub unsafe fn call_const_StructType(this: *const Self, t: *const StructType) { op_shl_StructType((*this).os, t); }
 }
 
-// `subtype` in the spec (`sub final? typeidx* comptype`).
+/// `subtype` in the spec (`sub final? typeidx* comptype`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubType {
     pub type_: variant_FunctionType_a37b,
     pub is_final: bool,
-    // The fuzzer domain initially chooses either `kNoSuperType.index` or an
-    // unconstrained non-negative index.
-    // `Fixup` will restrict this index to a valid earlier supertype index (or
-    // reset it to `kNoSuperType.index` if none exists) and will potentially set
-    // `supertype_in_recgroup`.
-    // `CanonicalizeIndexes` will replace `supertype` by a canonical index if it
-    // references a type from an earlier recgroup (i.e. if `supertype_in_recgroup`
-    // is not set).
+    /// The fuzzer domain initially chooses either `kNoSuperType.index` or an
+    /// unconstrained non-negative index.
+    /// `Fixup` will restrict this index to a valid earlier supertype index (or
+    /// reset it to `kNoSuperType.index` if none exists) and will potentially set
+    /// `supertype_in_recgroup`.
+    /// `CanonicalizeIndexes` will replace `supertype` by a canonical index if it
+    /// references a type from an earlier recgroup (i.e. if `supertype_in_recgroup`
+    /// is not set).
     pub supertype: u32,
-    // `supertype_in_recgroup` and `subtyping_depth` will be set by `Fixup`.
+    /// `supertype_in_recgroup` and `subtyping_depth` will be set by `Fixup`.
     pub supertype_in_recgroup: __Cr_optional_15d95<u32>,
     pub subtyping_depth: u32,
 }
@@ -1010,7 +1014,7 @@ impl SubType {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { variant_FunctionType_a37b::__Cr_dtor_a87dc(&raw mut (*this).type_); }
 
-    // Construction only passes the first three fields.
+    /// Construction only passes the first three fields.
     #[inline]
     pub unsafe fn ctor_variant_FunctionType_a37b(
         this: *mut Self,
@@ -1177,6 +1181,8 @@ impl SubType {
         if (*this).supertype != kNoSuperType.base.index
             && !(*this).supertype_in_recgroup.base.base.base.base.base.__Cr_has_value_const_bef97()
         {
+            // Update the supertype index to the canonical index from an earlier
+            // recgroup.
             (*this).supertype = *vector_BigO::op_index_const(canonical_indexes, (*this).supertype as usize);
         }
         visit_Lambda_44d1(&mut SubType_CanonicalizeIndexes_Lambda { canonical_indexes }, &raw mut (*this).type_);
@@ -1404,13 +1410,13 @@ impl RefType {
     }
 }
 
-// `rectype` in the spec.
+/// `rectype` in the spec.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecursionGroup {
     pub types: vector_SubType,
-    // If {single_type} is false, this type will be outside any recursion group.
-    // This is only allowed if {types.size() == 1}.
+    /// If {single_type} is false, this type will be outside any recursion group.
+    /// This is only allowed if {types.size() == 1}.
     pub single_type: bool,
 }
 
@@ -1505,7 +1511,7 @@ impl RecursionGroup {
     }
 }
 
-// A module with a number of types organized in recursion groups.
+/// A module with a number of types organized in recursion groups.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Module {
@@ -1775,6 +1781,8 @@ impl TypeCanonicalizerTest {
     }
 }
 
+// FuzzTest domain construction.
+
 pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     // absheaptype
     rt::local!(abs_heap_type_domain, ElementOfImpl_GenericKind);
@@ -1793,6 +1801,10 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     }
     let _heap_type_domain = rt::guard(heap_type_domain);
     // reftype ::= ref null? heaptype
+    // TODO(clemensb): Support shared types; the bit currently gets lost in
+    // the module builder.
+    // shared
+    // nullability
     rt::local!(ref_type_domain, MapImpl_Lambda_3383);
     {
         rt::temp!(t_3, VariantOfImpl_53a7);
@@ -1803,6 +1815,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
         ConstructorOf_RefType_d3ff(
             ref_type_domain,
             t_3.live(),
+            /* fuzztest::Arbitrary<bool>(), */
             {
                 Just_SharedFlag(t_4.p(), StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
                 t_4.live()
@@ -1919,7 +1932,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
         rt::temp!(t_18, OneOfImpl_a0e3);
         rt::temp!(t_19, ArbitraryImpl_bool);
         OneOfImpl_a0e3::internal_ctor_OneOfImpl_a0e3_ref_a0537(t_18.p(), storage_type_domain);
-        StructOf_FieldType_6cef(field_type_domain, t_18.live(), {
+        StructOf_FieldType_6cef(field_type_domain, t_18.live(), /* mutability */ {
             Arbitrary_bool(t_19.p());
             t_19.live()
         });
@@ -1994,6 +2007,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     }
     let _comptype_domain = rt::guard(comptype_domain);
     // subtype ::= sub final? typeidx* comptype
+    // supertype
     rt::local!(subtype_domain, MapImpl_Lambda_4042);
     {
         rt::temp!(t_28, VariantOfImpl_fd79);
@@ -2005,7 +2019,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
         ConstructorOf_SubType_ccc0(
             subtype_domain,
             t_28.live(),
-            {
+            /* is_final */ {
                 Arbitrary_bool(t_29.p());
                 t_29.live()
             },
@@ -2027,6 +2041,8 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     }
     let _subtype_domain = rt::guard(subtype_domain);
     // rectype ::= rec subtype*
+    // A single type declared outside any recursion group.
+    // An actual recursion group of arbitrary size.
     rt::local!(recgroup_domain, OneOfImpl_8399);
     {
         rt::temp!(t_36, MapImpl_Lambda_4042);
@@ -2089,6 +2105,8 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
 }
 
 impl TypeCanonicalizerTest {
+    // Fuzz tests.
+
     pub unsafe fn TestCanonicalization(this: *mut Self, test_modules: *const vector_Module) {
         // For each test, reset the type canonicalizer such that individual inputs are
         // independent of each other.
@@ -2142,6 +2160,8 @@ impl TypeCanonicalizerTest {
                     &raw mut detected_features,
                 );
                 let _result = rt::guard(result);
+                // If this fails due to too many types, we need to constrain vector sizes in
+                // the fuzzer domains.
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
@@ -2234,6 +2254,7 @@ impl TypeCanonicalizerTest {
                         continue;
                     }
                     RecursionGroup::CanonicalizeIndexes(rec_group, &raw const canonical_indexes);
+                    // The total number of types must be within kV8MaxWasmTypes.
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         CmpHelperGE_u32_usize(
@@ -2270,6 +2291,7 @@ impl TypeCanonicalizerTest {
                     let mut first_canonical_id = WasmModule::canonical_type_id(module.op_arrow(), first_type_id);
                     let mut i: u32 = 1;
                     while (i as usize) < vector_SubType::size(&raw const (*rec_group).types) {
+                        // Canonical IDs are consecutive within the recursion group.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             EqHelper::Compare_d429(
@@ -2439,6 +2461,8 @@ impl TypeCanonicalizerTest {
                     let it = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_1ae8>, bool>(&raw mut parts);
                     let added = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_1ae8>, bool>(&raw mut parts);
                     if *added {
+                        // If this is a new recgroup, check that it gets a unique canonical ID
+                        // (we do not accidentally canonicalize different types).
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
                                 assertion_result: AssertionResult::new_bool_0(
@@ -2508,6 +2532,8 @@ impl TypeCanonicalizerTest {
                             }
                         }
                     } else {
+                        // If this recgroup equals an existing one, we should get the same
+                        // canonical ID.
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             EqHelper::Compare_d429(

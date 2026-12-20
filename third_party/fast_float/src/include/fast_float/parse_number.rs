@@ -16,10 +16,10 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
     parse_options_t, str_const_inf_i8, str_const_inf_u16, str_const_nan_i8, str_const_nan_u16, to_float_f64,
 };
 
-// *
-// Special case +inf, -inf, nan, infinity, -infinity.
-// The case comparisons could be made much faster given that we know that the
-// strings a null-free and fixed.
+/// *
+/// Special case +inf, -inf, nan, infinity, -infinity.
+/// The case comparisons could be made much faster given that we know that the
+/// strings a null-free and fixed.
 #[inline]
 pub unsafe fn parse_infnan_f64_u16(
     mut first: *const u16,
@@ -29,7 +29,7 @@ pub unsafe fn parse_infnan_f64_u16(
 ) -> from_chars_result_t<u16> {
     let mut answer = from_chars_result_t::<u16> { ptr: std::ptr::null::<u16>(), ec: 0 };
     answer.ptr = first;
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
     let minusSign = *first == b'-' as u16;
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
@@ -47,13 +47,14 @@ pub unsafe fn parse_infnan_f64_u16(
                 let mut ptr = first.add(1);
                 while ptr != last {
                     if *ptr == b')' as u16 {
-                        answer.ptr = ptr.add(1);
+                        answer.ptr = ptr.add(1); // valid nan(n-char-seq-opt)
                         break;
                     } else if !((b'a' as u16 <= *ptr && *ptr <= b'z' as u16)
                         || (b'A' as u16 <= *ptr && *ptr <= b'Z' as u16)
                         || (b'0' as u16 <= *ptr && *ptr <= b'9' as u16)
                         || *ptr == b'_' as u16)
                     {
+                        // forbidden char, not nan(n-char-seq-opt)
                         break;
                     }
                     ptr = ptr.add(1);
@@ -85,7 +86,7 @@ pub unsafe fn parse_infnan_f64_i8(
 ) -> from_chars_result_t<i8> {
     let mut answer = from_chars_result_t::<i8> { ptr: std::ptr::null::<i8>(), ec: 0 };
     answer.ptr = first;
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
     let minusSign = *first as u8 == b'-';
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
@@ -103,13 +104,14 @@ pub unsafe fn parse_infnan_f64_i8(
                 let mut ptr = first.add(1);
                 while ptr != last {
                     if *ptr as u8 == b')' {
-                        answer.ptr = ptr.add(1);
+                        answer.ptr = ptr.add(1); // valid nan(n-char-seq-opt)
                         break;
                     } else if !((b'a' as i8 <= *ptr && *ptr <= b'z' as i8)
                         || (b'A' as i8 <= *ptr && *ptr <= b'Z' as i8)
                         || (b'0' as i8 <= *ptr && *ptr <= b'9' as i8)
                         || *ptr as u8 == b'_')
                     {
+                        // forbidden char, not nan(n-char-seq-opt)
                         break;
                     }
                     ptr = ptr.add(1);
@@ -131,6 +133,10 @@ pub unsafe fn parse_infnan_f64_i8(
     answer
 }
 
+/// *
+/// Returns true if the floating-pointing rounding mode is to 'nearest'.
+/// It is the default on most system. This function is meant to be inexpensive.
+/// Credit : @mwalcott3
 #[inline(always)]
 pub unsafe fn rounds_to_nearest() -> bool {
     // See
@@ -149,26 +155,46 @@ pub unsafe fn rounds_to_nearest() -> bool {
     // asm). The value does not need to be std::numeric_limits<float>::min(), any
     // small value so that 1 + x should round to 1 would do (after accounting for
     // excess precision, as in 387 instructions).
-    let fmini: f32 = rt::load_volatile(rounds_to_nearest_fmin.p());
+    let fmini: f32 = rt::load_volatile(rounds_to_nearest_fmin.p()); // we copy it so that it gets loaded at most once.
+    //
+    // Explanation:
+    // Only when fegetround() == FE_TONEAREST do we have that
+    // fmin + 1.0f == 1.0f - fmin.
+    //
+    // FE_UPWARD:
+    //  fmin + 1.0f > 1
+    //  1.0f - fmin == 1
+    //
+    // FE_DOWNWARD or  FE_TOWARDZERO:
+    //  fmin + 1.0f == 1
+    //  1.0f - fmin < 1
+    //
+    // Note: This may fail to be accurate if fast-math has been
+    // enabled, as rounding conventions may not apply.
+
+    //  todo: is there a VS warning?
+    //  see
+    //  https://stackoverflow.com/questions/46079446/is-there-a-warning-for-floating-point-equality-checking-in-visual-studio-2013
+
     fmini + 1.0 == 1.0 - fmini
 }
 
-// See
-// A fast function to check your floating-point rounding mode
-// https://lemire.me/blog/2022/11/16/a-fast-function-to-check-your-floating-point-rounding-mode/
-//
-// This function is meant to be equivalent to :
-// prior: #include <cfenv>
-//  return fegetround() == FE_TONEAREST;
-// However, it is expected to be much faster than the fegetround()
-// function call.
-//
-// The volatile keyword prevents the compiler from computing the function
-// at compile-time.
-// There might be other ways to prevent compile-time optimizations (e.g.,
-// asm). The value does not need to be std::numeric_limits<float>::min(), any
-// small value so that 1 + x should round to 1 would do (after accounting for
-// excess precision, as in 387 instructions).
+/// See
+/// A fast function to check your floating-point rounding mode
+/// https://lemire.me/blog/2022/11/16/a-fast-function-to-check-your-floating-point-rounding-mode/
+///
+/// This function is meant to be equivalent to :
+/// prior: #include <cfenv>
+///  return fegetround() == FE_TONEAREST;
+/// However, it is expected to be much faster than the fegetround()
+/// function call.
+///
+/// The volatile keyword prevents the compiler from computing the function
+/// at compile-time.
+/// There might be other ways to prevent compile-time optimizations (e.g.,
+/// asm). The value does not need to be std::numeric_limits<float>::min(), any
+/// small value so that 1 + x should round to 1 would do (after accounting for
+/// excess precision, as in 387 instructions).
 pub static rounds_to_nearest_fmin: rt::Global<f32> = rt::Global::new(f32::MIN_POSITIVE);
 
 #[inline(always)]
@@ -234,17 +260,17 @@ pub unsafe fn clinger_fast_path_impl_f64(mantissa: usize, exponent: isize, is_ne
     false
 }
 
-// *
-// This function overload takes parsed_number_string_t structure that is created
-// and populated either by from_chars_advanced function taking chars range and
-// parsing options or other parsing custom function implemented by user.
+/// *
+/// This function overload takes parsed_number_string_t structure that is created
+/// and populated either by from_chars_advanced function taking chars range and
+/// parsing options or other parsing custom function implemented by user.
 #[inline(always)]
 pub unsafe fn from_chars_advanced_f64_u16(
     pns: *mut parsed_number_string_t<u16>,
     value: *mut f64,
 ) -> from_chars_result_t<u16> {
     let mut answer = rt::room!(from_chars_result_t<u16>);
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     answer.ptr = (*pns).lastmatch;
     if !(*pns).too_many_digits && clinger_fast_path_impl_f64((*pns).mantissa, (*pns).exponent, (*pns).negative, value) {
         return answer;
@@ -276,7 +302,7 @@ pub unsafe fn from_chars_advanced_f64_i8(
     value: *mut f64,
 ) -> from_chars_result_t<i8> {
     let mut answer = rt::room!(from_chars_result_t<i8>);
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     answer.ptr = (*pns).lastmatch;
     if !(*pns).too_many_digits && clinger_fast_path_impl_f64((*pns).mantissa, (*pns).exponent, (*pns).negative, value) {
         return answer;
@@ -302,13 +328,13 @@ pub unsafe fn from_chars_advanced_f64_i8(
     answer
 }
 
-// Slow path: re-parse materializing the integer/fraction spans the hot no-span
-// parse skipped, then run the full algorithm. The two callers reach it only
-// through a fastfloat_unlikely branch, so the optimizer keeps this re-parse off
-// the hot path on its own (no function-level noinline needed).
-// from_chars_advanced already handles both the too_many_digits disambiguation
-// and the am.power2<0 digit_comp recompute, so both slow branches collapse to
-// one helper call.
+/// Slow path: re-parse materializing the integer/fraction spans the hot no-span
+/// parse skipped, then run the full algorithm. The two callers reach it only
+/// through a fastfloat_unlikely branch, so the optimizer keeps this re-parse off
+/// the hot path on its own (no function-level noinline needed).
+/// from_chars_advanced already handles both the too_many_digits disambiguation
+/// and the am.power2<0 digit_comp recompute, so both slow branches collapse to
+/// one helper call.
 #[inline]
 pub unsafe fn parse_number_slow_path_f64_u16(
     first: *const u16,
@@ -341,10 +367,10 @@ pub unsafe fn parse_number_slow_path_f64_i8(
     from_chars_advanced_f64_i8(&raw mut pns, value)
 }
 
-// Cold: the whole chars_format::javascript conversion. Kept out of line and out
-// of from_chars_float_advanced so the common frame holds neither the javascript
-// parser body nor a call that would force the parsed number string onto the
-// stack. Mirrors the main path, only with the javascript parser.
+/// Cold: the whole chars_format::javascript conversion. Kept out of line and out
+/// of from_chars_float_advanced so the common frame holds neither the javascript
+/// parser body nor a call that would force the parsed number string onto the
+/// stack. Mirrors the main path, only with the javascript parser.
 #[inline(never)]
 pub unsafe fn from_chars_float_javascript_f64_u16(
     mut first: *const u16,
@@ -411,6 +437,11 @@ pub unsafe fn from_chars_float_advanced_f64_u16(
     options: parse_options_t<u16>,
 ) -> from_chars_result_t<u16> {
     let fmt = options.format;
+    // Leave for the javascript conversion before anything else is live, so this
+    // compiles to a tail call and the common path keeps its registers. The cold
+    // function repeats the leading-whitespace and empty-input handling below.
+    // See the comment on -Wc++20-extensions further down in this function.
+
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_u16(first, last, value, options);
     }
@@ -444,10 +475,19 @@ pub unsafe fn from_chars_float_advanced_f64_u16(
             return parse_infnan_f64_u16(first, last, value, fmt);
         }
     }
+    // Slow path A (rare): > 19 significant digits. The no-span parse left the
+    // mantissa un-truncated and skipped the span-based recompute; the cold helper
+    // re-parses with spans and runs the full algorithm.
+    //
+    // We have to disable -Wc++20-extensions for the [[unlikely]] attribute
+    // See comment for @jwakely at
+    // https://github.com/fastfloat/fast_float/pull/387#discussion_r3366943539
+    // This is unfortunate.
+
     if pns.too_many_digits {
         return parse_number_slow_path_f64_u16(first, last, value, options, bjf);
     }
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     answer.ptr = pns.lastmatch;
     if clinger_fast_path_impl_f64(pns.mantissa, pns.exponent, pns.negative, value) {
         return answer;
@@ -478,6 +518,11 @@ pub unsafe fn from_chars_float_advanced_f64_i8(
     options: parse_options_t<i8>,
 ) -> from_chars_result_t<i8> {
     let fmt = options.format;
+    // Leave for the javascript conversion before anything else is live, so this
+    // compiles to a tail call and the common path keeps its registers. The cold
+    // function repeats the leading-whitespace and empty-input handling below.
+    // See the comment on -Wc++20-extensions further down in this function.
+
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_i8(first, last, value, options);
     }
@@ -511,10 +556,19 @@ pub unsafe fn from_chars_float_advanced_f64_i8(
             return parse_infnan_f64_i8(first, last, value, fmt);
         }
     }
+    // Slow path A (rare): > 19 significant digits. The no-span parse left the
+    // mantissa un-truncated and skipped the span-based recompute; the cold helper
+    // re-parses with spans and runs the full algorithm.
+    //
+    // We have to disable -Wc++20-extensions for the [[unlikely]] attribute
+    // See comment for @jwakely at
+    // https://github.com/fastfloat/fast_float/pull/387#discussion_r3366943539
+    // This is unfortunate.
+
     if pns.too_many_digits {
         return parse_number_slow_path_f64_i8(first, last, value, options, bjf);
     }
-    answer.ec = 0;
+    answer.ec = 0; // be optimistic
     answer.ptr = pns.lastmatch;
     if clinger_fast_path_impl_f64(pns.mantissa, pns.exponent, pns.negative, value) {
         return answer;
@@ -565,6 +619,9 @@ impl from_chars_advanced_caller_1 {
     }
 }
 
+/// *
+/// Like from_chars, but accepts an `options` argument to govern number parsing.
+/// Both for floating-point types and integer types.
 #[inline(always)]
 pub unsafe fn from_chars_advanced_f64_u16_u16_ptr(
     first: *const u16,

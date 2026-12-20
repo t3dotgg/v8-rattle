@@ -59,6 +59,8 @@ use crate::third_party::fuzztest::src::common::remote_file::RemoteFileGetContent
 use crate::third_party::fuzztest::src::common::remote_file_oss::{RemotePathExists, RemotePathIsDirectory};
 use crate::third_party::fuzztest::src::fuzztest::internal::logging::GetStderr;
 
+/// Writes `contents` to the file at `path`.  Returns true on success, false
+/// otherwise.
 pub unsafe fn WriteFile(
     path: basic_string_view<i8, char_traits_i8>,
     contents: basic_string_view<i8, char_traits_i8>,
@@ -100,6 +102,7 @@ pub unsafe fn WriteFile(
     !ios::fail(rt::virtual_base_const::<ofstream, ios>(file, -3))
 }
 
+/// Returns the contents of the file at `path` or std::nullopt on failure.
 pub unsafe fn ReadFile(
     ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
     path: basic_string_view<i8, char_traits_i8>,
@@ -144,6 +147,7 @@ pub unsafe fn ReadFile(
     }
 }
 
+/// Returns true if `path` is a directory, false otherwise.
 pub unsafe fn IsDirectory(path: basic_string_view<i8, char_traits_i8>) -> bool {
     rt::local!(fs_path, path);
     path::ctor_string_view_void(
@@ -155,6 +159,8 @@ pub unsafe fn IsDirectory(path: basic_string_view<i8, char_traits_i8>) -> bool {
     is_directory(fs_path)
 }
 
+/// Creates directory at `path`, *recursively* creating parent directories if
+/// necessary. Returns true on success, false otherwise.
 pub unsafe fn CreateDirectory(path: basic_string_view<i8, char_traits_i8>) -> bool {
     rt::local!(fs_path, path);
     path::ctor_string_view_void(
@@ -166,6 +172,8 @@ pub unsafe fn CreateDirectory(path: basic_string_view<i8, char_traits_i8>) -> bo
     create_directories(fs_path)
 }
 
+/// Returns a list of top-level paths under `path`. If `path` is not a directory,
+/// returns an empty list.
 pub unsafe fn ListDirectory(ret: *mut vector_string, path: basic_string_view<i8, char_traits_i8>) {
     *ret = vector_string::new();
     let _output_paths = rt::guard(ret);
@@ -183,11 +191,11 @@ pub unsafe fn ListDirectory(ret: *mut vector_string, path: basic_string_view<i8,
     {
         let mut range_1 = rt::room!(directory_iterator);
         directory_iterator::ctor(&raw mut range_1, fs_path);
-        let ___range2 = rt::guard(&raw mut range_1);
+        let _range_1 = rt::guard(&raw mut range_1);
         let mut begin_1 = begin(directory_iterator::filesystem_new_directory_iterator_ref_42798(range_1));
-        let ___begin2 = rt::guard(&raw mut begin_1);
+        let _begin_1 = rt::guard(&raw mut begin_1);
         let mut end_1 = end(directory_iterator::filesystem_new_directory_iterator_ref_42798(range_1));
-        let ___end2 = rt::guard(&raw mut end_1);
+        let _end_1 = rt::guard(&raw mut end_1);
         while op_ne(begin_1, end_1) {
             let entry = directory_iterator::op_deref(&raw const begin_1);
             {
@@ -201,6 +209,8 @@ pub unsafe fn ListDirectory(ret: *mut vector_string, path: basic_string_view<i8,
     core::mem::forget(_output_paths);
 }
 
+/// Returns all paths under `path` *recursively*. If `path` is not a directory,
+/// returns an empty list.
 pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: basic_string_view<i8, char_traits_i8>) {
     *ret = vector_string::new();
     let _output_paths = rt::guard(ret);
@@ -214,15 +224,15 @@ pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: basic_stri
     {
         rt::local!(range_1, recursive_directory_iterator);
         recursive_directory_iterator::ctor(range_1, fs_path, directory_options_::follow_directory_symlink);
-        let ___range2 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         let mut begin_1 = crate::lib::__filesystem::recursive_directory_iterator::begin(
             recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(range_1),
         );
-        let ___begin2 = rt::guard(&raw mut begin_1);
+        let _begin_1 = rt::guard(&raw mut begin_1);
         let mut end_1 = crate::lib::__filesystem::recursive_directory_iterator::end(
             recursive_directory_iterator::filesystem_new_recursive_directory_iterator_ref_81a1b(range_1),
         );
-        let ___end2 = rt::guard(&raw mut end_1);
+        let _end_1 = rt::guard(&raw mut end_1);
         while crate::lib::__filesystem::recursive_directory_iterator::op_ne(&raw const begin_1, &raw const end_1) {
             let entry = recursive_directory_iterator::op_deref(&raw const begin_1);
             {
@@ -236,6 +246,8 @@ pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: basic_stri
     core::mem::forget(_output_paths);
 }
 
+/// Write `data` to its hash-based filename in `dir`. Returns the `dir`-appended
+/// path to the file.
 pub unsafe fn WriteDataToDir(
     ret: *mut string,
     data: basic_string_view<i8, char_traits_i8>,
@@ -259,6 +271,9 @@ pub unsafe fn WriteDataToDir(
     string::__Cr_ctor_string_ref_c350e(ret, filename);
 }
 
+/// If `file_or_dir` is a directory, returns a list of its files' paths and
+/// contents *recursively*. If `file_or_dir` is a file, returns a singleton list
+/// with its path and content. In all other cases, returns an empty list.
 pub unsafe fn ReadFileOrDirectory(
     ret: *mut vector_FilePathAndData,
     file_or_dir: basic_string_view<i8, char_traits_i8>,
@@ -270,7 +285,7 @@ pub unsafe fn ReadFileOrDirectory(
         {
             rt::local!(range_1, vector_string);
             ListDirectoryRecursively(range_1, file_or_dir);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for path in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 if !IsDirectory(string::to_string_view(path)) {
                     {
@@ -320,6 +335,7 @@ impl ReadFileOrDirectory_Lambda {
     }
 }
 
+/// Returns the basename of `filename`.
 pub unsafe fn Basename(filename: basic_string_view<i8, char_traits_i8>) -> basic_string_view<i8, char_traits_i8> {
     let last_slash_pos = filename.find_last_of_i8_ptr(c"/\\".as_ptr(), usize::MAX);
     if last_slash_pos == usize::MAX {
@@ -329,6 +345,8 @@ pub unsafe fn Basename(filename: basic_string_view<i8, char_traits_i8>) -> basic
     }
 }
 
+/// Reads files as strings from the directory `dir` and returns a vector usable
+/// by .WithSeeds().
 pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_string_view<i8, char_traits_i8>) {
     rt::local!(files, vector_FilePathAndData);
     ReadFileOrDirectory(files, basic_string_view::<i8, char_traits_i8>::new_T(dir.data(), dir.size()));
@@ -346,7 +364,19 @@ pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_s
     core::mem::forget(_out);
 }
 
-// TODO(b/348702296): Consider merging with `fuzztest::internal::ReadShard()`.
+/// Iterates over all serialized inputs in `file_paths` (not directory paths) and
+/// calls `consume` on each one. Supports both blob files containing multiple
+/// blobs, in which case `consume` is called for each blob, and individual files,
+/// in which case `consume` is called on the file's contents. Ignores invalid
+/// files. CHECK-fails if `file_paths` contains paths that don't exist or if it
+/// contains a directory. When `timeout` is reached before calling the `consume`
+/// on an input, the iteration stops (the rest of the inputs won't be consumed).
+///
+/// `consume` is a function that takes a file path, an optional blob index in the
+/// file (for blob files), and an input in the given file at the given blob index
+/// (if applicable). It returns an `absl::Status` indicating whether the input
+/// was successfully consumed.
+/// TODO(b/348702296): Consider merging with `fuzztest::internal::ReadShard()`.
 pub unsafe fn ForEachSerializedInput(
     file_paths: Span<string, *const string>,
     consume: absl_FunctionRef_fn_e1379,

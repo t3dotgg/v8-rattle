@@ -40,7 +40,11 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardi
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Expect;
 
-// Implements the Between(m, n) cardinality.
+// Google Mock - a framework for writing C++ mock classes.
+//
+// This file implements cardinalities.
+
+/// Implements the Between(m, n) cardinality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BetweenCardinalityImpl {
@@ -176,8 +180,8 @@ impl BetweenCardinalityImpl {
         this
     }
 
-    // Conservative estimate on the lower/upper bound of the number of
-    // calls allowed.
+    /// Conservative estimate on the lower/upper bound of the number of
+    /// calls allowed.
     #[inline]
     pub unsafe fn ConservativeLowerBound(this: *const Self) -> i32 { (*this).min_ }
 
@@ -193,7 +197,7 @@ impl BetweenCardinalityImpl {
     pub unsafe fn IsSaturatedByCallCount(this: *const Self, call_count: i32) -> bool { call_count >= (*this).max_ }
 }
 
-// Formats "n times" in a human-friendly way.
+/// Formats "n times" in a human-friendly way.
 #[inline]
 pub unsafe fn FormatTimes(ret: *mut string, n: i32) {
     if n == 1 {
@@ -215,7 +219,7 @@ pub unsafe fn FormatTimes(ret: *mut string, n: i32) {
 }
 
 impl BetweenCardinalityImpl {
-    // Describes the Between(m, n) cardinality in human-friendly text.
+    /// Describes the Between(m, n) cardinality in human-friendly text.
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         if (*this).min_ == 0 {
             if (*this).max_ == 0 {
@@ -273,7 +277,8 @@ impl BetweenCardinalityImpl {
 }
 
 impl Cardinality {
-    // Describes the given call count to an ostream.
+    /// Describes the given actual call count to an ostream.
+    /// Describes the given call count to an ostream.
     pub unsafe fn DescribeActualCallCountTo(actual_call_count: i32, os: *mut ostream) {
         if actual_call_count > 0 {
             {

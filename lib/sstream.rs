@@ -19,6 +19,8 @@ use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
+// Class template basic_stringbuf [stringbuf]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stringbuf {
@@ -132,6 +134,8 @@ impl stringbuf {
     }
 }
 
+// Class template basic_ostringstream [ostringstream]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ostringstream_vtable {
@@ -167,6 +171,7 @@ impl ostringstream {
         ostream::dtor_base(this as *mut ostream, vtt.add(1));
     }
 
+    /// [ostringstream.cons] Constructors:
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         ios::ctor((this as *mut u8).add(112) as *mut ios);
@@ -190,6 +195,8 @@ impl ostringstream {
         stringbuf::str__const(ret, &raw const (*this).__sb_);
     }
 }
+
+// Class template basic_stringstream [stringstream]
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -222,6 +229,7 @@ impl stringstream {
         iostream::dtor_base(this as *mut iostream, vtt.add(1));
     }
 
+    /// [stringstream.cons] constructors
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         ios::ctor((this as *mut u8).add(128) as *mut ios);

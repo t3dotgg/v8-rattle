@@ -71,7 +71,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Create a new Isolate and a context and enter both.
+/// Create a new Isolate and a context and enter both.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewIsolateScope {
@@ -205,7 +205,7 @@ impl NewIsolateScope {
     }
 }
 
-// A thread that executes a callback in a new isolate and context.
+/// A thread that executes a callback in a new isolate and context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadWithNewIsolate {

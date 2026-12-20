@@ -168,7 +168,7 @@ impl BytecodeArrayIteratorTest_IteratesBytecodeArray_Test {
         let smi_0 = Smi::FromInt(64);
         let smi_1 = Smi::FromInt(-65536);
         let reg_0 = Register::new(0);
-        let reg_16 = Register::new(16);
+        let reg_16 = Register::new(16); // Something not eligible for short Star.
         let pair = BytecodeUtils::NewRegisterList(0, 2);
         let triple = BytecodeUtils::NewRegisterList(0, 3);
         let param = Register::FromParameterIndex(2);

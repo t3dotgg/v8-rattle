@@ -64,7 +64,7 @@ use crate::src::utils::utils::{
 };
 use crate::src::zone::zone::Zone;
 
-// For using StringToIndex.
+/// For using StringToIndex.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OneByteStringStream {
@@ -195,6 +195,9 @@ impl AstRawString {
         }
     }
 
+    /// Returns 0 if lhs is equal to rhs.
+    /// Returns <0 if lhs is less than rhs in code point order.
+    /// Returns >0 if lhs is greater than than rhs in code point order.
     pub unsafe fn Compare(lhs: *const Self, rhs: *const Self) -> i32 {
         // Fast path for equal pointers.
         if lhs == rhs {
@@ -314,8 +317,7 @@ impl AstConsString {
                 rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
                 let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
                 SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-                let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4)
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
                     .offset(result_length as isize)
             };
             let mut current = &raw const (*this).segment_;
@@ -339,8 +341,7 @@ impl AstConsString {
             rt::temp!(t_7, SharedStringAccessGuardIfNeeded);
             let this_5 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_7.p());
-            let a_8 = t_7.live() as *const SharedStringAccessGuardIfNeeded;
-            SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, a_8)
+            SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, t_7.live())
                 .offset(result_length as isize)
         };
         let mut current = &raw const (*this).segment_;
@@ -394,8 +395,7 @@ impl AstConsString {
                 rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
                 let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
                 SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-                let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4)
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
                     .offset(result_length as isize)
             };
             let mut current = &raw const (*this).segment_;
@@ -419,8 +419,7 @@ impl AstConsString {
             rt::temp!(t_7, SharedStringAccessGuardIfNeeded);
             let this_5 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_7.p());
-            let a_8 = t_7.live() as *const SharedStringAccessGuardIfNeeded;
-            SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, a_8)
+            SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_5, no_gc, t_7.live())
                 .offset(result_length as isize)
         };
         let mut current = &raw const (*this).segment_;
@@ -473,7 +472,7 @@ impl AstStringConstants {
         (*this).hash_seed_ = hash_seed;
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_00884.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_00884.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_nul_string_041d6(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -491,7 +490,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4a3c5.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_4a3c5.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_soh_string_852ef(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -509,7 +508,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6188b.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6188b.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_stx_string_062ee(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -527,7 +526,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fd959.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_fd959.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_etx_string_b7c03(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -545,7 +544,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e833b.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e833b.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_eot_string_1eb11(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -563,7 +562,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0ddaf.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0ddaf.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_enq_string_4c91b(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -581,7 +580,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e8acf.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e8acf.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_ack_string_14d6b(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -599,7 +598,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1eead.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_1eead.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_bel_string_843bd(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -617,7 +616,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7a5c0.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7a5c0.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_bs_string_ab6e1(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -635,7 +634,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_bf847.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_bf847.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_ht_string_5ee4b(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -653,7 +652,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7b77d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7b77d.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_lf_string_38b84(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -671,7 +670,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa861.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_fa861.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_vt_string_3f3aa(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -689,7 +688,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3e54a.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_3e54a.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_ff_string_28591(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -707,7 +706,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6ddac.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6ddac.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_cr_string_bb265(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -725,7 +724,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5cc57.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5cc57.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_so_string_eeffa(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -743,7 +742,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b0cc5.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b0cc5.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_si_string_60cf1(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -761,7 +760,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c4b20.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c4b20.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_dle_string_d0563(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -779,7 +778,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_32dcc.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_32dcc.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_dc1_string_e3f79(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -797,7 +796,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a0481.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a0481.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_dc2_string_a9f40(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -815,7 +814,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8f2fd.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_8f2fd.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_dc3_string_f6e6c(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -833,7 +832,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_09876.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_09876.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_dc4_string_e57ff(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -851,7 +850,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_32105.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_32105.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_nak_string_5f014(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -869,7 +868,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4038b.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_4038b.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_syn_string_107ab(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -887,7 +886,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b3b79.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b3b79.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_etb_string_c2aa0(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -905,7 +904,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96610.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_96610.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_can_string_61918(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -923,7 +922,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0fbb0.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0fbb0.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_em_string_08cd3(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -941,7 +940,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8d315.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_8d315.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_sub_string_ad184(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -959,7 +958,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f1c48.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f1c48.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_esc_string_21c3e(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -977,7 +976,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_995aa.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_995aa.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_fs_string_89714(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -995,7 +994,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a5177.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a5177.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_gs_string_df81b(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1013,7 +1012,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4b7b2.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_4b7b2.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_rs_string_8836b(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1031,7 +1030,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_60ed4.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_60ed4.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_us_string_1784c(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1049,7 +1048,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e1f81.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e1f81.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_space_string_5ec71(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1066,7 +1065,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6d997.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6d997.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_exclamation_mark_string_2d5aa(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1084,7 +1083,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_48eb4.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_48eb4.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_double_quotes_string_7e388(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1102,7 +1101,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8808c.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_8808c.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_hash_string_94a7e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1119,7 +1118,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b98eb.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b98eb.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dollar_string_af2da(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1137,7 +1136,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_05882.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_05882.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_percent_sign_string_3164e(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1155,7 +1154,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_26d38.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_26d38.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ampersand_string_65a08(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1173,7 +1172,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_43c76.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_43c76.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_single_quote_string_64033(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1191,7 +1190,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37cbf.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_37cbf.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_open_parenthesis_string_09511(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1209,7 +1208,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_30cc1.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_30cc1.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_close_parenthesis_string_3ef18(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1227,7 +1226,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0bdb3.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0bdb3.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_asterisk_string_a3a42(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1245,7 +1244,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b1f20.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b1f20.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_plus_string_6c6ad(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1262,7 +1261,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6bdea.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6bdea.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_comma_string_51c85(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1279,7 +1278,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_58907.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_58907.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_minus_string_0a48f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1296,7 +1295,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_63f11.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_63f11.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_dot_string_fcc67(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1313,7 +1312,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_82681.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_82681.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_slash_string_de840(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1330,7 +1329,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e43b8.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e43b8.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_zero_string_c9166(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1347,7 +1346,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5206b.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5206b.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_one_string_4ef42(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1364,7 +1363,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_485a4.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_485a4.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_two_string_6d1fa(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1381,7 +1380,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6620f.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6620f.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_three_string_c5ccd(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1398,7 +1397,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a181d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a181d.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_four_string_2f9d9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1415,7 +1414,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c18a0.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c18a0.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_five_string_d4039(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1432,7 +1431,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6ecdf.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6ecdf.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_six_string_c33ae(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1449,7 +1448,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_57da8.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_57da8.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_seven_string_a2962(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1466,7 +1465,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_202bd.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_202bd.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_eight_string_2e52b(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1483,7 +1482,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37da5.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_37da5.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_nine_string_817ac(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1500,7 +1499,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f19da.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f19da.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_colon_string_df115(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1517,7 +1516,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ed53f.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ed53f.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_semicolon_string_258ed(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1535,7 +1534,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4eb82.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_4eb82.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_less_than_string_86738(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1553,7 +1552,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e340d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e340d.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_equals_string_9d867(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1571,7 +1570,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5f9ab.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5f9ab.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_greater_than_string_670f4(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1589,7 +1588,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_9c091.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_9c091.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_question_mark_string_7f689(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1607,7 +1606,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ad046.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ad046.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_at_sign_string_1dcd1(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -1625,7 +1624,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0bbcb.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0bbcb.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_A_string_fef4f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1642,7 +1641,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_17d24.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_17d24.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_B_string_5732d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1659,7 +1658,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_85c83.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_85c83.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_C_string_e6124(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1676,7 +1675,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_80b6d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_80b6d.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_D_string_4ca6d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1693,7 +1692,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_633c6.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_633c6.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_E_string_1c958(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1710,7 +1709,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_baea5.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_baea5.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_F_string_c82c6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1727,7 +1726,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e0539.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e0539.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_G_string_36ae7(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1744,7 +1743,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_18cba.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_18cba.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_H_string_39897(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1761,7 +1760,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37e4a.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_37e4a.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_I_string_f364d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1778,7 +1777,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b1072.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b1072.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_J_string_ccf3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1795,7 +1794,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0d98d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0d98d.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_K_string_5a7d6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1812,7 +1811,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a6a37.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a6a37.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_L_string_3d086(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1829,7 +1828,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3ec77.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_3ec77.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_M_string_9ccc6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1846,7 +1845,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a4c56.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a4c56.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_N_string_dc9d1(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1863,7 +1862,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c3ea8.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c3ea8.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_O_string_e8bb2(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1880,7 +1879,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c2a93.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c2a93.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_P_string_b5daf(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1897,7 +1896,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_232cc.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_232cc.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_Q_string_cdbca(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1914,7 +1913,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c2309.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c2309.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_R_string_98db7(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1931,7 +1930,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f6b39.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f6b39.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_S_string_0048c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1948,7 +1947,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3ab9a.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_3ab9a.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_T_string_beb55(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1965,7 +1964,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_092c1.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_092c1.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_U_string_5dfba(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1982,7 +1981,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_647ae.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_647ae.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_V_string_13f03(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -1999,7 +1998,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96cf9.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_96cf9.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_W_string_28e6a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2016,7 +2015,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1570e.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_1570e.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_X_string_22a0d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2033,7 +2032,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_86cd3.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_86cd3.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_Y_string_69603(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2050,7 +2049,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e0fa0.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e0fa0.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_Z_string_18003(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2067,7 +2066,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_84746.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_84746.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_open_bracket_string_93e33(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2085,7 +2084,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f4826.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f4826.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_backslash_string_ff766(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2103,7 +2102,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_67f4d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_67f4d.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_close_bracket_string_aee4a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2121,7 +2120,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d8cb0.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d8cb0.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_caret_string_f46fa(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2138,7 +2137,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ba3e2.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ba3e2.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_underscore_string_b0822(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2156,7 +2155,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_65ed4.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_65ed4.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_backtick_string_e97cb(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2174,7 +2173,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f30bf.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f30bf.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_a_string_e7fb5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2191,7 +2190,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1f3dc.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_1f3dc.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_b_string_90f7d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2208,7 +2207,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_06a09.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_06a09.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_c_string_a5e4a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2225,7 +2224,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_59d2e.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_59d2e.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_d_string_62227(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2242,7 +2241,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0110f.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0110f.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_e_string_c71f5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2259,7 +2258,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cc637.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_cc637.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_f_string_f1b75(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2276,7 +2275,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ccc5e.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ccc5e.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_g_string_720f5(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2293,7 +2292,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_72295.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_72295.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_h_string_5ef19(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2310,7 +2309,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_bbd38.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_bbd38.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_i_string_b574a(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2327,7 +2326,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_273e7.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_273e7.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_j_string_e3ca4(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2344,7 +2343,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_49ab8.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_49ab8.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_k_string_2d64d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2361,7 +2360,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c4a01.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c4a01.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_l_string_0cad1(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2378,7 +2377,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa9c9.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_fa9c9.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_m_string_667e0(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2395,7 +2394,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b4b37.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b4b37.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_n_string_a76dc(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2412,7 +2411,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_3bf44.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_3bf44.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_o_string_9629e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2429,7 +2428,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_0c67e.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_0c67e.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_p_string_7a9de(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2446,7 +2445,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ddd6d.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ddd6d.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_q_string_07a05(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2463,7 +2462,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_2d843.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_2d843.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_r_string_a22c9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2480,7 +2479,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96c16.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_96c16.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_s_string_5c125(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2497,7 +2496,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f0986.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f0986.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_t_string_a0eb3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2514,7 +2513,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7e46a.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7e46a.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_u_string_9ad6c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2531,7 +2530,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d1a18.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d1a18.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_v_string_e4a8e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2548,7 +2547,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d7857.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d7857.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_w_string_e284d(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2565,7 +2564,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_27da3.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_27da3.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_x_string_11a1f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2582,7 +2581,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_37e31.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_37e31.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_y_string_a1b3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2599,7 +2598,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7f158.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7f158.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_z_string_99558(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2616,7 +2615,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_06251.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_06251.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_open_brace_string_f7462(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2634,7 +2633,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7d0df.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7d0df.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_pipe_string_84b52(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2651,7 +2650,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b95d4.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b95d4.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_close_brace_string_65f3f(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2669,7 +2668,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_c9809.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_c9809.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_tilde_string_844e3(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2686,7 +2685,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1955c.p() as *const u8,
-            (size_of::<[i8; 2]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_1955c.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_ascii_del_string_785eb(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2704,7 +2703,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_72b83.p() as *const u8,
-            (size_of::<[i8; 10]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_72b83.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_anonymous_string_3dda5(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2722,7 +2721,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_96549.p() as *const u8,
-            (size_of::<[i8; 10]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_96549.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_arguments_string_77a9c(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2740,7 +2739,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cfa59.p() as *const u8,
-            (size_of::<[i8; 3]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_cfa59.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_as_string_cc12c(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2757,7 +2756,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5b32a.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5b32a.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_assert_string_8a10f(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2775,7 +2774,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_edf2c.p() as *const u8,
-            (size_of::<[i8; 6]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_edf2c.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_async_string_c34ca(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2792,7 +2791,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_173bd.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_173bd.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_bigint_string_b7610(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2810,7 +2809,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fb67f.p() as *const u8,
-            (size_of::<[i8; 8]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_fb67f.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_boolean_string_33210(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2828,7 +2827,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_41b2e.p() as *const u8,
-            (size_of::<[i8; 11]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_41b2e.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_computed_string_bc1be(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2846,7 +2845,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a38de.p() as *const u8,
-            (size_of::<[i8; 12]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a38de.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_constructor_string_80644(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2864,7 +2863,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a7e4f.p() as *const u8,
-            (size_of::<[i8; 8]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a7e4f.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_default_string_79294(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2882,7 +2881,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_4c108.p() as *const u8,
-            (size_of::<[i8; 6]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_4c108.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_defer_string_b17dd(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2899,7 +2898,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5a47d.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5a47d.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_done_string_15b91(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -2916,7 +2915,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f08f9.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f08f9.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_brand_string_34211(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2934,7 +2933,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_12f1e.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_12f1e.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_catch_string_f0500(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2952,7 +2951,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_260da.p() as *const u8,
-            (size_of::<[i8; 9]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_260da.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_default_string_0253c(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2970,7 +2969,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a0a90.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a0a90.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_for_string_5bc70(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -2988,7 +2987,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_35307.p() as *const u8,
-            (size_of::<[i8; 18]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_35307.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_generator_object_string_b33bb(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3006,7 +3005,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_b2fe8.p() as *const u8,
-            (size_of::<[i8; 13]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_b2fe8.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_home_object_string_ae9a2(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3024,7 +3023,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d4324.p() as *const u8,
-            (size_of::<[i8; 12]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d4324.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_new_target_string_ea579(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3042,7 +3041,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6a979.p() as *const u8,
-            (size_of::<[i8; 13]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6a979.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_repl_result_string_a487d(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3060,7 +3059,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_085f1.p() as *const u8,
-            (size_of::<[i8; 8]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_085f1.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_result_string_a73f8(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3078,7 +3077,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_f3603.p() as *const u8,
-            (size_of::<[i8; 20]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_f3603.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_static_home_object_string_34e5a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3096,7 +3095,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_cca59.p() as *const u8,
-            (size_of::<[i8; 12]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_cca59.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_switch_tag_string_0c716(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3114,7 +3113,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_408f9.p() as *const u8,
-            (size_of::<[i8; 15]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_408f9.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_dot_this_function_string_d80dc(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3132,7 +3131,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_39ba1.p() as *const u8,
-            (size_of::<[i8; 1]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_39ba1.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3149,7 +3148,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_1166f.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_1166f.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_eval_string_f7f3e(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3166,7 +3165,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_ebbd6.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_ebbd6.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_from_string_10300(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3183,7 +3182,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_8349b.p() as *const u8,
-            (size_of::<[i8; 9]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_8349b.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_function_string_db112(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3201,7 +3200,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_41135.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_41135.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_get_space_string_5a2d0(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3219,7 +3218,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_734ba.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_734ba.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_length_string_e82f3(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3237,7 +3236,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_50873.p() as *const u8,
-            (size_of::<[i8; 4]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_50873.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_let_string_f0b18(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3254,7 +3253,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_293c9.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_293c9.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_meta_string_76010(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3271,7 +3270,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_7782b.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_7782b.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_native_string_73bbe(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3289,7 +3288,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_fa13f.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_fa13f.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_next_string_57aa9(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3306,7 +3305,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_596cd.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_596cd.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_number_string_71e69(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3324,7 +3323,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_5edc6.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_5edc6.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_object_string_4e092(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3342,7 +3341,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_dcab2.p() as *const u8,
-            (size_of::<[i8; 13]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_dcab2.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_private_constructor_string_6da2d(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3360,7 +3359,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_a3592.p() as *const u8,
-            (size_of::<[i8; 10]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_a3592.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_proto_string_4fbf2(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3377,7 +3376,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_03681.p() as *const u8,
-            (size_of::<[i8; 10]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_03681.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_prototype_string_dca74(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3395,7 +3394,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_26858.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_26858.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_return_string_2a925(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3413,7 +3412,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_9aad0.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_9aad0.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_set_space_string_02701(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3431,7 +3430,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_be92e.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_be92e.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_source_string_897fb(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3449,7 +3448,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d3c38.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d3c38.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_string_string_0c1bb(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3467,7 +3466,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_92b12.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_92b12.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_symbol_string_f9de5(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3485,7 +3484,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_d96a2.p() as *const u8,
-            (size_of::<[i8; 7]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_d96a2.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_target_string_1ad4a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3503,7 +3502,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_6be40.p() as *const u8,
-            (size_of::<[i8; 5]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_6be40.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_this_string_85240(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3520,7 +3519,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_e4c25.p() as *const u8,
-            (size_of::<[i8; 6]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_e4c25.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_throw_string_820bb(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -3537,7 +3536,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_09cc0.p() as *const u8,
-            (size_of::<[i8; 10]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_09cc0.p()) - 1) as i32 as usize,
         );
         let handle = FactoryBase::<Factory>::internal_undefined_string_21d3e(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -3555,7 +3554,7 @@ impl AstStringConstants {
         );
         let literal = base_Vector_d161b::<u8>::new_T_usize(
             internal_AstStringConstants_ctor_data_326_381fe.p() as *const u8,
-            (size_of::<[i8; 6]>() - 1) as i32 as usize,
+            (rt::len(internal_AstStringConstants_ctor_data_326_381fe.p()) - 1) as i32 as usize,
         );
         let handle =
             FactoryBase::<Factory>::internal_value_string_cbbd6(Isolate::factory(isolate) as *mut FactoryBase<Factory>);
@@ -4023,6 +4022,9 @@ impl AstValueFactory {
         )
     }
 
+    /// Internalize all the strings in the factory, and prevent any more from being
+    /// allocated. Multiple calls to Internalize are allowed, for simplicity, where
+    /// subsequent calls are a no-op.
     pub unsafe fn Internalize_Isolate(this: *mut Self, isolate: *mut Isolate) {
         // Strings need to be internalized before values, because values refer to
         // strings.
@@ -4124,6 +4126,7 @@ impl AstValueFactory_GetString_Lambda_426 {
 #[derive(Clone, Copy)]
 pub struct AstRawString {
     pub next_: *mut AstRawString,
+    /// Memory owned by Zone.
     pub literal_bytes_: base_Vector_d161b<u8>,
     pub raw_hash_field_: u32,
     pub is_one_byte_: bool,
@@ -4145,7 +4148,7 @@ impl AstRawString {
         if Self::is_one_byte(this) { (*this).literal_bytes_.length() } else { (*this).literal_bytes_.length() / 2 }
     }
 
-    // Access the physical representation:
+    /// Access the physical representation:
     #[inline]
     pub unsafe fn is_one_byte(this: *const Self) -> bool { (*this).is_one_byte_ }
 
@@ -4162,13 +4165,15 @@ impl AstRawString {
 
     #[inline]
     pub unsafe fn Hash(this: *const Self) -> u32 {
+        // Hash field must be computed.
         BitField_u32_2_30::base_decode_u32_f0a0f::<{ base_kMask_faa4e }, { base_kShift_e82a8 }>((*this).raw_hash_field_)
     }
 
+    /// This function can be called after internalizing.
     #[inline(always)]
     pub unsafe fn string(this: *const Self) -> Handle<InternalizedString> { *(*this).string_() }
 
-    // Members accessed only by the AstValueFactory & related classes:
+    /// Members accessed only by the AstValueFactory & related classes:
     #[inline]
     pub unsafe fn new(is_one_byte: bool, literal_bytes: base_Vector_d161b<u8>, raw_hash_field: u32) -> Self {
         Self {
@@ -4246,12 +4251,12 @@ impl AstConsString {
     }
 }
 
-// A linked list of AstRawStrings of the contents of this AstConsString.
-// This list has several properties:
-//
-//   * For empty strings the string pointer is null,
-//   * Appended raw strings are added to the head of the list, so they are in
-//     reverse order
+/// A linked list of AstRawStrings of the contents of this AstConsString.
+/// This list has several properties:
+///
+///   * For empty strings the string pointer is null,
+///   * Appended raw strings are added to the head of the list, so they are in
+///     reverse order
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstConsString_Segment {
@@ -4266,9 +4271,9 @@ pub struct AstBigInt {
 }
 
 impl AstBigInt {
-    // |bigint| must be a NUL-terminated string of ASCII characters
-    // representing a BigInt (suitable for passing to BigIntLiteral()
-    // from conversions.h).
+    /// |bigint| must be a NUL-terminated string of ASCII characters
+    /// representing a BigInt (suitable for passing to BigIntLiteral()
+    /// from conversions.h).
     #[inline]
     pub unsafe fn new(bigint: *const i8) -> Self { Self { bigint_: bigint } }
 
@@ -4653,11 +4658,11 @@ impl AstStringConstants {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstValueFactory {
-    // All strings are copied here.
+    /// All strings are copied here.
     pub string_table_: AstRawStringMap,
     pub strings_: *mut AstRawString,
     pub strings_end_: *mut *mut AstRawString,
-    // Holds constant string values which are shared across the isolate.
+    /// Holds constant string values which are shared across the isolate.
     pub string_constants_: *const AstStringConstants,
     pub empty_cons_string_: *mut AstConsString,
     pub ast_raw_string_zone_: *mut Zone,

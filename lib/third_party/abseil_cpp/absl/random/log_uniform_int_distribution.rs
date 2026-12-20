@@ -23,13 +23,13 @@ use crate::lib::third_party::abseil_cpp::absl::random::uniform_int_distribution:
 use crate::test_::common::copies::lib::__math::exponential_functions::pow_f64_i32_0;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// log_uniform_int_distribution:
-//
-// Returns a random variate R in range [min, max] such that
-// floor(log(R-min, base)) is uniformly distributed.
-// We ensure uniformity by discretization using the
-// boundary sets [0, 1, base, base * base, ... min(base*n, max)]
-//
+/// log_uniform_int_distribution:
+///
+/// Returns a random variate R in range [min, max] such that
+/// floor(log(R-min, base)) is uniformly distributed.
+/// We ensure uniformity by discretization using the
+/// boundary sets [0, 1, base, base * base, ... min(base*n, max)]
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct log_uniform_int_distribution<IntType, T> {
@@ -42,7 +42,9 @@ pub struct log_uniform_int_distribution_param_type<IntType, T> {
     pub min_: IntType,
     pub max_: IntType,
     pub base_: IntType,
+    /// max - min
     pub range_: T,
+    /// ceil(logN(range_))
     pub log_range_: i32,
 }
 
@@ -438,9 +440,10 @@ impl log_uniform_int_distribution<i8, u8> {
         Self { param_: log_uniform_int_distribution_param_type::<i8, u8>::new(min, max, base) }
     }
 
-    // generating functions
+    /// generating functions
     #[inline]
     pub unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream) -> i8 {
+        // NOLINT(runtime/references)
         Self::call_param_type_ref(this, g, &raw const (*this).param_)
     }
 
@@ -453,6 +456,8 @@ impl log_uniform_int_distribution<i8, u8> {
         (*p).absl_min_const_9af01().wrapping_add(Self::Generate(this, g, p) as i8)
     }
 
+    /// Returns a log-uniform variate in the range [0, p.range()]. The caller
+    /// should add min() to shift the result to the correct range.
     pub unsafe fn Generate(
         this: *mut Self,
         g: *mut FuzzingMockStream,
@@ -501,6 +506,7 @@ impl log_uniform_int_distribution<i32, u32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_1e202(
             this,
             g,
@@ -581,6 +587,7 @@ impl log_uniform_int_distribution<i64, usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_bfcea(
             this,
             g,
@@ -663,6 +670,7 @@ impl log_uniform_int_distribution<isize, usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> isize {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_0630d(
             this,
             g,
@@ -746,6 +754,7 @@ impl log_uniform_int_distribution<i16, u16> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> i16 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_68b54(
             this,
             g,
@@ -814,6 +823,7 @@ impl log_uniform_int_distribution<u8, u8> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u8 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_9301b(
             this,
             g,
@@ -882,6 +892,7 @@ impl log_uniform_int_distribution<u32, u32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_7a0ad(
             this,
             g,
@@ -962,6 +973,7 @@ impl log_uniform_int_distribution<u64, usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_8aae6(
             this,
             g,
@@ -1044,6 +1056,7 @@ impl log_uniform_int_distribution<usize, usize> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> usize {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_e4a23(
             this,
             g,
@@ -1127,6 +1140,7 @@ impl log_uniform_int_distribution<u16, u16> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> u16 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_139_f3018(
             this,
             g,

@@ -87,9 +87,9 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 };
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
-// This is a simplified version of the basic Torque type definitions.
-// Some class types are replaced by abstact types to keep it self-contained and
-// small.
+/// This is a simplified version of the basic Torque type definitions.
+/// Some class types are replaced by abstact types to keep it self-contained and
+/// small.
 pub static kTestTorquePrelude: rt::Const<*const i8> = rt::Const::new(c"\ntype void;\ntype never;\n\ntype IntegerLiteral constexpr 'IntegerLiteral';\n\nnamespace torque_internal {\n  struct Reference<T: type> {\n    const object: HeapObject;\n    const offset: intptr;\n  }\n  type ConstReference<T : type> extends Reference<T>;\n  type MutableReference<T : type> extends ConstReference<T>;\n\n  type UninitializedHeapObject extends HeapObject;\n  macro DownCastForTorqueClass<T : type extends HeapObject>(o: HeapObject):\n      T labels _CastError {\n    return %RawDownCast<T>(o);\n  }\n  macro IsWithContext<T : type extends HeapObject>(o: HeapObject): bool {\n    return false;\n  }\n}\n\nnamespace torque_internal {\n  intrinsic %SizeOf<T: type>(): constexpr int31;\n  macro TimesSizeOf<T: type>(i: intptr): intptr {\n    return i * %SizeOf<T>();\n  }\n  struct Slice<T: type, Reference: type> {\n    macro AtIndex(index: intptr): Reference {\n      return unsafe::NewReference<T>(\n          this.object, this.offset + TimesSizeOf<T>(index));\n    }\n    const object: HeapObject;\n    const offset: intptr;\n    const length: intptr;\n  }\n  namespace unsafe {\n    macro NewReference<T: type>(object: HeapObject, offset: intptr): &T {\n      return %RawDownCast<&T>(Reference<T>{object: object, offset: offset});\n    }\n    macro NewMutableSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): MutableSlice<T> {\n      return %RawDownCast<MutableSlice<T>>(\n          Slice<T, &T>{object: object, offset: offset, length: length});\n    }\n    macro NewConstSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): ConstSlice<T> {\n      return %RawDownCast<ConstSlice<T>>(\n          Slice<T, const &T>{object: object, offset: offset, length: length});\n    }\n  }\n  intrinsic %IndexedFieldLength<T: type>(o: T, f: constexpr string): intptr;\n  intrinsic %FieldSlice<T: type, TSlice: type>(o: T, f: constexpr string):\n      TSlice;\n}\ntype MutableSlice<T : type> extends torque_internal::Slice<T, &T>;\ntype ConstSlice<T : type> extends torque_internal::Slice<T, const &T>;\n\ntype Tagged generates 'TNode<MaybeObject>' constexpr 'MaybeObject';\ntype StrongTagged extends Tagged\n    generates 'TNode<Object>' constexpr 'Object';\ntype Smi extends StrongTagged generates 'TNode<Smi>' constexpr 'Smi';\ntype WeakHeapObject extends Tagged;\ntype Weak<T : type extends HeapObject> extends WeakHeapObject;\ntype TaggedIndex extends StrongTagged;\ntype TaggedZeroPattern extends TaggedIndex;\n\n@abstract\n@doNotGenerateCppClass\nextern class HeapObject extends StrongTagged {\n  map: Map;\n}\ntype Map extends HeapObject generates 'TNode<Map>';\ntype Object = Smi | HeapObject;\ntype Number = Smi|HeapNumber;\ntype JSReceiver extends HeapObject generates 'TNode<JSReceiver>';\ntype JSObject extends JSReceiver generates 'TNode<JSObject>';\ntype int32 generates 'TNode<Int32T>' constexpr 'int32_t';\ntype uint32 generates 'TNode<Uint32T>' constexpr 'uint32_t';\ntype int31 extends int32\n    generates 'TNode<Int32T>' constexpr 'int31_t';\ntype uint31 extends uint32\n    generates 'TNode<Uint32T>' constexpr 'uint31_t';\ntype int16 extends int31\n    generates 'TNode<Int16T>' constexpr 'int16_t';\ntype uint16 extends uint31\n    generates 'TNode<Uint16T>' constexpr 'uint16_t';\ntype int8 extends int16 generates 'TNode<Int8T>' constexpr 'int8_t';\ntype uint8 extends uint16\n    generates 'TNode<Uint8T>' constexpr 'uint8_t';\ntype int64 generates 'TNode<Int64T>' constexpr 'int64_t';\ntype uint64 generates 'TNode<UInt64T>' constexpr 'uint64_t';\ntype intptr generates 'TNode<IntPtrT>' constexpr 'intptr_t';\ntype uintptr generates 'TNode<UintPtrT>' constexpr 'uintptr_t';\ntype float32 generates 'TNode<Float32T>' constexpr 'float';\ntype float64 generates 'TNode<Float64T>' constexpr 'double';\ntype bool generates 'TNode<BoolT>' constexpr 'bool';\ntype bint generates 'TNode<BInt>' constexpr 'BInt';\ntype string constexpr 'const char*';\ntype RawPtr generates 'TNode<RawPtrT>' constexpr 'void*';\ntype ExternalPointer\n    generates 'TNode<ExternalPointerT>' constexpr 'ExternalPointer_t';\ntype CppHeapPointer\n    generates 'TNode<CppHeapPointerT>' constexpr 'CppHeapPointer_t';\ntype TrustedPointer\n    generates 'TNode<TrustedPointerT>' constexpr 'TrustedPointer_t';\ntype ProtectedPointer extends Tagged;\ntype InstructionStream extends HeapObject generates 'TNode<InstructionStream>';\ntype BuiltinPtr extends Smi generates 'TNode<BuiltinPtr>';\ntype Context extends HeapObject generates 'TNode<Context>';\ntype NativeContext extends Context;\ntype SmiTagged<T : type extends uint31> extends Smi;\ntype String extends HeapObject;\ntype HeapNumber extends HeapObject;\ntype FixedArrayBase extends HeapObject;\ntype Lazy<T: type>;\n\nstruct float64_or_undefined_or_hole {\n  is_undefined: bool;\n  is_hole: bool;\n  value: float64;\n}\n\nextern operator '+' macro IntPtrAdd(intptr, intptr): intptr;\nextern operator '*' macro IntPtrMul(intptr, intptr): intptr;\nextern operator '!' macro Word32BinaryNot(bool): bool;\nextern operator '==' macro Word32Equal(int32, int32): bool;\n\nintrinsic %FromConstexpr<To: type, From: type>(b: From): To;\nmacro Convert<To: type, From: type>(i: From): To;\nextern macro SmiUntag(Smi): intptr;\nConvert<intptr, Smi>(s: Smi): intptr {\n  return SmiUntag(s);\n}\nConvert<intptr, intptr>(i: intptr): intptr {\n  return i;\n}\nConvert<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nintrinsic %RawDownCast<To: type, From: type>(x: From): To;\nintrinsic %RawConstexprCast<To: type, From: type>(f: From): To;\nextern macro SmiConstant(constexpr Smi): Smi;\nextern macro TaggedToSmi(Object): Smi\n    labels CastError;\nextern macro TaggedToHeapObject(Object): HeapObject\n    labels CastError;\nextern macro Float64SilenceNaN(float64): float64;\n\nextern macro IntPtrConstant(constexpr int31): intptr;\nextern macro ConstexprIntegerLiteralToInt32(constexpr IntegerLiteral): constexpr int32;\nextern macro SmiFromInt32(int32): Smi;\n\nmacro FromConstexpr<To: type, From: type>(o: From): To;\nFromConstexpr<Smi, constexpr Smi>(s: constexpr Smi): Smi {\n  return SmiConstant(s);\n}\nFromConstexpr<Smi, constexpr int31>(s: constexpr int31): Smi {\n  return %FromConstexpr<Smi>(s);\n}\nFromConstexpr<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return IntPtrConstant(i);\n}\nFromConstexpr<intptr, constexpr intptr>(i: constexpr intptr): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nFromConstexpr<intptr, constexpr IntegerLiteral>(\n    i: constexpr IntegerLiteral): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nextern macro BoolConstant(constexpr bool): bool;\nFromConstexpr<bool, constexpr bool>(b: constexpr bool): bool {\n  return BoolConstant(b);\n}\nFromConstexpr<int32, constexpr int31>(i: constexpr int31): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr int32>(i: constexpr int32): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): int32 {\n  return FromConstexpr<int32>(ConstexprIntegerLiteralToInt32(i));\n}\nFromConstexpr<Smi, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): Smi {\n  return SmiFromInt32(FromConstexpr<int32>(i));\n}\n\nmacro Cast<A : type extends Object>(implicit context: Context)(o: Object): A\n    labels CastError {\n  return Cast<A>(TaggedToHeapObject(o) otherwise CastError)\n      otherwise CastError;\n}\nmacro Cast<A : type extends HeapObject>(o: HeapObject): A\n    labels CastError;\nCast<Smi>(o: Object): Smi\n    labels CastError {\n  return TaggedToSmi(o) otherwise CastError;\n}\n".as_ptr());
 
 pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut string) {
@@ -369,6 +369,10 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatche
     }
 }
 
+// TODO(almuthanna): the definition of this function is skipped on Fuchsia
+// because it causes an 'unused function' exception upon buidling gn
+// Ticket: https://crbug.com/1028617
+
 pub unsafe fn CountPreludeLines() -> i32 {
     if *CountPreludeLines_result.p() == -1 {
         rt::local!(prelude, string);
@@ -381,6 +385,10 @@ pub unsafe fn CountPreludeLines() -> i32 {
 }
 
 pub static CountPreludeLines_result: rt::Global<i32> = rt::Global::new(-1);
+
+// TODO(almuthanna): the definition of this function is skipped on Fuchsia
+// because it causes an 'unused function' exception upon buidling gn
+// Ticket: https://crbug.com/1028617
 
 pub unsafe fn SubstrTester(ret: *mut pair_3bd7, message: *const string, line: i32, col: i32) {
     // Change line and column from 1-based to 0-based.
@@ -1078,6 +1086,10 @@ impl Torque_TypeDeclarationOrder_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): These tests were skipped because they cause a crash when
+// they are ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Torque_ConditionalFields_Test {
@@ -1136,6 +1148,9 @@ impl Torque_ConditionalFields_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const Torque_ConditionalFields_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): These tests were skipped because they cause a crash when
+        // they are ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 }
 
@@ -1763,6 +1778,10 @@ impl Torque_UnderscorePrefixSilencesUnusedWarning_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): This test was skipped because it causes a crash when it is
+// ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Torque_UsingUnderscorePrefixedIdentifierError_Test {
@@ -1822,6 +1841,9 @@ impl Torque_UsingUnderscorePrefixedIdentifierError_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const Torque_UsingUnderscorePrefixedIdentifierError_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): This test was skipped because it causes a crash when it is
+        // ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 }
 
@@ -2552,6 +2574,10 @@ impl Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): This test was skipped because it causes a crash when it is
+// ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Torque_ImportNonExistentFile_Test {
@@ -2604,6 +2630,9 @@ impl Torque_ImportNonExistentFile_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const Torque_ImportNonExistentFile_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): This test was skipped because it causes a crash when it is
+        // ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 }
 
@@ -2881,6 +2910,10 @@ impl Torque_LetShouldBeConstIsSkippedForStructs_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+// TODO(almuthanna): These tests were skipped because they cause a crash when
+// they are ran on Fuchsia. This issue should be solved later on
+// Ticket: https://crbug.com/1028617
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Torque_GenericAbstractType_Test {
@@ -2946,6 +2979,9 @@ impl Torque_GenericAbstractType_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const Torque_GenericAbstractType_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(almuthanna): These tests were skipped because they cause a crash when
+        // they are ran on Fuchsia. This issue should be solved later on
+        // Ticket: https://crbug.com/1028617
     }
 }
 
@@ -4824,9 +4860,9 @@ impl Torque_BuiltinReturnsNever_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// The build configuration every layout JSON carries. The loader checks it
-// against TargetArchitecture, which under the test options resolves to
-// the host build's sizes.
+/// The build configuration every layout JSON carries. The loader checks it
+/// against TargetArchitecture, which under the test options resolves to
+/// the host build's sizes.
 pub unsafe fn TestConfig(ret: *mut string) {
     rt::local!(s, stringstream);
     stringstream::ctor(s);
@@ -4868,9 +4904,9 @@ pub unsafe fn TestConfig(ret: *mut string) {
     stringstream::str__const(ret, s);
 }
 
-// A class with its layout defined in C++, as the layout JSON and the
-// loader see it: two tagged fields a and b on top of the prelude's
-// HeapObject.
+/// A class with its layout defined in C++, as the layout JSON and the
+/// loader see it: two tagged fields a and b on top of the prelude's
+/// HeapObject.
 pub static kTestLayoutClass: rt::Const<*const i8> = rt::Const::new(
     c"\n  @cppObjectLayoutDefinition\n  extern class TestLayout extends HeapObject {\n    a: Smi;\n    b: Map;\n  }\n"
         .as_ptr(),
@@ -4879,8 +4915,8 @@ pub static kTestLayoutClass: rt::Const<*const i8> = rt::Const::new(
 pub static kTestLayoutBodyLessClass: rt::Const<*const i8> =
     rt::Const::new(c"\n  @cppObjectLayoutDefinition\n  extern class TestLayout extends HeapObject;\n".as_ptr());
 
-// The layout JSON record matching kTestLayoutClass, with the variations
-// the failure tests need.
+/// The layout JSON record matching kTestLayoutClass, with the variations
+/// the failure tests need.
 pub unsafe fn TestLayoutJson(
     ret: *mut string,
     schema_version: i32,
@@ -5201,7 +5237,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test {
                     TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
             );
         }
     }
@@ -5315,10 +5351,17 @@ impl TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test {
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 4, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        /* offset_b_delta= */ 4,
+                        c"Map".as_ptr(),
+                        c"Smi".as_ptr(),
+                        std::ptr::null::<i8>(),
+                    );
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(t_3.p(), c"offset is".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -5438,7 +5481,7 @@ impl TorqueLayoutLoader_SchemaVersionMismatchAborts_Test {
                     TestLayoutJson(t_2.p(), 99, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(t_3.p(), c"unsupported schema version".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -5612,7 +5655,7 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
-            ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
+            ExpectFailingLayoutCompilation(t_7.live(), layout_json, /* use_cpp_layouts= */ false, {
                 string::ctor_0(
                     t_8.p(),
                     c"does not match this build configuration".as_ptr(),
@@ -5792,7 +5835,7 @@ impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
             string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
-            ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
+            ExpectFailingLayoutCompilation(t_7.live(), layout_json, /* use_cpp_layouts= */ false, {
                 string::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             });
@@ -5911,7 +5954,7 @@ impl TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test {
                     TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
             );
         }
     }
@@ -6028,7 +6071,7 @@ impl TorqueLayoutLoader_ImporterImportsBodyLessClass_Test {
                     TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -6161,7 +6204,7 @@ impl TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test {
                     );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_5.p(), c"has no layout record".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
@@ -6283,7 +6326,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test {
                     TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -6401,10 +6444,17 @@ impl TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test {
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"CppGCManaged".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        0,
+                        /* type_b= */ c"CppGCManaged".as_ptr(),
+                        c"Smi".as_ptr(),
+                        std::ptr::null::<i8>(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -6522,10 +6572,17 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test {
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"Smi".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        0,
+                        /* type_b= */ c"Smi".as_ptr(),
+                        c"Smi".as_ptr(),
+                        std::ptr::null::<i8>(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_3.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -6648,10 +6705,17 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 result,
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"Smi".as_ptr(), c"HeapObject".as_ptr(), std::ptr::null::<i8>());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        /* offset_b_delta= */ 0,
+                        /* type_b= */ c"Smi".as_ptr(),
+                        /* type_a= */ c"HeapObject".as_ptr(),
+                        std::ptr::null::<i8>(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 std::ptr::null::<i8>(),
             );
         }
@@ -6878,8 +6942,8 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// The tail exercises the flexible-array path of the verifier and the
-// importer; the length field indexes it.
+/// The tail exercises the flexible-array path of the verifier and the
+/// importer; the length field indexes it.
 pub static kTestLayoutTailClass: rt::Const<*const i8> = rt::Const::new(c"\n  @cppObjectLayoutDefinition\n  extern class TestBlob extends HeapObject {\n    const length: Smi;\n    bytes[length]: uint8;\n  }\n".as_ptr());
 
 pub static kTestLayoutTailBodyLessClass: rt::Const<*const i8> =
@@ -6919,9 +6983,9 @@ pub unsafe fn TestTailJson(ret: *mut string, length_field: *const i8, no_tail: b
     stringstream::str__const(ret, s);
 }
 
-// A named-constant array extent cannot be folded into a static class
-// size; the record carries both the numeric extent and the Torque
-// constant name.
+/// A named-constant array extent cannot be folded into a static class
+/// size; the record carries both the numeric extent and the Torque
+/// constant name.
 pub static kTestLayoutNamedExtentClass: rt::Const<*const i8> = rt::Const::new(c"\n  const kTestExtent: constexpr int31 generates '2';\n  @cppObjectLayoutDefinition\n  extern class TestExtent extends HeapObject {\n    a[kTestExtent]: Smi;\n  }\n".as_ptr());
 
 pub unsafe fn TestNamedExtentJson(ret: *mut string) {
@@ -6939,13 +7003,13 @@ pub unsafe fn TestNamedExtentJson(ret: *mut string) {
     stringstream::str__const(ret, s);
 }
 
-// kTestLayoutClass with field a declared as the override target.
+/// kTestLayoutClass with field a declared as the override target.
 pub static kTestLayoutOverrideClass: rt::Const<*const i8> = rt::Const::new(c"\n  @cppObjectLayoutDefinition\n  extern class TestLayout extends HeapObject {\n    a: SmiTagged<uint31>;\n    b: Map;\n  }\n".as_ptr());
 
-// One scalar field on top of HeapObject. The storage record is the
-// only input the Torque type is derived from, so declaring the class
-// with the expected type turns the strict comparison into an assertion
-// on the derivation.
+/// One scalar field on top of HeapObject. The storage record is the
+/// only input the Torque type is derived from, so declaring the class
+/// with the expected type turns the strict comparison into an assertion
+/// on the derivation.
 pub unsafe fn TestScalarClass(ret: *mut string, field: *const string) {
     // "T" names a field called value of type T; "n: T" names it n.
     let mut spelled = rt::room!(string);
@@ -7043,8 +7107,8 @@ pub unsafe fn TestScalarJson(ret: *mut string, storage: *const string, size: usi
     stringstream::str__const(ret, s);
 }
 
-// A "bitfield" storage named Test::BitFields; by default one bit followed by a
-// three-bit field.
+/// A "bitfield" storage named Test::BitFields; by default one bit followed by a
+/// three-bit field.
 pub unsafe fn TestBitFieldStorage(ret: *mut string, bits: *const string) {
     {
         rt::temp!(t_1, string);
@@ -7057,13 +7121,17 @@ pub unsafe fn TestBitFieldStorage(ret: *mut string, bits: *const string) {
     }
 }
 
-// The positions JSON for kTestLayoutClass and its variants.
+/// The positions JSON for kTestLayoutClass and its variants.
 pub static kTestLayoutPositions: rt::Const<*const i8> = rt::Const::new(c"{\"schema_version\": 1,\n  \"classes\": [{\"cpp_name\": \"v8::internal::TestLayout\",\n    \"position\": \"src/objects/test-layout.h:10:1\",\n    \"members\": {\"a_\": \"src/objects/test-layout.h:11:3\",\n                \"b_\": \"src/objects/test-layout.h:12:3\"}}]}".as_ptr());
 
-// The same layout, with the class omitting its tail (V8_TQ_NO_TAIL)
-// instead of indexing it: only the fixed header becomes Torque fields.
+/// The same layout, with the class omitting its tail (V8_TQ_NO_TAIL)
+/// instead of indexing it: only the fixed header becomes Torque fields.
 pub unsafe fn TestNoTailJson(ret: *mut string, also_index_the_tail: bool) {
-    TestTailJson(ret, if also_index_the_tail { c"length".as_ptr() } else { std::ptr::null::<i8>() }, true);
+    TestTailJson(
+        ret,
+        if also_index_the_tail { c"length".as_ptr() } else { std::ptr::null::<i8>() },
+        /* no_tail= */ true,
+    );
 }
 
 pub static kTestLayoutNoTailClass: rt::Const<*const i8> = rt::Const::new(
@@ -7071,7 +7139,7 @@ pub static kTestLayoutNoTailClass: rt::Const<*const i8> = rt::Const::new(
         .as_ptr(),
 );
 
-// Tail lengths can be expressions over preceding fields.
+/// Tail lengths can be expressions over preceding fields.
 pub static kTestLayoutExpressionTailClass: rt::Const<*const i8> = rt::Const::new(c"\n  @cppObjectLayoutDefinition\n  extern class TestBlob extends HeapObject {\n    const length: Smi;\n    bytes[Convert<intptr>(length) * 2]: uint8;\n  }\n".as_ptr());
 
 #[repr(C)]
@@ -7123,7 +7191,7 @@ impl TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test {
                     TestTailJson(t_2.p(), c"Convert<intptr>(length) * 2".as_ptr(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -7241,7 +7309,7 @@ impl TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test {
                     TestTailJson(t_2.p(), c"Convert<intptr>(length) * 2".as_ptr(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -7363,7 +7431,7 @@ impl TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test {
                     TestTailJson(t_2.p(), c"Convert<intptr>(length) * 4".as_ptr(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_3.p(), c"(Convert<intptr>(length) * 4)".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -7484,7 +7552,7 @@ impl TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test {
                     TestTailJson(t_2.p(), c"Convert<intptr>(length) * 4".as_ptr(), false);
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_3.p(),
@@ -7610,7 +7678,7 @@ impl TorqueLayoutLoader_RejectsAMalformedTailLength_Test {
                     TestTailJson(t_2.p(), c"length +".as_ptr(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_3.p(), c"unexpected end of input".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -7730,7 +7798,7 @@ impl TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test {
                     TestNoTailJson(t_2.p(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -7844,10 +7912,10 @@ impl TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test {
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
-                    TestNoTailJson(t_2.p(), true);
+                    TestNoTailJson(t_2.p(), /* also_index_the_tail= */ true);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(
                         t_3.p(),
@@ -7976,7 +8044,7 @@ impl TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test {
                     TestNoTailJson(t_2.p(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_3.p(), c".tq declares 2 field(s), C++ 1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -8097,7 +8165,7 @@ impl TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test {
                     TestTailJson(t_2.p(), c"length".as_ptr(), false);
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
             );
         }
     }
@@ -8213,7 +8281,7 @@ impl TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test {
                     TestTailJson(t_2.p(), c"other".as_ptr(), false);
                     t_2.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(t_3.p(), c"indexed by".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
@@ -8335,7 +8403,7 @@ impl TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test {
                     TestTailJson(t_2.p(), c"length".as_ptr(), false);
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -8451,10 +8519,17 @@ impl TorqueLayoutLoader_ImporterAppliesTypeOverride_Test {
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), c"SmiTagged<uint31>".as_ptr());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        0,
+                        c"Map".as_ptr(),
+                        c"Smi".as_ptr(),
+                        /* type_override_a= */ c"SmiTagged<uint31>".as_ptr(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -8570,10 +8645,17 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                 result,
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), c"Smi |".as_ptr());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        0,
+                        c"Map".as_ptr(),
+                        c"Smi".as_ptr(),
+                        /* type_override_a= */ c"Smi |".as_ptr(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 *kTestLayoutPositions.p(),
             );
         }
@@ -8844,10 +8926,17 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 result,
                 t_1.live(),
                 {
-                    TestLayoutJson(t_2.p(), 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), c"Smi |".as_ptr());
+                    TestLayoutJson(
+                        t_2.p(),
+                        1,
+                        0,
+                        c"Map".as_ptr(),
+                        c"Smi".as_ptr(),
+                        /* type_override_a= */ c"Smi |".as_ptr(),
+                    );
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 std::ptr::null::<i8>(),
             );
         }
@@ -9131,7 +9220,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
         {
@@ -9161,7 +9250,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                     );
                     t_7.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -9309,7 +9398,7 @@ impl TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -9459,7 +9548,7 @@ impl TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_7.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
@@ -9598,7 +9687,7 @@ impl TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -9731,7 +9820,7 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -9798,8 +9887,8 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// A .tq declaration matching TestBitFieldStorage(), with a configurable
-// second field.
+/// A .tq declaration matching TestBitFieldStorage(), with a configurable
+/// second field.
 pub unsafe fn TestBitFieldStruct(ret: *mut string, bar: *const string) {
     {
         rt::temp!(t_1, string);
@@ -9874,7 +9963,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -10025,7 +10114,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test {
                     );
                     t_6.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -10177,7 +10266,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                     );
                     t_6.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(
                         t_9.p(),
@@ -10337,7 +10426,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
             );
         }
     }
@@ -10489,7 +10578,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_9.p(),
@@ -10649,7 +10738,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_9.p(),
@@ -10809,7 +10898,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_9.p(),
@@ -10954,7 +11043,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
                     );
                     t_3.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_6.p(),
@@ -11127,7 +11216,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                 1,
                 std::ptr::null::<i8>(),
             );
-            ExpectFailingLayoutCompilation(&raw const source, t_6.live(), false, {
+            ExpectFailingLayoutCompilation(&raw const source, t_6.live(), /* use_cpp_layouts= */ false, {
                 string::ctor_0(
                     t_9.p(),
                     c"the C++ bit field group is Test::BitFields, Torque uses OtherBits".as_ptr(),
@@ -11203,8 +11292,8 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// The class-scoped enum TestScalar::Mode, named in Torque by dropping the
-// "::".
+/// The class-scoped enum TestScalar::Mode, named in Torque by dropping the
+/// "::".
 pub unsafe fn TestModeEnum(ret: *mut string, name: *const string) {
     {
         rt::temp!(t_1, string);
@@ -11217,7 +11306,7 @@ pub unsafe fn TestModeEnum(ret: *mut string, name: *const string) {
     }
 }
 
-// TestBitFieldStorage() with a bit of type TestScalar::Mode in place of bar.
+/// TestBitFieldStorage() with a bit of type TestScalar::Mode in place of bar.
 pub unsafe fn TestModeBitFieldStorage(ret: *mut string) {
     {
         rt::temp!(t_1, string);
@@ -11304,7 +11393,7 @@ impl TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test {
                     );
                     t_6.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -11472,7 +11561,7 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                     );
                     t_9.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -11622,7 +11711,7 @@ impl TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test {
                     );
                     t_6.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_8.p(), c"cannot find \"TestScalarMode\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
@@ -11920,7 +12009,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
                     stringstream::str__const(t_5.p(), json);
                     t_5.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -12064,7 +12153,7 @@ impl TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -12212,7 +12301,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test {
                     );
                     t_6.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -12360,7 +12449,7 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
                     );
                     t_5.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_7.p(), c".tq extends uint32, C++ uint31".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
@@ -12512,7 +12601,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
             );
         }
     }
@@ -12660,7 +12749,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_8.p(),
@@ -12816,7 +12905,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test {
                     );
                     t_6.live()
                 },
-                false,
+                /* use_cpp_layouts= */ false,
                 {
                     string::ctor_0(
                         t_8.p(),
@@ -12958,7 +13047,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldGap_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -13096,7 +13185,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(
                         t_6.p(),
@@ -13241,7 +13330,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_6.p(), c"does not end in \"Bit\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
@@ -13380,7 +13469,7 @@ impl TorqueLayoutLoader_DerivesWrappedPointerTypes_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -13508,7 +13597,7 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_5.p(), c"unknown storage kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
@@ -13644,7 +13733,7 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_5.p(), c"unknown annotation V8_TQ_BOGUS".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
@@ -13781,7 +13870,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_5.p(), c"V8_TQ_CONST takes no argument".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
@@ -13816,7 +13905,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                     );
                     t_8.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_10.p(), c"V8_TQ_NAME needs an argument".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
@@ -13955,7 +14044,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(
                         t_5.p(),
@@ -14099,7 +14188,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
                 {
                     string::ctor_0(t_5.p(), c"on the same member".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
@@ -14238,7 +14327,7 @@ impl TorqueLayoutLoader_AppliesFieldNameAnnotation_Test {
                     );
                     t_3.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }
@@ -14355,7 +14444,7 @@ impl TorqueLayoutLoader_ImporterAppliesNamedExtent_Test {
                     TestNamedExtentJson(t_2.p());
                     t_2.live()
                 },
-                true,
+                /* use_cpp_layouts= */ true,
             );
         }
     }

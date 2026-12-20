@@ -49,7 +49,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_ValueArray_cb361,
 };
 
-// Execute each test with sync, async, and streaming compilation.
+/// Execute each test with sync, async, and streaming compilation.
 pub type CompileType = u32;
 pub const kSync: CompileType = 0;
 pub const kAsync: CompileType = 1;

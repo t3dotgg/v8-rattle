@@ -118,7 +118,7 @@ impl PromiseResolveThenableJobTask {
 }
 
 impl PromiseCapability {
-    // PromiseCapability
+    /// PromiseCapability
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,

@@ -157,8 +157,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 
 impl common_policy_traits_c855 {
-    // PRECONDITION: `slot` is UNINITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
+    /// PRECONDITION: `slot` is UNINITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
     pub unsafe fn construct_e5c1(
         alloc_: *mut ZoneAllocator_6e76,
@@ -210,17 +210,17 @@ impl common_policy_traits<FlatHashMapPolicy_i32_2a0c> {
         FlatHashMapPolicy_i32_2a0c::construct_7ad8(alloc_, slot, args, args_4);
     }
 
-    // Transfers the `old_slot` to `new_slot`. Any memory allocated by the
-    // allocator inside `old_slot` to `new_slot` can be transferred.
-    //
-    // OPTIONAL: defaults to:
-    //
-    //     clone(new_slot, std::move(*old_slot));
-    //     destroy(old_slot);
-    //
-    // PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
-    // POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
-    //                UNINITIALIZED
+    /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
+    /// allocator inside `old_slot` to `new_slot` can be transferred.
+    ///
+    /// OPTIONAL: defaults to:
+    ///
+    ///     clone(new_slot, std::move(*old_slot));
+    ///     destroy(old_slot);
+    ///
+    /// PRECONDITION: `new_slot` is UNINITIALIZED and `old_slot` is INITIALIZED
+    /// POSTCONDITION: `new_slot` is INITIALIZED and `old_slot` is
+    ///                UNINITIALIZED
     #[inline]
     pub unsafe fn transfer_9faf(
         alloc_: *mut ZoneAllocator<pair_const_i32_9ae8>,
@@ -235,9 +235,9 @@ impl common_policy_traits<FlatHashMapPolicy_i32_2a0c> {
         );
     }
 
-    // Use auto -> decltype as an enabler.
-    // P::transfer returns std::true_type if transfer uses memcpy (e.g. in
-    // node_slot_policy).
+    /// Use auto -> decltype as an enabler.
+    /// P::transfer returns std::true_type if transfer uses memcpy (e.g. in
+    /// node_slot_policy).
     #[inline]
     pub unsafe fn transfer_impl_3d17(
         alloc_: *mut ZoneAllocator<pair_const_i32_9ae8>,
@@ -263,9 +263,9 @@ impl common_policy_traits_afba {
         );
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is UNINITIALIZED
-    // Returns std::true_type in case destroy is trivial.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is UNINITIALIZED
+    /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_a99e(
         alloc_: *mut allocator_pair_const_i32_GapMoveTargets,
@@ -4567,10 +4567,10 @@ impl common_policy_traits_e33d {
         );
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
-    // Note: we use remove_const_t so that the two overloads have different args
-    // in the case of sets with explicitly const value_types.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
+    /// Note: we use remove_const_t so that the two overloads have different args
+    /// in the case of sets with explicitly const value_types.
     #[inline]
     pub unsafe fn element_5a2f(slot: *mut map_slot_type<u32, SmallVector_u8_8>) -> *mut pair<u32, SmallVector_u8_8> {
         map_slot_policy::<u32, SmallVector_u8_8>::container_internal_element_map_slot_type_u32_SmallVector_u8_8_ptr_94531(slot)

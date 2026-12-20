@@ -71,6 +71,9 @@ impl WasmTyper {
                 }
                 let guarded_wasm_type = Type::AsWasm(&raw const guarded_type);
                 let input_wasm_type = Type::AsWasm(&raw const input_type);
+                // Note: The intersection type might be bottom. In this case, we are in a
+                // dead branch: Type this node as bottom and wait for the
+                // WasmGCOperatorReducer to remove it.
                 computed_type = Intersection(guarded_wasm_type.type_, input_wasm_type.type_, input_wasm_type.module);
             }
             IrOpcode::kWasmTypeCast | IrOpcode::kWasmTypeCastAbstract => {
@@ -144,6 +147,7 @@ impl WasmTyper {
                         // We have not found a non-bottom branch yet.
                         computed_type = wasm_type;
                     } else if !wasm_type.type_.base.is_bottom() {
+                        // We do not want union of types from unreachable branches.
                         computed_type = Union(computed_type.type_, wasm_type.type_, wasm_type.module);
                     }
                     i = i.wrapping_add(1);
@@ -248,6 +252,7 @@ impl WasmTyper {
         }
         if NodeProperties::IsTyped(node) && NodeProperties::GetType(node).IsWasm() {
             let current_type = Type::AsWasm(&NodeProperties::GetType(node));
+            // Imported strings can have more precise types.
             if !(current_type.type_.base.is_bottom()
                 || computed_type.type_.base.is_bottom()
                 || IsSubtypeOf_ValueType_ValueType_WasmModule_ptr_WasmModule_p(
@@ -332,11 +337,11 @@ impl WasmTyper {
     }
 }
 
-// Recomputes wasm-gc types along the graph to assign the narrowest possible
-// type to each node.
-// Specifically, struct field accesses, array element accesses, phis, type
-// casts, and type guards are retyped.
-// Types in loops are computed to a fixed point.
+/// Recomputes wasm-gc types along the graph to assign the narrowest possible
+/// type to each node.
+/// Specifically, struct field accesses, array element accesses, phis, type
+/// casts, and type guards are retyped.
+/// Types in loops are computed to a fixed point.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTyper {

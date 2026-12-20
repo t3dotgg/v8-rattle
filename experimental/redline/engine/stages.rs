@@ -40,6 +40,7 @@ pub static kStageNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 6]> = 
 pub struct TriggerInfo {
     pub trigger: CaptureTrigger,
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// pick, prefix, mutate, check, minimize, publish
     pub stages: [bool; kNumStages as usize],
 }
 
@@ -137,7 +138,7 @@ pub unsafe fn SplitList(ret: *mut vector_string, text: basic_string_view<i8, cha
             comma = text.size();
         }
         if comma > start {
-            vector_string::emplace_back_string_view_ref_1088(
+            vector_string::emplace_back_string_view_ref_1091(
                 ret,
                 &mut text.__Cr_substr_usize_usize_const_620df(start, comma.wrapping_sub(start)),
             );
@@ -163,6 +164,7 @@ pub unsafe fn StageName(stage: Stage) -> basic_string_view<i8, char_traits_i8> {
     *(kStageNames.p() as *const basic_string_view<i8, char_traits_i8>).offset(stage as isize)
 }
 
+/// Returns false for an unknown name.
 pub unsafe fn ParseStage(name: basic_string_view<i8, char_traits_i8>, out: *mut Stage) -> bool {
     for i in 0..kNumStages {
         if op_eq_i8_char_traits_i8_1(
@@ -195,6 +197,9 @@ pub unsafe fn CaptureTriggerApplies(stage: Stage, trigger: CaptureTrigger) -> bo
 }
 
 impl CaptureRule {
+    // --- CaptureRule
+    // --------------------------------------------------------------
+
     pub unsafe fn Matches(
         this: *const Self,
         trigger: CaptureTrigger,
@@ -322,7 +327,9 @@ pub unsafe fn AddTriggers(
 }
 
 impl CaptureRule {
-    // static
+    /// {"on": [...], "mutators": [...], "max": N}; `stage` is used to check
+    /// that the triggers apply. Flag form:
+    /// "STAGE:TRIGGER[,TRIGGER..][:MUTATOR[,MUTATOR..]][:MAX]".
     pub unsafe fn FromJson(stage: Stage, value: *const JsonValue, out: *mut Self, error: *mut string) -> bool {
         Self::redline_op_assign_CaptureRule_ref_df57e(out, &mut rt::scoped(Self::new()).0);
         if JsonValue::is_null(value) {
@@ -420,7 +427,6 @@ impl CaptureRule {
         true
     }
 
-    // static
     pub unsafe fn FromFlag(
         text: basic_string_view<i8, char_traits_i8>,
         stage: *mut Stage,
@@ -433,7 +439,7 @@ impl CaptureRule {
         let mut start: usize = 0;
         loop {
             let colon = text.find(b':' as i8, start);
-            vector_string::emplace_back_string_view_ref_1088(
+            vector_string::emplace_back_string_view_ref_1091(
                 &raw mut parts,
                 &mut text.__Cr_substr_usize_usize_const_620df(
                     start,
@@ -555,7 +561,7 @@ impl CaptureRule {
             vector_i32::begin_const(&raw const (*this).on).__i_,
             vector_i32::end_const(&raw const (*this).on).__i_,
         ) {
-            vector_string::emplace_back_string_view_ref_1088(&raw mut names, &mut CaptureTriggerName(t));
+            vector_string::emplace_back_string_view_ref_1091(&raw mut names, &mut CaptureTriggerName(t));
         }
         JsonObject::AddArray_vector_string_ref(
             o,
@@ -589,6 +595,10 @@ impl CaptureRule {
 }
 
 impl StageTable {
+    // --- StageTable
+    // ---------------------------------------------------------------
+
+    /// {"pick": {"invocations": ..., ...}, ...} for the stats event.
     pub unsafe fn ToJson(ret: *mut string, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
@@ -662,6 +672,8 @@ impl StageTable {
         JsonObject::ToString(ret, o);
     }
 
+    /// A table with shares: % of executions, % of time, % of timeouts,
+    /// success rate. `enabled` selects the rows (StageOptions::stats).
     pub unsafe fn Format(ret: *mut string, this: *const Self, enabled: *const bool) {
         rt::local!(rows, [StageStats_Snapshot; kNumStages as usize]);
         let mut total_execs: usize = 0;
@@ -741,6 +753,29 @@ impl StageTable_Format_Lambda {
     }
 }
 
+// The stages of a worker's loop, as an assembly line:
+//
+//   pick -> prefix -> mutate -> check -> minimize -> publish
+//
+//   pick      a corpus program is chosen (selection.seeds)
+//   prefix    fresh value declarations are put in front of it
+//   mutate    a mutator is chosen (selection.mutators) and applied, the
+//             result is syntax-checked and executed; repeated along a chain
+//   check     a result with new edges is re-executed until its edges are
+//             known to be deterministic
+//   minimize  the surviving program is reduced against those edges
+//   publish   it is added to the corpus and saved
+//
+// Every stage has the same three knobs next to its own parameters
+// (StageOptions): `log` (one JSONL event per occurrence), `capture` (save
+// the programs that went through the stage when a trigger fires) and
+// `stats` (a row in the stages table). The parameters themselves live in
+// FuzzConfig; the "stages" block of the configuration groups them by stage.
+//
+// StageStats are the per-stage counters a session keeps, reported in the
+// `stats` event and in the periodic tables as shares of executions, time
+// and timeouts.
+
 pub type Stage = i32;
 pub mod stage {
     pub const kPick: i32 = 0;
@@ -753,12 +788,12 @@ pub mod stage {
 
 pub const kNumStages: i32 = 6;
 
-// What can trigger a capture. Not every trigger applies to every stage:
-//   mutate    timeout, crash, failed, invalid, noop, interesting
-//   check     flaky (edges lost), timeout
-//   minimize  rejected (result failed verification), timeout
-//   prefix    noop
-// An inapplicable trigger is a configuration error.
+/// What can trigger a capture. Not every trigger applies to every stage:
+///   mutate    timeout, crash, failed, invalid, noop, interesting
+///   check     flaky (edges lost), timeout
+///   minimize  rejected (result failed verification), timeout
+///   prefix    noop
+/// An inapplicable trigger is a configuration error.
 pub type CaptureTrigger = i32;
 pub mod capture_trigger {
     pub const kTimeout: i32 = 0;
@@ -771,13 +806,14 @@ pub mod capture_trigger {
     pub const kRejected: i32 = 7;
 }
 
-// "Save the programs of this stage when one of `on` happens" (for the
-// mutate stage optionally only for the listed mutators), at most `max`
-// times per session. Written to OUT/captures/<stage>/.
+/// "Save the programs of this stage when one of `on` happens" (for the
+/// mutate stage optionally only for the listed mutators), at most `max`
+/// times per session. Written to OUT/captures/<stage>/.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CaptureRule {
     pub on: vector_i32,
+    /// empty: any
     pub mutators: vector_string,
     pub max: i32,
 }
@@ -833,12 +869,14 @@ impl CaptureRule {
     pub unsafe fn enabled(this: *const Self) -> bool { !vector_i32::empty(&raw const (*this).on) }
 }
 
-// The three knobs every stage has.
+/// The three knobs every stage has.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StageOptions {
+    /// "log": "events" -> one JSONL event per occurrence
     pub events: bool,
     pub capture: CaptureRule,
+    /// a row in the stages table
     pub stats: bool,
 }
 
@@ -871,16 +909,21 @@ impl StageOptions {
     pub unsafe fn dtor(this: *mut Self) { CaptureRule::dtor(&raw mut (*this).capture); }
 }
 
-// Per-stage counters. `successes` means: pick/prefix/publish - completed;
-// mutate - executed results with new edges; check - candidates whose edges
-// survived; minimize - accepted reductions.
+/// Per-stage counters. `successes` means: pick/prefix/publish - completed;
+/// mutate - executed results with new edges; check - candidates whose edges
+/// survived; minimize - accepted reductions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StageStats {
+    /// times the stage ran
     pub invocations: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// target executions it caused
     pub executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// wall time inside the stage (all workers)
     pub time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// ... of which target execution time
     pub exec_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    /// executions that timed out
     pub timeouts: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub successes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
@@ -942,7 +985,7 @@ impl StageStats {
     }
 }
 
-// All stages of one session.
+/// All stages of one session.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StageTable {
@@ -952,7 +995,9 @@ pub struct StageTable {
 impl StageTable {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).stats as *mut StageStats, 6usize, |e_1| *e_1 = StageStats::new());
+        rt::construct_array(&raw mut (*this).stats as *mut StageStats, rt::len(&raw const (*this).stats), |e_1| {
+            *e_1 = StageStats::new()
+        });
     }
 
     #[inline]

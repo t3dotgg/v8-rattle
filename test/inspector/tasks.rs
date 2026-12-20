@@ -313,11 +313,11 @@ impl ExecuteStringTask {
             )),
             (*this).line_offset_,
             (*this).column_offset_,
-            true,
-            -1,
-            Local::<Value>::new(),
-            false,
-            false,
+            /* resource_is_shared_cross_origin */ true,
+            /* script_id */ -1,
+            /* source_map_url */ Local::<Value>::new(),
+            /* resource_is_opaque */ false,
+            /* is_wasm */ false,
             (*this).is_module_,
             Local::<Data>::new(),
         );
@@ -919,7 +919,7 @@ impl SetTimeoutExtension {
         } else {
             {
                 rt::temp!(t_1, vector_u16);
-                rt::temp!(t_7, unique_ptr_ExecuteStringTask);
+                rt::temp!(t_6, unique_ptr_ExecuteStringTask);
                 RunAsyncTask(
                     InspectorIsolateData::task_runner(data),
                     &raw const task_name_view,
@@ -935,22 +935,17 @@ impl SetTimeoutExtension {
                             >(info, 0)
                             .v8_As_const_432_fa655::<String_>(),
                         );
-                        let p_2 = t_1.live();
-                        let a_3 = String_::Empty(isolate);
-                        let a_4 = Integer::New(isolate, 0);
-                        let a_5 = Integer::New(isolate, 0);
-                        let a_6 = Boolean::New(isolate, false);
-                        *t_7.p() = make_unique_ExecuteStringTask_0_Isolate_ptr(
+                        *t_6.p() = make_unique_ExecuteStringTask_0_Isolate_ptr(
                             isolate,
                             context_group_id,
-                            p_2,
-                            a_3,
-                            a_4,
-                            a_5,
-                            a_6,
+                            t_1.live(),
+                            String_::Empty(isolate),
+                            Integer::New(isolate, 0),
+                            Integer::New(isolate, 0),
+                            Boolean::New(isolate, false),
                             true,
                         );
-                        t_7.live()
+                        t_6.live()
                     }),
                 );
             }

@@ -17,9 +17,9 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::source_location::{__Cr_source_location___impl_value_1b412, source_location};
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 
-// *
-// Platform provided by cppgc. Uses V8's DefaultPlatform provided by
-// libplatform internally. Exception: `GetForegroundTaskRunner()`, see below.
+/// *
+/// Platform provided by cppgc. Uses V8's DefaultPlatform provided by
+/// libplatform internally. Exception: `GetForegroundTaskRunner()`, see below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultPlatform {

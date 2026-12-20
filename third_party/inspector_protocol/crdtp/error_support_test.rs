@@ -219,18 +219,18 @@ impl ErrorSupportTest_Nesting_Test {
         ErrorSupport::SetName(errors, c"bar_sibling".as_ptr());
         ErrorSupport::SetName(errors, c"bar".as_ptr());
         ErrorSupport::AddError(errors, c"something wrong".as_ptr());
-        ErrorSupport::Pop(errors);
-        ErrorSupport::Pop(errors);
+        ErrorSupport::Pop(errors); // bar
+        ErrorSupport::Pop(errors); // 42
         // The common case is actually that we'll enter some field, set the name
         // or index, and leave without ever producing an error.
         ErrorSupport::Push(errors);
         ErrorSupport::SetName(errors, c"no_error_here".as_ptr());
-        ErrorSupport::Pop(errors);
+        ErrorSupport::Pop(errors); // no_error_here
         ErrorSupport::Push(errors);
         ErrorSupport::SetName(errors, c"bang".as_ptr());
         ErrorSupport::AddError(errors, c"one last error".as_ptr());
-        ErrorSupport::Pop(errors);
-        ErrorSupport::Pop(errors);
+        ErrorSupport::Pop(errors); // bang
+        ErrorSupport::Pop(errors); // foo
         rt::local!(out, string);
         string::ctor___wrap_iter_const_u8_ptr_0(
             out,

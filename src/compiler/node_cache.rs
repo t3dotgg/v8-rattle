@@ -17,8 +17,8 @@ use crate::src::compiler::node::Node;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneUnorderedMap, ZoneVector};
 
-// A cache for nodes based on a key. Useful for implementing canonicalization of
-// nodes such as constants, parameters, etc.
+/// A cache for nodes based on a key. Useful for implementing canonicalization of
+/// nodes such as constants, parameters, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeCache<Key> {
@@ -52,7 +52,7 @@ impl<Key: Copy> NodeCache<Key> {
         );
     }
 
-    // Appends all nodes from this cache to {nodes}.
+    /// Appends all nodes from this cache to {nodes}.
     #[inline]
     pub unsafe fn GetCachedNodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
         let mut begin_1 = __Cr_unordered_map_7b685::<Key, *mut Node, hash<Key>, __Cr_equal_to_7c429<Key>>::begin(
@@ -74,11 +74,11 @@ impl<Key: Copy> NodeCache<Key> {
 }
 
 impl NodeCache<i32> {
-    // Search for node associated with {key} and return a pointer to a memory
-    // location in this cache that stores an entry for the key. If the location
-    // returned by this method contains a non-nullptr node, the caller can use
-    // that node. Otherwise it is the responsibility of the caller to fill the
-    // entry with a new node.
+    /// Search for node associated with {key} and return a pointer to a memory
+    /// location in this cache that stores an entry for the key. If the location
+    /// returned by this method contains a non-nullptr node, the caller can use
+    /// that node. Otherwise it is the responsibility of the caller to fill the
+    /// entry with a new node.
     #[inline]
     pub unsafe fn Find(this: *mut Self, key: i32) -> *mut *mut Node {
         unordered_map_i32_Node_ptr_6f58::__Cr_op_index_i32_ref_8fa26(&raw mut (*this).map_.base, &raw const key)

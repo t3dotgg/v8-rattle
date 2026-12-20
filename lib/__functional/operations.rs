@@ -62,12 +62,16 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 
+// Arithmetic operations
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct plus<_Tp> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<_Tp>,
 }
+
+// Comparison operations
 
 #[repr(C)]
 #[derive(Clone, Copy)]

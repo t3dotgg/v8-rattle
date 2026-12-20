@@ -30,8 +30,8 @@ use crate::src::flags::flags::{FlagList, FlagValue, v8_flags};
 use crate::src::libplatform::default_platform::{NewDefaultPlatform, NotifyIsolateShutdown, PumpMessageLoop};
 use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_FuzzerSupport_0;
 
-// Use a lower max old generation size which is consistent across different
-// architectures.
+/// Use a lower max old generation size which is consistent across different
+/// architectures.
 pub const kMaxOldGenerationSize: usize = (512 * MB) as usize;
 
 impl FuzzerSupport {
@@ -50,7 +50,7 @@ impl FuzzerSupport {
         if !V8::EnableWebAssemblyTrapHandler(kUseDefaultTrapHandler) {
             rt::fatal!(V8_Fatal, c"Could not register trap handler");
         }
-        setenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr(), c"SIGSEGV".as_ptr(), 0);
+        setenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr(), c"SIGSEGV".as_ptr(), /* replace= */ 0);
         V8::SetFlagsFromCommandLine(argc, *argv, true);
         let mut arg_idx: i32 = 1;
         'outer: while arg_idx < *argc {
@@ -130,7 +130,9 @@ impl FuzzerSupport {
         {
             let _isolate_scope = rt::scoped(Isolate_Scope::new((*this).isolate_));
             {
-                while Self::PumpMessageLoop(this, message_loop_behavior::kDoNotWait) {}
+                while Self::PumpMessageLoop(this, message_loop_behavior::kDoNotWait) {
+                    // empty
+                }
                 let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
                 PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
             }
@@ -157,7 +159,6 @@ pub unsafe fn start_FuzzerSupport_fuzzer_support_() {
 }
 
 impl FuzzerSupport {
-    // static
     pub unsafe fn InitializeFuzzerSupport(argc: *mut i32, argv: *mut *mut *mut i8) {
         unique_ptr_FuzzerSupport::op_assign_unique_ptr_FuzzerSupport_ref(
             FuzzerSupport_fuzzer_support_.p(),
@@ -165,7 +166,6 @@ impl FuzzerSupport {
         );
     }
 
-    // static
     pub unsafe fn Get() -> *mut Self { (*FuzzerSupport_fuzzer_support_.p()).get() }
 
     pub unsafe fn GetContext(this: *mut Self) -> Local<Context> {

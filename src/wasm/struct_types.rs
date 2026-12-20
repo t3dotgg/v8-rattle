@@ -71,9 +71,9 @@ impl StructTypeBase {
         )
     }
 
-    // Returns the offset of this field in the runtime representation of the
-    // object, from the start of the object fields (disregarding the object
-    // header).
+    /// Returns the offset of this field in the runtime representation of the
+    /// object, from the start of the object fields (disregarding the object
+    /// header).
     #[inline]
     pub unsafe fn field_offset(this: *const Self, index: u32) -> u32 {
         if index == 0 {
@@ -119,6 +119,8 @@ impl StructTypeBase {
             return;
         }
         if Self::is_descriptor(this) && *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&Self::is_shared(this)) {
+            // TODO(42204563, 403372470): Implement shared custom descriptors and
+            // update the offset calculation for the first field.
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
         }
         let mut offset: u32 = 0;
@@ -152,6 +154,7 @@ impl StructTypeBase {
                             gap_position = aligned_gap.wrapping_add(field_size);
                             gap_size = gap_after;
                         }
+                        // Successfully placed the field in the gap.
                         break 'next;
                     }
                 }
@@ -171,8 +174,8 @@ impl StructTypeBase {
         *(*this).field_offsets_.offset(Self::field_count(this).wrapping_sub(1) as isize) = offset;
     }
 
-    // Determines whether the static type meets the prerequisites for testing
-    // whether the first field's runtime value is a JS prototype.
+    /// Determines whether the static type meets the prerequisites for testing
+    /// whether the first field's runtime value is a JS prototype.
     #[inline]
     pub unsafe fn first_field_can_be_prototype(this: *const Self) -> bool {
         (*this).is_descriptor_
@@ -182,7 +185,7 @@ impl StructTypeBase {
     }
 }
 
-// For incrementally building StructTypes.
+/// For incrementally building StructTypes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructTypeBase_BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone> {
@@ -249,6 +252,10 @@ impl<Subclass: Copy, ValueTypeSubclass: Copy, SignatureStorageOrZone: Copy>
     pub unsafe fn AddField(this: *mut Self, type_: ValueTypeSubclass, mutability: bool, offset: u32) {
         if (*this).cursor_ > 0 {
             *(*this).field_offsets_.offset((*this).cursor_.wrapping_sub(1) as isize) = offset;
+        } else {
+            // offset == 0 could mean that we'll compute the offsets later,
+            // or that this is the first field's offset being copied over from
+            // another struct type.
         }
         *(*this).mutabilities_.offset((*this).cursor_ as isize) = mutability;
         *(*this).buffer_.offset({
@@ -307,7 +314,7 @@ impl StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
     }
 }
 
-// Module-relative type indices.
+/// Module-relative type indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructType {
@@ -348,7 +355,7 @@ impl StructType {
     }
 }
 
-// Canonicalized type indices.
+/// Canonicalized type indices.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalStructType {
@@ -428,7 +435,7 @@ impl ArrayType {
     #[inline]
     pub unsafe fn element_type(self) -> ValueType { self.rep_ }
 
-    // Only for the ModuleDecoder, to finish populating the type.
+    /// Only for the ModuleDecoder, to finish populating the type.
     #[inline]
     pub unsafe fn element_type_writable_ptr(this: *mut Self) -> *mut ValueType { &raw mut (*this).rep_ }
 }
@@ -453,7 +460,7 @@ impl CanonicalArrayType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContType {
-    // TODO(jkummerow): Consider storing a HeapType instead.
+    /// TODO(jkummerow): Consider storing a HeapType instead.
     pub index_: ModuleTypeIndex,
 }
 

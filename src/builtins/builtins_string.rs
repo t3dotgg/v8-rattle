@@ -80,6 +80,7 @@ pub unsafe fn NextCodePoint(isolate: *mut Isolate, args: BuiltinArguments, index
     DoubleToUint32(Object::NumberValue_Tagged_Object(value.internal_op_deref_const_1a7e3()))
 }
 
+/// https://tc39.es/ecma262/#sec-string.fromcodepoint
 pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let length = args.length().wrapping_sub(1);
@@ -109,20 +110,20 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
         index = index.wrapping_add(1);
     }
     if index == length {
-        let mut result__ = Handle::<String_>::new();
-        let isolate__ = isolate;
+        let mut result = Handle::<String_>::new();
+        let isolate_2 = isolate;
         if !FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             base_VectorOf_T_256_c0fd9::<u8>(&raw mut one_byte_buffer).to_Vector_const_u8_u8(),
             allocation_type::kYoung,
         )
-        .internal_To_T_const_80_722a3(&raw mut result__)
+        .internal_To_T_const_80_722a3(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
             );
         }
-        return Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_a21ff().base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base);
     }
     let mut two_byte_buffer = vector_u16::new();
     let _two_byte_buffer = rt::guard(&raw mut two_byte_buffer);
@@ -146,7 +147,7 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
         }
     }
     let mut result = DirectHandle::<SeqTwoByteString>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         vector_JsType::size(&raw const one_byte_buffer).wrapping_add(vector_u16::size(&raw const two_byte_buffer))
@@ -157,7 +158,7 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
     .internal_To_T_const_85_50569(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -177,11 +178,13 @@ pub unsafe fn Builtin_Impl_StringFromCodePoint(args: BuiltinArguments, isolate: 
 
 impl CppBuiltin {
     pub unsafe fn StringFromCodePoint(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma262/#sec-string.fromcodepoint
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringFromCodePoint(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma262/#sec-string.prototype.lastindexof
 pub unsafe fn Builtin_Impl_StringPrototypeLastIndexOf(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     String_::LastIndexOf(
@@ -198,11 +201,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma262/#sec-string.prototype.lastindexof
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringPrototypeLastIndexOf(args, isolate).base.ptr()
     }
 }
 
+/// https://tc39.es/ecma262/#sec-string.raw
 pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let templ = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -215,16 +220,16 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
         ),
     );
     let mut cooked = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, templ, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut cooked)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut raw = DirectHandle::<JSAny>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !internal_Cast_T_SourceLocation_520_bf315::<Object, JSAny>(
         Object::GetProperty_Isolate_ptr(
             isolate,
@@ -236,26 +241,26 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
     .internal_To_T_const_85_50569(&raw mut raw)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    let isolate___3 = isolate;
+    let isolate_4 = isolate;
     if !Object::ToObject_JSAny_DirectHandle(isolate, raw, std::ptr::null::<i8>())
         .internal_To_T_const_289_76f8d::<JSAny>(&raw mut raw)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     let mut raw_len = DirectHandle::<Object>::new();
-    let isolate___4 = isolate;
+    let isolate_5 = isolate;
     if !Object::GetProperty_Isolate_ptr(isolate, raw, DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_length_string_e82f3(Isolate::factory(isolate) as *mut FactoryBase<Factory>))).internal_To_T_const_85_50569(&raw mut raw_len) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
     }
-    let isolate___5 = isolate;
+    let isolate_6 = isolate;
     if !Object::ToLength(isolate, raw_len).internal_To_T_const_85_50569(&raw mut raw_len) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
         );
     }
     rt::local!(result_builder, IncrementalStringBuilder);
@@ -266,19 +271,19 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
     let length: u32 = if raw_len_number > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(raw_len_number) };
     if length > 0 {
         let mut first_element = DirectHandle::<Object>::new();
-        let isolate___6 = isolate;
+        let isolate_7 = isolate;
         if !Object::GetElement(isolate, raw, 0).internal_To_T_const_85_50569(&raw mut first_element) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
             );
         }
         let mut first_string = DirectHandle::<String_>::new();
-        let isolate___7 = isolate;
+        let isolate_8 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, first_element)
             .internal_To_T_const_289_0bbc7(&raw mut first_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___7).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_8).exception().base.base.base,
             );
         }
         IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, first_string);
@@ -287,30 +292,30 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
         while i < length {
             if arg_i < argc {
                 let mut argument_string = DirectHandle::<String_>::new();
-                let isolate___8 = isolate;
+                let isolate_9 = isolate;
                 if !Object::ToString_Object_Handle(isolate, args.at::<Object>(arg_i as i32))
                     .internal_To_T_const_85_50569(&raw mut argument_string)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate___8).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate_9).exception().base.base.base,
                     );
                 }
                 IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, argument_string);
             }
             let mut element = DirectHandle::<Object>::new();
-            let isolate___9 = isolate;
+            let isolate_10 = isolate;
             if !Object::GetElement(isolate, raw, i).internal_To_T_const_85_50569(&raw mut element) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___9).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_10).exception().base.base.base,
                 );
             }
             let mut element_string = DirectHandle::<String_>::new();
-            let isolate___10 = isolate;
+            let isolate_11 = isolate;
             if !Object::ToString_Object_DirectHandle(isolate, element)
                 .internal_To_T_const_289_0bbc7(&raw mut element_string)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___10).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_11).exception().base.base.base,
                 );
             }
             IncrementalStringBuilder::AppendString_DirectHandle_String_(result_builder, element_string);
@@ -318,19 +323,19 @@ pub unsafe fn Builtin_Impl_StringRaw(args: BuiltinArguments, isolate: *mut Isola
             arg_i = arg_i.wrapping_add(1);
         }
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate___11 = isolate;
-    if !IncrementalStringBuilder::Finish(result_builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result__)
-    {
+    let mut result = DirectHandle::<String_>::new();
+    let isolate_12 = isolate;
+    if !IncrementalStringBuilder::Finish(result_builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___11).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_12).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn StringRaw(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // https://tc39.es/ecma262/#sec-string.raw
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_StringRaw(args, isolate).base.ptr()
     }

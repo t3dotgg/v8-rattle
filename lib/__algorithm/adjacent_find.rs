@@ -89,10 +89,7 @@ pub unsafe fn __adjacent_find_dc6c(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-        __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_f64_ref_f64_ref(
             __pred,
             *__invoke___identity_ref::<*mut f64>(__proj, __first.op_deref()),
@@ -116,10 +113,7 @@ pub unsafe fn __adjacent_find_1e5e(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
-        __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<f32>(*__wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_f32_ref_f32_ref(
             __pred,
             *__invoke___identity_ref::<*mut f32>(__proj, __first.op_deref()),
@@ -143,10 +137,7 @@ pub unsafe fn __adjacent_find_6d2b(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i32>;
-        __Cr_op_eq_T_T_bc68b::<i32>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<i32>(*__wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_i32_ref_i32_ref_88(
             __pred,
             *__invoke___identity_ref::<*mut i32>(__proj, __first.op_deref()),
@@ -170,10 +161,7 @@ pub unsafe fn __adjacent_find_f7c0(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut u32>;
-        __Cr_op_eq_T_T_bc68b::<u32>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<u32>(*__wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_u32_ref_u32_ref(
             __pred,
             *__invoke___identity_ref::<*mut u32>(__proj, __first.op_deref()),
@@ -197,10 +185,7 @@ pub unsafe fn __adjacent_find_b1ab(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut usize>;
-        __Cr_op_eq_T_T_bc68b::<usize>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<usize>(*__wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___equal_to_ref_usize_ref_usize_ref_88(
             __pred,
             *__invoke___identity_ref::<*mut usize>(__proj, __first.op_deref()),

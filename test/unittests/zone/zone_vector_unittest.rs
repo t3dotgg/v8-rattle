@@ -1057,8 +1057,7 @@ impl ZoneVectorTest {
             // Assign with capacity growth.
             let mut v: ZoneVector<CopyAssignable> = {
                 rt::temp!(t_5, [CopyAssignable; 1]);
-                let a_6 = t_5.p() as *mut CopyAssignable;
-                CopyAssignable::ctor(a_6, 1);
+                CopyAssignable::ctor(t_5.p() as *mut CopyAssignable, 1);
                 ZoneVector::<CopyAssignable>::new_initializer_list_CopyAssignable(
                     initializer_list::<CopyAssignable> { __begin_: t_5.live() as *const CopyAssignable, __size_: 1 },
                     WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
@@ -1125,8 +1124,7 @@ impl ZoneVectorTest {
             // Assign with capacity growth.
             let mut v: ZoneVector<MoveAssignable> = {
                 rt::temp!(t_5, [MoveAssignable; 1]);
-                let a_6 = t_5.p() as *mut MoveAssignable;
-                MoveAssignable::ctor(a_6, 1);
+                MoveAssignable::ctor(t_5.p() as *mut MoveAssignable, 1);
                 ZoneVector::<MoveAssignable>::new_initializer_list_MoveAssignable(
                     initializer_list::<MoveAssignable> { __begin_: t_5.live() as *const MoveAssignable, __size_: 1 },
                     WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
@@ -1193,8 +1191,7 @@ impl ZoneVectorTest {
             // Assign with capacity growth.
             let mut v: ZoneVector<NotAssignable> = {
                 rt::temp!(t_5, [NotAssignable; 1]);
-                let a_6 = t_5.p() as *mut NotAssignable;
-                NotAssignable::ctor(a_6, 1);
+                NotAssignable::ctor(t_5.p() as *mut NotAssignable, 1);
                 ZoneVector::<NotAssignable>::new_initializer_list_NotAssignable(
                     initializer_list::<NotAssignable> { __begin_: t_5.live() as *const NotAssignable, __size_: 1 },
                     WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(

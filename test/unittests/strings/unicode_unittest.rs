@@ -290,7 +290,7 @@ impl UnicodeTest_Utf16BufferReuse_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// Not enough continuation bytes before string ends.
+/// Not enough continuation bytes before string ends.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeTest_Utf16BufferReuse_Test_TestBody_TestCase {
@@ -485,6 +485,90 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
         // Unfortunately, V8 has two UTF-8 decoders. This test checks that they
         // produce the same result. This test was inspired by
         // https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-test.txt .
+        // Correct UTF-8 text.
+        // First possible sequence of a certain length:
+        // 1 byte
+        // 2 bytes
+        // 3 bytes
+        // 4 bytes
+        // 5 bytes (not supported)
+        // 6 bytes (not supported)
+        // Last possible sequence of certain length:
+        // 1 byte
+        // 2 bytes
+        // 3 bytes
+        // 4 bytes (this sequence is not a valid code point)
+        // 5 bytes (not supported)
+        // 6 bytes (not supported)
+        // Other boundary conditions:
+        // U+fffd (invalid code point)
+        // U+10ffff (last valid code point)
+        // First invalid (too large) code point
+        // Malformed sequences:
+        // Unexpected continuation bytes:
+        // First continuation byte
+        // Last continuation byte
+        // 2 continuation bytes
+        // 3 continuation bytes
+        // 4 continuation bytes
+        // 5 continuation bytes
+        // 6 continuation bytes
+        // 7 continuation bytes
+        // Sequence of all 64 possible continuation bytes
+        // Using each possible continuation byte in a two-byte sequence:
+        // Lonely first bytes:
+        // All 32 first bytes of 32-byte sequences, each followed by a space
+        // (generates 32 invalid char + space sequences.
+        // All 16 first bytes of 3-byte sequences, each followed by a space
+        // (generates 16 invalid char + space sequences):
+        // All 8 first bytes of 4-byte sequences, each followed by a space
+        // (generates 8 invalid char + space sequences):
+        // All 4 first bytes of 5-byte sequences (not supported), each followed by
+        // a space (generates 4 invalid char + space sequences):
+        // All 2 first bytes of 6-byte sequences (not supported), each followed by
+        // a space (generates 2 invalid char + space sequences):
+        // Sequences with last continuation byte missing. Normally the whole
+        // incomplete sequence generates a single invalid character (exceptions
+        // explained below).
+        // 2-byte sequences with last byte missing
+        // 3-byte sequences with last byte missing.
+        // Start of an overlong sequence. The first "maximal subpart" is the first
+        // byte; it creates an invalid character. Each following byte generates an
+        // invalid character too.
+        // 4-byte sequences with last byte missing
+        // Start of an overlong sequence. The first "maximal subpart" is the first
+        // byte; it creates an invalid character. Each following byte generates an
+        // invalid character too.
+        // 5-byte sequences (not supported) with last byte missing
+        // 6-byte sequences (not supported) with last byte missing
+        // Concatenation of incomplete sequences: above incomplete sequences
+        // concatenated.
+        // Incomplete sequence tests repeated with a space after the incomplete
+        // sequence.
+        // 2-byte sequences with last byte missing
+        // 3-byte sequences with last byte missing
+        // Start of overlong 3-byte sequence with last byte missing
+        // 4-byte sequences with last byte missing
+        // Start of overlong 4-byte sequence with last byte missing
+        // 5-byte sequences (not supported) with last byte missing
+        // 6-byte sequences (not supported) with last byte missing
+        // Impossible bytes
+        // Lead-byte-like bytes which aren't valid lead bytes.
+        // Overlong sequences:
+        // Overlong encodings for "/"
+        // 5-byte sequence (not supported anyway)
+        // 6-byte sequence (not supported anyway)
+        // Maximum overlong sequences
+        // 5-byte sequence (not supported anyway)
+        // 6-byte sequence (not supported anyway)
+        // Overlong encodings for 0
+        // 5-byte sequence (not supported anyway)
+        // 6-byte sequence (not supported anyway)
+        // Illegal code positions:
+        // Single UTF-16 surrogates
+        // Paired surrogates
+        // Surrogates with the last byte missing.
+        // Other non-characters
         rt::local!(data, [UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase; 132]);
         {
             let t_132: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
@@ -2409,9 +2493,9 @@ impl UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// Unfortunately, V8 has two UTF-8 decoders. This test checks that they
-// produce the same result. This test was inspired by
-// https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-test.txt .
+/// Unfortunately, V8 has two UTF-8 decoders. This test checks that they
+/// produce the same result. This test was inspired by
+/// https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-test.txt .
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeTest_IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding_Test_TestBody_TestCase {

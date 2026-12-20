@@ -10,10 +10,10 @@ use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_pair_VariableProxy_
 use crate::src::ast::ast::{Expression, VariableProxy};
 use crate::src::base::vector::base_Vector_d161b;
 
-// ScopedList is a scope-lifetime list with a std::vector backing that can be
-// reused between ScopedLists. Note that a ScopedList in an outer scope cannot
-// add any entries if there is a ScopedList with the same backing in an inner
-// scope.
+/// ScopedList is a scope-lifetime list with a std::vector backing that can be
+/// reused between ScopedLists. Note that a ScopedList in an outer scope cannot
+/// add any entries if there is a ScopedList with the same backing in an inner
+/// scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedList<T, TBacking> {

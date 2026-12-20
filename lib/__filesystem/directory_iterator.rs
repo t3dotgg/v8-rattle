@@ -32,6 +32,7 @@ impl rt::Destroy for directory_iterator {
 }
 
 impl directory_iterator {
+    /// ctor & dtor
     #[inline]
     pub unsafe fn new() -> Self { Self { __imp_: shared_ptr::<__dir_stream, *mut __dir_stream>::__Cr_new_2f63b() } }
 
@@ -62,6 +63,7 @@ impl directory_iterator {
 
     #[inline]
     pub unsafe fn op_deref(this: *const Self) -> *const directory_entry {
+        // Note: this check duplicates a check in `__dereference()`.
         rt::check!((*this).__imp_.__Cr_to_bool_const_8afed(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"directory_iterator.h:77: libc++ Hardening assertion __imp_ failed: The end iterator cannot be dereferenced\n".as_ptr()));
         filesystem___dereference_const_56046(this)
     }
@@ -82,12 +84,12 @@ pub unsafe fn op_ne(__lhs: directory_iterator, __rhs: directory_iterator) -> boo
 
 #[inline]
 pub unsafe fn begin(mut __iter: directory_iterator) -> directory_iterator {
-    let ___iter = rt::guard(&raw mut __iter);
+    let _iter = rt::guard(&raw mut __iter);
     directory_iterator::filesystem_new_directory_iterator_ref_dfb85(&raw mut __iter)
 }
 
 #[inline]
 pub unsafe fn end(mut p1: directory_iterator) -> directory_iterator {
-    let unused_ = rt::guard(&raw mut p1);
+    let _unnamed = rt::guard(&raw mut p1);
     directory_iterator::new()
 }

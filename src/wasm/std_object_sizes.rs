@@ -15,6 +15,11 @@ use crate::lib::unordered_set::unordered_set;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::wasm::wasm_module::CallSiteFeedback;
 
+// These helpers are used to estimate the memory consumption of standard
+// data structures off the managed heap.
+// The size of the container itself is not included here, because it's
+// typically included in the size of the containing element.
+
 #[inline]
 pub unsafe fn ContentSize<T: Copy>(vector: *const __Cr_vector_a38e9<T, allocator<T>>) -> usize {
     // We use {capacity()} rather than {size()} because we want to compute

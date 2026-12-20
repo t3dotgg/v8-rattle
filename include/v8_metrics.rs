@@ -67,9 +67,9 @@ pub struct GarbageCollectionFullCycle {
     pub reason: i32,
     pub incremental_marking_reason: i32,
     pub growing_mode: i32,
-    // The priority of the isolate during the GC cycle. A nullopt value denotes a
-    // mixed priority cycle, meaning the Isolate's priority was changed while the
-    // cycle was in progress.
+    /// The priority of the isolate during the GC cycle. A nullopt value denotes a
+    /// mixed priority cycle, meaning the Isolate's priority was changed while the
+    /// cycle was in progress.
     pub priority: __Cr_optional_15d95<i32>,
     pub reduce_memory: bool,
     pub is_loading: bool,
@@ -205,9 +205,9 @@ impl<EventType: Copy> GarbageCollectionBatchedEvents<EventType> {
 #[derive(Clone, Copy)]
 pub struct GarbageCollectionYoungCycle {
     pub reason: i32,
-    // The priority of the isolate during the GC cycle. A nullopt value denotes a
-    // mixed priority cycle, meaning the Isolate's priority was changed while the
-    // cycle was in progress.
+    /// The priority of the isolate during the GC cycle. A nullopt value denotes a
+    /// mixed priority cycle, meaning the Isolate's priority was changed while the
+    /// cycle was in progress.
     pub priority: __Cr_optional_15d95<i32>,
     pub total_wall_clock_duration_in_us: isize,
     pub main_thread_wall_clock_duration_in_us: isize,
@@ -241,10 +241,10 @@ impl GarbageCollectionYoungCycle {
     }
 }
 
-// Note: These structs do not define any constructor, and declare most fields as
-// const, to force initializing them when using aggregate (designated)
-// initialization.
-// Those structs are meant to be created in V8 and read by embedders.
+/// Note: These structs do not define any constructor, and declare most fields as
+/// const, to force initializing them when using aggregate (designated)
+/// initialization.
+/// Those structs are meant to be created in V8 and read by embedders.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleDecoded {
@@ -253,7 +253,7 @@ pub struct WasmModuleDecoded {
     pub success: bool,
     pub module_size_in_bytes: usize,
     pub function_count: usize,
-    // Optional field; only set if a high-resolution clock is available.
+    /// Optional field; only set if a high-resolution clock is available.
     pub wall_clock_duration_in_us: isize,
 }
 
@@ -268,7 +268,7 @@ pub struct WasmModuleCompiled {
     pub success: bool,
     pub code_size_in_bytes: usize,
     pub liftoff_bailout_count: usize,
-    // Optional field; only set if a high-resolution clock is available.
+    /// Optional field; only set if a high-resolution clock is available.
     pub wall_clock_duration_in_us: isize,
 }
 
@@ -278,7 +278,7 @@ pub struct WasmModuleInstantiated {
     pub async_: bool,
     pub success: bool,
     pub imported_function_count: usize,
-    // Optional field; only set if a high-resolution clock is available.
+    /// Optional field; only set if a high-resolution clock is available.
     pub wall_clock_duration_in_us: isize,
 }
 
@@ -288,18 +288,18 @@ pub struct WasmModulesPerIsolate {
     pub count: usize,
 }
 
-// *
-// This class serves as a base class for recording event-based metrics in V8.
-// There a two kinds of metrics, those which are expected to be thread-safe and
-// whose implementation is required to fulfill this requirement and those whose
-// implementation does not have that requirement and only needs to be
-// executable on the main thread. If such an event is triggered from a
-// background thread, it will be delayed and executed by the foreground task
-// runner.
-//
-// The embedder is expected to call v8::Isolate::SetMetricsRecorder()
-// providing its implementation and have the virtual methods overwritten
-// for the events it cares about.
+/// *
+/// This class serves as a base class for recording event-based metrics in V8.
+/// There a two kinds of metrics, those which are expected to be thread-safe and
+/// whose implementation is required to fulfill this requirement and those whose
+/// implementation does not have that requirement and only needs to be
+/// executable on the main thread. If such an event is triggered from a
+/// background thread, it will be delayed and executed by the foreground task
+/// runner.
+///
+/// The embedder is expected to call v8::Isolate::SetMetricsRecorder()
+/// providing its implementation and have the virtual methods overwritten
+/// for the events it cares about.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Recorder_vtable {
@@ -384,8 +384,8 @@ impl Recorder {
     pub unsafe fn new() -> Self { Self { vptr: &raw const Recorder_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// A unique identifier for a context in this Isolate.
-// It is guaranteed to not be reused throughout the lifetime of the Isolate.
+/// A unique identifier for a context in this Isolate.
+/// It is guaranteed to not be reused throughout the lifetime of the Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Recorder_ContextId {
@@ -489,20 +489,20 @@ impl Recorder {
     pub unsafe fn NotifyIsolateDisposal(this: *mut Self) {}
 }
 
-// *
-// Experimental API intended for the LongTasks UKM (crbug.com/1173527).
-// The Reset() method should be called at the start of a potential
-// long task. The Get() method returns durations of V8 work that
-// happened during the task.
-//
-// This API is experimental and may be removed/changed in the future.
+/// *
+/// Experimental API intended for the LongTasks UKM (crbug.com/1173527).
+/// The Reset() method should be called at the start of a potential
+/// long task. The Get() method returns durations of V8 work that
+/// happened during the task.
+///
+/// This API is experimental and may be removed/changed in the future.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LongTaskStats {
     pub gc_full_atomic_wall_clock_duration_us: isize,
     pub gc_full_incremental_wall_clock_duration_us: isize,
     pub gc_young_wall_clock_duration_us: isize,
-    // Only collected with --slow-histograms
+    /// Only collected with --slow-histograms
     pub v8_execute_us: isize,
 }
 
@@ -517,6 +517,8 @@ impl LongTaskStats {
         }
     }
 
+    /// *
+    /// Resets durations of V8 work for the new task.
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn Reset(isolate: *mut Isolate) { Internals::IncrementLongTasksStatsCounter(isolate); }

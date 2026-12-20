@@ -92,9 +92,16 @@ use crate::src::utils::utils::BytecodeOffset;
 use rt::offset_of;
 
 impl GcSafeCode {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// Use with care, this casts away knowledge that we're dealing with a
+    /// special-semantics object.
     #[inline]
     pub unsafe fn UnsafeCastToCode(this: *const Self) -> *const Code { this as *const Code }
 
+    /// Safe accessors (these just forward to Code methods).
     #[inline]
     pub unsafe fn instruction_start(this: *const Self) -> usize {
         Code::instruction_start(Self::UnsafeCastToCode(this))
@@ -230,6 +237,8 @@ impl Code {
         HeapObject::WriteField::<i32>(&raw const (*this).base.base.base, Self::kMetadataSizeOffset as usize, value);
     }
 
+    /// [handler_table_offset]: The offset where the exception handler table
+    /// starts.
     #[inline]
     pub unsafe fn handler_table_offset(this: *const Self) -> i32 {
         HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kHandlerTableOffsetOffset as usize)
@@ -244,6 +253,7 @@ impl Code {
         );
     }
 
+    /// [code_comments_offset]: Offset of the code comment section.
     #[inline]
     pub unsafe fn code_comments_offset(this: *const Self) -> i32 {
         HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kCodeCommentsOffsetOffset as usize)
@@ -258,6 +268,7 @@ impl Code {
         );
     }
 
+    /// [unwinding_info_offset]: Offset of the unwinding info section.
     #[inline]
     pub unsafe fn set_unwinding_info_offset(this: *mut Self, value: i32) {
         HeapObject::WriteField::<i32>(
@@ -272,6 +283,11 @@ impl Code {
         HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kUnwindingInfoOffsetOffset as usize)
     }
 
+    /// [parameter_count]: The number of formal parameters, including the
+    /// receiver. Currently only available for optimized functions.
+    /// TODO(saelo): make this always available. This is just a matter of figuring
+    /// out how to obtain the parameter count during code generation when no
+    /// BytecodeArray is available from which it can be copied.
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> u16 {
         HeapObject::ReadField::<u16>(&raw const (*this).base.base.base, Self::kParameterCountOffset as usize)
@@ -287,10 +303,16 @@ impl Code {
         Self::parameter_count(this).wrapping_sub(1)
     }
 
+    /// [deoptimization_data]: Array containing data for deopt for non-baseline
+    /// code.
     #[inline]
     pub unsafe fn deoptimization_data(
         this: *const Self,
     ) -> internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject> {
+        // It's important to CHECK that the Code object uses deoptimization data. We
+        // trust optimized code to have deoptimization data here, but the reference to
+        // this code might be corrupted, such that we get type confusion on this field
+        // in cases where we assume that it must be optimized code.
         rt::check!(Self::uses_deoptimization_data(this), V8_Fatal, c"uses_deoptimization_data()");
         internal_TrustedCast_T_SourceLocation_390_8b37f::<TrustedObject, DeoptimizationData>(
             TrustedObject::ReadProtectedPointerField::<TrustedObject>(
@@ -301,6 +323,8 @@ impl Code {
         )
     }
 
+    /// [deoptimization_data]: Array containing data for deopt for non-baseline
+    /// code.
     #[inline]
     pub unsafe fn set_deoptimization_data(
         this: *mut Self,
@@ -328,11 +352,15 @@ impl Code {
         );
     }
 
+    /// Whether this type of Code uses deoptimization data, in which case the
+    /// deoptimization_data field will be populated.
     #[inline]
     pub unsafe fn uses_deoptimization_data(this: *const Self) -> bool {
         CodeKindUsesDeoptimizationData(Self::kind(this))
     }
 
+    /// If neither deoptimization data nor bytecode/interpreter data are used
+    /// (e.g. for builtin code), the respective field will contain Smi::zero().
     #[inline]
     pub unsafe fn clear_deoptimization_data_and_interpreter_data(this: *mut Self) {
         TrustedObject::ClearProtectedPointerField(
@@ -349,8 +377,14 @@ impl Code {
         )
     }
 
+    /// [bytecode_or_interpreter_data]: BytecodeArray or InterpreterData for
+    /// baseline code.
     #[inline]
     pub unsafe fn bytecode_or_interpreter_data(this: *const Self) -> Tagged_5761 {
+        // It's important to CHECK that the Code object is baseline code. We trust
+        // baseline code to have bytecode/interpreter data here, but the reference to
+        // this code might be corrupted, such that we get type confusion on this field
+        // in cases where we assume that it must be baseline code.
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() == CodeKind::BASELINE");
         internal_TrustedCast_T_SourceLocation_390_46caf::<TrustedObject, BytecodeArray, InterpreterData>(
@@ -386,6 +420,8 @@ impl Code {
         );
     }
 
+    /// Returns the bytecode array for baseline code. It's allowed to be called
+    /// only for baseline code.
     #[inline]
     pub unsafe fn GetBaselineBytecodeArray(
         this: *const Self,
@@ -398,6 +434,8 @@ impl Code {
         InterpreterData::bytecode_array(SbxCast_InterpreterData_4e13(data, SourceLocation::CurrentIfDebug()).op_arrow())
     }
 
+    /// [source_position_table]: ByteArray for the source positions table for
+    /// non-baseline code.
     #[inline]
     pub unsafe fn source_position_table(
         this: *const Self,
@@ -408,6 +446,8 @@ impl Code {
         )
     }
 
+    /// [source_position_table]: ByteArray for the source positions table for
+    /// non-baseline code.
     #[inline]
     pub unsafe fn set_source_position_table(
         this: *mut Self,
@@ -431,6 +471,8 @@ impl Code {
         );
     }
 
+    /// [bytecode_offset_table]: ByteArray for the bytecode offset for baseline
+    /// code.
     #[inline]
     pub unsafe fn bytecode_offset_table(
         this: *const Self,
@@ -441,6 +483,8 @@ impl Code {
         )
     }
 
+    /// [bytecode_offset_table]: ByteArray for the bytecode offset for baseline
+    /// code.
     #[inline]
     pub unsafe fn set_bytecode_offset_table(
         this: *mut Self,
@@ -489,6 +533,12 @@ impl Code {
         );
     }
 
+    /// [wrapper] The CodeWrapper for this Code. When the sandbox is enabled, the
+    /// Code object lives in trusted space outside of the sandbox, but the wrapper
+    /// object lives inside the main heap and therefore inside the sandbox. As
+    /// such, the wrapper object can be used in cases where a Code object needs to
+    /// be referenced alongside other tagged pointer references (so for example
+    /// inside a FixedArray).
     #[inline]
     pub unsafe fn set_wrapper(
         this: *mut Self,
@@ -556,6 +606,19 @@ impl Code {
         EmbeddedData::MetadataStartOf(&EmbeddedData::FromBlob(), Self::builtin_id(this))
     }
 
+    /// The following functions include support for short builtin calls:
+    ///
+    /// When builtins un-embedding is enabled for the Isolate
+    /// (see Isolate::is_short_builtin_calls_enabled()) then both embedded and
+    /// un-embedded builtins might be exeuted and thus two kinds of |pc|s might
+    /// appear on the stack.
+    /// Unlike the paremeterless versions of the functions above the below variants
+    /// ensure that the instruction start correspond to the given |pc| value.
+    /// Thus for off-heap trampoline InstructionStream objects the result might be
+    /// the instruction start/end of the embedded code stream or of un-embedded
+    /// one. For normal InstructionStream objects these functions just return the
+    /// instruction_start/end() values.
+    /// TODO(11527): remove these versions once the full solution is ready.
     #[inline]
     pub unsafe fn InstructionStart(this: *const Self, isolate: *mut Isolate, pc: usize) -> usize {
         if Self::has_instruction_stream(this) {
@@ -609,6 +672,7 @@ impl Code {
     #[inline]
     pub unsafe fn has_constant_pool(this: *const Self) -> bool { Self::constant_pool_size(this) > 0 }
 
+    /// Unchecked accessors to be used during GC.
     #[inline]
     pub unsafe fn unchecked_deoptimization_data(
         this: *const Self,
@@ -657,11 +721,15 @@ impl Code {
         inner_pointer < start.wrapping_add(Self::instruction_size(this) as usize)
     }
 
+    /// The size of the associated InstructionStream object, if it exists.
     #[inline]
     pub unsafe fn InstructionStreamObjectSize(this: *const Self) -> i32 {
         InstructionStream::SizeFor(Self::body_size(this))
     }
 
+    /// TODO(jgruber): This function tries to account for various parts of the
+    /// object graph, but is incomplete. Take it as a lower bound for the memory
+    /// associated with this Code object.
     #[inline]
     pub unsafe fn SizeIncludingMetadata(this: *const Self) -> i32 {
         let mut size = Self::InstructionStreamObjectSize(this);
@@ -689,8 +757,11 @@ impl Code {
         if Self::is_baseline_leave_frame_builtin(this) {
             return kFunctionExitBytecodeOffset;
         }
-        let a_2 = Self::GetBaselineBytecodeArray(this);
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(bytecodes, a_2);
+        // Make sure the provided bytecode array matches the bytecode offset table.
+        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
+            bytecodes,
+            Self::GetBaselineBytecodeArray(this),
+        );
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
         rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
@@ -711,8 +782,14 @@ impl Code {
         position: Code_BytecodeToPCPosition,
         bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> usize {
-        let a_2 = Self::GetBaselineBytecodeArray(this);
-        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(bytecodes, a_2);
+        // The following check ties together the bytecode being executed in
+        // Generate_BaselineOrInterpreterEntry with the bytecode that was used to
+        // compile this baseline code. Together, this ensures that we don't OSR into a
+        // wrong code object.
+        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
+            bytecodes,
+            Self::GetBaselineBytecodeArray(this),
+        );
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
         rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
@@ -748,6 +825,11 @@ impl Code {
         Self::GetBaselinePCForBytecodeOffset(this, bytecode_offset, Self::kPcAtEndOfBytecode, bytecodes)
     }
 
+    /// Returns the PC of the next bytecode in execution order.
+    /// If the bytecode at the given offset is JumpLoop, the PC of the jump target
+    /// is returned. Other jumps are not allowed.
+    /// For other bytecodes this is equivalent to
+    /// GetBaselineEndPCForBytecodeOffset.
     #[inline]
     pub unsafe fn GetBaselinePCForNextExecutedBytecode(
         this: *mut Self,
@@ -786,6 +868,7 @@ pub unsafe fn CodeKindHasTaggedOutgoingParams(kind: CodeKind) -> bool {
 }
 
 impl Code {
+    /// Tells whether the outgoing parameters of this code are tagged pointers.
     #[inline]
     pub unsafe fn has_tagged_outgoing_params(this: *const Self) -> bool {
         CodeKindHasTaggedOutgoingParams(Self::kind(this)) && Self::builtin_id(this) != builtin::WasmCompileLazy
@@ -809,6 +892,8 @@ impl Code {
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
+    /// [is_context_specialized]: Tells whether the code object was specialized to
+    /// a constant context.
     #[inline]
     pub unsafe fn is_context_specialized(this: *const Self) -> bool {
         BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(Self::flags(
@@ -817,6 +902,8 @@ impl Code {
         ))
     }
 
+    /// [is_turbofanned]: Tells whether the code object was generated by the
+    /// TurboFan optimizing compiler.
     #[inline]
     pub unsafe fn is_turbofanned(this: *const Self) -> bool {
         BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>(Self::flags(
@@ -825,6 +912,8 @@ impl Code {
         ))
     }
 
+    /// [is_maglevved]: Tells whether the code object was generated by the
+    /// Maglev optimizing compiler.
     #[inline]
     pub unsafe fn is_maglevved(this: *const Self) -> bool { Self::kind(this) == code_kind::MAGLEV }
 
@@ -848,11 +937,11 @@ impl Code {
         );
     }
 
-    // For optimized on-heap wasm-js wrappers, we repurpose the (otherwise unused)
-    // 32-bit InlinedBytecodeSize field to encode two 16 values needed for scanning
-    // the frame: the count and starting offset of incoming tagged parameters.
-    // TODO(wasm): Eventually the wrappers should be managed off-heap by the wasm
-    // engine. Remove these accessors when that is the case.
+    /// For optimized on-heap wasm-js wrappers, we repurpose the (otherwise unused)
+    /// 32-bit InlinedBytecodeSize field to encode two 16 values needed for scanning
+    /// the frame: the count and starting offset of incoming tagged parameters.
+    /// TODO(wasm): Eventually the wrappers should be managed off-heap by the wasm
+    /// engine. Remove these accessors when that is the case.
     #[inline]
     pub unsafe fn set_wasm_js_tagged_parameter_count(this: *mut Self, count: u16) {
         Relaxed_Store_i16(
@@ -893,6 +982,8 @@ impl Code {
         );
     }
 
+    /// [stack_slots]: If {uses_safepoint_table()}, the number of stack slots
+    /// reserved in the code prologue; otherwise 0.
     #[inline]
     pub unsafe fn stack_slots(this: *const Self) -> u32 {
         if Self::safepoint_table_size(this) == 0 {
@@ -919,6 +1010,10 @@ impl Code {
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
+    /// [embedded_objects_cleared]: If CodeKindIsOptimizedJSFunction(kind), tells
+    /// whether the embedded objects in the code marked for deoptimization were
+    /// cleared. Note that embedded_objects_cleared() implies
+    /// marked_for_deoptimization().
     #[inline]
     pub unsafe fn embedded_objects_cleared(this: *const Self) -> bool {
         BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>(Self::flags(
@@ -955,12 +1050,14 @@ impl Code {
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
+    /// [constant_pool offset]: Offset of the constant pool.
     #[inline]
     pub unsafe fn constant_pool_offset(this: *const Self) -> i32 {
         // Redirection needed since the field doesn't exist in this case.
         Self::code_comments_offset(this)
     }
 
+    /// [constant_pool offset]: Offset of the constant pool.
     #[inline]
     pub unsafe fn set_constant_pool_offset(this: *mut Self, value: i32) {
         // Redirection needed since the field doesn't exist in this case.
@@ -984,12 +1081,14 @@ impl Code {
         Self::jump_table_info_offset(this).wrapping_sub(Self::code_comments_offset(this))
     }
 
+    /// [jump_table_info offset]: Offset of the jump table info.
     #[inline]
     pub unsafe fn jump_table_info_offset(this: *const Self) -> i32 {
         // Redirection needed since the field doesn't exist in this case.
         Self::unwinding_info_offset(this)
     }
 
+    /// [jump_table_info offset]: Offset of the jump table info.
     #[inline]
     pub unsafe fn set_jump_table_info_offset(this: *mut Self, value: i32) {
         // Redirection needed since the field doesn't exist in this case.
@@ -1021,7 +1120,6 @@ impl Code {
     #[inline]
     pub unsafe fn has_unwinding_info(this: *const Self) -> bool { Self::unwinding_info_size(this) > 0 }
 
-    // static
     #[inline]
     pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         InstructionStream::code(InstructionStream::FromTargetAddress(address).op_arrow(), kAcquireLoad)
@@ -1054,6 +1152,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn IsWeakObjectInOptimizedCode(this: *mut Self, p1: StrongAlias<JSDispatchHandleAliasTag, u32>) -> bool {
+        // Dispatch handles are always treated weakly in optimized code.
         true
     }
 
@@ -1130,6 +1229,8 @@ impl Code {
         );
     }
 
+    /// Whether this Code object has an associated InstructionStream (embedded
+    /// builtins don't).
     #[inline]
     pub unsafe fn has_instruction_stream(this: *const Self) -> bool {
         let value =
@@ -1137,6 +1238,12 @@ impl Code {
         value != 0
     }
 
+    /// Back-reference to the InstructionStream object.
+    ///
+    /// Note the cage-less accessor versions may not be called if the current Code
+    /// object is InReadOnlySpace. That may only be the case for Code objects
+    /// representing builtins, or in other words, Code objects for which
+    /// has_instruction_stream() is never true.
     #[inline]
     pub unsafe fn instruction_stream(this: *const Self) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
         TaggedField_e74b::internal_load_Tagged_HeapObject_i32_3da41(
@@ -1145,6 +1252,7 @@ impl Code {
         )
     }
 
+    /// An unchecked accessor to be used during GC.
     #[inline]
     pub unsafe fn unchecked_instruction_stream(
         this: *const Self,
@@ -1163,6 +1271,9 @@ impl Code {
         )
     }
 
+    /// The start of the associated instruction stream. Points either into an
+    /// on-heap InstructionStream object, or to the beginning of an embedded
+    /// builtin.
     #[inline]
     pub unsafe fn instruction_start(this: *const Self) -> usize {
         let tag = Self::entrypoint_tag(this);
@@ -1201,10 +1312,12 @@ impl Code {
             code_kind::FOR_TESTING_JS => return kJSEntrypointTag,
             code_kind::C_WASM_ENTRY => return kInvalidEntrypointTag,
             code_kind::WASM_STACK_ENTRY => {
+                // TODO(thibaudm): assign proper entrypoint tag.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             code_kind::BASELINE | code_kind::MAGLEV | code_kind::TURBOFAN_JS => return kJSEntrypointTag,
             code_kind::INTERPRETED_FUNCTION => {
+                // This kind is never used for Code objects.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -1212,6 +1325,7 @@ impl Code {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// The sandboxing mode that this code expects to run in.
     #[inline]
     pub unsafe fn sandboxing_mode(this: *const Self) -> CodeSandboxingMode {
         if Self::is_builtin(this) {
@@ -1262,6 +1376,8 @@ impl Code {
         Self::set_instruction_start(this, isolate, InstructionStream::instruction_start(istream.op_arrow()));
     }
 
+    /// Clear uninitialized padding space. This ensures that the snapshot content
+    /// is deterministic.
     #[inline]
     pub unsafe fn clear_padding(this: *mut Self) {
         if Self::kSize as i32 - Self::kUnalignedSize as i32 == 0 {
@@ -1410,6 +1526,8 @@ impl CodeWrapper {
 }
 
 impl Code {
+    /// TODO(jgruber): These field names are incomplete, we've squashed in more
+    /// overloaded contents in the meantime. Update the field names.
     pub unsafe fn raw_deoptimization_data_or_interpreter_data(this: *const Self) -> Tagged_Object {
         TrustedObject::RawProtectedPointerField(
             &raw const (*this).base.base,
@@ -1425,6 +1543,7 @@ impl Code {
             .internal_load_const_7596f()
     }
 
+    /// This function should be called only from GC.
     pub unsafe fn ClearEmbeddedObjectsAndJSDispatchHandles(this: *mut Self, heap: *mut Heap) {
         let undefined = ReadOnlyRoots::new(heap).undefined_value().base.base;
         let istream = Self::unchecked_instruction_stream(this);
@@ -1477,6 +1596,8 @@ impl Code {
         Self::set_embedded_objects_cleared(this, true);
     }
 
+    /// Flushes the instruction cache for the executable instructions of this code
+    /// object. Make sure to call this while the code is still writable.
     pub unsafe fn FlushICache(this: *const Self) {
         FlushInstructionCache(Self::instruction_start(this), Self::instruction_size(this) as usize);
     }
@@ -1573,7 +1694,9 @@ impl Code {
 pub const Code_IsIsolateIndependent_kModeMask: i32 = 47358;
 
 impl Code {
+    /// Returns true if the function is inlined in the code.
     pub unsafe fn Inlines(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> bool {
+        // We can only check for inlining for optimized code.
         let data = Self::deoptimization_data(this);
         if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
             data.op_arrow() as *const TrustedFixedArrayBase,
@@ -1600,6 +1723,8 @@ impl Code {
         }
         false
     }
+
+    // Support for short builtin calls END.
 
     pub unsafe fn SetMarkedForDeoptimization(this: *mut Self, isolate: *mut Isolate, reason: LazyDeoptimizeReason) {
         // We've already marked for deoptimization, return.
@@ -1790,22 +1915,25 @@ impl Code {
     pub const kSize: Code_Enum = 72;
     pub const kSizeEnd: Code_Enum = (Code::kSize as usize + 0 - 1) as u32;
 
-    // The {marked_for_deoptimization} field is accessed from generated code.
+    /// The {marked_for_deoptimization} field is accessed from generated code.
     pub const kMarkedForDeoptimizationBit: i32 = base_kShift_0b8df;
 
     pub const kIsTurbofannedBit: i32 = base_kShift_aba77;
 
     pub const kArgumentsBits: i32 = 16;
 
-    // Slightly less than 2^kArgumentBits-1 to allow for extra implicit arguments
-    // on the call nodes without overflowing the uint16_t input_count.
-    // TODO(375937549): Convert to use uint32_t.
+    /// Slightly less than 2^kArgumentBits-1 to allow for extra implicit arguments
+    /// on the call nodes without overflowing the uint16_t input_count.
+    /// TODO(375937549): Convert to use uint32_t.
     pub const kMaxArguments: i32 = (1 << Self::kArgumentsBits) - 10;
 }
 
 pub type Code_BytecodeToPCPosition = u32;
 impl Code {
     pub const kPcAtStartOfBytecode: Code_BytecodeToPCPosition = 0;
+    /// End of bytecode equals the start of the next bytecode.
+    /// We need it when we deoptimize to the next bytecode (lazy deopt or deopt
+    /// of non-topmost frame).
     pub const kPcAtEndOfBytecode: Code_BytecodeToPCPosition = 1;
 }
 

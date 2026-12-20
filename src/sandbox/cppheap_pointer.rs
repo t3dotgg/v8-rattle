@@ -11,8 +11,10 @@ use crate::src::objects::slots::CppHeapPointerSlot;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 
-// TODO(saelo): consider passing a CppHeapPointerTagRange as template parameter
-// once C++20 is supported everywhere.
+// Include the non-inl header before the rest of the headers.
+
+/// TODO(saelo): consider passing a CppHeapPointerTagRange as template parameter
+/// once C++20 is supported everywhere.
 #[inline(always)]
 pub unsafe fn ReadCppHeapPointerField_28672_28672(
     field_address: usize,
@@ -71,11 +73,15 @@ pub unsafe fn WriteLazilyInitializedCppHeapPointerField(
 }
 
 impl CppHeapPointerMember {
+    /// Set the slot to its "lazy-null" state: kNullCppHeapPointerHandle under
+    /// pointer compression, kNullAddress otherwise. No table entry is allocated.
     #[inline]
     pub unsafe fn SetupLazilyInitialized(this: *mut Self) {
         CppHeapPointerSlot::new(Self::storage_address(this)).init();
     }
 
+    /// Write a value. If the slot is still in its lazy-null state, a table entry
+    /// is allocated on the fly.
     #[inline]
     pub unsafe fn StoreLazy(
         this: *mut Self,
@@ -92,10 +98,10 @@ impl CppHeapPointerMember {
     }
 }
 
-// In-object member holding a CppHeapPointer. Mirror of ExternalPointerMember
-// (see src/sandbox/external-pointer.h), but backed by the CppHeapPointerTable.
-// The tag is always provided at the call site since cpp_heap_wrappable fields
-// are shared across multiple embedder tag ranges.
+/// In-object member holding a CppHeapPointer. Mirror of ExternalPointerMember
+/// (see src/sandbox/external-pointer.h), but backed by the CppHeapPointerTable.
+/// The tag is always provided at the call site since cpp_heap_wrappable fields
+/// are shared across multiple embedder tag ranges.
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerMember {

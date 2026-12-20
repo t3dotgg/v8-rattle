@@ -16,23 +16,23 @@
 
 use crate::lib::__atomic::atomic::atomic_isize;
 
-// CordzUpdateTracker tracks counters for Cord update methods.
-//
-// The purpose of CordzUpdateTracker is to track the number of calls to methods
-// updating Cord data for sampled cords. The class internally uses 'lossy'
-// atomic operations: Cord is thread-compatible, so there is no need to
-// synchronize updates. However, Cordz collection threads may call 'Value()' at
-// any point, so the class needs to provide thread safe access.
-//
-// This class is thread-safe. But as per above comments, all non-const methods
-// should be used single-threaded only: updates are thread-safe but lossy.
+/// CordzUpdateTracker tracks counters for Cord update methods.
+///
+/// The purpose of CordzUpdateTracker is to track the number of calls to methods
+/// updating Cord data for sampled cords. The class internally uses 'lossy'
+/// atomic operations: Cord is thread-compatible, so there is no need to
+/// synchronize updates. However, Cordz collection threads may call 'Value()' at
+/// any point, so the class needs to provide thread safe access.
+///
+/// This class is thread-safe. But as per above comments, all non-const methods
+/// should be used single-threaded only: updates are thread-safe but lossy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzUpdateTracker {
     pub values_: [CordzUpdateTracker_Counter; CordzUpdateTracker::kNumMethods as usize],
 }
 
-// Tracked update methods.
+/// Tracked update methods.
 pub type CordzUpdateTracker_MethodIdentifier = u32;
 impl CordzUpdateTracker {
     pub const kUnknown: CordzUpdateTracker_MethodIdentifier = 0;
@@ -60,11 +60,12 @@ impl CordzUpdateTracker {
     pub const kRemoveSuffix: CordzUpdateTracker_MethodIdentifier = 22;
     pub const kSetExpectedChecksum: CordzUpdateTracker_MethodIdentifier = 23;
     pub const kSubCord: CordzUpdateTracker_MethodIdentifier = 24;
+    /// kNumMethods defines the number of entries: must be the last entry.
     pub const kNumMethods: CordzUpdateTracker_MethodIdentifier = 25;
 }
 
-// Until C++20 std::atomic is not constexpr default-constructible, so we need
-// a wrapper for this class to be constexpr constructible.
+/// Until C++20 std::atomic is not constexpr default-constructible, so we need
+/// a wrapper for this class to be constexpr constructible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzUpdateTracker_Counter {

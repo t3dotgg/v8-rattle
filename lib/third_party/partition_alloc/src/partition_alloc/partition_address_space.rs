@@ -6,7 +6,9 @@
 
 use crate::imports::zero_segment_size_;
 
-// Utility class to calculate offset within a known pool.
+// The feature is not applicable to 32-bit address space.
+
+/// Utility class to calculate offset within a known pool.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PoolOffsetLookup {
@@ -14,8 +16,8 @@ pub struct PoolOffsetLookup {
     pub base_mask_: usize,
 }
 
-// Manages PartitionAlloc address space, which is split into pools.
-// See `glossary.md`.
+/// Manages PartitionAlloc address space, which is split into pools.
+/// See `glossary.md`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PartitionAddressSpace {

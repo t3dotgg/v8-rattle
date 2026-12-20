@@ -23,6 +23,8 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::Malloced;
 
 impl PageIteratorImpl<LargePage, *const LargePage> {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn internal_op_inc_3275c(this: *mut Self) -> *mut Self {
         (*this).p_ = LargePage::next_page_const((*this).p_);
@@ -90,6 +92,7 @@ impl OldGenerationMemoryChunkIterator {
         }
     }
 
+    /// Return nullptr when the iterator is done.
     #[inline]
     pub unsafe fn next(this: *mut Self) -> *mut MutablePage {
         let on_1 = (*this).state_;
@@ -264,6 +267,8 @@ impl MemoryChunkIterator {
 }
 
 impl SpaceWithLinearArea {
+    /// Creates this space and uses the existing `allocator`. It doesn't create a
+    /// new MainAllocator instance.
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, id: AllocationSpace, mut free_list: unique_ptr_FreeList) {
         let _free_list = rt::guard(&raw mut free_list);
         *(this as *mut Space) = Space::new(heap, id, unique_ptr_FreeList::new(&raw mut free_list));
@@ -304,9 +309,9 @@ impl SpaceIterator {
     }
 }
 
-// ----------------------------------------------------------------------------
-// Space is the abstract superclass for all allocation spaces that are not
-// sealed after startup (i.e. not ReadOnlySpace).
+/// ----------------------------------------------------------------------------
+/// Space is the abstract superclass for all allocation spaces that are not
+/// sealed after startup (i.e. not ReadOnlySpace).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Space_vtable {
@@ -332,7 +337,7 @@ pub struct Space_vtable {
 #[derive(Clone, Copy)]
 pub struct Space {
     pub base: BaseSpace,
-    // The List manages the pages that belong to the given space.
+    /// The List manages the pages that belong to the given space.
     pub memory_chunk_list_: List<MutablePage>,
     pub free_list_: unique_ptr_FreeList,
 }
@@ -383,8 +388,8 @@ impl Space {
         BaseSpace::dtor(this as *mut BaseSpace);
     }
 
-    // Returns size of objects. Can differ from the allocated size
-    // (e.g. see OldLargeObjectSpace).
+    /// Returns size of objects. Can differ from the allocated size
+    /// (e.g. see OldLargeObjectSpace).
     #[inline]
     pub unsafe fn SizeOfObjects(this: *const Self) -> usize {
         ((**(this as *const *const BaseSpace_vtable)).Size)(this as *const BaseSpace)
@@ -433,6 +438,10 @@ impl Space {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Interface for heap object iterator to be implemented by all object space
+// object iterators.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectIterator_vtable {
@@ -464,10 +473,10 @@ impl ObjectIterator {
     #[inline]
     pub unsafe fn new() -> Self { Self { vptr: &raw const ObjectIterator_VTABLE.0.0.slots as *const rt::Table } }
 
-    // Note: The destructor can not be marked as `= default` as this causes
-    // the compiler on C++20 to define it as `constexpr` resulting in the
-    // compiler producing warnings about undefined inlines for Next()
-    // on classes inheriting from it.
+    /// Note: The destructor can not be marked as `= default` as this causes
+    /// the compiler on C++20 to define it as `constexpr` resulting in the
+    /// compiler producing warnings about undefined inlines for Next()
+    /// on classes inheriting from it.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
@@ -614,6 +623,7 @@ pub struct SpaceIterator_vtable {
 pub struct SpaceIterator {
     pub vptr: *const rt::Table,
     pub heap_: *mut Heap,
+    /// from enum AllocationSpace.
     pub current_space_: i32,
 }
 
@@ -634,7 +644,7 @@ pub static SpaceIterator_VTABLE: rt::Const<(rt::VTable<SpaceIterator_vtable>,)> 
     },
 },));
 
-// Iterates over all memory chunks in the heap (across all spaces).
+/// Iterates over all memory chunks in the heap (across all spaces).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryChunkIterator {

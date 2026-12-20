@@ -234,19 +234,20 @@ pub static InnerPointerResolutionTest_VTABLE: rt::Const<(rt::VTable<InnerPointer
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionTest_ObjectRequest {
+    /// The only required field.
     pub size: i32,
     pub type_: InnerPointerResolutionTest_ObjectRequest_Enum_35,
     pub marked: InnerPointerResolutionTest_ObjectRequest_Enum_36,
-    // If index_in_cell >= 0, the object is placed at the lowest address s.t.
-    // MarkingBitmap::IndexInCell(MarkingBitmap::AddressToIndex(address)) ==
-    // index_in_cell. To achieve this, padding (i.e., introducing a free-space
-    // object of the appropriate size) may be necessary. If padding ==
-    // CONSECUTIVE, no such padding is allowed and it is just checked that
-    // object layout is as intended.
+    /// If index_in_cell >= 0, the object is placed at the lowest address s.t.
+    /// MarkingBitmap::IndexInCell(MarkingBitmap::AddressToIndex(address)) ==
+    /// index_in_cell. To achieve this, padding (i.e., introducing a free-space
+    /// object of the appropriate size) may be necessary. If padding ==
+    /// CONSECUTIVE, no such padding is allowed and it is just checked that
+    /// object layout is as intended.
     pub index_in_cell: i32,
     pub padding: InnerPointerResolutionTest_ObjectRequest_Enum_44,
-    // The id of the page on which the object was allocated and its address are
-    // stored here.
+    /// The id of the page on which the object was allocated and its address are
+    /// stored here.
     pub page_id: i32,
     pub address: usize,
 }
@@ -314,6 +315,8 @@ impl InnerPointerResolutionTest {
 
     #[inline]
     pub unsafe fn allocator(this: *const Self) -> *mut MemoryAllocator { Heap::memory_allocator(Self::heap(this)) }
+
+    // Create, free and lookup pages, normal or large.
 
     #[inline]
     pub unsafe fn CreateNormalPage(this: *mut Self) -> i32 {
@@ -454,7 +457,7 @@ impl InnerPointerResolutionTest {
         )
     }
 
-    // Creates a list of objects in a page and ensures that the page is iterable.
+    /// Creates a list of objects in a page and ensures that the page is iterable.
     #[inline]
     pub unsafe fn CreateObjectsInPage(this: *mut Self, objects: *const vector_ObjectRequest) -> i32 {
         let page_id = Self::CreateNormalPage(this);
@@ -492,6 +495,9 @@ impl InnerPointerResolutionTest {
                     index_in_cell = MarkingBitmap::IndexInCell(MarkingBitmap::AddressToIndex(ptr)) as i32;
                 }
             }
+            // This will fail if the marking bitmap's implementation parameters change
+            // (e.g., MarkingBitmap::kBitsPerCell) or the size of the page header
+            // changes. In this case, the tests will need to be revised accordingly.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -623,7 +629,7 @@ impl InnerPointerResolutionTest {
         }
     }
 
-    // This must be called with a created object and an offset inside it.
+    /// This must be called with a created object and an offset inside it.
     #[inline]
     pub unsafe fn RunTestInside(this: *mut Self, object: *const InnerPointerResolutionTest_ObjectRequest, offset: i32) {
         let base_ptr =
@@ -692,7 +698,7 @@ impl InnerPointerResolutionTest {
         }
     }
 
-    // This must be called with an address not contained in any created object.
+    /// This must be called with an address not contained in any created object.
     #[inline]
     pub unsafe fn RunTestOutside(this: *mut Self, ptr: usize) {
         let base_ptr = WithInnerPointerResolutionMixin_TestWithIsolate::ResolveInnerPointer::<
@@ -866,6 +872,8 @@ impl InnerPointerResolutionTest_EmptyPage_Test {
     pub unsafe fn dtor(this: *mut Self) { InnerPointerResolutionTest::dtor(this as *mut InnerPointerResolutionTest); }
 }
 
+// Tests with some objects laid out randomly.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionTest_NothingMarked_Test {
@@ -907,6 +915,7 @@ impl InnerPointerResolutionTest_NothingMarked_Test {
         InnerPointerResolutionTest::ctor(this as *mut InnerPointerResolutionTest);
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionTest_NothingMarked_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests with some objects laid out randomly.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1659,6 +1668,8 @@ impl InnerPointerResolutionTest_MarkedAreas_Test {
     pub unsafe fn dtor(this: *mut Self) { InnerPointerResolutionTest::dtor(this as *mut InnerPointerResolutionTest); }
 }
 
+// Tests with specific object layout, to cover interesting and corner cases.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test {
@@ -1703,9 +1714,14 @@ impl InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test {
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Tests with specific object layout, to cover interesting and corner cases.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Some initial large unmarked object, followed by a small marked object
+        // towards the end of the cell.
+        // Then three marked objects in the same cell.
+        // This marked object is in the next cell.
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 6]);
             rt::temp!(t_1, vector_ObjectRequest);
@@ -1882,6 +1898,10 @@ impl InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Some initial large unmarked object, followed by a small marked area
+        // towards the end of the cell.
+        // Then three marked areas in the same cell.
+        // This marked area is in the next cell.
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 6]);
             rt::temp!(t_1, vector_ObjectRequest);
@@ -3580,6 +3600,8 @@ impl InnerPointerResolutionTest_MarkedAreaOfManyCells_Test {
     pub unsafe fn dtor(this: *mut Self) { InnerPointerResolutionTest::dtor(this as *mut InnerPointerResolutionTest); }
 }
 
+// Test with more pages, normal and large.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionTest_TwoPages_Test {
@@ -3621,6 +3643,7 @@ impl InnerPointerResolutionTest_TwoPages_Test {
         InnerPointerResolutionTest::ctor(this as *mut InnerPointerResolutionTest);
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionTest_TwoPages_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test with more pages, normal and large.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5230,6 +5253,8 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
             MainAllocator::MakeLinearAllocationAreaIterable(HeapAllocator::new_space_allocator(Heap::allocator(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
             )));
+            // Inner pointer resolution should work now, finding the objects in the
+            // case of the inner pointers.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -5534,6 +5559,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 }
             }
         }
+        // The two pages should still be around, in the new space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
@@ -5726,6 +5752,9 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 }
             }
         }
+        // Inner pointer resolution should work with pointers to unused young
+        // generation pages (in case of the scavenger, the two pages are now in the
+        // "from" semispace). There are no objects to be found.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -5943,6 +5972,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 }
             }
         }
+        // The two pages should still be around, in the new space.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
@@ -6075,6 +6105,9 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 }
             }
         }
+        // Inner pointer resolution should work with pointers to unused young
+        // generation pages (in case of the scavenger, the two pages are now in the
+        // "to" semispace). There are no objects to be found.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -6498,6 +6531,7 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
             }
             // Keep inner pointer.
             inner_ptr = obj.base.address().wrapping_add((17 * kTaggedSize) as usize);
+            // Inner pointer resolution should work now, finding the object.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -6569,6 +6603,8 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                 }
             }
         }
+        // Inner pointer resolution should work with a pointer to an unused young
+        // generation large page. There is no object to be found.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -6774,6 +6810,8 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
                 }
             }
         }
+        // The end of the page area is expected not to coincide with the beginning of
+        // the next page.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(NormalPage::IsAlignedToPageSize(BasePage::area_end(

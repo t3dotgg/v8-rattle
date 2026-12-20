@@ -4484,9 +4484,11 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
                 rt::check!(!Node::OwnedBy(node, *uses.offset(i as isize)), V8_Fatal, c"!node->OwnedBy(uses[i])");
             }
         } else {
+            // If all uses are the same, check that node is owned by that use.
             rt::check!(Node::OwnedBy(node, first_use), V8_Fatal, c"node->OwnedBy(first_use)");
         }
     }
+    // Check the self-reported use count.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(use_count, Node::UseCount(node));
     rt::check!(_cmp, V8_Fatal, c"use_count == node->UseCount()");
     // Build the expectation set.
@@ -4578,6 +4580,7 @@ pub unsafe fn CheckInputs(node: *mut Node, inputs: *mut *mut Node, input_count: 
     for i in 0..input_count {
         let input = *inputs.offset(i as isize);
         if input.is_null() {
+            // skip null inputs
             continue;
         }
         let mut found = false;
@@ -4668,47 +4671,47 @@ impl NodeTest_NodeUseIteratorReplaceUses_Test {
         let n3 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 2] = [n1, n2];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [n0];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 1] = [n0];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
         }
         Node::ReplaceUses(n0, n3);
         {
             let mut array_4: [*mut Node; 1] = [1usize as *mut Node];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 1] = [1usize as *mut Node];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_6 as *mut *mut Node, size_6);
         }
         {
             let mut array_7: [*mut Node; 2] = [n1, n2];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckUseChain(n3, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
             let mut array_8: [*mut Node; 1] = [n3];
-            let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_8 as *mut *mut Node, size_8);
         }
         let mut array_9: [*mut Node; 1] = [n3];
-        let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
         CheckInputs(n2, &raw mut array_9 as *mut *mut Node, size_9);
     }
 }
@@ -4822,39 +4825,39 @@ impl NodeTest_NodeUseIteratorReplaceUsesSelf_Test {
         let n1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
         {
             let mut array: [*mut Node; 1] = [n1];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [1usize as *mut Node];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
-        Node::ReplaceInput(n1, 0, n1);
+        Node::ReplaceInput(n1, 0, n1); // Create self-reference.
         {
             let mut array_3: [*mut Node; 1] = [1usize as *mut Node];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 1] = [n1];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_4 as *mut *mut Node, size_4);
         }
         let n2 = TFGraph::NewNode(graph, kOp0.p());
         Node::ReplaceUses(n1, n2);
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 1] = [1usize as *mut Node];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_6 as *mut *mut Node, size_6);
         }
         let mut array_7: [*mut Node; 1] = [n1];
-        let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
         CheckUseChain(n2, &raw mut array_7 as *mut *mut Node, size_7);
     }
 }
@@ -4968,47 +4971,47 @@ impl NodeTest_ReplaceInput_Test {
         let n4 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 1] = [n3];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [n3];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 1] = [n3];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 1] = [1usize as *mut Node];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n3, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 3] = [n0, n1, n2];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckInputs(n3, &raw mut array_6 as *mut *mut Node, size_6);
         }
         Node::ReplaceInput(n3, 1, n4);
         {
             let mut array_7: [*mut Node; 1] = [1usize as *mut Node];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
             let mut array_8: [*mut Node; 1] = [n3];
-            let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_8 as *mut *mut Node, size_8);
         }
         let mut array_9: [*mut Node; 3] = [n0, n4, n2];
-        let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+        let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
         CheckInputs(n3, &raw mut array_9 as *mut *mut Node, size_9);
     }
 }
@@ -5259,33 +5262,33 @@ impl NodeTest_Uses_Test {
         let n1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
         {
             let mut array: [*mut Node; 1] = [n1];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [1usize as *mut Node];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         let n2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
         {
             let mut array_3: [*mut Node; 2] = [n1, n2];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 1] = [1usize as *mut Node];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_4 as *mut *mut Node, size_4);
         }
         let n3 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
         {
             let mut array_5: [*mut Node; 3] = [n1, n2, n3];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_5 as *mut *mut Node, size_5);
         }
         let mut array_6: [*mut Node; 1] = [1usize as *mut Node];
-        let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
         CheckUseChain(n3, &raw mut array_6 as *mut *mut Node, size_6);
     }
 }
@@ -5399,35 +5402,35 @@ impl NodeTest_Inputs_Test {
         let n3 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
         {
             let mut array: [*mut Node; 3] = [n0, n1, n2];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n3, &raw mut array as *mut *mut Node, size);
         }
         let n4 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
         Node::AppendInput(n3, TFGraph::zone(graph), n4);
         {
             let mut array_2: [*mut Node; 4] = [n0, n1, n2, n4];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n3, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 1] = [n3];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_3 as *mut *mut Node, size_3);
         }
         Node::AppendInput(n3, TFGraph::zone(graph), n4);
         {
             let mut array_4: [*mut Node; 5] = [n0, n1, n2, n4, n4];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 5]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckInputs(n3, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
             let mut array_5: [*mut Node; 2] = [n3, n3];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n4, &raw mut array_5 as *mut *mut Node, size_5);
         }
         let n5 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n4);
         let mut array_6: [*mut Node; 3] = [n3, n3, n5];
-        let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+        let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
         CheckUseChain(n4, &raw mut array_6 as *mut *mut Node, size_6);
     }
 }
@@ -5543,7 +5546,7 @@ impl NodeTest_InsertInputs_Test {
             Node::InsertInputs(node, TFGraph::zone(graph), 0, 1);
             Node::ReplaceInput(node, 0, n1);
             let mut array: [*mut Node; 2] = [n1, n0];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(node, &raw mut array as *mut *mut Node, size);
         }
         {
@@ -5552,7 +5555,7 @@ impl NodeTest_InsertInputs_Test {
             Node::ReplaceInput(node, 0, node);
             Node::ReplaceInput(node, 1, n2);
             let mut array_2: [*mut Node; 3] = [node, n2, n0];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
@@ -5560,7 +5563,7 @@ impl NodeTest_InsertInputs_Test {
             Node::InsertInputs(node, TFGraph::zone(graph), 0, 1);
             Node::ReplaceInput(node, 0, node);
             let mut array_3: [*mut Node; 4] = [node, n0, n1, n2];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
@@ -5568,7 +5571,7 @@ impl NodeTest_InsertInputs_Test {
             Node::InsertInputs(node, TFGraph::zone(graph), 1, 1);
             Node::ReplaceInput(node, 1, node);
             let mut array_4: [*mut Node; 4] = [n0, node, n1, n2];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
@@ -5576,7 +5579,7 @@ impl NodeTest_InsertInputs_Test {
             Node::InsertInputs(node, TFGraph::zone(graph), 2, 1);
             Node::ReplaceInput(node, 2, node);
             let mut array_5: [*mut Node; 4] = [n0, n1, node, n2];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
@@ -5584,7 +5587,7 @@ impl NodeTest_InsertInputs_Test {
             Node::InsertInputs(node, TFGraph::zone(graph), 2, 1);
             Node::ReplaceInput(node, 2, node);
             let mut array_6: [*mut Node; 4] = [n0, n1, node, n2];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 4]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_6 as *mut *mut Node, size_6);
         }
         {
@@ -5595,7 +5598,7 @@ impl NodeTest_InsertInputs_Test {
             Node::ReplaceInput(node, 2, node);
             Node::ReplaceInput(node, 3, node);
             let mut array_7: [*mut Node; 7] = [node, node, node, node, n0, n1, n2];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 7]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
@@ -5606,7 +5609,7 @@ impl NodeTest_InsertInputs_Test {
             Node::ReplaceInput(node, 3, node);
             Node::ReplaceInput(node, 4, node);
             let mut array_8: [*mut Node; 7] = [n0, node, node, node, node, n1, n2];
-            let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 7]>() as i32 } else { 0 };
+            let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
             CheckInputs(node, &raw mut array_8 as *mut *mut Node, size_8);
         }
         let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(graph, kOp3.p(), n0, n1, n2);
@@ -5616,7 +5619,7 @@ impl NodeTest_InsertInputs_Test {
         Node::ReplaceInput(node, 4, node);
         Node::ReplaceInput(node, 5, node);
         let mut array_9: [*mut Node; 7] = [n0, n1, node, node, node, node, n2];
-        let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 7]>() as i32 } else { 0 };
+        let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
         CheckInputs(node, &raw mut array_9 as *mut *mut Node, size_9);
     }
 }
@@ -5729,69 +5732,69 @@ impl NodeTest_RemoveInput_Test {
         let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [n0];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 2] = [n0, n1];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 2] = [n1, n2];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         Node::RemoveInput(n1, 0);
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 1] = [n2];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_6 as *mut *mut Node, size_6);
         }
         Node::RemoveInput(n2, 0);
         {
             let mut array_7: [*mut Node; 1] = [n1];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
             let mut array_8: [*mut Node; 1] = [1usize as *mut Node];
-            let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_8 as *mut *mut Node, size_8);
         }
         {
             let mut array_9: [*mut Node; 1] = [n2];
-            let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_9 as *mut *mut Node, size_9);
         }
         Node::RemoveInput(n2, 0);
         {
             let mut array_10: [*mut Node; 1] = [1usize as *mut Node];
-            let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_10: i32 = if array_10[0] != 1usize as *mut Node { rt::len(&raw const array_10) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_10 as *mut *mut Node, size_10);
         }
         {
             let mut array_11: [*mut Node; 1] = [1usize as *mut Node];
-            let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_11: i32 = if array_11[0] != 1usize as *mut Node { rt::len(&raw const array_11) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_11 as *mut *mut Node, size_11);
         }
         {
             let mut array_12: [*mut Node; 1] = [1usize as *mut Node];
-            let size_12: i32 = if array_12[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_12: i32 = if array_12[0] != 1usize as *mut Node { rt::len(&raw const array_12) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_12 as *mut *mut Node, size_12);
         }
         let mut array_13: [*mut Node; 1] = [1usize as *mut Node];
-        let size_13: i32 = if array_13[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_13: i32 = if array_13[0] != 1usize as *mut Node { rt::len(&raw const array_13) as i32 } else { 0 };
         CheckUseChain(n2, &raw mut array_13 as *mut *mut Node, size_13);
     }
 }
@@ -5906,33 +5909,33 @@ impl NodeTest_AppendInputsAndIterator_Test {
         let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [n0];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 2] = [n0, n1];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 2] = [n1, n2];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         let n3 = TFGraph::NewNode(graph, kOp0.p());
         Node::AppendInput(n2, TFGraph::zone(graph), n3);
         {
             let mut array_5: [*mut Node; 3] = [n0, n1, n3];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_5 as *mut *mut Node, size_5);
         }
         let mut array_6: [*mut Node; 1] = [n2];
-        let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
         CheckUseChain(n3, &raw mut array_6 as *mut *mut Node, size_6);
     }
 }
@@ -6047,43 +6050,43 @@ impl NodeTest_NullInputsSimple_Test {
         let n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
         {
             let mut array: [*mut Node; 1] = [1usize as *mut Node];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n0, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 1] = [n0];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 2] = [n0, n1];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 2] = [n1, n2];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         Node::ReplaceInput(n2, 0, std::ptr::null_mut::<Node>());
         {
             let mut array_5: [*mut Node; 2] = [std::ptr::null_mut::<Node>(), n1];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 1] = [n1];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_6 as *mut *mut Node, size_6);
         }
         Node::ReplaceInput(n2, 1, std::ptr::null_mut::<Node>());
         {
             let mut array_7: [*mut Node; 2] = [std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>()];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_7 as *mut *mut Node, size_7);
         }
         let mut array_8: [*mut Node; 1] = [1usize as *mut Node];
-        let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
         CheckUseChain(n1, &raw mut array_8 as *mut *mut Node, size_8);
     }
 }
@@ -6200,32 +6203,32 @@ impl NodeTest_NullInputsAppended_Test {
         Node::AppendInput(n3, TFGraph::zone(graph), n2);
         {
             let mut array: [*mut Node; 3] = [n0, n1, n2];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n3, &raw mut array as *mut *mut Node, size);
         }
         {
             let mut array_2: [*mut Node; 3] = [n1, n2, n3];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 1] = [n3];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_3 as *mut *mut Node, size_3);
         }
         {
             let mut array_4: [*mut Node; 1] = [n3];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_4 as *mut *mut Node, size_4);
         }
         Node::ReplaceInput(n3, 1, std::ptr::null_mut::<Node>());
         {
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_5 as *mut *mut Node, size_5);
         }
         let mut array_6: [*mut Node; 3] = [n0, std::ptr::null_mut::<Node>(), n2];
-        let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+        let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
         CheckInputs(n3, &raw mut array_6 as *mut *mut Node, size_6);
     }
 }
@@ -6341,49 +6344,49 @@ impl NodeTest_ReplaceUsesFromAppendedInputs_Test {
         let n3 = TFGraph::NewNode(graph, kOp0.p());
         {
             let mut array: [*mut Node; 1] = [n0];
-            let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array as *mut *mut Node, size);
         }
         Node::AppendInput(n2, TFGraph::zone(graph), n1);
         {
             let mut array_2: [*mut Node; 2] = [n0, n1];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
             let mut array_3: [*mut Node; 1] = [n2];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_3 as *mut *mut Node, size_3);
         }
         Node::AppendInput(n2, TFGraph::zone(graph), n0);
         {
             let mut array_4: [*mut Node; 3] = [n0, n1, n0];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
             let mut array_5: [*mut Node; 1] = [n2];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
             let mut array_6: [*mut Node; 3] = [n2, n1, n2];
-            let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_6: i32 = if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_6 as *mut *mut Node, size_6);
         }
         Node::ReplaceUses(n0, n3);
         {
             let mut array_7: [*mut Node; 1] = [1usize as *mut Node];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
             let mut array_8: [*mut Node; 3] = [n3, n1, n3];
-            let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+            let size_8: i32 = if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_8 as *mut *mut Node, size_8);
         }
         let mut array_9: [*mut Node; 3] = [n2, n1, n2];
-        let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 3]>() as i32 } else { 0 };
+        let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
         CheckUseChain(n3, &raw mut array_9 as *mut *mut Node, size_9);
     }
 }
@@ -6620,11 +6623,11 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n1, 1);
             {
                 let mut array: [*mut Node; 1] = [n0];
-                let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array as *mut *mut Node, size);
             }
             let mut array_2: [*mut Node; 1] = [n1];
-            let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_2: i32 = if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_2 as *mut *mut Node, size_2);
         }
         {
@@ -6633,11 +6636,12 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n1, 0);
             {
                 let mut array_3: [*mut Node; 1] = [1usize as *mut Node];
-                let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_3: i32 =
+                    if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array_3 as *mut *mut Node, size_3);
             }
             let mut array_4: [*mut Node; 1] = [1usize as *mut Node];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         {
@@ -6647,16 +6651,18 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n2, 2);
             {
                 let mut array_5: [*mut Node; 2] = [n0, n1];
-                let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_5: i32 =
+                    if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_5 as *mut *mut Node, size_5);
             }
             {
                 let mut array_6: [*mut Node; 1] = [n2];
-                let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_6: i32 =
+                    if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_6 as *mut *mut Node, size_6);
             }
             let mut array_7: [*mut Node; 1] = [n2];
-            let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_7: i32 = if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_7 as *mut *mut Node, size_7);
         }
         {
@@ -6666,16 +6672,18 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_8: [*mut Node; 1] = [n0];
-                let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_8: i32 =
+                    if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_8 as *mut *mut Node, size_8);
             }
             {
                 let mut array_9: [*mut Node; 1] = [n2];
-                let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_9: i32 =
+                    if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_9 as *mut *mut Node, size_9);
             }
             let mut array_10: [*mut Node; 1] = [1usize as *mut Node];
-            let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_10: i32 = if array_10[0] != 1usize as *mut Node { rt::len(&raw const array_10) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_10 as *mut *mut Node, size_10);
         }
         {
@@ -6685,16 +6693,18 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n2, 0);
             {
                 let mut array_11: [*mut Node; 1] = [1usize as *mut Node];
-                let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_11: i32 =
+                    if array_11[0] != 1usize as *mut Node { rt::len(&raw const array_11) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_11 as *mut *mut Node, size_11);
             }
             {
                 let mut array_12: [*mut Node; 1] = [1usize as *mut Node];
-                let size_12: i32 = if array_12[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_12: i32 =
+                    if array_12[0] != 1usize as *mut Node { rt::len(&raw const array_12) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_12 as *mut *mut Node, size_12);
             }
             let mut array_13: [*mut Node; 1] = [1usize as *mut Node];
-            let size_13: i32 = if array_13[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_13: i32 = if array_13[0] != 1usize as *mut Node { rt::len(&raw const array_13) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_13 as *mut *mut Node, size_13);
         }
         {
@@ -6703,11 +6713,12 @@ impl NodeTest_TrimInputCountInline_Test {
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_14: [*mut Node; 1] = [n0];
-                let size_14: i32 = if array_14[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_14: i32 =
+                    if array_14[0] != 1usize as *mut Node { rt::len(&raw const array_14) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_14 as *mut *mut Node, size_14);
             }
             let mut array_15: [*mut Node; 1] = [n2];
-            let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_15: i32 = if array_15[0] != 1usize as *mut Node { rt::len(&raw const array_15) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_15 as *mut *mut Node, size_15);
         }
         let n0 = TFGraph::NewNode(graph, kOp0.p());
@@ -6715,11 +6726,11 @@ impl NodeTest_TrimInputCountInline_Test {
         Node::TrimInputCount(n2, 0);
         {
             let mut array_16: [*mut Node; 1] = [1usize as *mut Node];
-            let size_16: i32 = if array_16[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_16: i32 = if array_16[0] != 1usize as *mut Node { rt::len(&raw const array_16) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_16 as *mut *mut Node, size_16);
         }
         let mut array_17: [*mut Node; 1] = [1usize as *mut Node];
-        let size_17: i32 = if array_17[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_17: i32 = if array_17[0] != 1usize as *mut Node { rt::len(&raw const array_17) as i32 } else { 0 };
         CheckUseChain(n0, &raw mut array_17 as *mut *mut Node, size_17);
     }
 }
@@ -6835,22 +6846,24 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             Node::AppendInput(n1, TFGraph::zone(graph), n0);
             {
                 let mut array: [*mut Node; 1] = [n0];
-                let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array as *mut *mut Node, size);
             }
             {
                 let mut array_2: [*mut Node; 1] = [n1];
-                let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_2: i32 =
+                    if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_2 as *mut *mut Node, size_2);
             }
             Node::TrimInputCount(n1, 1);
             {
                 let mut array_3: [*mut Node; 1] = [n0];
-                let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_3: i32 =
+                    if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array_3 as *mut *mut Node, size_3);
             }
             let mut array_4: [*mut Node; 1] = [n1];
-            let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_4: i32 = if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_4 as *mut *mut Node, size_4);
         }
         let n0 = TFGraph::NewNode(graph, kOp0.p());
@@ -6871,27 +6884,31 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_5: [*mut Node; 2] = [n0, n1];
-                let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_5: i32 =
+                    if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_5 as *mut *mut Node, size_5);
             }
             Node::TrimInputCount(n2, 2);
             {
                 let mut array_6: [*mut Node; 2] = [n0, n1];
-                let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_6: i32 =
+                    if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_6 as *mut *mut Node, size_6);
             }
             {
                 let mut array_7: [*mut Node; 1] = [n2];
-                let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_7: i32 =
+                    if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_7 as *mut *mut Node, size_7);
             }
             {
                 let mut array_8: [*mut Node; 1] = [n2];
-                let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_8: i32 =
+                    if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_8 as *mut *mut Node, size_8);
             }
             let mut array_9: [*mut Node; 1] = [1usize as *mut Node];
-            let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_9: i32 = if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_9 as *mut *mut Node, size_9);
         }
         {
@@ -6902,27 +6919,31 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_10: [*mut Node; 2] = [n0, n1];
-                let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_10: i32 =
+                    if array_10[0] != 1usize as *mut Node { rt::len(&raw const array_10) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_10 as *mut *mut Node, size_10);
             }
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_11: [*mut Node; 1] = [n0];
-                let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_11: i32 =
+                    if array_11[0] != 1usize as *mut Node { rt::len(&raw const array_11) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_11 as *mut *mut Node, size_11);
             }
             {
                 let mut array_12: [*mut Node; 1] = [n2];
-                let size_12: i32 = if array_12[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_12: i32 =
+                    if array_12[0] != 1usize as *mut Node { rt::len(&raw const array_12) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_12 as *mut *mut Node, size_12);
             }
             {
                 let mut array_13: [*mut Node; 1] = [1usize as *mut Node];
-                let size_13: i32 = if array_13[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_13: i32 =
+                    if array_13[0] != 1usize as *mut Node { rt::len(&raw const array_13) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_13 as *mut *mut Node, size_13);
             }
             let mut array_14: [*mut Node; 1] = [1usize as *mut Node];
-            let size_14: i32 = if array_14[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_14: i32 = if array_14[0] != 1usize as *mut Node { rt::len(&raw const array_14) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_14 as *mut *mut Node, size_14);
         }
         {
@@ -6933,27 +6954,31 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_15: [*mut Node; 2] = [n0, n1];
-                let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_15: i32 =
+                    if array_15[0] != 1usize as *mut Node { rt::len(&raw const array_15) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_15 as *mut *mut Node, size_15);
             }
             Node::TrimInputCount(n2, 0);
             {
                 let mut array_16: [*mut Node; 1] = [1usize as *mut Node];
-                let size_16: i32 = if array_16[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_16: i32 =
+                    if array_16[0] != 1usize as *mut Node { rt::len(&raw const array_16) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_16 as *mut *mut Node, size_16);
             }
             {
                 let mut array_17: [*mut Node; 1] = [1usize as *mut Node];
-                let size_17: i32 = if array_17[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_17: i32 =
+                    if array_17[0] != 1usize as *mut Node { rt::len(&raw const array_17) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_17 as *mut *mut Node, size_17);
             }
             {
                 let mut array_18: [*mut Node; 1] = [1usize as *mut Node];
-                let size_18: i32 = if array_18[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_18: i32 =
+                    if array_18[0] != 1usize as *mut Node { rt::len(&raw const array_18) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_18 as *mut *mut Node, size_18);
             }
             let mut array_19: [*mut Node; 1] = [1usize as *mut Node];
-            let size_19: i32 = if array_19[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_19: i32 = if array_19[0] != 1usize as *mut Node { rt::len(&raw const array_19) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_19 as *mut *mut Node, size_19);
         }
         {
@@ -6963,22 +6988,25 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n0);
             {
                 let mut array_20: [*mut Node; 2] = [n0, n0];
-                let size_20: i32 = if array_20[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_20: i32 =
+                    if array_20[0] != 1usize as *mut Node { rt::len(&raw const array_20) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_20 as *mut *mut Node, size_20);
             }
             {
                 let mut array_21: [*mut Node; 2] = [n2, n2];
-                let size_21: i32 = if array_21[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_21: i32 =
+                    if array_21[0] != 1usize as *mut Node { rt::len(&raw const array_21) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_21 as *mut *mut Node, size_21);
             }
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_22: [*mut Node; 1] = [n0];
-                let size_22: i32 = if array_22[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_22: i32 =
+                    if array_22[0] != 1usize as *mut Node { rt::len(&raw const array_22) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_22 as *mut *mut Node, size_22);
             }
             let mut array_23: [*mut Node; 1] = [n2];
-            let size_23: i32 = if array_23[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_23: i32 = if array_23[0] != 1usize as *mut Node { rt::len(&raw const array_23) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_23 as *mut *mut Node, size_23);
         }
         let n0 = TFGraph::NewNode(graph, kOp0.p());
@@ -6987,22 +7015,22 @@ impl NodeTest_TrimInputCountOutOfLine1_Test {
         Node::AppendInput(n2, TFGraph::zone(graph), n0);
         {
             let mut array_24: [*mut Node; 2] = [n0, n0];
-            let size_24: i32 = if array_24[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_24: i32 = if array_24[0] != 1usize as *mut Node { rt::len(&raw const array_24) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_24 as *mut *mut Node, size_24);
         }
         {
             let mut array_25: [*mut Node; 2] = [n2, n2];
-            let size_25: i32 = if array_25[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+            let size_25: i32 = if array_25[0] != 1usize as *mut Node { rt::len(&raw const array_25) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_25 as *mut *mut Node, size_25);
         }
         Node::TrimInputCount(n2, 0);
         {
             let mut array_26: [*mut Node; 1] = [1usize as *mut Node];
-            let size_26: i32 = if array_26[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_26: i32 = if array_26[0] != 1usize as *mut Node { rt::len(&raw const array_26) as i32 } else { 0 };
             CheckInputs(n2, &raw mut array_26 as *mut *mut Node, size_26);
         }
         let mut array_27: [*mut Node; 1] = [1usize as *mut Node];
-        let size_27: i32 = if array_27[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_27: i32 = if array_27[0] != 1usize as *mut Node { rt::len(&raw const array_27) as i32 } else { 0 };
         CheckUseChain(n0, &raw mut array_27 as *mut *mut Node, size_27);
     }
 }
@@ -7119,27 +7147,30 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array: [*mut Node; 2] = [n0, n1];
-                let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array as *mut *mut Node, size);
             }
             Node::TrimInputCount(n2, 2);
             {
                 let mut array_2: [*mut Node; 2] = [n0, n1];
-                let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_2: i32 =
+                    if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_2 as *mut *mut Node, size_2);
             }
             {
                 let mut array_3: [*mut Node; 1] = [n2];
-                let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_3: i32 =
+                    if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_3 as *mut *mut Node, size_3);
             }
             {
                 let mut array_4: [*mut Node; 1] = [n2];
-                let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_4: i32 =
+                    if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_4 as *mut *mut Node, size_4);
             }
             let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
-            let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_5: i32 = if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_5 as *mut *mut Node, size_5);
         }
         {
@@ -7149,27 +7180,31 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_6: [*mut Node; 2] = [n0, n1];
-                let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_6: i32 =
+                    if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_6 as *mut *mut Node, size_6);
             }
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_7: [*mut Node; 1] = [n0];
-                let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_7: i32 =
+                    if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_7 as *mut *mut Node, size_7);
             }
             {
                 let mut array_8: [*mut Node; 1] = [n2];
-                let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_8: i32 =
+                    if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_8 as *mut *mut Node, size_8);
             }
             {
                 let mut array_9: [*mut Node; 1] = [1usize as *mut Node];
-                let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_9: i32 =
+                    if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_9 as *mut *mut Node, size_9);
             }
             let mut array_10: [*mut Node; 1] = [1usize as *mut Node];
-            let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_10: i32 = if array_10[0] != 1usize as *mut Node { rt::len(&raw const array_10) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_10 as *mut *mut Node, size_10);
         }
         {
@@ -7179,27 +7214,31 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n1);
             {
                 let mut array_11: [*mut Node; 2] = [n0, n1];
-                let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_11: i32 =
+                    if array_11[0] != 1usize as *mut Node { rt::len(&raw const array_11) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_11 as *mut *mut Node, size_11);
             }
             Node::TrimInputCount(n2, 0);
             {
                 let mut array_12: [*mut Node; 1] = [1usize as *mut Node];
-                let size_12: i32 = if array_12[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_12: i32 =
+                    if array_12[0] != 1usize as *mut Node { rt::len(&raw const array_12) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_12 as *mut *mut Node, size_12);
             }
             {
                 let mut array_13: [*mut Node; 1] = [1usize as *mut Node];
-                let size_13: i32 = if array_13[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_13: i32 =
+                    if array_13[0] != 1usize as *mut Node { rt::len(&raw const array_13) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_13 as *mut *mut Node, size_13);
             }
             {
                 let mut array_14: [*mut Node; 1] = [1usize as *mut Node];
-                let size_14: i32 = if array_14[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_14: i32 =
+                    if array_14[0] != 1usize as *mut Node { rt::len(&raw const array_14) as i32 } else { 0 };
                 CheckUseChain(n1, &raw mut array_14 as *mut *mut Node, size_14);
             }
             let mut array_15: [*mut Node; 1] = [1usize as *mut Node];
-            let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_15: i32 = if array_15[0] != 1usize as *mut Node { rt::len(&raw const array_15) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_15 as *mut *mut Node, size_15);
         }
         {
@@ -7208,27 +7247,31 @@ impl NodeTest_TrimInputCountOutOfLine2_Test {
             Node::AppendInput(n2, TFGraph::zone(graph), n0);
             {
                 let mut array_16: [*mut Node; 2] = [n0, n0];
-                let size_16: i32 = if array_16[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_16: i32 =
+                    if array_16[0] != 1usize as *mut Node { rt::len(&raw const array_16) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_16 as *mut *mut Node, size_16);
             }
             {
                 let mut array_17: [*mut Node; 2] = [n2, n2];
-                let size_17: i32 = if array_17[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_17: i32 =
+                    if array_17[0] != 1usize as *mut Node { rt::len(&raw const array_17) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_17 as *mut *mut Node, size_17);
             }
             Node::TrimInputCount(n2, 1);
             {
                 let mut array_18: [*mut Node; 1] = [n0];
-                let size_18: i32 = if array_18[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_18: i32 =
+                    if array_18[0] != 1usize as *mut Node { rt::len(&raw const array_18) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_18 as *mut *mut Node, size_18);
             }
             {
                 let mut array_19: [*mut Node; 1] = [n2];
-                let size_19: i32 = if array_19[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_19: i32 =
+                    if array_19[0] != 1usize as *mut Node { rt::len(&raw const array_19) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_19 as *mut *mut Node, size_19);
             }
             let mut array_20: [*mut Node; 1] = [1usize as *mut Node];
-            let size_20: i32 = if array_20[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_20: i32 = if array_20[0] != 1usize as *mut Node { rt::len(&raw const array_20) as i32 } else { 0 };
             CheckUseChain(n2, &raw mut array_20 as *mut *mut Node, size_20);
         }
         let n0 = TFGraph::NewNode(graph, kOp0.p());
@@ -7358,103 +7401,112 @@ impl NodeTest_NullAllInputs_Test {
             if i == 0 {
                 n2 = TFGraph::NewNode_Node_ptr_Node_ptr(graph, kOp2.p(), n0, n1);
                 let mut array: [*mut Node; 2] = [n0, n1];
-                let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array as *mut *mut Node, size);
             } else {
                 n2 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
                 {
                     let mut array_2: [*mut Node; 1] = [n0];
-                    let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                    let size_2: i32 =
+                        if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
                     CheckInputs(n2, &raw mut array_2 as *mut *mut Node, size_2);
                 }
-                Node::AppendInput(n2, TFGraph::zone(graph), n1);
+                Node::AppendInput(n2, TFGraph::zone(graph), n1); // with out-of-line input.
                 let mut array_3: [*mut Node; 2] = [n0, n1];
-                let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_3: i32 =
+                    if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_3 as *mut *mut Node, size_3);
             }
             Node::NullAllInputs(n0);
             {
                 let mut array_4: [*mut Node; 1] = [1usize as *mut Node];
-                let size_4: i32 = if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_4: i32 =
+                    if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
                 CheckInputs(n0, &raw mut array_4 as *mut *mut Node, size_4);
             }
             {
                 let mut array_5: [*mut Node; 2] = [n1, n2];
-                let size_5: i32 = if array_5[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_5: i32 =
+                    if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_5 as *mut *mut Node, size_5);
             }
             Node::NullAllInputs(n1);
             {
                 let mut array_6: [*mut Node; 1] = [std::ptr::null_mut::<Node>()];
-                let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_6: i32 =
+                    if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array_6 as *mut *mut Node, size_6);
             }
             {
                 let mut array_7: [*mut Node; 2] = [n0, n1];
-                let size_7: i32 = if array_7[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_7: i32 =
+                    if array_7[0] != 1usize as *mut Node { rt::len(&raw const array_7) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_7 as *mut *mut Node, size_7);
             }
             {
                 let mut array_8: [*mut Node; 1] = [n2];
-                let size_8: i32 = if array_8[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_8: i32 =
+                    if array_8[0] != 1usize as *mut Node { rt::len(&raw const array_8) as i32 } else { 0 };
                 CheckUseChain(n0, &raw mut array_8 as *mut *mut Node, size_8);
             }
             Node::NullAllInputs(n2);
             {
                 let mut array_9: [*mut Node; 1] = [std::ptr::null_mut::<Node>()];
-                let size_9: i32 = if array_9[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_9: i32 =
+                    if array_9[0] != 1usize as *mut Node { rt::len(&raw const array_9) as i32 } else { 0 };
                 CheckInputs(n1, &raw mut array_9 as *mut *mut Node, size_9);
             }
             {
                 let mut array_10: [*mut Node; 2] = [std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>()];
-                let size_10: i32 = if array_10[0] != 1usize as *mut Node { size_of::<[i8; 2]>() as i32 } else { 0 };
+                let size_10: i32 =
+                    if array_10[0] != 1usize as *mut Node { rt::len(&raw const array_10) as i32 } else { 0 };
                 CheckInputs(n2, &raw mut array_10 as *mut *mut Node, size_10);
             }
             let mut array_11: [*mut Node; 1] = [1usize as *mut Node];
-            let size_11: i32 = if array_11[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_11: i32 = if array_11[0] != 1usize as *mut Node { rt::len(&raw const array_11) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_11 as *mut *mut Node, size_11);
         }
         let n0 = TFGraph::NewNode(graph, kOp0.p());
         let n1 = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(graph, kOp1.p(), n0);
-        Node::ReplaceInput(n1, 0, n1);
+        Node::ReplaceInput(n1, 0, n1); // self-reference.
         {
             let mut array_12: [*mut Node; 1] = [1usize as *mut Node];
-            let size_12: i32 = if array_12[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_12: i32 = if array_12[0] != 1usize as *mut Node { rt::len(&raw const array_12) as i32 } else { 0 };
             CheckInputs(n0, &raw mut array_12 as *mut *mut Node, size_12);
         }
         {
             let mut array_13: [*mut Node; 1] = [n1];
-            let size_13: i32 = if array_13[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_13: i32 = if array_13[0] != 1usize as *mut Node { rt::len(&raw const array_13) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_13 as *mut *mut Node, size_13);
         }
         {
             let mut array_14: [*mut Node; 1] = [1usize as *mut Node];
-            let size_14: i32 = if array_14[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_14: i32 = if array_14[0] != 1usize as *mut Node { rt::len(&raw const array_14) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_14 as *mut *mut Node, size_14);
         }
         {
             let mut array_15: [*mut Node; 1] = [n1];
-            let size_15: i32 = if array_15[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_15: i32 = if array_15[0] != 1usize as *mut Node { rt::len(&raw const array_15) as i32 } else { 0 };
             CheckUseChain(n1, &raw mut array_15 as *mut *mut Node, size_15);
         }
         Node::NullAllInputs(n1);
         {
             let mut array_16: [*mut Node; 1] = [1usize as *mut Node];
-            let size_16: i32 = if array_16[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_16: i32 = if array_16[0] != 1usize as *mut Node { rt::len(&raw const array_16) as i32 } else { 0 };
             CheckInputs(n0, &raw mut array_16 as *mut *mut Node, size_16);
         }
         {
             let mut array_17: [*mut Node; 1] = [std::ptr::null_mut::<Node>()];
-            let size_17: i32 = if array_17[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_17: i32 = if array_17[0] != 1usize as *mut Node { rt::len(&raw const array_17) as i32 } else { 0 };
             CheckInputs(n1, &raw mut array_17 as *mut *mut Node, size_17);
         }
         {
             let mut array_18: [*mut Node; 1] = [1usize as *mut Node];
-            let size_18: i32 = if array_18[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_18: i32 = if array_18[0] != 1usize as *mut Node { rt::len(&raw const array_18) as i32 } else { 0 };
             CheckUseChain(n0, &raw mut array_18 as *mut *mut Node, size_18);
         }
         let mut array_19: [*mut Node; 1] = [1usize as *mut Node];
-        let size_19: i32 = if array_19[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+        let size_19: i32 = if array_19[0] != 1usize as *mut Node { rt::len(&raw const array_19) as i32 } else { 0 };
         CheckUseChain(n1, &raw mut array_19 as *mut *mut Node, size_19);
     }
 }
@@ -7569,7 +7621,7 @@ impl NodeTest_AppendAndTrim_Test {
             TFGraph::NewNode(graph, kOp0.p()),
             TFGraph::NewNode(graph, kOp0.p()),
         ];
-        let max = size_of::<[i8; 5]>() as i32;
+        let max = rt::len(&raw const nodes) as i32;
         let last = TFGraph::NewNode(graph, kOp0.p());
         for i in 0..max {
             Node::AppendInput(last, TFGraph::zone(graph), *(&raw mut nodes as *mut *mut Node).offset(i as isize));
@@ -7577,7 +7629,7 @@ impl NodeTest_AppendAndTrim_Test {
             for j in 0..max {
                 if j <= i {
                     let mut array: [*mut Node; 1] = [last];
-                    let size: i32 = if array[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                    let size: i32 = if array[0] != 1usize as *mut Node { rt::len(&raw const array) as i32 } else { 0 };
                     CheckUseChain(
                         *(&raw mut nodes as *mut *mut Node).offset(j as isize),
                         &raw mut array as *mut *mut Node,
@@ -7586,7 +7638,8 @@ impl NodeTest_AppendAndTrim_Test {
                 }
                 if j > i {
                     let mut array_2: [*mut Node; 1] = [1usize as *mut Node];
-                    let size_2: i32 = if array_2[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                    let size_2: i32 =
+                        if array_2[0] != 1usize as *mut Node { rt::len(&raw const array_2) as i32 } else { 0 };
                     CheckUseChain(
                         *(&raw mut nodes as *mut *mut Node).offset(j as isize),
                         &raw mut array_2 as *mut *mut Node,
@@ -7595,7 +7648,7 @@ impl NodeTest_AppendAndTrim_Test {
                 }
             }
             let mut array_3: [*mut Node; 1] = [1usize as *mut Node];
-            let size_3: i32 = if array_3[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+            let size_3: i32 = if array_3[0] != 1usize as *mut Node { rt::len(&raw const array_3) as i32 } else { 0 };
             CheckUseChain(last, &raw mut array_3 as *mut *mut Node, size_3);
         }
         let mut i = max;
@@ -7607,7 +7660,7 @@ impl NodeTest_AppendAndTrim_Test {
                     if j < i {
                         let mut array_4: [*mut Node; 1] = [last];
                         let size_4: i32 =
-                            if array_4[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                            if array_4[0] != 1usize as *mut Node { rt::len(&raw const array_4) as i32 } else { 0 };
                         CheckUseChain(
                             *(&raw mut nodes as *mut *mut Node).offset(j as isize),
                             &raw mut array_4 as *mut *mut Node,
@@ -7617,7 +7670,7 @@ impl NodeTest_AppendAndTrim_Test {
                     if j >= i {
                         let mut array_5: [*mut Node; 1] = [1usize as *mut Node];
                         let size_5: i32 =
-                            if array_5[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                            if array_5[0] != 1usize as *mut Node { rt::len(&raw const array_5) as i32 } else { 0 };
                         CheckUseChain(
                             *(&raw mut nodes as *mut *mut Node).offset(j as isize),
                             &raw mut array_5 as *mut *mut Node,
@@ -7626,7 +7679,8 @@ impl NodeTest_AppendAndTrim_Test {
                     }
                 }
                 let mut array_6: [*mut Node; 1] = [1usize as *mut Node];
-                let size_6: i32 = if array_6[0] != 1usize as *mut Node { size_of::<[i8; 1]>() as i32 } else { 0 };
+                let size_6: i32 =
+                    if array_6[0] != 1usize as *mut Node { rt::len(&raw const array_6) as i32 } else { 0 };
                 CheckUseChain(last, &raw mut array_6 as *mut *mut Node, size_6);
             }
             i = i.wrapping_sub(1);

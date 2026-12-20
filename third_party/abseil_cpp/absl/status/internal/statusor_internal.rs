@@ -40,14 +40,14 @@ pub struct Helper {
     pub _empty: u8,
 }
 
-// Construct an instance of T in `p` through placement new, passing Args... to
-// the constructor.
-// This abstraction is here mostly for the gcc performance fix.
+/// Construct an instance of T in `p` through placement new, passing Args... to
+/// the constructor.
+/// This abstraction is here mostly for the gcc performance fix.
 pub unsafe fn PlacementNew<T: Copy>(p: *mut rt::c_void, value: T) { rt::new_at(p as *mut T, value); }
 
-// Helper base class to hold the data and all operations.
-// We move all this to a base class to allow mixing with the appropriate
-// TraitsBase specialization.
+/// Helper base class to hold the data and all operations.
+/// We move all this to a base class to allow mixing with the appropriate
+/// TraitsBase specialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_statusor_StatusOrData_c3f43<T> {
@@ -56,8 +56,8 @@ pub struct internal_statusor_StatusOrData_c3f43<T> {
 }
 
 impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
-    // When T is const, we need some non-const object we can cast to void* for
-    // the placement new. dummy_ is that object.
+    /// When T is const, we need some non-const object we can cast to void* for
+    /// the placement new. dummy_ is that object.
     #[inline(always)]
     pub unsafe fn dummy_(&self) -> *mut StatusOrData_Dummy<T> {
         (&raw const *self as *mut u8).add(8) as *mut StatusOrData_Dummy<T>
@@ -68,8 +68,8 @@ impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
 #[derive(Clone, Copy)]
 pub struct internal_statusor_StatusOrData_af54d<T> {
     pub status_: Status,
-    // When T is const, we need some non-const object we can cast to void* for
-    // the placement new. dummy_ is that object.
+    /// When T is const, we need some non-const object we can cast to void* for
+    /// the placement new. dummy_ is that object.
     pub dummy_: StatusOrData_Dummy<T>,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -161,8 +161,8 @@ impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
         }
     }
 
-    // Construct the status (ie. status_) through placement new with the passed
-    // argument.
+    /// Construct the status (ie. status_) through placement new with the passed
+    /// argument.
     #[inline]
     pub unsafe fn MakeStatus(this: *mut Self) {
         PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::new());
@@ -275,7 +275,7 @@ impl<T: Copy> internal_statusor_StatusOrData_c3f43<__Cr_vector_a38e9<T, allocato
     }
 }
 
-// data_ is active iff status_.ok()==true
+/// data_ is active iff status_.ok()==true
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusOrData_Dummy<T> {

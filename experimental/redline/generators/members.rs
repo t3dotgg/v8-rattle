@@ -42,7 +42,7 @@ use crate::lib::initializer_list::{initializer_list, initializer_list_string_vie
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// Fuzzilli: Environment/JavaScriptEnvironment.swift:307-310.
+/// Fuzzilli: Environment/JavaScriptEnvironment.swift:307-310.
 pub static kPropertyNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 8]> = rt::Const::new([
     basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
     basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
@@ -91,7 +91,7 @@ pub unsafe fn PickName<const N: usize>(
     *(names as *const basic_string_view<i8, char_traits_i8>).add(Random::Index(r, N))
 }
 
-// True for a canonical array index such as "42": a numeric literal key.
+/// True for a canonical array index such as "42": a numeric literal key.
 pub unsafe fn IsIndexName(name: basic_string_view<i8, char_traits_i8>) -> bool {
     if name.empty() || name.size() > 9 || (name.size() > 1 && *name.op_index(0) as u8 == b'0') {
         return false;
@@ -110,22 +110,41 @@ impl IsIndexName_Lambda {
     pub unsafe fn call(this: *const Self, c: i8) -> bool { c >= b'0' as i8 && c <= b'9' as i8 }
 }
 
+// Members of classes and object literals, and the accesses to them. This
+// file has the shared pools of member names and the members of ClassDecl.
+// It also has the known keys of values and the member access generators.
+
+// --- member names ------------------------------------------------------------
+//
+// Small pools of member names, after Fuzzilli's custom names
+// (Environment/JavaScriptEnvironment.swift:307-310). Classes, object literals
+// and the accesses draw from the same pools. Thus accesses often find a real
+// member.
+
+// --- member names ------------------------------------------------------------
+
+/// A property name: a-f, "!" or "42".
 pub unsafe fn RandomMemberPropertyName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
     PickName::<8>(r, kPropertyNames.p())
 }
 
+/// A method name: m, n, o, "?", "67", valueOf or toString.
 pub unsafe fn RandomMemberMethodName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
     PickName::<7>(r, kMethodNames.p())
 }
 
+/// The name of a private field or accessor, without the '#': a-f.
 pub unsafe fn RandomPrivateFieldName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
     PickName::<6>(r, kPrivateFieldNames.p())
 }
 
+/// The name of a private method, without the '#': m, n, o or p.
 pub unsafe fn RandomPrivateMethodName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
     PickName::<4>(r, kPrivateMethodNames.p())
 }
 
+/// The key node for the member name `name`: an identifier, a numeric literal
+/// or a string literal.
 pub unsafe fn MemberKey(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     if IsIdentifierName(name) {
         return Id(t, name) as *mut Expression;
@@ -140,6 +159,13 @@ pub unsafe fn MemberKey(t: *mut Tree, name: basic_string_view<i8, char_traits_i8
     }
     Str(t, name) as *mut Expression
 }
+
+// --- class bodies ------------------------------------------------------------
+//
+// Fuzzilli makes class members with 22 generators that run inside a class
+// definition (CodeGen/CodeGenerators.swift:1080-1594). ClassDecl draws the
+// same kinds here: fields, methods, getters and setters, each one static or
+// not, with a plain, private or computed key.
 
 pub static kClassMemberFieldWeight: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -378,7 +404,7 @@ pub unsafe fn start_kClassMemberPrivateUseChance() {
     Tunable::ctor(kClassMemberPrivateUseChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.ClassDecl.private_use_chance".as_ptr(), __size_: 39, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a getter returns, or a method or setter stores to, a private field of this when the class has one".as_ptr(), __size_: 114, _of: std::marker::PhantomData });
 }
 
-// The well-known symbols, as keys of computed members.
+/// The well-known symbols, as keys of computed members.
 pub static kWellKnownSymbols: rt::Const<[basic_string_view<i8, char_traits_i8>; 13]> = rt::Const::new([
     basic_string_view::<i8, char_traits_i8> {
         __data_: c"iterator".as_ptr(),
@@ -427,8 +453,8 @@ pub static kWellKnownSymbols: rt::Const<[basic_string_view<i8, char_traits_i8>; 
     basic_string_view::<i8, char_traits_i8> { __data_: c"split".as_ptr(), __size_: 5, _of: std::marker::PhantomData },
 ]);
 
-// A key for a computed member: a visible variable, a well-known symbol or a
-// literal. Fuzzilli uses a random variable (CodeGenerators.swift:1164).
+/// A key for a computed member: a visible variable, a well-known symbol or a
+/// literal. Fuzzilli uses a random variable (CodeGenerators.swift:1164).
 pub unsafe fn ComputedKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -455,7 +481,7 @@ pub unsafe fn ComputedKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expres
     CodeGen::Key(cg)
 }
 
-// A private name of the pool that `taken` does not hold yet, or "".
+/// A private name of the pool that `taken` does not hold yet, or "".
 pub unsafe fn FreePrivateName<const N: usize>(
     r: *mut Random,
     names: *const [basic_string_view<i8, char_traits_i8>; N],
@@ -488,7 +514,7 @@ impl<const N: usize> FreePrivateName_Lambda<N> {
     }
 }
 
-// The context of a method, getter or setter body of the class.
+/// The context of a method, getter or setter body of the class.
 pub unsafe fn MemberBodyContext(
     ret: *mut GenContext,
     ctx: *const GenContext,
@@ -507,8 +533,8 @@ pub unsafe fn MemberBodyContext(
     core::mem::forget(_nested);
 }
 
-// The context of a field initializer: strict code with `this`, without
-// `arguments`.
+/// The context of a field initializer: strict code with `this`, without
+/// `arguments`.
 pub unsafe fn FieldInitContext(ret: *mut GenContext, ctx: *const GenContext, is_static: bool, has_super_class: bool) {
     GenContext::Nested(ret, ctx, true, true, false, false);
     let _nested = rt::guard(ret);
@@ -522,9 +548,9 @@ pub unsafe fn FieldInitContext(ret: *mut GenContext, ctx: *const GenContext, is_
     core::mem::forget(_nested);
 }
 
-// A private field of the class with the given staticness, or nullptr. Only
-// fields: an accessor that reads or writes another accessor could call
-// itself through it.
+/// A private field of the class with the given staticness, or nullptr. Only
+/// fields: an accessor that reads or writes another accessor could call
+/// itself through it.
 pub unsafe fn OwnPrivateField(r: *mut Random, plan: *const ClassMemberPlan, is_static: bool) -> *const PrivateName {
     let mut candidates = vector_const_PrivateName_ptr::new();
     let _candidates = rt::guard(&raw mut candidates);
@@ -563,8 +589,8 @@ impl OwnPrivateField_Lambda {
     }
 }
 
-// `this.<name> = value` for a method or a setter. The name is never the key
-// of an accessor of the class, so that a setter cannot call itself.
+/// `this.<name> = value` for a method or a setter. The name is never the key
+/// of an accessor of the class, so that a setter cannot call itself.
 pub unsafe fn ThisStore(
     ctx: *mut GenContext,
     inner: *mut CodeGen,
@@ -955,6 +981,8 @@ pub unsafe fn PlanClassMembers(
     core::mem::forget(_plan);
 }
 
+/// Appends the members of `plan` to `members`. ctx.syntax.private_names must
+/// contain the private names of the plan.
 pub unsafe fn BuildClassMembers(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1018,6 +1046,7 @@ impl ScopedPrivateNames {
         vector_PrivateName::__Cr_dtor_6810b(&raw mut (*this).saved_);
     }
 
+    /// Restores the previous list before the end of the scope.
     pub unsafe fn Restore(this: *mut Self) {
         if !(*this).restored_ {
             vector_PrivateName::__Cr_op_assign_T_3184f(
@@ -1028,6 +1057,13 @@ impl ScopedPrivateNames {
         }
     }
 }
+
+// --- object literal members --------------------------------------------------
+//
+// Fuzzilli: ObjectLiteralMethod-, ObjectLiteralComputedMethod-,
+// ObjectLiteralGetter-, ObjectLiteralSetter-, ObjectLiteralComputedGetter-,
+// ObjectLiteralComputedSetter- and ObjectLiteralPrototypeGenerator
+// (CodeGen/CodeGenerators.swift:917-1078).
 
 pub static kLiteralSetterChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1098,6 +1134,7 @@ pub unsafe fn start_kLiteralMethodMaxParams() {
     );
 }
 
+/// Fuzzilli: randomAsyncAndGeneratorFlags(), CodeGenerators.swift:256-263.
 pub static kLiteralMethodAsyncChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kLiteralMethodAsyncChance() {
@@ -1217,6 +1254,8 @@ pub static kPrototypeTypes: rt::Const<[JsType; 10]> = rt::Const::new([
     js_type::kPromise,
 ]);
 
+/// The key node of an object literal property named `name`: a plain key, or
+/// a computed well-known symbol for "Symbol.x".
 pub unsafe fn LiteralKey(
     t: *mut Tree,
     name: basic_string_view<i8, char_traits_i8>,
@@ -1241,6 +1280,9 @@ pub unsafe fn LiteralKey(
     MemberKey(t, name)
 }
 
+/// A method, getter or setter of an object literal. Its key is `name` or a
+/// computed key. A method has parameters and can be async, a generator or
+/// both. A setter stores its argument.
 pub unsafe fn LiteralMethod(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1458,6 +1500,7 @@ pub const kMethod: LiteralMethod_Enum = 0;
 pub const kGetter: LiteralMethod_Enum = 1;
 pub const kSetter: LiteralMethod_Enum = 2;
 
+/// `__proto__: v` with an object (or null) as v.
 pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i32) -> *mut Node {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -1487,7 +1530,9 @@ pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i3
     ) as *mut Node
 }
 
-// The variable name of `expression`, or "".
+// --- known keys --------------------------------------------------------------
+
+/// The variable name of `expression`, or "".
 pub unsafe fn VariableName(expression: *const Expression) -> basic_string_view<i8, char_traits_i8> {
     let id: *const Identifier = if !expression.is_null() {
         Node::As_const::<Identifier, { Identifier::kKind }>(expression as *const Node)
@@ -1511,6 +1556,14 @@ pub unsafe fn RecordKeys(
     }
 }
 
+// --- known keys --------------------------------------------------------------
+//
+// Generators record the keys of the values that they make (see
+// BindingInfo::keys). Property() and MethodCall() then use real members.
+
+/// Records the keys of the value that `init` makes for the new variable
+/// `name`. The value is an object literal, a class expression, or
+/// `new C(...)` of a class with known keys.
 pub unsafe fn RecordDeclaredKeys(
     ctx: *mut GenContext,
     name: basic_string_view<i8, char_traits_i8>,
@@ -1545,6 +1598,9 @@ pub unsafe fn RecordDeclaredKeys(
     RecordKeys(ctx, name, &raw const keys);
 }
 
+/// Records the keys of the class that `statement` declares. The statement is
+/// a class declaration, or a const bound to a class expression. The keys that
+/// the class inherits from a known superclass are recorded too.
 pub unsafe fn RecordClassKeys(
     ctx: *mut GenContext,
     name: basic_string_view<i8, char_traits_i8>,
@@ -1615,6 +1671,8 @@ impl RecordClassKeys_Lambda {
     }
 }
 
+/// Records the key and the value type of the store `target = value` when
+/// `target` is `x.p` or `x["p"]` on a variable `x`.
 pub unsafe fn RecordStore(ctx: *mut GenContext, target: *const Expression, value: *const Expression) {
     let member = Node::As_const::<MemberExpression, { MemberExpression::kKind }>(target as *const Node);
     if member.is_null() {
@@ -1647,6 +1705,8 @@ pub unsafe fn RecordStore(ctx: *mut GenContext, target: *const Expression, value
     }
 }
 
+/// A random own key of the value of the variable that `object` names, or
+/// nothing. With `methods_only`, only a method.
 pub unsafe fn RandomKnownKey(
     ctx: *mut GenContext,
     object: *const Expression,
@@ -1679,6 +1739,8 @@ pub unsafe fn RandomKnownKey(
     ))
 }
 
+/// The known key that the member expression `target` reads or writes, or
+/// nothing.
 pub unsafe fn KnownKeyOf(ctx: *mut GenContext, target: *const Expression) -> __Cr_optional_15d95<KnownKey> {
     let member = Node::As_const::<MemberExpression, { MemberExpression::kKind }>(target as *const Node);
     if member.is_null() {
@@ -1703,6 +1765,14 @@ pub unsafe fn KnownKeyOf(ctx: *mut GenContext, target: *const Expression) -> __C
     }
     __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
+
+// --- PrivateAccess -----------------------------------------------------------
+//
+// Fuzzilli: PrivatePropertyRetrievalGenerator, PrivatePropertyAssignment-,
+// PrivatePropertyUpdate- and PrivateMethodCallGenerator
+// (CodeGen/CodeGenerators.swift:2597-2655). Fuzzilli puts every access in a
+// try block. Here an access on `this` in a member of the declaring class
+// cannot throw, so it is guarded only sometimes.
 
 pub static kPrivateAccessThisChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -1830,6 +1900,12 @@ pub unsafe fn start_kPrivateAccessMaxArgs() {
     );
 }
 
+// --- generators --------------------------------------------------------------
+//
+// GeneratorSet::CreateDefault() registers these.
+
+/// `o.#x`, `o.#x = v`, `o.#x op= v`, `o.#m(...)` and `#x in o`, with the
+/// private names of the enclosing classes.
 pub unsafe fn GenPrivateAccess(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1879,7 +1955,7 @@ pub unsafe fn GenPrivateAccess(
                         _of: std::marker::PhantomData,
                     },
                 );
-                let ___range3 = rt::guard(range_1);
+                let _range_1 = rt::guard(range_1);
                 for st in rt::values(
                     __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                     __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -1894,7 +1970,7 @@ pub unsafe fn GenPrivateAccess(
     let receiver: *mut Expression = if on_this { This(t) as *mut Expression } else { CodeGen::ObjectLike(cg) };
     let guard = !on_this || Random::Chance(r, Tunable::call(kPrivateAccessGuardChance.p()));
     // Choose an operation that the kind of the name allows.
-    let mut ops = vector_i32::new();
+    let mut ops = vector_i32::new(); // 0 load, 1 store, 2 call
     let _ops = rt::guard(&raw mut ops);
     if name.readable {
         vector_i32::__Cr_push_back_T_780bf(&raw mut ops, 0);
@@ -1930,7 +2006,7 @@ pub unsafe fn GenPrivateAccess(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let ___range4 = rt::guard(range_2);
+                    let _range_2 = rt::guard(range_2);
                     for st in rt::values(
                         __Cr_vector_Statement_ptr_35b77::begin(range_2).__i_,
                         __Cr_vector_Statement_ptr_35b77::end(range_2).__i_,
@@ -1998,7 +2074,7 @@ pub unsafe fn GenPrivateAccess(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let ___range4_2 = rt::guard(range_3);
+                    let _range_3 = rt::guard(range_3);
                     for st in rt::values(
                         __Cr_vector_Statement_ptr_35b77::begin(range_3).__i_,
                         __Cr_vector_Statement_ptr_35b77::end(range_3).__i_,
@@ -2076,6 +2152,16 @@ impl GenPrivateAccess_Lambda {
         }
     }
 }
+
+// --- SuperAccess -------------------------------------------------------------
+//
+// Fuzzilli: SuperPropertyRetrieval-, SuperPropertyAssignment-,
+// ComputedSuperPropertyRetrieval-, ComputedSuperPropertyAssignment-,
+// SuperPropertyUpdate- and SuperMethodCallGenerator
+// (CodeGen/CodeGenerators.swift:2579-2704). They run in every method with a
+// home object: class members and object literal methods and accessors. The
+// names come from the shared member pools, so that they often find a member
+// of the superclass.
 
 pub static kSuperAccessLoadWeight: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -2273,8 +2359,8 @@ pub unsafe fn start_kSuperAccessDeclareChance() {
     );
 }
 
-// The methods of Object.prototype: every super chain ends there, unless a
-// prototype is null. Their arities.
+/// The methods of Object.prototype: every super chain ends there, unless a
+/// prototype is null. Their arities.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonMethod {
@@ -2333,7 +2419,7 @@ pub static kCommonMethods: rt::Const<[CommonMethod; 6]> = rt::Const::new([
     },
 ]);
 
-// `super.<name>` or `super[key]`.
+/// `super.<name>` or `super[key]`.
 pub unsafe fn SuperMember(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -2356,6 +2442,8 @@ pub unsafe fn SuperMember(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expres
     CodeGen::Property_string_view(cg, Tree::New_Super(t, -1, -1) as *mut Expression, name)
 }
 
+/// Appends `super.m(...)` to `out`. A method that every object has cannot
+/// throw. Another method name of the pool is called in a try block.
 pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -2403,7 +2491,7 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
                     _of: std::marker::PhantomData,
                 },
             );
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for s in rt::values(
                 __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                 __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -2430,6 +2518,8 @@ pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut 
     }
 }
 
+/// `super.p`, `super[k]`, `super.p = v`, `super[k] = v`, `super.p op= v` and
+/// `super.m(...)` in a method with a home object.
 pub unsafe fn GenSuperAccess(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2479,7 +2569,7 @@ pub unsafe fn GenSuperAccess(
                             _of: std::marker::PhantomData,
                         },
                     );
-                    let ___range3 = rt::guard(range_1);
+                    let _range_1 = rt::guard(range_1);
                     for s in rt::values(
                         __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
                         __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
@@ -2588,6 +2678,8 @@ impl GenSuperAccess_Lambda {
         }
     }
 }
+
+// --- member generators -------------------------------------------------------
 
 pub static kClassMemberStaticChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -2883,6 +2975,12 @@ pub unsafe fn start_kLiteralMemberMaxExtraStatements() {
     );
 }
 
+/// Member generators (kClassSlot, kLiteralSlot) append one new member (or an
+/// accessor pair) for ctx.member_owner to ctx.member_out. Fuzzilli's
+/// CodeGenMutator also inserts code into class bodies and object literals
+/// (Mutators/CodeGenMutator.swift:31-78).
+///
+/// A field, method, getter or setter for an existing class body.
 pub unsafe fn GenClassMember(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2975,6 +3073,8 @@ impl GenClassMember_Lambda_1125 {
     }
 }
 
+/// A property, method, accessor, spread or `__proto__` entry for an existing
+/// object literal.
 pub unsafe fn GenLiteralMember(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3047,6 +3147,7 @@ pub unsafe fn GenLiteralMember(
                     },
                 )
             {
+                // a second __proto__ entry is an early error
                 return false;
             }
             Prop_Expression_ptr(t, key, CodeGen::Value(cg, js_type::kUnknown, 1), computed) as *mut Node
@@ -3078,11 +3179,15 @@ pub unsafe fn GenLiteralMember(
     true
 }
 
-// The settings of ClassDecl that its member list uses.
+// --- class bodies ------------------------------------------------------------
+
+/// The settings of ClassDecl that its member list uses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassMemberSettings {
+    /// number of members
     pub count: i32,
+    /// `super.x` reaches a superclass
     pub has_super_class: bool,
     pub static_chance: f64,
     pub method_async_chance: f64,
@@ -3110,14 +3215,14 @@ impl ClassMemberSettings {
     }
 }
 
-// The plan of the member list of a new class: its kinds and keys. The
-// private names are known before any body exists, so that the constructor,
-// the methods and the static block can all use them.
+/// The plan of the member list of a new class: its kinds and keys. The
+/// private names are known before any body exists, so that the constructor,
+/// the methods and the static block can all use them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassMemberPlan {
     pub members: vector_Member,
-    // The private names that the class declares.
+    /// The private names that the class declares.
     pub private_names: vector_PrivateName,
 }
 
@@ -3158,6 +3263,7 @@ pub struct ClassMemberPlan_Member {
     pub kind: ClassMemberPlan_Kind,
     pub key_kind: ClassMemberPlan_KeyKind,
     pub is_static: bool,
+    /// for kName and kPrivate keys
     pub name: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -3173,8 +3279,8 @@ impl ClassMemberPlan_Member {
     }
 }
 
-// Adds the private names of a class to ctx.syntax.private_names while the
-// class body is generated, and restores the previous list at the end.
+/// Adds the private names of a class to ctx.syntax.private_names while the
+/// class body is generated, and restores the previous list at the end.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopedPrivateNames {
@@ -3188,12 +3294,20 @@ impl rt::Destroy for ScopedPrivateNames {
     unsafe fn destroy(this: *mut ScopedPrivateNames) { ScopedPrivateNames::dtor(this) }
 }
 
-// The settings of CodeGen::ObjectLiteral that its methods use.
+// --- object literal members --------------------------------------------------
+//
+// Fuzzilli makes object literal members with 12 generators
+// (CodeGen/CodeGenerators.swift:861-1078). CodeGen::ObjectLiteral uses these.
+
+/// The settings of CodeGen::ObjectLiteral that its methods use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiteralMemberSettings {
+    /// nesting depth of the literal
     pub depth: i32,
+    /// a getter rather than a method
     pub getter_chance: f64,
+    /// body statements beyond the first one
     pub max_extra_statements: i32,
 }
 

@@ -49,9 +49,9 @@ use crate::src::wasm::wasm_engine::max_module_size;
 use crate::src::wasm::wasm_limits::kV8MaxWasmFunctionSize;
 use crate::src::wasm::wasm_module::{ModuleWireBytes, WireBytesRef};
 
-// The SectionBuffer is the data object for the content of a single section.
-// It stores all bytes of the section (including section id and section
-// length), and the offset where the actual payload starts.
+/// The SectionBuffer is the data object for the content of a single section.
+/// It stores all bytes of the section (including section id and section
+/// length), and the offset where the actual payload starts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingDecoder_SectionBuffer {
@@ -93,9 +93,9 @@ impl StreamingDecoder_SectionBuffer {
         WireBytesStorage::dtor(this as *mut WireBytesStorage);
     }
 
-    // id: The section id.
-    // payload_length: The length of the payload.
-    // length_bytes: The section length, as it is encoded in the module bytes.
+    /// id: The section id.
+    /// payload_length: The length of the payload.
+    /// length_bytes: The section length, as it is encoded in the module bytes.
     #[inline]
     pub unsafe fn new(module_offset: u32, id: u8, payload_length: usize, length_bytes: base_Vector_d161b<u8>) -> Self {
         let mut this = Self {
@@ -159,32 +159,32 @@ impl StreamingDecoder_SectionBuffer {
     pub unsafe fn payload_offset(this: *const Self) -> usize { (*this).payload_offset_ }
 }
 
-// The decoding of a stream of wasm module bytes is organized in states. Each
-// state provides a buffer to store the bytes required for the current state,
-// information on how many bytes have already been received, how many bytes
-// are needed, and a {Next} function which starts the next state once all
-// bytes of the current state were received.
-//
-// The states change according to the following state diagram:
-//
-//       Start
-//         |
-//         |
-//         v
-// DecodeModuleHeader
-//         |   _________________________________________
-//         |   |                                        |
-//         v   v                                        |
-//  DecodeSectionID --> DecodeSectionLength --> DecodeSectionPayload
-//         A                  |
-//         |                  | (if the section id == code)
-//         |                  v
-//         |      DecodeNumberOfFunctions -- > DecodeFunctionLength
-//         |                                          A    |
-//         |                                          |    |
-//         |  (after all functions were read)         |    v
-//         ------------------------------------- DecodeFunctionBody
-//
+/// The decoding of a stream of wasm module bytes is organized in states. Each
+/// state provides a buffer to store the bytes required for the current state,
+/// information on how many bytes have already been received, how many bytes
+/// are needed, and a {Next} function which starts the next state once all
+/// bytes of the current state were received.
+///
+/// The states change according to the following state diagram:
+///
+///       Start
+///         |
+///         |
+///         v
+/// DecodeModuleHeader
+///         |   _________________________________________
+///         |   |                                        |
+///         v   v                                        |
+///  DecodeSectionID --> DecodeSectionLength --> DecodeSectionPayload
+///         A                  |
+///         |                  | (if the section id == code)
+///         |                  v
+///         |      DecodeNumberOfFunctions -- > DecodeFunctionLength
+///         |                                          A    |
+///         |                                          |    |
+///         |  (after all functions were read)         |    v
+///         ------------------------------------- DecodeFunctionBody
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingDecoder_DecodingState_vtable {
@@ -230,29 +230,29 @@ impl StreamingDecoder_DecodingState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // The number of bytes which were already received.
+    /// The number of bytes which were already received.
     #[inline]
     pub unsafe fn offset(this: *const Self) -> usize { (*this).offset_ }
 
     #[inline]
     pub unsafe fn set_offset(this: *mut Self, value: usize) { (*this).offset_ = value; }
 
-    // A flag to indicate if finishing the streaming decoder is allowed without
-    // error.
+    /// A flag to indicate if finishing the streaming decoder is allowed without
+    /// error.
     #[inline]
     pub unsafe fn is_finishing_allowed(this: *const Self) -> bool { false }
 }
 
-// An abstract class to share code among the states which decode VarInts. This
-// class takes over the decoding of the VarInt and then calls the actual decode
-// code with the decoded value.
+/// An abstract class to share code among the states which decode VarInts. This
+/// class takes over the decoding of the VarInt and then calls the actual decode
+/// code with the decoded value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingDecoder_DecodeVarInt32 {
     pub base: StreamingDecoder_DecodingState,
     pub byte_buffer_: [u8; kMaxVarInt32Size],
-    // The maximum valid value decoded in this state. {Next} returns an error if
-    // this value is exceeded.
+    /// The maximum valid value decoded in this state. {Next} returns an error if
+    /// this value is exceeded.
     pub max_value_: usize,
     pub field_name_: *const i8,
     pub value_: usize,
@@ -378,7 +378,7 @@ impl StreamingDecoder_DecodeModuleHeader {
         base_ArrayVector_T_243_ac2ff::<u8, 8>(&raw mut (*this).byte_buffer_)
     }
 
-    // The size of the module header.
+    /// The size of the module header.
     pub const kModuleHeaderSize: usize = 8;
 }
 
@@ -387,7 +387,7 @@ impl StreamingDecoder_DecodeModuleHeader {
 pub struct StreamingDecoder_DecodeSectionID {
     pub base: StreamingDecoder_DecodingState,
     pub id_: u8,
-    // The start offset of this section in the module.
+    /// The start offset of this section in the module.
     pub module_offset_: u32,
 }
 
@@ -449,7 +449,7 @@ impl StreamingDecoder_DecodeSectionID {
 pub struct StreamingDecoder_DecodeSectionLength {
     pub base: StreamingDecoder_DecodeVarInt32,
     pub section_id_: u8,
-    // The start offset of this section in the module.
+    /// The start offset of this section in the module.
     pub module_offset_: u32,
 }
 
@@ -781,6 +781,7 @@ impl StreamingDecoder_DecodeFunctionBody {
 }
 
 impl StreamingDecoder {
+    /// The buffer passed into OnBytesReceived is owned by the caller.
     pub unsafe fn OnBytesReceived(this: *mut Self, mut bytes: base_Vector_d161b<u8>) {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"OnBytesReceived(%zu bytes)\n".as_ptr(), rt::va!(bytes.size()));
@@ -791,6 +792,7 @@ impl StreamingDecoder {
         if (*this).stream_state_ == Self::kDiscarded {
             return;
         }
+        // {OnBytesReceived} should not be called after {Finish} or {Abort}.
         let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::kReceivingBytes, (*this).stream_state_);
         rt::check!(_cmp, V8_Fatal, c"StreamState::kReceivingBytes == stream_state_");
         // Note: The bytes are passed by the embedder, and they might point into the
@@ -800,12 +802,14 @@ impl StreamingDecoder {
         // remember up to two byte vectors to process after copying.
         let mut copied_bytes: [base_Vector_d161b<u8>; 2] =
             [base_Vector_d161b::<u8>::new(), base_Vector_d161b::<u8>::new()];
+        // Fill the previous vector, growing up to 16kB. After that, allocate new
+        // vectors on overflow.
         let mut last_wire_byte_vector = vector_vector_u8::back(&raw mut (*this).full_wire_bytes_);
         let existing_vector_size = vector_JsType::size(last_wire_byte_vector);
         let remaining_capacity =
             vector_JsType::capacity(last_wire_byte_vector).max(16 * KB as usize).wrapping_sub(existing_vector_size);
         let bytes_for_existing_vector = remaining_capacity.min(bytes.size());
-        vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
             last_wire_byte_vector,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(last_wire_byte_vector)),
             bytes.data(),
@@ -824,10 +828,10 @@ impl StreamingDecoder {
                 .size()
                 .wrapping_sub(bytes_for_existing_vector)
                 .max(2usize.wrapping_mul(vector_JsType::capacity(last_wire_byte_vector)));
-            vector_vector_u8::__Cr_emplace_back_1088_22537(&raw mut (*this).full_wire_bytes_);
+            vector_vector_u8::__Cr_emplace_back_1091_22537(&raw mut (*this).full_wire_bytes_);
             last_wire_byte_vector = vector_vector_u8::back(&raw mut (*this).full_wire_bytes_);
             vector_JsType::__Cr_reserve_usize_4df19(last_wire_byte_vector, new_capacity);
-            vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+            vector_JsType::__Cr_insert_T_T_T_542_8ec91(
                 last_wire_byte_vector,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(last_wire_byte_vector)),
                 bytes.data().add(bytes_for_existing_vector),
@@ -835,6 +839,7 @@ impl StreamingDecoder {
             );
             copied_bytes[1] = base_VectorOf_T_256_c0fd9::<u8>(last_wire_byte_vector).to_Vector_const_u8_u8();
         }
+        // Do not access `bytes` any more after copying.
         bytes = base_Vector_d161b::<u8>::new();
         // Skip processing the bytes if we assume that we can deserialize the module
         // in the end.
@@ -878,6 +883,8 @@ impl StreamingDecoder {
 }
 
 impl StreamingDecoder_DecodingState {
+    /// Reads the bytes for the current state and returns the number of read
+    /// bytes.
     pub unsafe fn ReadBytes(this: *mut Self, streaming: *mut StreamingDecoder, bytes: base_Vector_d161b<u8>) -> usize {
         let remaining_buf =
             ((**(this as *const *const StreamingDecoder_DecodingState_vtable)).buffer)(this).op_add(Self::offset(this));
@@ -892,6 +899,10 @@ impl StreamingDecoder_DecodingState {
 }
 
 impl StreamingDecoder {
+    /// If `can_finish_synchronously` is true, successful cached-module
+    /// deserialization via `caching_callback` may invoke the completion callback
+    /// synchronously on the current stack (when allowed on the Isolate);
+    /// otherwise completion is always deferred to a foreground task.
     pub unsafe fn Finish(
         this: *mut Self,
         caching_callback: *const __Cr_function_703b7<
@@ -903,6 +914,9 @@ impl StreamingDecoder {
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"Finish\n".as_ptr(), rt::va!());
         }
+        // {Finish} should not be called after {Finish} or {Abort}.
+        // We check for those explicitly to understand failures like
+        // https://crbug.com/462888125 better.
         let _cmp = base_CmpNEImpl_T_T_425_6be21(Self::kFinished, (*this).stream_state_);
         rt::check!(_cmp, V8_Fatal, c"StreamState::kFinished != stream_state_");
         let _cmp = base_CmpNEImpl_T_T_425_6be21(Self::kAborted, (*this).stream_state_);
@@ -913,6 +927,8 @@ impl StreamingDecoder {
         if (*this).stream_state_ == Self::kDiscarded {
             return;
         }
+        // Do not update the stream state yet (to `kFinished`), as we will feed back
+        // the wire bytes into `OnBytesReceived` if deserialization fails below.
         let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::kReceivingBytes, (*this).stream_state_);
         rt::check!(_cmp, V8_Fatal, c"StreamState::kReceivingBytes == stream_state_");
         let _cmp = CmpEQImpl_bool_bool(
@@ -952,6 +968,7 @@ impl StreamingDecoder {
                 total_length = total_length.wrapping_add(vector_JsType::size(bytes));
             }
             if Self::ok(this) {
+                // {DecodeSectionLength} enforces this with graceful error reporting.
                 let _cmp = CmpLEImpl_usize_usize(total_length, max_module_size());
                 rt::check!(_cmp, V8_Fatal, c"total_length <= max_module_size()");
             }
@@ -990,6 +1007,7 @@ impl StreamingDecoder {
             if caching_interface.did_deserialize {
                 return;
             }
+            // If we did not deserialize then `wire_bytes` still holds our owned copy.
             // The embedder did not provide a cached module or deserialization failed.
             // Restart decoding using |bytes_copy|.
             // Reset {full_wire_bytes} to a single empty vector.
@@ -1003,7 +1021,10 @@ impl StreamingDecoder {
             );
             (*this).has_compiled_module_bytes_ = false;
             Self::OnBytesReceived(this, VectorOf_UniqueArray_const_u8_ref(&raw mut bytes_copy));
+            // The decoder has received all wire bytes; fall through and finish.
         }
+        // Update the stream state now to disallow further calls to {Finish} or
+        // {Abort}.
         let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::kReceivingBytes, (*this).stream_state_);
         rt::check!(_cmp, V8_Fatal, c"StreamState::kReceivingBytes == stream_state_");
         (*this).stream_state_ = Self::kFinished;
@@ -1090,7 +1111,7 @@ impl StreamingDecoder_Finish_CachingInterface {
         this
     }
 
-    // Public API:
+    /// Public API:
     #[inline]
     pub unsafe fn GetWireBytes(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> {
         __Cr_span_af3c9::<u8, *const u8>::new_UniqueArray_const_u8_ref((*this).wire_bytes)
@@ -1121,6 +1142,8 @@ impl StreamingDecoder_Finish_CachingInterface {
             (*this).can_finish_synchronously,
         );
         if !(*this).did_deserialize {
+            // Deserialization failed; restore {processor_} and {stream_state_}
+            // so {Finish} can fall back to decoding and compiling the wire bytes.
             let _cmp = base_CmpEQImpl_T_T_424_cba87(StreamingDecoder::kFinished, (*(*this).decoder).stream_state_);
             rt::check!(_cmp, V8_Fatal, c"StreamState::kFinished == decoder->stream_state_");
             unique_ptr_StreamingProcessor::op_assign_unique_ptr_StreamingProcessor_ref(
@@ -1317,10 +1340,12 @@ impl StreamingDecoder_DecodeVarInt32 {
             );
             return new_bytes;
         }
+        // The number of bytes we actually needed to read.
         (*this).bytes_consumed_ = rt::ptr_diff(Decoder::pc(decoder), buf.begin()) as usize;
         if FlagValues::trace_wasm_streaming.to_bool() {
             PrintF(c"  ==> %zu bytes consumed\n".as_ptr(), rt::va!((*this).bytes_consumed_));
         }
+        // We read all the bytes we needed.
         new_bytes = (*this)
             .bytes_consumed_
             .wrapping_sub(StreamingDecoder_DecodingState::offset(this as *const StreamingDecoder_DecodingState));
@@ -1642,6 +1667,8 @@ impl StreamingDecoder {
         unique_ptr_StreamingProcessor::__Cr_dtor_0c6e6(&raw mut (*this).processor_);
     }
 
+    /// Initialize anything isolate-specific in this decoder. This can happen late
+    /// (after passing in bytes already), but must happen before calling `Finish`.
     pub unsafe fn InitializeIsolateSpecificInfo(this: *mut Self, isolate: *mut Isolate) {
         let failed = !Self::ok(this);
         let processor: *mut StreamingProcessor =
@@ -1659,6 +1686,7 @@ impl StreamingDecoder {
         (*this).has_compiled_module_bytes_ = true;
     }
 
+    /// Creates a buffer for the next section of the module.
     pub unsafe fn CreateNewBuffer(
         this: *mut Self,
         module_offset: u32,
@@ -1668,7 +1696,7 @@ impl StreamingDecoder {
     ) -> *mut StreamingDecoder_SectionBuffer {
         // Section buffers are allocated in the same order they appear in the module,
         // they will be processed and later on concatenated in that same order.
-        vector_shared_ptr_SectionBuffer::__Cr_emplace_back_T_1088_0c095(
+        vector_shared_ptr_SectionBuffer::__Cr_emplace_back_T_1091_0c095(
             &raw mut (*this).section_buffers_,
             &mut rt::scoped(make_shared_SectionBuffer_2de4(module_offset, section_id, length, length_bytes)).0,
         );
@@ -1751,6 +1779,9 @@ impl StreamingDecoder {
     }
 
     pub unsafe fn Fail(this: *mut Self) {
+        // {Fail} is called as part of {Finish} and {Abort}, so we can be in any
+        // state. But we must still have a processor, i.e.  {Abort} or {Finish} have
+        // not completed yet.
         if !op_eq::<StreamingProcessor, __Cr_default_delete_b7b17<StreamingProcessor>>(
             (*this).processor_,
             std::ptr::null_mut::<rt::c_void>(),
@@ -1762,6 +1793,8 @@ impl StreamingDecoder {
         }
     }
 
+    /// Notify the StreamingDecoder that the job is finished and the
+    /// StreamingProcessor should not be called anymore.
     pub unsafe fn NotifyCompilationStopped(this: *mut Self) {
         // This is safe to happen in pretty much any state.
         // Update `kReceivingBytes` to `kDiscarded`, but keep `kAborted` or
@@ -1783,14 +1816,14 @@ impl StreamingDecoder {
     }
 }
 
-// This class is an interface for the StreamingDecoder to start the processing
-// of the incoming module bytes. The StreamingDecoder will call the methods
-// of the StreamingProcessor as the corresponding parts of the module are
-// decoded.
-//
-// In the case of asynchronous streaming compilation, the
-// {AsyncStreamingProcessor} (in module-compiler.cc) is used to connect the
-// decoder to an {AsyncCompileJob}.
+/// This class is an interface for the StreamingDecoder to start the processing
+/// of the incoming module bytes. The StreamingDecoder will call the methods
+/// of the StreamingProcessor as the corresponding parts of the module are
+/// decoded.
+///
+/// In the case of asynchronous streaming compilation, the
+/// {AsyncStreamingProcessor} (in module-compiler.cc) is used to connect the
+/// decoder to an {AsyncCompileJob}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingProcessor_vtable {
@@ -1851,9 +1884,9 @@ impl StreamingProcessor {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// The StreamingDecoder takes a sequence of byte arrays, each received by a call
-// of {OnBytesReceived}, and extracts the bytes which belong to section payloads
-// and function bodies.
+/// The StreamingDecoder takes a sequence of byte arrays, each received by a call
+/// of {OnBytesReceived}, and extracts the bytes which belong to section payloads
+/// and function bodies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamingDecoder_vtable {
@@ -1909,9 +1942,16 @@ impl StreamingDecoder {
 
     #[inline]
     pub unsafe fn SetUrl(this: *mut Self, url: basic_string_view<i8, char_traits_i8>) {
+        // We shouldn't modify {url_} while it is being read. The API contract
+        // hence states that {SetUrl()} must be called early.
+        // Enforcing this with a CHECK is possibly racy when an attacker with an
+        // in-sandbox corruption primitive performs a swapping attack. If that
+        // becomes a problem, we can add a lock. As an attack mitigation, a CHECK
+        // that fails most of the time is probably good enough.
         let _cmp = base_CmpEQImpl_T_T_424_cba87((*this).stream_state_, Self::kReceivingBytes);
         rt::check!(_cmp, V8_Fatal, c"stream_state_ == kReceivingBytes");
         string::assign_string_view_0((*this).url_.op_arrow(), url);
+        // Safely crash if a race did happen:
         let _cmp = base_CmpEQImpl_T_T_424_cba87((*this).stream_state_, Self::kReceivingBytes);
         rt::check!(_cmp, V8_Fatal, c"stream_state_ == kReceivingBytes");
     }

@@ -93,6 +93,10 @@ impl DefaultForegroundTaskRunner {
         }
     }
 
+    /// The same as PostTask or PostNonNestableTask, but the lock is already held
+    /// by the caller. If the task runner is already terminated, the task is
+    /// returned (such that it can be deleted later, after releasing the lock).
+    /// Otherwise, nullptr is returned.
     pub unsafe fn PostTaskLocked(
         this: *mut Self,
         mut task: __Cr_unique_ptr_Task_abff1,
@@ -114,6 +118,7 @@ impl DefaultForegroundTaskRunner {
         __Cr_unique_ptr_Task_abff1::new_157()
     }
 
+    /// v8::TaskRunner implementation.
     pub unsafe fn PostTaskImpl(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, location: *const SourceLocation) {
         let _task = rt::guard(&raw mut task);
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -130,6 +135,8 @@ impl DefaultForegroundTaskRunner {
 
     pub unsafe fn MonotonicallyIncreasingTime(this: *mut Self) -> f64 { rt::known((*this).time_function_)() }
 
+    /// The same as PostDelayedTask or PostNonNestableDelayedTask, but the lock is
+    /// already held by the caller.
     pub unsafe fn PostDelayedTaskLocked(
         this: *mut Self,
         mut task: __Cr_unique_ptr_Task_abff1,
@@ -196,6 +203,7 @@ impl DefaultForegroundTaskRunner {
         queue_unique_ptr_IdleTask::__Cr_push_T_ea41d(&raw mut (*this).idle_task_queue_, &raw mut task);
     }
 
+    /// v8::TaskRunner implementation.
     pub unsafe fn IdleTasksEnabled(this: *mut Self) -> bool {
         (*this).idle_task_support_ == idle_task_support::kEnabled
     }
@@ -222,6 +230,9 @@ impl DefaultForegroundTaskRunner {
 
     pub unsafe fn NonNestableDelayedTasksEnabled(this: *const Self) -> bool { true }
 
+    /// A non-nestable task is poppable only if the task runner is not nested,
+    /// i.e. if a task is not being run from within a task. A nestable task is
+    /// always poppable.
     pub unsafe fn HasPoppableTaskInQueue(this: *const Self) -> bool {
         if (*this).nesting_depth_ == 0 {
             return !deque_pair_Nestability_unique_ptr_Task::empty(&raw const (*this).task_queue_);
@@ -239,6 +250,9 @@ impl DefaultForegroundTaskRunner {
         false
     }
 
+    /// Move delayed tasks that hit their deadline to the main queue. Returns all
+    /// tasks that expired but were not scheduled because the task runner was
+    /// terminated.
     pub unsafe fn MoveExpiredDelayedTasksLocked(ret: *mut vector_unique_ptr_Task, this: *mut Self) {
         let mut nestability: DefaultForegroundTaskRunner_Nestability = 0;
         *ret = vector_unique_ptr_Task::new();
@@ -252,7 +266,7 @@ impl DefaultForegroundTaskRunner {
             let mut to_delete = Self::PostTaskLocked(this, __Cr_unique_ptr_Task_abff1::new(&raw mut task), nestability);
             let _to_delete = rt::guard(&raw mut to_delete);
             if to_delete.to_bool() {
-                vector_unique_ptr_Task::__Cr_emplace_back_T_1088_e9251(ret, &raw mut to_delete);
+                vector_unique_ptr_Task::__Cr_emplace_back_T_1091_e9251(ret, &raw mut to_delete);
             }
         }
         core::mem::forget(_expired_tasks_to_delete);
@@ -303,6 +317,7 @@ impl DefaultForegroundTaskRunner {
         task
     }
 
+    /// A caller of this function has to hold {mutex_}.
     pub unsafe fn PopTaskFromDelayedQueueLocked(
         this: *mut Self,
         nestability: *mut DefaultForegroundTaskRunner_Nestability,
@@ -455,7 +470,7 @@ impl DefaultForegroundTaskRunner {
     pub const kNonNestable: DefaultForegroundTaskRunner_Nestability = 1;
 }
 
-// Some helper constructs for the {delayed_task_queue_}.
+/// Some helper constructs for the {delayed_task_queue_}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultForegroundTaskRunner_DelayedEntry {
@@ -496,10 +511,10 @@ impl DefaultForegroundTaskRunner_DelayedEntry {
     pub unsafe fn dtor(this: *mut Self) { __Cr_unique_ptr_Task_abff1::__Cr_dtor_82e25(&raw mut (*this).task); }
 }
 
-// Define a comparison operator for the delayed_task_queue_ to make sure
-// that the unique_ptr in the DelayedEntry is not accessed in the priority
-// queue. This is necessary because we have to reset the unique_ptr when we
-// remove a DelayedEntry from the priority queue.
+/// Define a comparison operator for the delayed_task_queue_ to make sure
+/// that the unique_ptr in the DelayedEntry is not accessed in the priority
+/// queue. This is necessary because we have to reset the unique_ptr when we
+/// remove a DelayedEntry from the priority queue.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultForegroundTaskRunner_DelayedEntryCompare {

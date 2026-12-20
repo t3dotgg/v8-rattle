@@ -603,6 +603,10 @@ use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
 impl Isolate {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Returns the PerIsolateThreadData for the current thread (or nullptr if one
+    /// is not currently set).
     #[inline(always)]
     pub unsafe fn CurrentPerIsolateThreadData() -> *mut Isolate_PerIsolateThreadData {
         *g_current_per_isolate_thread_data_.p()
@@ -616,6 +620,7 @@ impl Isolate {
         (*Self::thread_local_top(this)).context_ = context;
     }
 
+    /// Returns the current native context.
     #[inline]
     pub unsafe fn native_context(this: *mut Self) -> Handle<NativeContext> {
         internal_handle_T_Isolate_ptr_72_3c72b::<NativeContext>(
@@ -647,6 +652,10 @@ impl Isolate {
     pub unsafe fn GetIncumbentContext(this: *mut Self) -> DirectHandle<NativeContext> {
         let maybe_topmost_script_having_context = Self::topmost_script_having_context(this);
         if !maybe_topmost_script_having_context.base.is_null() {
+            // The topmost script-having context value is guaranteed to be valid only
+            // inside the Api callback however direct calls of Api callbacks from
+            // builtins or optimized code do not change the current VM state, so we
+            // allow JS VM state too.
             let incumbent_context = Context::native_context(maybe_topmost_script_having_context.op_arrow());
             return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NativeContext>(incumbent_context, this);
         }
@@ -683,6 +692,7 @@ impl Isolate {
         (*Self::thread_local_top(this)).exception_ = exception_obj;
     }
 
+    /// Clear the exception only from V8, not from a possible external try-catch.
     #[inline]
     pub unsafe fn clear_internal_exception(this: *mut Self) {
         Tagged_Object::op_assign(
@@ -691,6 +701,7 @@ impl Isolate {
         );
     }
 
+    /// Clear thrown exception from V8 and a possible TryCatch.
     #[inline]
     pub unsafe fn clear_exception(this: *mut Self) {
         Self::clear_internal_exception(this);
@@ -772,6 +783,8 @@ impl Isolate {
         );
     }
 
+    /// Returns the global object of the current context. It could be
+    /// a builtin object, or a JS global object.
     #[inline]
     pub unsafe fn global_object(this: *mut Self) -> Handle<JSGlobalObject> {
         internal_handle_T_Isolate_ptr_72_3c72b::<JSGlobalObject>(
@@ -780,6 +793,7 @@ impl Isolate {
         )
     }
 
+    /// Returns the global proxy object of the current context.
     #[inline]
     pub unsafe fn global_proxy(this: *mut Self) -> Handle<JSGlobalProxy> {
         internal_handle_T_Isolate_ptr_72_3c72b::<JSGlobalProxy>(
@@ -790,6 +804,8 @@ impl Isolate {
 }
 
 impl Isolate_ExceptionScope {
+    /// Scope currently can only be used for regular exceptions,
+    /// not termination exception.
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let mut this = Self { isolate_: isolate, exception_: rt::room!(Handle<Object>) };
@@ -810,6 +826,8 @@ impl Isolate_ExceptionScope {
 }
 
 impl Isolate {
+    /// Returns true if array is the initial array prototype of its own creation
+    /// context.
     #[inline]
     pub unsafe fn IsInitialArrayPrototype(
         this: *mut Self,
@@ -1532,6 +1550,15 @@ pub unsafe fn DefaultEmbeddedBlobData() -> *const u8 { v8_Default_embedded_blob_
 
 pub unsafe fn DefaultEmbeddedBlobDataSize() -> u32 { *v8_Default_embedded_blob_data_size_.p() }
 
+// These variables provide access to the current embedded blob without requiring
+// an isolate instance. This is needed e.g. by
+// InstructionStream::InstructionStart, which may not have access to an isolate
+// but still needs to access the embedded blob. The variables are initialized by
+// each isolate in Init(). Writes and reads are relaxed since we can guarantee
+// that the current thread has initialized these variables before accessing
+// them. Different threads may race, but this is fine since they all attempt to
+// set the same values of the blob pointer and size.
+
 pub static current_embedded_blob_code_: rt::Global<__Cr_atomic_d8969<*const u8>> = rt::Global::zeroed();
 
 pub static current_embedded_blob_code_size_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
@@ -1542,13 +1569,34 @@ pub static current_embedded_blob_data_: rt::Global<__Cr_atomic_d8969<*const u8>>
 pub static current_embedded_blob_data_size_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
     rt::Global::zeroed();
 
-// This mutex protects access to the following variables:
-// - sticky_embedded_blob_code_
-// - sticky_embedded_blob_code_size_
-// - sticky_embedded_blob_data_
-// - sticky_embedded_blob_data_size_
-// - enable_embedded_blob_refcounting_
-// - current_embedded_blob_refs_
+// The various workflows around embedded snapshots are fairly complex. We need
+// to support plain old snapshot builds, nosnap builds, and the requirements of
+// subtly different serialization tests. There's two related knobs to twiddle:
+//
+// - The default embedded blob may be overridden by setting the sticky embedded
+// blob. This is set automatically whenever we create a new embedded blob.
+//
+// - Lifecycle management can be either manual or set to refcounting.
+//
+// A few situations to demonstrate their use:
+//
+// - A plain old snapshot build neither overrides the default blob nor
+// refcounts.
+//
+// - mksnapshot sets the sticky blob and manually frees the embedded
+// blob once done.
+//
+// - Most serializer tests do the same.
+//
+// - Nosnapshot builds set the sticky blob and enable refcounting.
+
+/// This mutex protects access to the following variables:
+/// - sticky_embedded_blob_code_
+/// - sticky_embedded_blob_code_size_
+/// - sticky_embedded_blob_data_
+/// - sticky_embedded_blob_data_size_
+/// - enable_embedded_blob_refcounting_
+/// - current_embedded_blob_refs_
 pub static current_embedded_blob_refcount_mutex_: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static sticky_embedded_blob_code_: rt::Global<*const u8> = rt::Global::new(std::ptr::null::<u8>());
@@ -1628,7 +1676,6 @@ pub unsafe fn FreeCurrentEmbeddedBlob() {
 }
 
 impl Isolate {
-    // static
     pub unsafe fn CurrentEmbeddedBlobIsBinaryEmbedded() -> bool {
         // In some situations, we must be able to rely on the embedded blob being
         // immortal immovable. This is the case if the blob is binary-embedded.
@@ -1714,6 +1761,8 @@ impl Isolate {
         *sticky_embedded_blob_data_size_.p() = 0;
     }
 
+    /// These always return the same result as static methods above, but don't
+    /// access the global atomic variable (and thus *might be* slightly faster).
     pub unsafe fn embedded_blob_code(this: *const Self) -> *const u8 { (*this).embedded_blob_code_ }
 
     pub unsafe fn embedded_blob_code_size(this: *const Self) -> u32 { (*this).embedded_blob_code_size_ }
@@ -1722,7 +1771,6 @@ impl Isolate {
 
     pub unsafe fn embedded_blob_data_size(this: *const Self) -> u32 { (*this).embedded_blob_data_size_ }
 
-    // static
     pub unsafe fn CurrentEmbeddedBlobCode() -> *const u8 {
         __atomic_base_const_u8_ptr_0::__Cr_load_memory_order_const_a0a8f(
             current_embedded_blob_code_.p() as *const __atomic_base_const_u8_ptr_0,
@@ -1730,7 +1778,6 @@ impl Isolate {
         )
     }
 
-    // static
     pub unsafe fn CurrentEmbeddedBlobCodeSize() -> u32 {
         __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*current_embedded_blob_code_size_.p()).base.base,
@@ -1738,7 +1785,6 @@ impl Isolate {
         )
     }
 
-    // static
     pub unsafe fn CurrentEmbeddedBlobData() -> *const u8 {
         __atomic_base_const_u8_ptr_0::__Cr_load_memory_order_const_a0a8f(
             current_embedded_blob_data_.p() as *const __atomic_base_const_u8_ptr_0,
@@ -1746,7 +1792,6 @@ impl Isolate {
         )
     }
 
-    // static
     pub unsafe fn CurrentEmbeddedBlobDataSize() -> u32 {
         __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*current_embedded_blob_data_size_.p()).base.base,
@@ -1754,7 +1799,9 @@ impl Isolate {
         )
     }
 
-    // static
+    /// Returns a region from which it's possible to make pc-relative (short)
+    /// calls/jumps to embedded builtins or empty region if there's no embedded
+    /// blob or if pc-relative calls are not supported.
     pub unsafe fn GetShortBuiltinsCallRegion() -> AddressRegion {
         // Update calculations below if the assert fails.
         if kMaxPCRelativeCodeRangeInMB == 0 {
@@ -1783,6 +1830,10 @@ impl Isolate {
         AddressRegion::new_usize(region_start, region_end.wrapping_sub(region_start))
     }
 
+    /// Hashes bits of the Isolate that are relevant for embedded builtins. In
+    /// particular, the embedded blob requires builtin InstructionStream object
+    /// layout and the builtins constants table to remain unchanged from
+    /// build-time.
     pub unsafe fn HashIsolateForEmbeddedBlob(this: *mut Self) -> usize {
         let mut hash = Isolate_HashIsolateForEmbeddedBlob_kSeed;
         // Hash static entries of the roots table.
@@ -1826,7 +1877,7 @@ impl Isolate {
 
 pub const Isolate_HashIsolateForEmbeddedBlob_kSeed: usize = 0;
 
-// Proceed past the flags field.
+/// Proceed past the flags field.
 pub const Isolate_HashIsolateForEmbeddedBlob_kStartOffset: i32 = Code::kInstructionSizeOffset as i32;
 
 rt::thread_local! { pub static g_current_per_isolate_thread_data_: *mut Isolate_PerIsolateThreadData; }
@@ -1834,14 +1885,15 @@ rt::thread_local! { pub static g_current_per_isolate_thread_data_: *mut Isolate_
 rt::thread_local! { pub static g_current_isolate_: *mut Isolate; }
 
 impl Isolate {
-    // static
     pub unsafe fn SetCurrent(isolate: *mut Self) { *g_current_isolate_.p() = isolate; }
 }
 
-// A global counter for all generated Isolates, might overflow.
+/// A global counter for all generated Isolates, might overflow.
 pub static isolate_counter: rt::Global<atomic_i32> = rt::Global::zeroed();
 
 impl Isolate {
+    /// Find the PerThread for this particular (isolate, thread) combination.
+    /// If one does not yet exist, allocate a new one.
     pub unsafe fn FindOrAllocatePerThreadDataForThisThread(this: *mut Self) -> *mut Isolate_PerIsolateThreadData {
         let thread_id = ThreadId::Current();
         let mut per_thread: *mut Isolate_PerIsolateThreadData;
@@ -1862,6 +1914,8 @@ impl Isolate {
         per_thread
     }
 
+    /// Discard the PerThread for this particular (isolate, thread) combination
+    /// If one does not yet exist, no-op.
     pub unsafe fn DiscardPerThreadDataForThisThread(this: *mut Self) {
         let thread_id = ThreadId::TryGetCurrent();
         if thread_id.IsValid() {
@@ -1873,11 +1927,15 @@ impl Isolate {
         }
     }
 
+    /// Find the PerThread for this particular (isolate, thread) combination
+    /// If one does not yet exist, return null.
     pub unsafe fn FindPerThreadDataForThisThread(this: *mut Self) -> *mut Isolate_PerIsolateThreadData {
         let thread_id = ThreadId::Current();
         Self::FindPerThreadDataForThread(this, thread_id)
     }
 
+    /// Find the PerThread for given (isolate, thread) combination
+    /// If one does not yet exist, return null.
     pub unsafe fn FindPerThreadDataForThread(
         this: *mut Self,
         thread_id: ThreadId,
@@ -1974,6 +2032,7 @@ impl Isolate {
         rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(wasm_code_ref_scope);
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
+        // The vector contains at least the active Wasm/JS stack:
         for stack in rt::each(
             vector_unique_ptr_StackMemory::begin(&raw mut (*this).wasm_stacks_).__i_,
             vector_unique_ptr_StackMemory::end(&raw mut (*this).wasm_stacks_).__i_,
@@ -1982,6 +2041,7 @@ impl Isolate {
         }
     }
 
+    /// Administration
     pub unsafe fn Iterate(this: *mut Self, v: *mut RootVisitor) {
         let current_t = Self::thread_local_top(this);
         Self::Iterate_ThreadLocalTop_ptr(this, v, current_t);
@@ -2031,6 +2091,8 @@ impl Isolate {
         }
     }
 
+    /// Stores a stack trace in a stack-allocated temporary buffer which will
+    /// end up in the minidump for debugging purposes.
     #[inline(never)]
     pub unsafe fn PushStackTraceAndDie(
         this: *mut Self,
@@ -2050,6 +2112,8 @@ impl Isolate {
             Isolate_PushStackTraceAndDie_Lambda::call(&Isolate_PushStackTraceAndDie_Lambda { _empty: 0 });
             rt::unreachable();
         }
+        // Constructing the stack trace requires allocations and handles and is
+        // therefore only supported on the main thread.
         rt::check!(
             LocalHeap::is_main_thread(LocalHeap::Current()),
             V8_Fatal,
@@ -2101,6 +2165,7 @@ impl Isolate_PushStackTraceAndDie_Lambda {
 }
 
 impl Isolate {
+    /// Similar to the above but without collecting the stack trace.
     #[inline(never)]
     pub unsafe fn PushParamsAndDie(
         this: *mut Self,
@@ -2139,6 +2204,8 @@ impl Isolate {
         OS::Abort()
     }
 
+    /// Like PushStackTraceAndDie but uses DumpWithoutCrashing to continue
+    /// execution.
     #[inline(never)]
     pub unsafe fn PushStackTraceAndContinue(
         this: *mut Self,
@@ -2165,6 +2232,8 @@ impl Isolate {
         ((**(this_1 as *const *const Platform_vtable)).DumpWithoutCrashing)(this_1);
     }
 
+    /// Like PushParamsAndDie but uses DumpWithoutCrashing to continue
+    /// execution.
     #[inline(never)]
     pub unsafe fn PushParamsAndContinue(
         this: *mut Self,
@@ -2214,11 +2283,11 @@ impl StackTraceFailureMessage {
         (*this).code_objects_ = [0; 4];
         (*this).js_stack_trace_ = [0; Self::kStacktraceBufferSize as usize];
         (*this).end_marker_ = Self::kEndMarker;
-        let ptrs_size: usize = size_of::<[i8; 64]>().min(ptrs_count);
+        let ptrs_size: usize = rt::len(&raw const (*this).ptrs_).min(ptrs_count);
         __Cr_copy_T_T_T_128_abaf9::<usize>(ptrs, ptrs.add(ptrs_size), &raw mut (*this).ptrs_[0]);
         if mode == Self::kIncludeStackTrace {
             // Write a stracktrace into the {js_stack_trace_} buffer.
-            let buffer_length: usize = size_of::<[i8; 32768]>();
+            let buffer_length: usize = rt::len(&raw const (*this).js_stack_trace_);
             let mut fixed =
                 FixedStringAllocator::new(&raw mut (*this).js_stack_trace_[0], buffer_length.wrapping_sub(1) as u32);
             let mut accumulator =
@@ -2231,7 +2300,7 @@ impl StackTraceFailureMessage {
             );
             // Keeping a reference to the last code objects to increase likelihood that
             // they get included in the minidump.
-            let code_objects_length: usize = size_of::<[i8; 4]>();
+            let code_objects_length: usize = rt::len(&raw const (*this).code_objects_);
             let mut i: usize = 0;
             rt::local!(it, StackFrameIterator);
             StackFrameIterator::ctor(it, (*this).isolate_);
@@ -2265,23 +2334,23 @@ pub unsafe fn IsBuiltinFunction(isolate: *mut Isolate, object: Tagged_HeapObject
         .SafeEquals_1(Builtins::code(Isolate::builtins(isolate), builtin).base.base)
 }
 
-// Check if the function is one of the known async function or
-// async generator fulfill handlers.
+/// Check if the function is one of the known async function or
+/// async generator fulfill handlers.
 pub unsafe fn IsBuiltinAsyncFulfillHandler(isolate: *mut Isolate, object: Tagged_HeapObject) -> bool {
     IsBuiltinFunction(isolate, object, builtin::AsyncFunctionAwaitResolveClosure)
         || IsBuiltinFunction(isolate, object, builtin::AsyncGeneratorAwaitResolveClosure)
         || IsBuiltinFunction(isolate, object, builtin::AsyncGeneratorYieldWithAwaitResolveClosure)
 }
 
-// Check if the function is one of the known async function or
-// async generator fulfill handlers.
+/// Check if the function is one of the known async function or
+/// async generator fulfill handlers.
 pub unsafe fn IsBuiltinAsyncRejectHandler(isolate: *mut Isolate, object: Tagged_HeapObject) -> bool {
     IsBuiltinFunction(isolate, object, builtin::AsyncFunctionAwaitRejectClosure)
         || IsBuiltinFunction(isolate, object, builtin::AsyncGeneratorAwaitRejectClosure)
 }
 
-// Check if the function is one of the known builtin rejection handlers that
-// rethrows the exception instead of catching it.
+/// Check if the function is one of the known builtin rejection handlers that
+/// rethrows the exception instead of catching it.
 pub unsafe fn IsBuiltinForwardingRejectHandler(isolate: *mut Isolate, object: Tagged_HeapObject) -> bool {
     if IsBuiltinFunction(isolate, object, builtin::PromiseCatchFinally)
         || IsBuiltinFunction(isolate, object, builtin::AsyncFromSyncIteratorCloseSyncAndRethrow)
@@ -2523,6 +2592,8 @@ impl CallSiteBuilder {
             ),
             (*this).isolate_,
         );
+        // TODO(mmarchini) save Promises list from the Promise combinator
+
         // We store the offset of the promise into the element function's
         // hash field for element callbacks.
         let promise_index = Smi::ToInt(JSReceiver::GetIdentityHash(
@@ -2675,10 +2746,10 @@ impl CallSiteBuilder {
         )
     }
 
-    // Poison stack frames below the first strict mode frame.
-    // The stack trace API should not expose receivers and function
-    // objects on frames deeper than the top-most one with a strict mode
-    // function.
+    /// Poison stack frames below the first strict mode frame.
+    /// The stack trace API should not expose receivers and function
+    /// objects on frames deeper than the top-most one with a strict mode
+    /// function.
     #[inline]
     pub unsafe fn IsStrictFrame(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         if !(*this).encountered_strict_function_ {
@@ -2691,8 +2762,8 @@ impl CallSiteBuilder {
         (*this).encountered_strict_function_
     }
 
-    // Determines whether the given stack frame should be displayed in a stack
-    // trace.
+    /// Determines whether the given stack frame should be displayed in a stack
+    /// trace.
     #[inline]
     pub unsafe fn IsVisibleInStackTrace(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         Self::ShouldIncludeFrame(this, function)
@@ -2703,10 +2774,10 @@ impl CallSiteBuilder {
             )
     }
 
-    // This mechanism excludes a number of uninteresting frames from the stack
-    // trace. This can be be the first frame (which will be a builtin-exit frame
-    // for the error constructor builtin) or every frame until encountering a
-    // user-specified function.
+    /// This mechanism excludes a number of uninteresting frames from the stack
+    /// trace. This can be be the first frame (which will be a builtin-exit frame
+    /// for the error constructor builtin) or every frame until encountering a
+    /// user-specified function.
     #[inline]
     pub unsafe fn ShouldIncludeFrame(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         match (*this).mode_ {
@@ -2765,9 +2836,9 @@ impl CallSiteBuilder {
         true
     }
 
-    // Store a deferred entry for a baseline frame.
-    // Stores the Code + raw PC offset; bytecode offset resolution
-    // happens lazily in ExpandDeferredFrames().
+    /// Store a deferred entry for a baseline frame.
+    /// Stores the Code + raw PC offset; bytecode offset resolution
+    /// happens lazily in ExpandDeferredFrames().
     #[inline]
     pub unsafe fn AppendDeferredFrame(this: *mut Self, frame: *mut JavaScriptFrame, deferred_flag: i32) -> bool {
         if Self::Full(this) {
@@ -3284,6 +3355,7 @@ pub unsafe fn CaptureAsyncStackTrace_DirectHandle_JSPromise(
                         isolate,
                     );
                 } else {
+                    // Otherwise the {promise_or_capability} must be undefined here.
                     rt::check!(
                         IsUndefined_Tagged_HeapObject(promise_or_capability.internal_op_deref_const_34859()),
                         V8_Fatal,
@@ -3489,7 +3561,7 @@ pub unsafe fn CaptureAsyncStackTrace(isolate: *mut Isolate, builder: *mut CallSi
     }
 }
 
-// Summarize a single frame and pass each logical frame to the visitor.
+/// Summarize a single frame and pass each logical frame to the visitor.
 pub unsafe fn VisitStack_CurrentScriptDataStackVisitor(
     isolate: *mut Isolate,
     visitor: *mut CurrentScriptDataStackVisitor,
@@ -3973,8 +4045,8 @@ pub unsafe fn VisitStack_StackFrameBuilder(
     }
 }
 
-// Specialized stack walk for CallSiteBuilder, handling deferred baseline
-// frames and the construct-call flag on the previous frame.
+/// Specialized stack walk for CallSiteBuilder, handling deferred baseline
+/// frames and the construct-call flag on the previous frame.
 pub unsafe fn VisitStack_ForCallSiteBuilder(isolate: *mut Isolate, visitor: *mut CallSiteBuilder) {
     rt::local!(no_js, DisallowJavascriptExecution);
     DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
@@ -4791,6 +4863,9 @@ impl CurrentScriptStackVisitor {
 }
 
 impl Isolate {
+    /// Walks the JS stack to find the first frame with a script name or
+    /// source URL. The inspected frames are the same as for the detailed stack
+    /// trace.
     pub unsafe fn CurrentScriptNameOrSourceURL(this: *mut Self) -> DirectHandle<String_> {
         let mut visitor = CurrentScriptNameStackVisitor::new(this);
         VisitStack_CurrentScriptNameStackVisitor(
@@ -4802,6 +4877,8 @@ impl Isolate {
         visitor.CurrentScriptNameOrSourceURL()
     }
 
+    /// Walks the JS stack to find the first frame with a valid script id. The
+    /// inspected frames are the same as for the detailed stack trace.
     pub unsafe fn CurrentScriptId(this: *mut Self) -> i32 {
         let mut visitor = CurrentScriptIdStackVisitor::new();
         VisitStack_CurrentScriptIdStackVisitor(
@@ -4813,6 +4890,8 @@ impl Isolate {
         visitor.CurrentScriptId()
     }
 
+    /// Walks the JS stack to find the first `frame_data.size()` frames and writes
+    /// them into `frame_data` and returns the number of frames written.
     pub unsafe fn CurrentScriptIdsAndContexts(
         this: *mut Self,
         frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>,
@@ -4830,6 +4909,8 @@ impl Isolate {
         CurrentScriptIdsAndContextsStackVisitor::FrameCount(&raw const visitor)
     }
 
+    /// Walks the JS stack to find the first `frame_data.size()` frames and writes
+    /// them into `frame_data` and returns the number of frames written.
     pub unsafe fn CurrentScriptData(
         this: *mut Self,
         frame_data: __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData>,
@@ -5213,6 +5294,8 @@ pub const Isolate_BuildMinimalStack_stackTraceOptions: StackTrace_StackTraceOpti
     StackTrace::kDetailed | StackTrace::kExposeFramesAcrossSecurityOrigins;
 
 impl Isolate {
+    /// Prints minimal stack trace without allocating on the V8 heap (native
+    /// allocations are allowed). Used for printing the JS stack on OOM errors.
     pub unsafe fn PrintMinimalStack(this: *mut Self, out: *mut _IO_FILE) {
         rt::local!(stack, string);
         Self::BuildMinimalStack(stack, this, usize::MAX);
@@ -5220,6 +5303,7 @@ impl Isolate {
         fputs(string::__Cr_c_str_const_e0295(stack), out);
     }
 
+    /// Reports the minimal stack trace as a crash key. Used for OOM errors.
     pub unsafe fn ReportStackAsCrashKey(this: *mut Self) {
         if !Self::HasCrashKeyStringCallbacks(this) {
             return;
@@ -5245,11 +5329,11 @@ impl Isolate {
         receiver: DirectHandle<JSObject>,
     ) -> MaybeDirectHandle<Object> {
         if !(*Self::thread_local_top(this)).failed_access_check_callback_.is_some() {
-            let isolate__ = this;
+            let isolate = this;
             Self::Throw(
-                isolate__,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Self::factory(isolate__), message_template::kNoAccess)
+                    Factory::NewTypeError(Self::factory(isolate), message_template::kNoAccess)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5263,11 +5347,11 @@ impl Isolate {
         let _scope = rt::scoped(HandleScope::new(this));
         let access_check_info = AccessCheckInfo::Get(this, receiver);
         if access_check_info.base.is_null() {
-            let isolate___2 = this;
+            let isolate_2 = this;
             Self::Throw(
-                isolate___2,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Self::factory(isolate___2), message_template::kNoAccess)
+                    Factory::NewTypeError(Self::factory(isolate_2), message_template::kNoAccess)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5287,15 +5371,16 @@ impl Isolate {
                 rt::same_bytes(Utils::ToLocal_DirectHandle_Object(data)),
             );
         }
-        let isolate___3 = this;
-        if Self::has_exception(isolate___3) {
+        let isolate_3 = this;
+        if Self::has_exception(isolate_3) {
             return MaybeDirectHandle::<Object>::new();
         }
-        let isolate___4 = this;
+        // Throw exception even the callback forgot to do so.
+        let isolate_4 = this;
         Self::Throw(
-            isolate___4,
+            isolate_4,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Self::factory(isolate___4), message_template::kNoAccess)
+                Factory::NewTypeError(Self::factory(isolate_4), message_template::kNoAccess)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -5306,11 +5391,17 @@ impl Isolate {
         MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe)
     }
 
+    /// Returns if the given context may access the given global object. If
+    /// the result is false, the exception is guaranteed to be
+    /// set.
     pub unsafe fn MayAccess(
         this: *mut Self,
         accessing_context: DirectHandle<NativeContext>,
         receiver: DirectHandle<JSObject>,
     ) -> bool {
+        // Check for compatibility between the security tokens in the
+        // current lexical context and the accessed object.
+
         // During bootstrapping, callback functions are not enabled yet.
         if Bootstrapper::IsActive(Self::bootstrapper(this)) {
             return true;
@@ -5352,6 +5443,7 @@ impl Isolate {
         }
     }
 
+    /// Out of resource exception helpers.
     pub unsafe fn StackOverflow(this: *mut Self) -> Tagged_Object {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             FatalNoSecurityImpact(c"Aborting on stack overflow".as_ptr(), rt::va!());
@@ -5373,7 +5465,7 @@ impl Isolate {
         );
         let no_caller = DirectHandle::<Object>::new();
         let mut exception = DirectHandle::<JSObject>::new();
-        let isolate__ = this;
+        let isolate = this;
         if !ErrorUtils::Construct_FrameSkipMode(
             this,
             fun,
@@ -5387,7 +5479,7 @@ impl Isolate {
         .internal_To_T_const_85_50569(&raw mut exception)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         JSObject::AddProperty_DirectHandle_Name(
@@ -5534,6 +5626,11 @@ impl Isolate {
             }
             let _state = rt::scoped(VMState::<6>::new(this));
             let _handle_scope = rt::scoped(HandleScope::new(this));
+            // API interrupt callbacks are forbidden from executing JavaScript on the
+            // interrupted Isolate (see v8::Isolate::RequestInterrupt contract in
+            // v8-isolate.h: "Registered |callback| must not reenter interrupted
+            // Isolate.").
+
             rt::local!(no_js, DisallowJavascriptExecution);
             DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, this);
             let _no_js = rt::guard(no_js);
@@ -5759,17 +5856,19 @@ impl Isolate {
     }
 }
 
-// If the abort-on-uncaught-exception flag is specified, and if the
-// embedder didn't specify a custom uncaught exception callback,
-// or if the custom callback determined that V8 should abort, then
-// abort.
-// Cache the flag on a static so that we can modify the value looked up below
-// in the presence of read-only flags.
+/// If the abort-on-uncaught-exception flag is specified, and if the
+/// embedder didn't specify a custom uncaught exception callback,
+/// or if the custom callback determined that V8 should abort, then
+/// abort.
+/// Cache the flag on a static so that we can modify the value looked up below
+/// in the presence of read-only flags.
 pub static Isolate_CreateMessageOrAbort_abort_on_uncaught_exception: rt::Global<bool> = rt::Global::zeroed();
 
 pub static Isolate_CreateMessageOrAbort_abort_on_uncaught_exception_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Isolate {
+    /// Exception throwing support. The caller should use the result of Throw() as
+    /// its return value. Returns the Exception sentinel.
     pub unsafe fn Throw(
         this: *mut Self,
         raw_exception: Tagged_Object,
@@ -5777,6 +5876,11 @@ impl Isolate {
         is_stack_overflow: bool,
     ) -> Tagged_Object {
         if Self::has_exception(this) {
+            // A termination exception may have been thrown while preparing
+            // {raw_exception}, e.g. by the near heap limit callback
+            // (crbug.com/409487530).
+            // In this case ignore the current error and propagate the termination
+            // exception instead. Any other kind of exception is unexpected.
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new(Self::heap(this)).exception().base.base.base,
             );
@@ -5902,6 +6006,10 @@ impl Isolate {
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new(Self::heap(this)).exception().base.base.base)
     }
 
+    /// Re-throw an exception.  This involves no error reporting since error
+    /// reporting was handled when the exception was thrown originally.
+    /// The first overload doesn't set the corresponding pending message, which
+    /// has to be set separately or be guaranteed to not have changed.
     pub unsafe fn ReThrow(this: *mut Self, exception: Tagged_Object) -> Tagged_Object {
         // Set the exception being re-thrown.
         Self::set_exception(this, exception);
@@ -5917,6 +6025,9 @@ impl Isolate {
         Self::ReThrow(this, exception)
     }
 
+    /// Find the correct handler for the current exception. This also
+    /// clears and returns the current exception.
+    /// namespace internal
     pub unsafe fn UnwindAndFindHandler(this: *mut Self) -> Tagged_Object {
         // TODO(v8:12676): Fix gcmole failures in this function.
         // The topmost_script_having_context value becomes outdated after frames
@@ -5991,6 +6102,7 @@ impl Isolate {
                             break 'next;
                         }
                     }
+                    // Handler must exist.
                     let frame = StackFrameIterator::frame(iter);
                     // The debugger implements the "restart frame" feature by throwing a
                     // terminate exception. Check and if we need to restart `frame`,
@@ -6004,6 +6116,8 @@ impl Isolate {
                         rt::check!(StackFrame::is_javascript(frame), V8_Fatal, c"frame->is_javascript()");
                         if StackFrame::is_optimized_js(frame) {
                             let code = StackFrame::LookupCode(frame);
+                            // The debugger triggers lazy deopt for the "to-be-restarted" frame
+                            // immediately when the CDP event arrives while paused.
                             rt::check!(
                                 Code::marked_for_deoptimization(code.op_arrow()),
                                 V8_Fatal,
@@ -6139,6 +6253,8 @@ impl Isolate {
                             );
                         }
                         StackFrame::WASM_LIFTOFF_SETUP => {
+                            // The WasmLiftoffFrameSetup builtin doesn't throw, and doesn't call
+                            // out to user code that could throw.
                             rt::fatal!(V8_Fatal, c"unreachable code");
                         }
                         StackFrame::MAGLEV | StackFrame::TURBOFAN_JS => 'switch: {
@@ -6233,7 +6349,7 @@ impl Isolate {
                                 UnoptimizedFrameConstants::RegisterStackSlotCount(BytecodeArray::register_count(
                                     UnoptimizedJSFrame::GetBytecodeArray(js_frame).op_arrow(),
                                 ));
-                            let mut context_reg: i32 = 0;
+                            let mut context_reg: i32 = 0; // Will contain register index holding context.
                             let mut offset: i32 = UnoptimizedJSFrame::LookupExceptionHandlerInTable(
                                 js_frame,
                                 &raw mut context_reg,
@@ -6285,6 +6401,13 @@ impl Isolate {
                                 let code =
                                     Builtins::code_handle(Self::builtins(this), builtin::InterpreterEnterAtBytecode)
                                         .internal_op_deref_const_a21ff();
+                                // We subtract a frame from visited_frames because otherwise the
+                                // shadow stack will drop the underlying interpreter entry trampoline
+                                // in which the handler runs.
+                                //
+                                // An interpreted frame cannot be the first frame we look at
+                                // because at a minimum, an exit frame into C++ has to separate
+                                // it and the context in which this C++ code runs.
                                 let _cmp = CmpGEImpl_i32_i32(visited_frames, 1);
                                 rt::check!(_cmp, V8_Fatal, c"visited_frames >= 1");
                                 return Isolate_UnwindAndFindHandler_Lambda::call(
@@ -6424,6 +6547,8 @@ impl Isolate {
                     if StackFrame::is_optimized_js(frame) {
                         // Remove per-frame stored materialized objects.
                         MaterializedObjectStore::Remove((*this).materialized_object_store_, StackFrame::fp(frame));
+                        // If there were any materialized objects, the code should be
+                        // marked for deopt.
                     }
                 }
                 StackFrameIterator::Advance(iter);
@@ -6435,7 +6560,7 @@ impl Isolate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_UnwindAndFindHandler_Lambda {
-    // Store information to be consumed by the CEntry.
+    /// Store information to be consumed by the CEntry.
     pub this_: *mut Isolate,
     pub exception: *mut Tagged_Object,
 }
@@ -6492,6 +6617,7 @@ impl Isolate_UnwindAndFindHandler_Lambda {
                     && parent
                         == WasmSuspenderObject::stack(WasmSuspenderObject::parent(suspender.op_arrow()).op_arrow())
                 {
+                    // Exception escapes the current suspender, unwind to the parent.
                     suspender = WasmSuspenderObject::parent(suspender.op_arrow());
                     WasmSuspenderObject::set_stack(suspender.op_arrow(), std::ptr::null_mut::<StackMemory>());
                 }
@@ -6663,6 +6789,7 @@ pub unsafe fn PredictException(summary: *const FrameSummary, isolate: *mut Isola
             AbstractCode::GetCode(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
         ));
     }
+    // Must have been constructed from a bytecode array.
     let _cmp = CmpEQImpl_CodeKind_CodeKind(
         code_kind::INTERPRETED_FUNCTION,
         AbstractCode::kind(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -6721,6 +6848,7 @@ pub unsafe fn PredictExceptionCatchAtFrame(iterator: *const StackFrameSummaryIte
                 }
             }
         }
+        // For JavaScript frames we perform a lookup in the handler table.
         StackFrame::INTERPRETED
         | StackFrame::BASELINE
         | StackFrame::TURBOFAN_JS
@@ -6859,12 +6987,20 @@ impl Isolate {
         }
     }
 
+    /// Attempts to compute the current source location, storing the
+    /// result in the target out parameter. The source location is attached to a
+    /// Message object as the location which should be shown to the user. It's
+    /// typically the top-most meaningful location on the stack.
     pub unsafe fn ComputeLocation(this: *mut Self, target: *mut MessageLocation) -> bool {
         rt::local!(it, DebuggableStackFrameIterator);
         DebuggableStackFrameIterator::ctor(it, this);
         if DebuggableStackFrameIterator::done(it) {
             return false;
         }
+        // Compute the location from the function and the relocation info of the
+        // baseline code. For optimized code this will use the deoptimization
+        // information to get canonical location information.
+
         rt::local!(code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(code_ref_scope);
         let _code_ref_scope = rt::guard(code_ref_scope);
@@ -7130,6 +7266,9 @@ impl Isolate {
         MessageHandler::MakeMessageObject(this, message_template::kUncaughtException, location, exception, stack_trace)
     }
 
+    /// Similar to Isolate::CreateMessage but DOESN'T inspect the JS stack and
+    /// only looks at the "detailed stack trace" as the "simple stack trace" might
+    /// have already been stringified.
     pub unsafe fn CreateMessageFromException(
         this: *mut Self,
         exception: DirectHandle<Object>,
@@ -7171,6 +7310,12 @@ impl Isolate {
         if external_handler == kNullAddress {
             return isolate_exception_handler_type::kJavaScriptHandler;
         }
+        // The exception has been externally caught if and only if there is an
+        // external handler which is on top of the top-most JS_ENTRY handler.
+        //
+        // Note, that finally clauses would re-throw an exception unless it's aborted
+        // by jumps in control flow (like return, break, etc.) and we'll have another
+        // chance to set proper v8::TryCatch later.
         if external_handler < js_handler {
             return isolate_exception_handler_type::kExternalTryCatch;
         }
@@ -7214,6 +7359,10 @@ impl Isolate {
         if !Self::is_catchable_by_javascript(this, exception_obj) {
             return;
         }
+        // Determine whether the message needs to be reported to all message handlers
+        // depending on whether the topmost external v8::TryCatch is verbose. We know
+        // there's no JavaScript handler on top; if there was, we would've returned
+        // early.
         let should_report_exception: bool = if top_handler == isolate_exception_handler_type::kExternalTryCatch {
             TryCatch::IsVerbose(Self::try_catch_handler(this))
         } else {
@@ -7484,7 +7633,7 @@ pub const kCatch: PromiseMethod = 1;
 pub const kFinally: PromiseMethod = 2;
 pub const kInvalid: PromiseMethod = 3;
 
-// Requires the iterator to be on a GetNamedProperty instruction
+/// Requires the iterator to be on a GetNamedProperty instruction
 pub unsafe fn GetPromiseMethod(isolate: *mut Isolate, iterator: *const BytecodeArrayIterator) -> PromiseMethod {
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(BytecodeArrayIterator::GetConstantForOperand(
         iterator, 1, isolate,
@@ -7638,6 +7787,10 @@ pub unsafe fn CallsCatchMethod_Isolate_ptr(
         }
         // The register it stores to will be assumed to be our promise
         let promise_register = BytecodeArrayIterator::GetStarTargetRegister(iterator).index();
+        // TODO(crbug/40283993): Should we loop over non-matching instructions here
+        // to allow code like
+        // `const promise = foo(); console.log(...); promise.catch(...);`?
+
         BytecodeArrayIterator::Advance(iterator);
         // We should be on a GetNamedProperty instruction.
         if BytecodeArrayIterator::done(iterator)
@@ -7735,6 +7888,9 @@ pub unsafe fn CallsCatchMethod(iterator: *const StackFrameSummaryIterator) -> bo
 }
 
 impl Isolate {
+    /// Walks the call stack and promise tree and calls a callback on every
+    /// function an exception is likely to hit. Used in catch prediction.
+    /// Returns true if the exception is expected to be caught.
     pub unsafe fn WalkCallStackAndPromiseTree(
         this: *mut Self,
         mut rejected_promise: MaybeDirectHandle<JSPromise>,
@@ -7778,6 +7934,7 @@ impl Isolate {
             && Self::TopExceptionHandlerType(this, Tagged_Object::new())
                 == isolate_exception_handler_type::kExternalTryCatch
         {
+            // caught by external
             return true;
         }
         // Search for an exception handler by performing a full walk over the stack.
@@ -7816,6 +7973,7 @@ impl Isolate {
                         }
                         Self::CAUGHT_BY_JAVASCRIPT => {
                             caught = true;
+                            // Unless this is a promise rejection and the function is not async...
                             let summary = StackFrameSummaryIterator::frame_summary(iter);
                             if is_promise_rejection && FrameSummary::IsJavaScript(summary) {
                                 // If the catch happens in an async function, assume it will
@@ -8095,6 +8253,7 @@ impl Isolate {
         true
     }
 
+    /// Register a finalizer to be called at isolate teardown.
     pub unsafe fn RegisterManagedPtrDestructor(this: *mut Self, destructor: *mut ManagedPtrDestructor) {
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*destructor).shared_)
             && !Self::is_shared_space_isolate(this)
@@ -8116,6 +8275,7 @@ impl Isolate {
         *list = destructor;
     }
 
+    /// Removes a previously-registered shared object finalizer.
     pub unsafe fn UnregisterManagedPtrDestructor(this: *mut Self, destructor: *mut ManagedPtrDestructor) {
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*destructor).shared_)
             && !Self::is_shared_space_isolate(this)
@@ -8142,7 +8302,6 @@ impl Isolate {
         (*destructor).next_ = std::ptr::null_mut::<ManagedPtrDestructor>();
     }
 
-    // static
     pub unsafe fn IterateRegistersAndStackOfSimulator(visitor: *mut StackVisitor) {
         let isolate = Self::TryGetCurrent();
         if isolate.is_null() {}
@@ -8194,6 +8353,9 @@ impl Isolate {
         Heap::set_shared_wasm_memories(Self::heap(this), shared_wasm_memories.internal_op_deref_const_6bcd5());
     }
 
+    /// Centralizes all the shared logic for switching stacks: saving the register
+    /// state, updating the active stack, the stack pointer, the stack limit, the
+    /// central stack info, ...
     pub unsafe fn SwitchStacks_2_1(
         this: *mut Self,
         from: *mut StackMemory,
@@ -8272,6 +8434,7 @@ impl Isolate {
         let mut prev = from;
         let mut skipped = (*StackMemory::jmpbuf(from)).parent;
         while skipped != to {
+            // Should have been checked already.
             prev = skipped;
             skipped = (*StackMemory::jmpbuf(skipped)).parent;
         }
@@ -8332,6 +8495,7 @@ impl Isolate {
         let mut prev = from;
         let mut skipped = (*StackMemory::jmpbuf(from)).parent;
         while skipped != to {
+            // Should have been checked already.
             prev = skipped;
             skipped = (*StackMemory::jmpbuf(skipped)).parent;
         }
@@ -8365,11 +8529,19 @@ impl Isolate {
         }
     }
 
+    /// Retires {stack}, to be called when returning or throwing from this
+    /// stack.
+    /// This updates the {StackMemory} state, removes it from the global
+    /// {wasm_stacks_} vector and clears the EPT entry of the {WasmStackObject}.
+    /// This does not update the {ActiveContinuation} root or the stack limit.
     pub unsafe fn RetireWasmStack(this: *mut Self, stack: *mut StackMemory) {
+        // Clear the owning {WasmStackObject}'s external pointer to prevent a UAF.
+
         ExternalPointerTable_ManagedResource::ClearExternalPointerTableEntry(
             stack as *mut ExternalPointerTable_ManagedResource,
         );
         let index = StackMemory::index(stack);
+        // We can only return from a stack that was still in the global list.
         let mut stack_ptr =
             unique_ptr_StackMemory::new(vector_unique_ptr_StackMemory::op_index(Self::wasm_stacks(this), index));
         let _stack_ptr = rt::guard(&raw mut stack_ptr);
@@ -8441,14 +8613,14 @@ impl Isolate_ThreadDataTable {
 }
 
 impl Isolate {
-    // static
+    /// Creates Isolate object. Must be used instead of constructing Isolate with
+    /// new operator.
     pub unsafe fn New() -> *mut Self { Self::New_IsolateGroup_ptr(IsolateGroup::AcquireDefault()) }
 
-    // static
     pub unsafe fn New_IsolateGroup_ptr(group: *mut IsolateGroup) -> *mut Self { Self::Allocate(group) }
 
-    // static
     pub unsafe fn Allocate(group: *mut IsolateGroup) -> *mut Self {
+        // v8::V8::Initialize() must be called before creating any isolates.
         // Allocate Isolate itself on C++ heap, ensuring page alignment.
         let isolate_ptr = AlignedAlloc(size_of::<Self>(), kMinimumOSPageSize as usize);
         // IsolateAllocator manages the virtual memory resources for the Isolate.
@@ -8457,14 +8629,20 @@ impl Isolate {
         isolate
     }
 
-    // static
+    /// A convenience helper that deinitializes and frees the isolate.
     pub unsafe fn Delete(isolate: *mut Self) {
         Self::Deinitialize(isolate);
         Self::Free(isolate);
     }
 
-    // static
+    /// Deinitialize Isolate object. Must be used instead of delete operator.
+    /// Destroys the non-default isolates. Sets default isolate into
+    /// "has_been_disposed" state rather then destroying, for legacy API reasons.
+    /// Another Free() call must be done after the isolate is deinitialized.
+    /// This gives the embedder a chance to clean up before the address is released
+    /// (which maybe reused in the next allocation).
     pub unsafe fn Deinitialize(isolate: *mut Self) {
+        // v8::V8::Dispose() must only be called after deleting all isolates.
         // Temporarily set this isolate as current so that various parts of
         // the isolate can access it in their destructors without having a
         // direct pointer. We don't use Enter/Exit here to avoid
@@ -8483,7 +8661,7 @@ impl Isolate {
         Self::SetIsolateThreadLocals(saved_isolate, saved_data);
     }
 
-    // static
+    /// Frees the address of the isolate. Must be called after Deinitialize().
     pub unsafe fn Free(isolate: *mut Self) {
         // Free the memory allocated for the Isolate.
         AlignedFree(isolate as *mut rt::c_void);
@@ -8496,6 +8674,7 @@ impl Isolate {
         Heap::SetUpFromReadOnlyHeap(&raw mut (*this).heap_, (*this).read_only_heap_);
     }
 
+    /// Page allocator that must be used for allocating V8 heap pages.
     pub unsafe fn page_allocator(this: *const Self) -> *mut PageAllocator {
         IsolateGroup::page_allocator(Self::isolate_group(this))
     }
@@ -8575,9 +8754,11 @@ impl Isolate {
         (*this).host_initialize_import_meta_object_callback_ = None;
         (*this).host_create_shadow_realm_context_callback_ = None;
         string::ctor(&raw mut (*this).default_locale_);
-        rt::construct_array(&raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry, 5usize, |e_2| {
-            Isolate_ICUObjectCacheEntry::ctor(e_2)
-        });
+        rt::construct_array(
+            &raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry,
+            rt::len(&raw const (*this).icu_object_cache_),
+            |e_2| Isolate_ICUObjectCacheEntry::ctor(e_2),
+        );
         (*this).serializer_enabled_ = false;
         (*this).has_fatal_error_ = false;
         (*this).initialized_from_snapshot_ = false;
@@ -8804,8 +8985,8 @@ impl Isolate {
         (*this).external_reference_map_ = std::ptr::null_mut::<AddressToIndexHashMap>();
     }
 
-    // When profiling status changes, call this function to update the single bool
-    // cache.
+    /// When profiling status changes, call this function to update the single bool
+    /// cache.
     pub unsafe fn UpdateLogObjectRelocation(this: *mut Self) {
         (*this).log_object_relocation_ = FlagValues::verify_predictable.to_bool()
             || Self::IsLoggingCodeCreation(this)
@@ -8815,6 +8996,7 @@ impl Isolate {
             || Heap::has_heap_object_allocation_tracker(Self::heap(this));
     }
 
+    /// Remove dead microtask queues from the list.
     pub unsafe fn CompactMicrotaskQueues(this: *mut Self) {
         vector_fc75::erase___wrap_iter_0ecf(
             &raw mut (*this).microtask_queues_,
@@ -8920,6 +9102,8 @@ impl Isolate {
             __hash_const_iterator___hash_node_i32_ptr_void_ptr_ptr::op_inc(&raw mut begin_1);
         }
         unordered_set_i32_ptr::__Cr_clear_625cf(&raw mut (*this).active_dynamic_regexp_result_vectors_);
+        // Cancel all compiler tasks.
+
         if !(*this).baseline_batch_compiler_.is_null() {
             BaselineBatchCompiler::dtor((*this).baseline_batch_compiler_);
             rt::operator_delete((*this).baseline_batch_compiler_ as *mut rt::c_void);
@@ -9168,6 +9352,7 @@ impl Isolate {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // The entry stack must be empty when we get here.
         let p_1 = __atomic_base_EntryStackItem_ptr_0::to_EntryStackItem_ptr(&raw const (*this).entry_stack_.base);
         if !p_1.is_null() {
             rt::operator_delete(p_1 as *mut rt::c_void);
@@ -9283,6 +9468,8 @@ impl Isolate {
             &raw mut (*this).default_microtask_queue_,
             std::ptr::null_mut::<rt::c_void>(),
         );
+        // isolate_group_ released in caller, to ensure that all member destructors
+        // run before potentially unmapping the isolate's VirtualMemoryArea.
         __Cr_function_fn_52fc4::__Cr_dtor_7c633(&raw mut (*this).set_crash_key_string_callback_);
         __Cr_function_fn_ab8d8::__Cr_dtor_9b9ec(&raw mut (*this).allocate_crash_key_string_callback_);
         StackPool::dtor(&raw mut (*this).stack_pool_);
@@ -9319,7 +9506,10 @@ impl Isolate {
         );
         queue_pair_fn_void_ptr::__Cr_dtor_c3927::<32, 32>(&raw mut (*this).api_interrupts_queue_);
         unique_ptr_LazyCompileDispatcher::__Cr_dtor_c4178(&raw mut (*this).lazy_compile_dispatcher_);
-        rt::destroy_array(&raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry, 5usize);
+        rt::destroy_array(
+            &raw mut (*this).icu_object_cache_ as *mut Isolate_ICUObjectCacheEntry,
+            rt::len(&raw const (*this).icu_object_cache_),
+        );
         string::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
         unordered_set_i32_ptr::__Cr_dtor_eee2f(&raw mut (*this).active_dynamic_regexp_result_vectors_);
         vector_i32::__Cr_dtor_6810b(&raw mut (*this).regexp_indices_);
@@ -9357,6 +9547,9 @@ impl Isolate {
             ReadOnlyRoots::new(Self::heap(this)).termination_exception().base.base.base.ptr() as *mut rt::c_void;
     }
 
+    /// Propagate exception message to the v8::TryCatch.
+    /// If there is no external try-catch or message was successfully propagated,
+    /// then return true.
     pub unsafe fn PropagateExceptionToExternalTryCatch(
         this: *mut Self,
         top_handler: Isolate_ExceptionHandlerType,
@@ -9404,7 +9597,13 @@ pub unsafe fn GetTargetFunctionTemplateInfo(
 }
 
 impl Isolate {
+    /// Checks if the exception happened in any of the Api callback and call
+    /// the |exception_propagation_callback_|.
     pub unsafe fn NotifyExceptionPropagationCallback(this: *mut Self) {
+        // Try to figure out whether the exception was thrown directly from an
+        // Api callback and if it's the case then call the
+        // |exception_propagation_callback_| with relevant data.
+
         let ext_callback_scope = Self::external_callback_scope(this);
         rt::local!(it, StackFrameIterator);
         StackFrameIterator::ctor(it, this);
@@ -9425,6 +9624,10 @@ impl Isolate {
             is_direct_api_throw = ExternalCallbackScope::JSStackComparableAddress(ext_callback_scope) < comparable_fp;
         }
         if is_direct_api_throw {
+            // There were no crossings of "C++ -> JS" boundary at all or they happened
+            // earlier than the last crossing of the  "C++ -> Api callback" boundary.
+            // In this case all the data about Api callback is available in the
+            // |ext_callback_scope| object.
             let kind = ExternalCallbackScope::exception_context(ext_callback_scope);
             match kind {
                 exception_context::kConstructor | exception_context::kOperation => {
@@ -9498,6 +9701,11 @@ impl Isolate {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
+        // There were no crossings of "C++ -> Api callback" boundary or they
+        // happened before crossing the "C++ -> JS" boundary.
+        // In this case all the data about Api callback is available in the
+        // topmost "JS -> Api callback" frame (ApiCallbackExitFrame or
+        // ApiAccessorExitFrame).
         let this_1 = StackFrameIterator::frame(it) as *const StackFrame;
         let frame_type: StackFrame_Type = ((**(this_1 as *const *const StackFrame_vtable)).type_)(this_1);
         match frame_type {
@@ -9540,9 +9748,11 @@ impl Isolate {
                 );
             }
             StackFrame::API_INDEXED_ACCESSOR_EXIT => {
+                // These frames are not created yet.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             StackFrame::TURBOFAN_JS | StackFrame::WASM_TO_JS => {
+                // This must be a fast Api call.
                 rt::check!(
                     StackFrame::InFastCCall(StackFrameIterator::frame(it)),
                     V8_Fatal,
@@ -9557,6 +9767,7 @@ impl Isolate {
                 // No more info.
             }
             _ => {
+                // Other types are not expected, so just hard-crash.
                 let _cmp = base_CmpNEImpl_T_T_425_6be21(frame_type, frame_type);
                 rt::check!(_cmp, V8_Fatal, c"frame_type != frame_type");
             }
@@ -9700,6 +9911,7 @@ impl Isolate {
         (*this).exception_propagation_callback_ = callback;
     }
 
+    /// Returns false if already initialized.
     pub unsafe fn InitializeCounters(this: *mut Self) -> bool {
         if (*this).async_counters_.__Cr_to_bool_const_8afed() {
             return false;
@@ -9711,6 +9923,11 @@ impl Isolate {
         true
     }
 
+    /// Usually called by Init(), but can be called early e.g. to allow
+    /// testing components that require logging but not the whole
+    /// isolate.
+    ///
+    /// Safe to call more than once.
     pub unsafe fn InitializeLoggingAndCounters(this: *mut Self) {
         if (*this).v8_file_logger_.is_null() {
             let p_1 = rt::operator_new(size_of::<V8FileLogger>()) as *mut V8FileLogger;
@@ -9846,6 +10063,8 @@ impl Isolate {
             (*this).embedded_blob_code_size_ as usize,
         );
         rt::check!(!(*this).embedded_blob_code_.is_null(), V8_Fatal, c"(embedded_blob_code_) != nullptr");
+        // The un-embedded code blob is already a part of the registered code range
+        // so it's not necessary to register it again.
     }
 
     pub unsafe fn TearDownEmbeddedBlob(this: *mut Self) {
@@ -11940,6 +12159,7 @@ impl Isolate {
                     IsCallableJSFunction_InstanceType(Map::instance_type(map.op_arrow())),
                 );
                 rt::check!(_cmp, V8_Fatal, c"InstanceTypeChecker::IsCallableJSFunction(map) == InstanceTypeChecker::IsCallableJSFunction(map->instance_type())");
+                // This limit is used in various places as a fast IsJSReceiver check.
                 rt::check!(!IsPrimitiveHeapObject_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map.base.base.ptr()) < crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsPrimitiveHeapObject(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) < InstanceTypeChecker::kNonJsReceiverMapLimit");
                 rt::check!(!IsJSReceiver_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map.base.base.ptr()) >= crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) >= InstanceTypeChecker::kNonJsReceiverMapLimit");
                 rt::check!(
@@ -12012,6 +12232,7 @@ impl Isolate {
             }
             op_inc(&raw mut idx);
         }
+        // Sanity check the API
         let _cmp = CmpEQImpl_usize_usize(
             Internals::GetRoot(this as *mut crate::include::v8_isolate::Isolate, root_index::kNullValue as i32),
             ReadOnlyRoots::new_Isolate_ptr(this).null_value().base.base.base.ptr(),
@@ -12032,6 +12253,7 @@ impl Isolate {
         );
         rt::check!(_cmp, V8_Fatal, c"V8HeapCompressionScheme::base() == cage_base()");
         let create_heap_objects = shared_heap_snapshot_data.is_null();
+        // We either have both or none.
         let _enable_ro_allocation = rt::scoped(Isolate_EnableRoAllocationForSnapshotScope::new(this));
         let mut timer = ElapsedTimer::new();
         if create_heap_objects && (*v8_flags.p()).profile_deserialization.to_bool() {
@@ -12183,6 +12405,7 @@ impl Isolate {
         {
             Heap::SetIsSharedMarkingFlag(&raw mut (*this).heap_, true);
         }
+        // Set up the object heap.
         Heap::SetUp(&raw mut (*this).heap_, Self::main_thread_local_heap(this));
         MicrotaskQueue::SetUpDefaultMicrotaskQueue(this);
         Self::InitializeIsShortBuiltinCallsEnabled(this);
@@ -12234,6 +12457,8 @@ impl Isolate {
                 &raw mut (*this).string_forwarding_table_,
                 &mut rt::scoped(make_unique_StringForwardingTable_0(this)).0,
             );
+        } else {
+            // Only refer to shared string table after attaching to the shared isolate.
         }
         let code_cage: *mut VirtualMemoryCage = if !Heap::code_range(&raw mut (*this).heap_).is_null() {
             Heap::code_range(&raw mut (*this).heap_) as *mut VirtualMemoryCage
@@ -12318,6 +12543,10 @@ impl Isolate {
             (*this).shared_trusted_pointer_space_ = (*Self::shared_space_isolate(this)).shared_trusted_pointer_space_;
         }
         let read_only_js_dispatch_table_space = Heap::read_only_js_dispatch_table_space(Self::heap(this));
+        // To avoid marking trying to write to these read-only cells they are
+        // allocated black. Target code objects in the read-only dispatch table are
+        // read-only code objects.
+
         ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_AttachSpaceToReadOnlySegments_Space_ptr_69aa6(
             Self::js_dispatch_table(this) as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             read_only_js_dispatch_table_space,
@@ -12326,7 +12555,7 @@ impl Isolate {
         // Initialize the central stack for JSPI/WasmFX:
         let mut stack = StackMemory::GetCentralStackView(this);
         (*StackMemory::jmpbuf(stack)).state = JumpBuffer::Active;
-        vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1088_d12f9(Self::wasm_stacks(this), &raw mut stack);
+        vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1091_d12f9(Self::wasm_stacks(this), &raw mut stack);
         StackMemory::set_index(stack, 0);
         IsolateData::set_active_stack(
             &raw mut (*this).isolate_data_,
@@ -12527,6 +12756,7 @@ impl Isolate {
         if create_heap_objects {
             ReadOnlyHeap::DecommitGuardRegions(Self::read_only_heap(this), this);
         }
+        // Isolate initialization allocates long-lived objects directly in old space.
         // Crash keys are process-wide; only record pointer crash keys for the main
         // isolate so worker isolates do not overwrite them.
         if IsolateGroup::main_isolate(Self::isolate_group(this)) == this {
@@ -12536,6 +12766,9 @@ impl Isolate {
         true
     }
 
+    /// Initializes the current thread to run this Isolate.
+    /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
+    /// at the same time, this should be prevented using external locking.
     pub unsafe fn Enter(this: *mut Self) {
         let mut current_isolate: *mut Self = std::ptr::null_mut::<Self>();
         let current_data = Self::CurrentPerIsolateThreadData();
@@ -12568,6 +12801,10 @@ impl Isolate {
         Self::set_thread_id(this, Isolate_PerIsolateThreadData::thread_id(data));
     }
 
+    /// Exits the current thread. The previously entered Isolate is restored
+    /// for the thread.
+    /// Not thread-safe. Multiple threads should not Enter/Exit the same isolate
+    /// at the same time, this should be prevented using external locking.
     pub unsafe fn Exit(this: *mut Self) {
         let current_entry_stack = __atomic_base_EntryStackItem_ptr_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entry_stack_.base,
@@ -12795,6 +13032,8 @@ impl Isolate {
         OptimizingCompileDispatcher::Prioritize(Self::optimizing_compile_dispatcher(this), function);
     }
 
+    /// Flushes all pending concurrent optimization jobs from the optimizing
+    /// compile dispatcher's queue.
     pub unsafe fn AbortConcurrentOptimization(this: *mut Self, behavior: BlockingBehavior) {
         if Self::concurrent_recompilation_enabled(this) {
             OptimizingCompileDispatcher::Flush(Self::optimizing_compile_dispatcher(this), behavior);
@@ -12804,6 +13043,9 @@ impl Isolate {
         }
     }
 
+    /// Waits until all concurrent optimization jobs of this Isolate have
+    /// finished. Finished jobs request an interrupt for installing their code, so
+    /// they are finalized the next time interrupts are handled.
     pub unsafe fn WaitForConcurrentOptimizationJobs(this: *mut Self) {
         if Self::concurrent_recompilation_enabled(this) {
             OptimizingCompileDispatcher::WaitUntilCompilationJobsDone(Self::optimizing_compile_dispatcher(this));
@@ -12881,6 +13123,10 @@ impl Isolate {
     }
 
     pub unsafe fn NeedsSourcePositions(this: *const Self) -> bool {
+        // Static conditions.
+        // Dynamic conditions; changing any of these conditions triggers source
+        // position collection for the entire heap
+        // (CollectSourcePositionsForAllBytecodeArrays).
         (*v8_flags.p()).trace_deopt.to_bool()
             || (*v8_flags.p()).trace_turbo.to_bool()
             || (*v8_flags.p()).trace_turbo_graph.to_bool()
@@ -12896,12 +13142,18 @@ impl Isolate {
             || V8FileLogger::is_logging((*this).v8_file_logger_)
     }
 
+    /// Collect feedback vectors with data for code coverage or type profile.
+    /// Reset the list, when both code coverage and type profile are not
+    /// needed anymore. This keeps many feedback vectors alive, but code
+    /// coverage or type profile are used for debugging only and increase in
+    /// memory usage is expected.
     pub unsafe fn SetFeedbackVectorsForProfilingTools(this: *mut Self, value: Tagged_Object) {
         Heap::set_feedback_vectors_for_profiling_tools(Self::heap(this), value);
     }
 
     pub unsafe fn MaybeInitializeVectorListFromHeap(this: *mut Self) {
         if !IsUndefined(Heap::feedback_vectors_for_profiling_tools(Self::heap(this))) {
+            // Already initialized, return early.
             return;
         }
         // Collect existing feedback vectors.
@@ -13026,6 +13278,10 @@ impl Isolate {
         Context::GetNoCell(native_context.op_arrow() as *mut Context, index as i32).base.op_eq::<1>(object.base.base)
     }
 
+    /// On intent to set an element in object, make sure that appropriate
+    /// notifications occur if the set is on the elements of the array or
+    /// object prototype. Also ensure that changes to prototype chain between
+    /// Array and Object fire notifications.
     pub unsafe fn UpdateNoElementsProtectorOnSetElement(this: *mut Self, object: DirectHandle<JSObject>) {
         if !Map::is_prototype_map(
             HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
@@ -13079,6 +13335,13 @@ impl Isolate {
         if !Protectors::IsNumberStringNotRegexpLikeIntact(this) {
             return;
         }
+        // We need to protect the prototype chain of `Number.prototype` and
+        // `String.prototype`.
+        // Since `Object.prototype.__proto__` is not writable, we can assume it
+        // doesn't occur here. We detect `Number.prototype` and `String.prototype` by
+        // checking for a prototype that is a JSPrimitiveWrapper. This is a safe
+        // approximation. Using JSPrimitiveWrapper as prototype should be
+        // sufficiently rare.
         if Map::is_prototype_map(
             HeapObject::map(object.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .op_arrow(),
@@ -13157,6 +13420,8 @@ impl Isolate {
         }
     }
 
+    /// Generates a random number that is non-zero when masked
+    /// with the provided mask.
     pub unsafe fn GenerateIdentityHash(this: *mut Self, mask: u32) -> i32 {
         let mut hash: i32 = 0;
         let mut attempts: i32 = 0;
@@ -13571,6 +13836,13 @@ impl Isolate {
         ))
     }
 
+    /// Helper function for RunHostImportModuleDynamicallyCallback.
+    /// Unpacks import attributes, if present, from the second argument to dynamic
+    /// import() and returns them in a FixedArray, sorted by code point order of
+    /// the keys, in the form [key1, value1, key2, value2, ...]. Returns an empty
+    /// MaybeHandle if an error was thrown.  In this case, the host callback should
+    /// not be called and instead the caller should use the exception to
+    /// reject the import() call's Promise.
     pub unsafe fn GetImportAttributesFromArgument(
         this: *mut Self,
         maybe_import_options_argument: MaybeDirectHandle<Object>,
@@ -13584,6 +13856,8 @@ impl Isolate {
         {
             return MaybeDirectHandle::<FixedArray>::new_T_259::<FixedArray>(import_attributes_array);
         }
+        // The parser shouldn't have allowed the second argument to import() if
+        // the flag wasn't enabled.
         if !IsJSReceiver(import_options_argument.internal_op_deref_const_1a7e3()) {
             Self::Throw(
                 this,
@@ -13900,6 +14174,10 @@ impl Isolate {
         0
     }
 
+    /// PrepareBuiltinSourcePositionMap is necessary in order to preserve the
+    /// builtin source positions before the corresponding code objects are
+    /// replaced with trampolines. Those source positions are used to
+    /// annotate the builtin blob with debugging information.
     pub unsafe fn PrepareBuiltinSourcePositionMap(this: *mut Self) {
         if !(*this).embedded_file_writer_.is_null() {
             ((**((*this).embedded_file_writer_ as *const *const EmbeddedFileWriterInterface_vtable))
@@ -13918,6 +14196,8 @@ impl Isolate {
         !(*this).prepare_stack_trace_callback_.is_none()
     }
 
+    /// Deprecated - to be deleted once embedders migrate to
+    /// v8::V8::SetCrashKeyCallbacks.
     pub unsafe fn SetCrashKeyStringCallbacks(
         this: *mut Self,
         allocate_callback: *mut __Cr_function_fn_ab8d8,
@@ -14037,6 +14317,7 @@ impl Isolate {
         );
     }
 
+    /// Async function and promise instrumentation support.
     pub unsafe fn OnAsyncFunctionSuspended(
         this: *mut Self,
         promise: DirectHandle<JSPromise>,
@@ -14201,6 +14482,20 @@ impl Isolate {
     }
 
     pub unsafe fn OnTerminationDuringRunMicrotasks(this: *mut Self) {
+        // This performs cleanup for when RunMicrotasks (in
+        // builtins-microtask-queue-gen.cc) is aborted via a termination exception.
+        // This has to be kept in sync with the code in said file. Currently this
+        // includes:
+        //
+        //  (1) Resetting the |current_microtask| slot on the Isolate to avoid leaking
+        //      memory (and also to keep |current_microtask| not being undefined as an
+        //      indicator that we're currently pumping the microtask queue).
+        //  (2) Empty the promise stack to avoid leaking memory.
+        //  (3) If the |current_microtask| is a promise reaction or resolve thenable
+        //      job task, then signal the async event delegate and debugger that the
+        //      microtask finished running.
+        //
+
         // Reset the |current_microtask| global slot.
         let current_microtask = DirectHandle::<Microtask>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Microtask>(
@@ -14303,6 +14598,8 @@ impl Isolate {
         );
     }
 
+    /// Count multiple usages at once; cheaper than calling the {CountUsage}
+    /// separately for each feature.
     pub unsafe fn CountUsage_Vector_const_UseCounterFeature(this: *mut Self, features: base_Vector_d161b<u32>) {
         // The counter callback
         // - may cause the embedder to call into V8, which is not generally possible
@@ -14324,7 +14621,6 @@ impl Isolate {
 
     pub unsafe fn GetNextScriptId(this: *mut Self) -> i32 { Heap::NextScriptId(Self::heap(this)) }
 
-    // static
     pub unsafe fn GetTurboCfgFileName(ret: *mut string, isolate: *mut Self) {
         let filename = (*v8_flags.p()).trace_turbo_cfg_file.to_i8_ptr();
         if !filename.is_null() {
@@ -14350,8 +14646,8 @@ impl Isolate {
         ostringstream::str__const(ret, os);
     }
 
-    // Heap::detached_contexts tracks detached contexts as pairs
-    // (the context, number of GC since the context was detached).
+    /// Heap::detached_contexts tracks detached contexts as pairs
+    /// (the context, number of GC since the context was detached).
     pub unsafe fn AddDetachedContext(this: *mut Self, context: DirectHandle<Context>) {
         let _scope = rt::scoped(HandleScope::new(this));
         let mut detached_contexts = Factory::detached_contexts(Self::factory(this));
@@ -14439,10 +14735,19 @@ impl Isolate {
         }
     }
 
+    /// Detach the environment from its outer global object.
     pub unsafe fn DetachGlobal(this: *mut Self, env: DirectHandle<NativeContext>) {
         if NativeContext::IsDetached(env.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            // Respective global_proxy_for_api object must be "attached" to the
+            // global object.
             return;
         }
+        // Create a copy of JSGlobalProxy that will be used as holder for contextual
+        // accesses to global properties in detached context that involve Api
+        // callbacks (both accessor and interceptor).
+        // This JSGlobalProxy keeps 1:1 relationship to JSGlobalObject but looses
+        // the global object identity and looses connection to respective embedder
+        // fields and Api wrappers.
         let _cmp = base_CmpEQImpl_T_T_424_f7a63::<JSGlobalProxy, JSGlobalProxy>(
             JSGlobalObject::global_proxy_for_api(
                 NativeContext::global_object(env.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -14606,6 +14911,9 @@ impl Isolate {
         }
     }
 
+    /// Changing various modes can cause differences in generated bytecode which
+    /// interferes with lazy source positions, so this should be called immediately
+    /// before such a mode change to ensure that this cannot happen.
     pub unsafe fn CollectSourcePositionsForAllBytecodeArrays(this: *mut Self) {
         if !(*this).initialized_ {
             return;
@@ -14743,6 +15051,8 @@ impl Isolate {
         Deoptimizer::DeoptimizeAll(this);
     }
 
+    /// Returns a shared_ptr, not a raw pointer, so that the object stays alive
+    /// while the caller uses it, even if the cache entry is replaced.
     pub unsafe fn get_cached_icu_object(
         this: *mut Self,
         cache_type: Isolate_ICUObjectCacheType,
@@ -14818,22 +15128,29 @@ impl StackLimitCheck {
     }
 }
 
-// Guard {sp - gap} against unsigned underflow when a 32-bit stack sits below
-// {gap} (e.g. a low-placed secondary Wasm stack).
+/// Guard {sp - gap} against unsigned underflow when a 32-bit stack sits below
+/// {gap} (e.g. a low-placed secondary Wasm stack).
 pub unsafe fn StackBelowLimitWithGap(sp: usize, gap: usize, limit: usize) -> bool {
     sp < gap || sp.wrapping_sub(gap) < limit
 }
 
 impl StackLimitCheck {
+    /// Use this to check for stack-overflow when entering runtime from JS code.
     pub unsafe fn JsHasOverflowed(this: *const Self, gap: usize) -> bool {
         let stack_guard = Isolate::stack_guard((*this).isolate_);
         StackBelowLimitWithGap(GetCurrentStackPosition(), gap, StackGuard::real_climit(stack_guard))
     }
 
+    /// Use this to check for stack-overflow when entering runtime from Wasm code.
+    /// If it is called from the central stack, while a switch was performed,
+    /// it checks logical stack limit of a secondary stack stored in the isolate,
+    /// instead checking actual one.
     pub unsafe fn WasmHasOverflowed(this: *const Self, gap: usize) -> bool {
         let stack_guard = Isolate::stack_guard((*this).isolate_);
         let active_stack = IsolateData::active_stack(Isolate::isolate_data((*this).isolate_));
         let fp = (*Isolate::thread_local_top((*this).isolate_)).c_entry_fp_;
+        // This must be called from a runtime function, so we must be on the central
+        // stack and the CEntry FP must be set.
         let sp: usize;
         let limit: usize;
         if StackMemory::Contains(active_stack, fp) {
@@ -14849,6 +15166,7 @@ impl StackLimitCheck {
         StackBelowLimitWithGap(sp, gap, limit)
     }
 
+    /// Initial stack check for growable stacks. Called from a fast C call.
     pub unsafe fn WasmGrowableStackHasOverflowed(this: *const Self, gap: usize) -> bool {
         // Initial stack overflow check for growable stacks.
         // Called from a fast C call, check the current SP directly.
@@ -14947,7 +15265,7 @@ impl Isolate_AddCodeMemoryRange_Lambda {
 }
 
 impl Isolate {
-    // |chunk| is either a Page or an executable LargePage.
+    /// |chunk| is either a Page or an executable LargePage.
     pub unsafe fn AddCodeMemoryChunk(this: *mut Self, chunk: *mut MutablePage) {}
 
     pub unsafe fn AddCodeRange(this: *mut Self, begin: usize, length_in_bytes: usize) {
@@ -15058,10 +15376,9 @@ impl Isolate {
         LocalIsolate::heap(Self::main_thread_local_isolate(this))
     }
 
-    // |chunk| is either a Page or an executable LargePage.
+    /// |chunk| is either a Page or an executable LargePage.
     pub unsafe fn RemoveCodeMemoryChunk(this: *mut Self, chunk: *mut MutablePage) {}
 
-    // static
     pub unsafe fn load_from_stack_count_address(function_name: *const i8) -> usize {
         if (*stack_access_count_map.p()).is_null() {
             let p_1 = rt::operator_new(size_of::<map_string_pair_usize_usize>()) as *mut map_string_pair_usize_usize;
@@ -15077,7 +15394,6 @@ impl Isolate {
         &raw mut (*map_string_pair_usize_usize::__Cr_op_index_string_ref_bba52(map, name)).first as usize
     }
 
-    // static
     pub unsafe fn store_to_stack_count_address(function_name: *const i8) -> usize {
         if (*stack_access_count_map.p()).is_null() {
             let p_1 = rt::operator_new(size_of::<map_string_pair_usize_usize>()) as *mut map_string_pair_usize_usize;
@@ -15093,6 +15409,10 @@ impl Isolate {
         &raw mut (*map_string_pair_usize_usize::__Cr_op_index_string_ref_bba52(map, name)).second as usize
     }
 
+    /// Access to the global "locals block list cache". Caches outer-stack
+    /// allocated variables per ScopeInfo for debug-evaluate.
+    /// We also store a strong reference to the outer ScopeInfo to keep all
+    /// blocklists along a scope chain alive.
     pub unsafe fn LocalsBlockListCacheRehash(this: *mut Self) {
         if crate::src::objects::heap_object::IsEphemeronHashTable(Heap::locals_block_list_cache(Self::heap(this))) {
             let cache = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<EphemeronHashTable>(
@@ -15145,6 +15465,7 @@ impl Isolate {
         Heap::set_locals_block_list_cache(Self::heap(this), cache.internal_op_deref_const_a21ff().base);
     }
 
+    /// Returns either `TheHole` or `StringSet`.
     pub unsafe fn LocalsBlockListCacheGet(
         this: *mut Self,
         scope_info: DirectHandle<ScopeInfo>,
@@ -15197,6 +15518,8 @@ pub unsafe fn DefaultWasmAsyncResolvePromiseCallback(
     } else {
         Promise_Resolver::Reject(Local::<Promise_Resolver>::op_arrow(&raw const resolver), context, result)
     };
+    // It's guaranteed that no exceptions will be thrown by these
+    // operations, but execution might be terminating.
     rt::check!(
         if ret_.v8_IsJust_const_90e4f() {
             Maybe::<bool>::v8_FromJust_const_fc48b(&raw const ret_)
@@ -15227,6 +15550,8 @@ impl Isolate {
                 // called by reusing the dispatch table handle.
                 code = Builtins::code(&raw mut (*this).builtins_, builtin::Illegal);
             }
+            // Since we are sharing the dispatch handles we need all isolates to
+            // share the builtin code objects.
             // TODO(olivf, 40931165): It might be more robust to get the static
             // parameter count of this builtin.
             let parameter_count = Code::parameter_count(code.op_arrow()) as i32;
@@ -15236,6 +15561,7 @@ impl Isolate {
                 parameter_count as u16,
                 code,
             );
+            // Read only entries should be consecutive.
             last_handle = handle;
             let _cmp = CmpEQImpl_1908(handle, JSDispatchTable::GetStaticHandleForReadOnlySegmentEntry(idx as i32));
             rt::check!(_cmp, V8_Fatal, c"handle == JSDispatchTable::GetStaticHandleForReadOnlySegmentEntry(idx)");
@@ -15273,10 +15599,12 @@ impl Isolate {
         } else {
             0.0
         };
+        //
         PrintF(
             c"=== SmiStringCache miss rate:    %.6f (%d / %d)\n".as_ptr(),
             rt::va!(smi_miss_rate, number_string_cache_smi_misses, number_string_cache_smi_probes),
         );
+        //
         PrintF(
             c"=== DoubleStringCache miss rate: %.6f (%d / %d)\n".as_ptr(),
             rt::va!(double_miss_rate, number_string_cache_double_misses, number_string_cache_double_probes),
@@ -15295,10 +15623,12 @@ impl Isolate {
         );
         let smi_cache_utilization_rate = smi_string_used_entries as f64 / smi_string_cache_capacity as f64;
         let double_cache_utilization_rate = double_string_used_entries as f64 / double_string_cache_capacity as f64;
+        //
         PrintF(
             c"=== SmiStringCache utilization:    %.6f (%d / %d)\n".as_ptr(),
             rt::va!(smi_cache_utilization_rate, smi_string_used_entries, smi_string_cache_capacity),
         );
+        //
         PrintF(
             c"=== DoubleStringCache utilization: %.6f (%d / %d)\n".as_ptr(),
             rt::va!(double_cache_utilization_rate, double_string_used_entries, double_string_cache_capacity),
@@ -15345,16 +15675,16 @@ pub unsafe fn DefaultWasmAsyncResolvePromiseCallback_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate {
-    // This class contains a collection of data accessible from both C++ runtime
-    // and compiled code (including assembly stubs, builtins, interpreter bytecode
-    // handlers and optimized code).
+    /// This class contains a collection of data accessible from both C++ runtime
+    /// and compiled code (including assembly stubs, builtins, interpreter bytecode
+    /// handlers and optimized code).
     pub isolate_data_: IsolateData,
-    // Set to true if this isolate is used as main isolate with a shared space.
+    /// Set to true if this isolate is used as main isolate with a shared space.
     pub is_shared_space_isolate_: bool,
     pub isolate_group_: *mut IsolateGroup,
     pub heap_: Heap,
     pub read_only_heap_: *mut ReadOnlyHeap,
-    // These are guaranteed empty when !OwnsStringTables().
+    /// These are guaranteed empty when !OwnsStringTables().
     pub string_table_: unique_ptr_StringTable,
     pub string_forwarding_table_: unique_ptr_StringForwardingTable,
     pub id_: i32,
@@ -15400,8 +15730,8 @@ pub struct Isolate {
     pub num_active_deserializers_: atomic_i32,
     pub regexp_stack_: *mut crate::src::regexp::regexp_stack::Stack,
     pub regexp_indices_: vector_i32,
-    // Necessary in order to avoid memory leaks in the presence of
-    // TerminateExecution exceptions.
+    /// Necessary in order to avoid memory leaks in the presence of
+    /// TerminateExecution exceptions.
     pub active_dynamic_regexp_result_vectors_: unordered_set_i32_ptr,
     pub date_cache_: *mut DateCache,
     pub random_number_generator_: *mut RandomNumberGenerator,
@@ -15421,33 +15751,33 @@ pub struct Isolate {
         Option<unsafe fn(usize) -> MaybeLocal<crate::include::v8_context::Context>>,
     pub default_locale_: string,
     pub icu_object_cache_: [Isolate_ICUObjectCacheEntry; Isolate::kICUObjectCacheTypeCount as usize],
-    // Whether the isolate has been created for snapshotting.
+    /// Whether the isolate has been created for snapshotting.
     pub serializer_enabled_: bool,
-    // True if fatal error has been signaled for this isolate.
+    /// True if fatal error has been signaled for this isolate.
     pub has_fatal_error_: bool,
-    // True if this isolate was initialized from a snapshot.
+    /// True if this isolate was initialized from a snapshot.
     pub initialized_from_snapshot_: bool,
-    // True if short builtin calls optimization is enabled.
+    /// True if short builtin calls optimization is enabled.
     pub is_short_builtin_calls_enabled_: bool,
-    // The isolate current's priority. This flag is used to prioritize
-    // between memory usage and latency.
+    /// The isolate current's priority. This flag is used to prioritize
+    /// between memory usage and latency.
     pub priority_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
-    // Indicates whether the isolate owns shareable data.
-    // Only false for client isolates attached to a shared isolate.
+    /// Indicates whether the isolate owns shareable data.
+    /// Only false for client isolates attached to a shared isolate.
     pub owns_shareable_data_: bool,
     pub log_object_relocation_: bool,
-    // Base address of the pointer compression cage containing external code
-    // space, when external code space is enabled.
+    /// Base address of the pointer compression cage containing external code
+    /// space, when external code space is enabled.
     pub code_cage_base_: usize,
-    // Time stamp at initialization.
+    /// Time stamp at initialization.
     pub time_millis_at_init_: f64,
     pub debug_: *mut Debug,
     pub logger_: *mut Logger,
     pub ast_string_constants_: *const AstStringConstants,
     pub interpreter_: *mut Interpreter,
     pub compiler_cache_: *mut PerIsolateCompilerCache,
-    // The following zone is for compiler-related objects that should live
-    // through all compilations (and thus all JSHeapBroker instances).
+    /// The following zone is for compiler-related objects that should live
+    /// through all compilations (and thus all JSHeapBroker instances).
     pub compiler_zone_: *mut Zone,
     pub lazy_compile_dispatcher_: unique_ptr_LazyCompileDispatcher,
     pub baseline_batch_compiler_: *mut BaselineBatchCompiler,
@@ -15510,24 +15840,24 @@ pub struct Isolate {
     pub good_suffix_shift_table_: [i32; (Isolate::kBMMaxShift + 1) as usize],
     pub suffix_table_: [i32; (Isolate::kBMMaxShift + 1) as usize],
     pub default_microtask_queue_: BasicPersistent<MicrotaskQueue, StrongPersistentPolicy>,
-    // This list is used for visiting Microtask objects within live
-    // microtask queues during atomic pause.
+    /// This list is used for visiting Microtask objects within live
+    /// microtask queues during atomic pause.
     pub microtask_queues_: vector_fc75,
     pub detailed_source_positions_for_profiling_: bool,
     pub preprocessing_exception_: bool,
     pub optimizing_compile_dispatcher_: *mut OptimizingCompileDispatcher,
     pub persistent_handles_list_: unique_ptr_PersistentHandlesList,
     pub force_slow_path_: bool,
-    // Certain objects may be allocated in RO space if suitable for the snapshot.
+    /// Certain objects may be allocated in RO space if suitable for the snapshot.
     pub enable_ro_allocation_for_snapshot_: bool,
     pub initialized_: bool,
     pub jitless_: bool,
     pub next_optimization_id_: atomic_i32,
     pub next_unique_sfi_id_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
     pub next_module_async_evaluation_ordinal_: u32,
-    // Vector of callbacks before a Call starts execution.
+    /// Vector of callbacks before a Call starts execution.
     pub before_call_entered_callbacks_: vector_fn,
-    // Vector of callbacks when a Call completes.
+    /// Vector of callbacks when a Call completes.
     pub call_completed_callbacks_: vector_fn,
     pub use_counter_callback_: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate, Isolate_UseCounterFeature)>,
     pub turbo_statistics_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
@@ -15538,13 +15868,13 @@ pub struct Isolate {
     pub last_long_task_stats_counter_: usize,
     pub long_task_stats_: LongTaskStats,
     pub startup_object_cache_: vector_Tagged_Object,
-    // When sharing data among Isolates (e.g. v8_flags.shared_string_table), only
-    // the shared Isolate populates this and client Isolates reference that copy.
-    //
-    // Otherwise this is populated for all Isolates.
+    /// When sharing data among Isolates (e.g. v8_flags.shared_string_table), only
+    /// the shared Isolate populates this and client Isolates reference that copy.
+    ///
+    /// Otherwise this is populated for all Isolates.
     pub shared_heap_object_cache_: vector_Tagged_Object,
-    // Used during builtins compilation to build the builtins constants table,
-    // which is stored on the root list prior to serialization.
+    /// Used during builtins compilation to build the builtins constants table,
+    /// which is stored on the root list prior to serialization.
     pub builtins_constants_table_builder_: *mut BuiltinsConstantsTableBuilder,
     pub embedded_blob_code_: *const u8,
     pub embedded_blob_code_size_: u32,
@@ -15565,38 +15895,38 @@ pub struct Isolate {
     pub allow_atomics_wait_: bool,
     pub managed_ptr_destructors_mutex_: Mutex,
     pub managed_ptr_destructors_head_: *mut ManagedPtrDestructor,
-    // This is only maintained by the shared-space isolate, otherwise it is
-    // always null.
+    /// This is only maintained by the shared-space isolate, otherwise it is
+    /// always null.
     pub shared_managed_ptr_destructors_head_: *mut ManagedPtrDestructor,
     pub elements_deletion_counter_: usize,
     pub tracing_cpu_profiler_: unique_ptr_TracingCpuProfilerImpl,
     pub embedded_file_writer_: *mut EmbeddedFileWriterInterface,
     pub prepare_stack_trace_callback_: Option<unsafe fn(usize, usize, usize) -> MaybeLocal<Value>>,
-    // TODO(kenton@cloudflare.com): This mutex can be removed if
-    // thread_data_table_ is always accessed under the isolate lock. I do not
-    // know if this is the case, so I'm preserving it for now.
+    /// TODO(kenton@cloudflare.com): This mutex can be removed if
+    /// thread_data_table_ is always accessed under the isolate lock. I do not
+    /// know if this is the case, so I'm preserving it for now.
     pub thread_data_table_mutex_: Mutex,
     pub thread_data_table_: Isolate_ThreadDataTable,
-    // Stores the isolate containing the shared space.
+    /// Stores the isolate containing the shared space.
     pub shared_space_isolate_: __Cr_optional_15d95<*mut Isolate>,
-    // Stores the external pointer table space for the shared external pointer
-    // table.
+    /// Stores the external pointer table space for the shared external pointer
+    /// table.
     pub shared_external_pointer_space_: *mut ExternalPointerTable_Space,
-    // Stores the trusted pointer table space for the shared trusted pointer
-    // table.
+    /// Stores the trusted pointer table space for the shared trusted pointer
+    /// table.
     pub shared_trusted_pointer_space_: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
-    // Client isolates list managed by GlobalSafepoint.
+    /// Client isolates list managed by GlobalSafepoint.
     pub global_safepoint_prev_client_isolate_: *mut Isolate,
     pub global_safepoint_next_client_isolate_: *mut Isolate,
-    // A signal-safe vector of heap pages containing code. Used with the
-    // v8::Unwinder API.
+    /// A signal-safe vector of heap pages containing code. Used with the
+    /// v8::Unwinder API.
     pub code_pages_: __Cr_atomic_d8969<*mut vector_MemoryRange>,
     pub code_pages_buffer1_: vector_MemoryRange,
     pub code_pages_buffer2_: vector_MemoryRange,
-    // The mutex only guards adding pages, the retrieval is signal safe.
+    /// The mutex only guards adding pages, the retrieval is signal safe.
     pub code_pages_mutex_: Mutex,
-    // Stack size set with ResourceConstraints or Isolate::SetStackLimit, in
-    // bytes. This is initialized with value of --stack-size.
+    /// Stack size set with ResourceConstraints or Isolate::SetStackLimit, in
+    /// bytes. This is initialized with value of --stack-size.
     pub stack_size_: usize,
     pub wasm_shared_canonical_types_mutex_: Mutex,
     pub wasm_code_look_up_cache_: *mut WasmCodeLookupCache,
@@ -15609,9 +15939,9 @@ pub struct Isolate {
     pub is_frozen_: bool,
 }
 
-// A thread has a PerIsolateThreadData instance for each isolate that it has
-// entered. That instance is allocated when the isolate is initially entered
-// and reused on subsequent entries.
+/// A thread has a PerIsolateThreadData instance for each isolate that it has
+/// entered. That instance is allocated when the isolate is initially entered
+/// and reused on subsequent entries.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_PerIsolateThreadData {
@@ -15648,7 +15978,7 @@ impl Isolate_PerIsolateThreadData {
     pub unsafe fn thread_state(this: *const Self) -> *mut ThreadState { (*this).thread_state_ }
 }
 
-// Used for walking the promise tree for catch prediction.
+/// Used for walking the promise tree for catch prediction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_PromiseHandler {
@@ -15657,62 +15987,67 @@ pub struct Isolate_PromiseHandler {
 }
 
 impl Isolate {
+    /// Returns the isolate inside which the current thread is running or nullptr.
     #[inline(always)]
-    pub unsafe fn TryGetCurrent() -> *mut Self { *g_current_isolate_.p() }
+    pub unsafe fn TryGetCurrent() -> *mut Self {
+        // Returns the isolate inside which the current thread is running or nullptr.
+        *g_current_isolate_.p()
+    }
 
+    /// Returns the isolate inside which the current thread is running.
     #[inline(always)]
     pub unsafe fn Current() -> *mut Self {
         let isolate = Self::TryGetCurrent();
         isolate
     }
 
-    // True if at least one thread Enter'ed this isolate.
+    /// True if at least one thread Enter'ed this isolate.
     #[inline]
     pub unsafe fn IsInUse(this: *mut Self) -> bool {
         !__atomic_base_EntryStackItem_ptr_0::to_EntryStackItem_ptr(&raw const (*this).entry_stack_.base).is_null()
     }
 
-    // Mutex for serializing access to break control structures.
+    /// Mutex for serializing access to break control structures.
     #[inline]
     pub unsafe fn break_access(this: *mut Self) -> *mut RecursiveMutex { &raw mut (*this).break_access_ }
 
-    // Shared mutex for allowing thread-safe concurrent reads of FeedbackVectors.
+    /// Shared mutex for allowing thread-safe concurrent reads of FeedbackVectors.
     #[inline]
     pub unsafe fn feedback_vector_access(this: *mut Self) -> *mut Mutex { &raw mut (*this).feedback_vector_access_ }
 
-    // Shared mutex for allowing thread-safe concurrent reads of
-    // InternalizedStrings.
+    /// Shared mutex for allowing thread-safe concurrent reads of
+    /// InternalizedStrings.
     #[inline]
     pub unsafe fn internalized_string_access(this: *mut Self) -> *mut Mutex {
         &raw mut (*this).internalized_string_access_
     }
 
-    // Shared mutex for allowing thread-safe concurrent reads of TransitionArrays
-    // of kind kFullTransitionArray.
+    /// Shared mutex for allowing thread-safe concurrent reads of TransitionArrays
+    /// of kind kFullTransitionArray.
     #[inline]
     pub unsafe fn full_transition_array_access(this: *mut Self) -> *mut Mutex {
         &raw mut (*this).full_transition_array_access_
     }
 
-    // Shared mutex for allowing thread-safe concurrent reads of
-    // SharedFunctionInfos.
+    /// Shared mutex for allowing thread-safe concurrent reads of
+    /// SharedFunctionInfos.
     #[inline]
     pub unsafe fn shared_function_info_access(this: *mut Self) -> *mut Mutex {
         &raw mut (*this).shared_function_info_access_
     }
 
-    // Protects (most) map update operations, see also MapUpdater.
+    /// Protects (most) map update operations, see also MapUpdater.
     #[inline]
     pub unsafe fn map_updater_access(this: *mut Self) -> *mut Mutex { &raw mut (*this).map_updater_access_ }
 
-    // Protects JSObject boilerplate migrations (i.e. calls to MigrateInstance on
-    // boilerplate objects; elements kind transitions are *not* protected).
-    // Note this lock interacts with `map_updater_access` as follows
-    //
-    // - boilerplate migrations may trigger map updates.
-    // - if so, `boilerplate_migration_access` is locked before
-    //   `map_updater_access`.
-    // - backgrounds threads must use the same lock order to avoid deadlocks.
+    /// Protects JSObject boilerplate migrations (i.e. calls to MigrateInstance on
+    /// boilerplate objects; elements kind transitions are *not* protected).
+    /// Note this lock interacts with `map_updater_access` as follows
+    ///
+    /// - boilerplate migrations may trigger map updates.
+    /// - if so, `boilerplate_migration_access` is locked before
+    ///   `map_updater_access`.
+    /// - backgrounds threads must use the same lock order to avoid deadlocks.
     #[inline]
     pub unsafe fn boilerplate_migration_access(this: *mut Self) -> *mut Mutex {
         &raw mut (*this).boilerplate_migration_access_
@@ -15729,7 +16064,7 @@ impl Isolate {
         artifacts
     }
 
-    // The isolate's string table.
+    /// The isolate's string table.
     #[inline]
     pub unsafe fn string_table(this: *const Self) -> *mut StringTable {
         if Self::OwnsStringTables(this) {
@@ -15748,7 +16083,7 @@ impl Isolate {
         }
     }
 
-    // Access to top context (where the current function object was created).
+    /// Access to top context (where the current function object was created).
     #[inline]
     pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
         (*Self::thread_local_top_const(this)).context_
@@ -15759,10 +16094,10 @@ impl Isolate {
         &raw mut (*Self::thread_local_top(this)).context_
     }
 
-    // The "topmost script-having execution context" from the Web IDL spec
-    // (i.e. the context of the topmost user JavaScript code, see
-    // https://html.spec.whatwg.org/multipage/webappapis.html#topmost-script-having-execution-context)
-    // if known or Context::kNoContext otherwise.
+    /// The "topmost script-having execution context" from the Web IDL spec
+    /// (i.e. the context of the topmost user JavaScript code, see
+    /// https://html.spec.whatwg.org/multipage/webappapis.html#topmost-script-having-execution-context)
+    /// if known or Context::kNoContext otherwise.
     #[inline]
     pub unsafe fn topmost_script_having_context(
         this: *const Self,
@@ -15785,7 +16120,7 @@ impl Isolate {
         (*Self::thread_local_top(this)).last_entered_context_ = value;
     }
 
-    // Access to current thread id.
+    /// Access to current thread id.
     #[inline]
     pub unsafe fn set_thread_id(this: *mut Self, id: ThreadId) {
         __atomic_base_ThreadId_0::store(
@@ -15808,8 +16143,10 @@ impl Isolate {
         (*Self::thread_local_top(this)).try_catch_handler_
     }
 
+    /// Interface to exception.
     #[inline]
     pub unsafe fn exception_address(this: *mut Self) -> *mut Tagged_Object {
+        // Interface to exception.
         &raw mut (*Self::thread_local_top(this)).exception_
     }
 
@@ -15827,7 +16164,7 @@ pub mod isolate_exception_handler_type {
 }
 
 impl Isolate {
-    // JS execution stack (see frames.h).
+    /// JS execution stack (see frames.h).
     #[inline]
     pub unsafe fn c_entry_fp(thread: *mut ThreadLocalTop) -> usize { (*thread).c_entry_fp_ }
 
@@ -15842,13 +16179,13 @@ impl Isolate {
         &raw mut (*Self::thread_local_top(this)).c_entry_fp_
     }
 
-    // Count the number of active deserializers. This is necessary for:
-    // - This is needed as the verifier currently doesn't support verifying
-    //   objects which are partially deserialized.
-    // - The snapshot generator being invoked on GC can trigger DCHECKs where the
-    //   graph is not yet consistent.
-    //
-    // TODO(leszeks): Make the verifier a bit more deserialization compatible.
+    /// Count the number of active deserializers. This is necessary for:
+    /// - This is needed as the verifier currently doesn't support verifying
+    ///   objects which are partially deserialized.
+    /// - The snapshot generator being invoked on GC can trigger DCHECKs where the
+    ///   graph is not yet consistent.
+    ///
+    /// TODO(leszeks): Make the verifier a bit more deserialization compatible.
     #[inline]
     pub unsafe fn RegisterDeserializerStarted(this: *mut Self) {
         __Cr___atomic_base_b8bb1::<i32>::__Cr_op_inc_99247(&raw mut (*this).num_active_deserializers_.base);
@@ -15871,7 +16208,7 @@ impl Isolate {
         ) > 0
     }
 
-    // Bottom JS entry.
+    /// Bottom JS entry.
     #[inline]
     pub unsafe fn js_entry_sp(this: *mut Self) -> usize { (*Self::thread_local_top(this)).js_entry_sp_ }
 
@@ -15934,9 +16271,9 @@ impl Isolate {
     pub unsafe fn microtask_queues(this: *const Self) -> *const vector_fc75 { &raw const (*this).microtask_queues_ }
 }
 
-// Tries to predict whether an exception will be caught. Note that this can
-// only produce an estimate, because it is undecidable whether a finally
-// clause will consume or re-throw an exception.
+/// Tries to predict whether an exception will be caught. Note that this can
+/// only produce an estimate, because it is undecidable whether a finally
+/// clause will consume or re-throw an exception.
 pub type Isolate_CatchType = u32;
 impl Isolate {
     pub const NOT_CAUGHT: Isolate_CatchType = 0;
@@ -15976,8 +16313,10 @@ impl Isolate_PauseApiInterruptScopeForTesting {
 }
 
 impl Isolate {
+    /// See StringSearchBase.
     pub const kUC16AlphabetSize: i32 = 256;
 
+    /// See StringSearchBase.
     pub const kBMMaxShift: i32 = 250;
 
     #[inline]
@@ -16437,13 +16776,14 @@ impl Isolate {
     #[inline]
     pub unsafe fn bootstrapper(this: *mut Self) -> *mut Bootstrapper { (*this).bootstrapper_ }
 
-    // Use for updating counters on a foreground thread.
+    /// Use for updating counters on a foreground thread.
     #[inline]
     pub unsafe fn counters(this: *mut Self) -> *mut Counters { (*Self::async_counters(this)).get() }
 
-    // Use for updating counters on a background thread.
+    /// Use for updating counters on a background thread.
     #[inline]
     pub unsafe fn async_counters(this: *mut Self) -> *const shared_ptr<Counters, *mut Counters> {
+        // Make sure InitializeCounters() has been called.
         &raw const (*this).async_counters_
     }
 
@@ -16459,7 +16799,11 @@ impl Isolate {
     pub unsafe fn compilation_cache(this: *mut Self) -> *mut CompilationCache { (*this).compilation_cache_ }
 
     #[inline]
-    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger { (*this).v8_file_logger_ }
+    pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger {
+        // Call InitializeLoggingAndCounters() if logging is needed before
+        // the isolate is fully initialized.
+        (*this).v8_file_logger_
+    }
 
     #[inline]
     pub unsafe fn stack_guard(this: *mut Self) -> *mut StackGuard { IsolateData::stack_guard(Self::isolate_data(this)) }
@@ -16493,15 +16837,15 @@ impl Isolate {
     #[inline]
     pub unsafe fn isolate_data(this: *mut Self) -> *mut IsolateData { &raw mut (*this).isolate_data_ }
 
-    // When pointer compression is on, this is the base address of the pointer
-    // compression cage, and the kPtrComprCageBaseRegister is set to this
-    // value. When pointer compression is off, this is always kNullAddress.
+    /// When pointer compression is on, this is the base address of the pointer
+    /// compression cage, and the kPtrComprCageBaseRegister is set to this
+    /// value. When pointer compression is off, this is always kNullAddress.
     #[inline]
     pub unsafe fn cage_base(this: *const Self) -> usize { IsolateData::cage_base(Self::isolate_data_const(this)) }
 
-    // When pointer compression and external code space are on, this is the base
-    // address of the cage where the code space is allocated. Otherwise, it
-    // defaults to cage_base().
+    /// When pointer compression and external code space are on, this is the base
+    /// address of the cage where the code space is allocated. Otherwise, it
+    /// defaults to cage_base().
     #[inline]
     pub unsafe fn code_cage_base(this: *const Self) -> usize { (*this).code_cage_base_ }
 
@@ -16511,9 +16855,9 @@ impl Isolate {
     #[inline]
     pub unsafe fn isolate_group(this: *const Self) -> *mut IsolateGroup { (*this).isolate_group_ }
 
-    // Generated code can embed this address to get access to the isolate-specific
-    // data (for example, roots, external references, builtins, etc.).
-    // The kRootRegister is set to this value.
+    /// Generated code can embed this address to get access to the isolate-specific
+    /// data (for example, roots, external references, builtins, etc.).
+    /// The kRootRegister is set to this value.
     #[inline]
     pub unsafe fn isolate_root(this: *const Self) -> usize { IsolateData::isolate_root(Self::isolate_data_const(this)) }
 
@@ -16525,13 +16869,13 @@ impl Isolate {
         IsolateData::roots_const(Self::isolate_data_const(this))
     }
 
-    // A sub-region of the Isolate object that has "predictable" layout which
-    // depends only on the pointer size and therefore it's guaranteed that there
-    // will be no compatibility issues because of different compilers used for
-    // snapshot generator and actual V8 code.
-    // Thus, kRootRegister may be used to address any location that falls into
-    // this region.
-    // See IsolateData::AssertPredictableLayout() for details.
+    /// A sub-region of the Isolate object that has "predictable" layout which
+    /// depends only on the pointer size and therefore it's guaranteed that there
+    /// will be no compatibility issues because of different compilers used for
+    /// snapshot generator and actual V8 code.
+    /// Thus, kRootRegister may be used to address any location that falls into
+    /// this region.
+    /// See IsolateData::AssertPredictableLayout() for details.
     #[inline]
     pub unsafe fn root_register_addressable_region(this: *const Self) -> AddressRegion {
         AddressRegion::new_usize(&raw const (*this).isolate_data_ as usize, size_of::<IsolateData>())
@@ -16710,6 +17054,8 @@ impl Isolate {
         this: *mut Self,
         builtins_effects_analyzer: *mut BuiltinsEffectsAnalyzer,
     ) {
+        // One of builtins_effects_analyzer_ and builtins_effects_analyzer should be
+        // nullptr, but not both.
         (*this).builtins_effects_analyzer_ = builtins_effects_analyzer;
     }
 
@@ -16718,8 +17064,8 @@ impl Isolate {
         (*this).regexp_stack_
     }
 
-    // Either points to jsregexp_static_offsets_vector, or nullptr if the static
-    // vector is in use.
+    /// Either points to jsregexp_static_offsets_vector, or nullptr if the static
+    /// vector is in use.
     #[inline]
     pub unsafe fn regexp_static_result_offsets_vector(this: *const Self) -> *mut i32 {
         IsolateData::regexp_static_result_offsets_vector(Self::isolate_data_const(this))
@@ -16740,8 +17086,8 @@ impl Isolate {
         &raw mut (*this).active_dynamic_regexp_result_vectors_
     }
 
-    // This data structure is only used for an optimization in StringSplit.
-    // TODO(jgruber): Consider removing it.
+    /// This data structure is only used for an optimization in StringSplit.
+    /// TODO(jgruber): Consider removing it.
     #[inline]
     pub unsafe fn regexp_indices(this: *mut Self) -> *mut vector_i32 { &raw mut (*this).regexp_indices_ }
 
@@ -16773,8 +17119,8 @@ impl Isolate {
         Self::UpdateLogObjectRelocation(this);
     }
 
-    // Perform side effect checks on function calls and API callbacks.
-    // See Debug::StartSideEffectCheckMode().
+    /// Perform side effect checks on function calls and API callbacks.
+    /// See Debug::StartSideEffectCheckMode().
     #[inline]
     pub unsafe fn should_check_side_effects(this: *const Self) -> bool {
         let mut t_1 = rt::room!(Flags_63e2);
@@ -16911,18 +17257,18 @@ impl Isolate {
     #[inline]
     pub unsafe fn date_cache(this: *const Self) -> *mut DateCache { (*this).date_cache_ }
 
-    // Cache stamp used for invalidating caches in JSDate.
-    // We increment the stamp each time when the timezone information changes.
-    // JSDate objects perform stamp check and invalidate their caches if
-    // their saved stamp is not equal to the current stamp.
-    // See v8::Isolate::DateTimeConfigurationChangeNotification(..).
+    /// Cache stamp used for invalidating caches in JSDate.
+    /// We increment the stamp each time when the timezone information changes.
+    /// JSDate objects perform stamp check and invalidate their caches if
+    /// their saved stamp is not equal to the current stamp.
+    /// See v8::Isolate::DateTimeConfigurationChangeNotification(..).
     #[inline]
     pub unsafe fn date_cache_stamp(this: *const Self) -> Tagged_Smi {
         Smi::FromInt((*Self::isolate_data_const(this)).date_cache_stamp_)
     }
 
-    // Returns current date_cache_stamp value and records the fact that the
-    // date cache is used (i.e. there are JSDate instances created).
+    /// Returns current date_cache_stamp value and records the fact that the
+    /// date cache is used (i.e. there are JSDate instances created).
     #[inline]
     pub unsafe fn GetDateCacheStampAndRecordUsage(this: *mut Self) -> Tagged_Smi {
         (*Self::isolate_data(this)).is_date_cache_used_ = true as u8;
@@ -16989,6 +17335,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn concurrent_recompilation_enabled(this: *mut Self) -> bool {
+        // Thread is only available with flag enabled.
         !(*this).optimizing_compile_dispatcher_.is_null()
     }
 
@@ -17047,13 +17394,13 @@ impl Isolate {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-async-module-execution-fulfilled step 10
-    //
-    // According to the spec, modules that depend on async modules (i.e. modules
-    // with top-level await) must be evaluated in order in which their
-    // [[AsyncEvaluation]] flags were set to true. V8 tracks this global total
-    // order with next_module_async_evaluation_ordinal_. Each module that sets its
-    // [[AsyncEvaluation]] to true grabs the next ordinal.
+    /// https://tc39.es/ecma262/#sec-async-module-execution-fulfilled step 10
+    ///
+    /// According to the spec, modules that depend on async modules (i.e. modules
+    /// with top-level await) must be evaluated in order in which their
+    /// [[AsyncEvaluation]] flags were set to true. V8 tracks this global total
+    /// order with next_module_async_evaluation_ordinal_. Each module that sets its
+    /// [[AsyncEvaluation]] to true grabs the next ordinal.
     #[inline]
     pub unsafe fn NextModuleAsyncEvaluationOrdinal(this: *mut Self) -> u32 {
         // For simplicity, V8 allows this ordinal to overflow. Overflow will result
@@ -17091,7 +17438,7 @@ impl Isolate {
 
     #[inline]
     pub unsafe fn InitializeNextUniqueSfiId(this: *mut Self, id: u32) {
-        let mut expected: u32 = 0;
+        let mut expected: u32 = 0; // Called at most once per Isolate on startup.
         let successfully_exchanged = __atomic_base_ForceState_0::compare_exchange_strong_memory_order(
             &raw mut (*this).next_unique_sfi_id_.base.base,
             &raw mut expected,
@@ -17126,9 +17473,9 @@ impl Isolate {
         &raw mut (*this).startup_object_cache_
     }
 
-    // With a shared heap, this cache is shared among all isolates. Otherwise this
-    // object cache is per-Isolate like the startup object cache. TODO(372493838):
-    // This cache can only contain strings. Update name to reflect this.
+    /// With a shared heap, this cache is shared among all isolates. Otherwise this
+    /// object cache is per-Isolate like the startup object cache. TODO(372493838):
+    /// This cache can only contain strings. Update name to reflect this.
     #[inline]
     pub unsafe fn shared_heap_object_cache(this: *mut Self) -> *mut vector_Tagged_Object {
         if Self::OwnsStringTables(this) {
@@ -17148,8 +17495,8 @@ impl Isolate {
         (*this).builtins_constants_table_builder_
     }
 
-    // Returns true if short builtin calls optimization is enabled for the
-    // Isolate.
+    /// Returns true if short builtin calls optimization is enabled for the
+    /// Isolate.
     #[inline]
     pub unsafe fn is_short_builtin_calls_enabled(this: *const Self) -> bool { (*this).is_short_builtin_calls_enabled_ }
 
@@ -17251,13 +17598,13 @@ impl Isolate {
         __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base) == isolate_priority::kBestEffort
     }
 
-    // When efficiency mode is enabled we can favor single core throughput without
-    // latency requirements. Any decision based on this flag must be quickly
-    // reversible as we have to expect to migrate out of efficiency mode on short
-    // notice. E.g., it would not be advisable to generate worse code in
-    // efficiency mode. The decision when to enable efficiency mode is steered by
-    // the embedder. Currently the only signal (potentially) being considered is
-    // if an isolate is in foreground or background mode.
+    /// When efficiency mode is enabled we can favor single core throughput without
+    /// latency requirements. Any decision based on this flag must be quickly
+    /// reversible as we have to expect to migrate out of efficiency mode on short
+    /// notice. E.g., it would not be advisable to generate worse code in
+    /// efficiency mode. The decision when to enable efficiency mode is steered by
+    /// the embedder. Currently the only signal (potentially) being considered is
+    /// if an isolate is in foreground or background mode.
     #[inline]
     pub unsafe fn EfficiencyModeEnabled(this: *mut Self) -> bool {
         if (*v8_flags.p()).efficiency_mode.value().base.base.base.base.base.__Cr_has_value_const_bef97() {
@@ -17266,10 +17613,10 @@ impl Isolate {
         __atomic_base_i32_0::to_Priority(&raw const (*this).priority_.base) != isolate_priority::kUserBlocking
     }
 
-    // In battery saver mode we optimize to reduce total cpu cycles spent. Battery
-    // saver mode is opt-in by the embedder. As with efficiency mode we must
-    // expect that the mode is toggled off again and we should be able to ramp up
-    // quickly after that.
+    /// In battery saver mode we optimize to reduce total cpu cycles spent. Battery
+    /// saver mode is opt-in by the embedder. As with efficiency mode we must
+    /// expect that the mode is toggled off again and we should be able to ramp up
+    /// quickly after that.
     #[inline]
     pub unsafe fn BatterySaverModeEnabled(this: *mut Self) -> bool {
         if (*v8_flags.p()).battery_saver_mode.value().base.base.base.base.base.__Cr_has_value_const_bef97() {
@@ -17407,17 +17754,17 @@ impl Isolate {
         &raw mut (*this).isolate_data_.current_microtask_native_context_ as usize
     }
 
-    // Returns true when this isolate contains the shared spaces.
+    /// Returns true when this isolate contains the shared spaces.
     #[inline]
     pub unsafe fn is_shared_space_isolate(this: *const Self) -> bool { (*this).is_shared_space_isolate_ }
 
-    // Returns the isolate that owns the shared spaces.
+    /// Returns the isolate that owns the shared spaces.
     #[inline]
     pub unsafe fn shared_space_isolate(this: *const Self) -> *mut Self {
         *__Cr_optional_15d95::<*mut Self>::__Cr_value_const_f94f7(&raw const (*this).shared_space_isolate_)
     }
 
-    // Returns true when this isolate supports allocation in shared spaces.
+    /// Returns true when this isolate supports allocation in shared spaces.
     #[inline]
     pub unsafe fn has_shared_space(this: *const Self) -> bool {
         !(*__Cr_optional_15d95::<*mut Self>::__Cr_value_const_f94f7(&raw const (*this).shared_space_isolate_)).is_null()
@@ -17434,8 +17781,8 @@ impl Isolate {
     #[inline]
     pub unsafe fn log_object_relocation(this: *const Self) -> bool { (*this).log_object_relocation_ }
 
-    // TODO(pthier): Unify with owns_shareable_data() once the flag
-    // --shared-string-table is removed.
+    /// TODO(pthier): Unify with owns_shareable_data() once the flag
+    /// --shared-string-table is removed.
     #[inline]
     pub unsafe fn OwnsStringTables(this: *const Self) -> bool {
         !FlagValues::shared_string_table.to_bool() || Self::is_shared_space_isolate(this)
@@ -17504,9 +17851,9 @@ impl Isolate {
         );
     }
 
-    // Returns true if the debugger has mutated a context slot marked as
-    // kNotAssigned in ScopeInfo, making the kNotAssigned flag unreliable for
-    // constant-folding optimizations in this isolate.
+    /// Returns true if the debugger has mutated a context slot marked as
+    /// kNotAssigned in ScopeInfo, making the kNotAssigned flag unreliable for
+    /// constant-folding optimizations in this isolate.
     #[inline]
     pub unsafe fn is_context_slot_not_assigned_unreliable(this: *const Self) -> bool {
         __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
@@ -17543,7 +17890,7 @@ impl Isolate {
         shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3((*this).task_runner_)
     }
 
-    // See IsolateForSandbox.
+    /// See IsolateForSandbox.
     #[inline]
     pub unsafe fn ForSandbox(this: *mut Self) -> *mut Self { this }
 }
@@ -17575,12 +17922,12 @@ impl Isolate_ThreadDataTable_Hasher {
     }
 }
 
-// These items form a stack synchronously with threads Enter'ing and Exit'ing
-// the Isolate. The top of the stack points to a thread which is currently
-// running the Isolate. When the stack is empty, the Isolate is considered
-// not entered by any thread and can be Disposed.
-// If the same thread enters the Isolate more than once, the entry_count_
-// is incremented rather then a new item pushed to the stack.
+/// These items form a stack synchronously with threads Enter'ing and Exit'ing
+/// the Isolate. The top of the stack points to a thread which is currently
+/// running the Isolate. When the stack is empty, the Isolate is considered
+/// not entered by any thread and can be Disposed.
+/// If the same thread enters the Isolate more than once, the entry_count_
+/// is incremented rather then a new item pushed to the stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_EntryStackItem {
@@ -17613,8 +17960,8 @@ impl Isolate {
     }
 }
 
-// The cache stores the most recently accessed {locales,obj} pair for each
-// cache type.
+/// The cache stores the most recently accessed {locales,obj} pair for each
+/// cache type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Isolate_ICUObjectCacheEntry {
@@ -17655,8 +18002,8 @@ impl Isolate_ICUObjectCacheEntry {
     }
 }
 
-// SaveContext scopes save the current context on the Isolate on creation, and
-// restore it on destruction.
+/// SaveContext scopes save the current context on the Isolate on creation, and
+/// restore it on destruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaveContext {
@@ -17670,8 +18017,8 @@ impl rt::Destroy for SaveContext {
     unsafe fn destroy(this: *mut SaveContext) { SaveContext::dtor(this) }
 }
 
-// Like SaveContext, but also switches the Context to a new one in the
-// constructor.
+/// Like SaveContext, but also switches the Context to a new one in the
+/// constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SaveAndSwitchContext {
@@ -17688,8 +18035,8 @@ impl SaveAndSwitchContext {
     pub unsafe fn dtor(this: *mut Self) { SaveContext::dtor(this as *mut SaveContext); }
 }
 
-// A scope which sets the given isolate's context to null for its lifetime to
-// ensure that code does not make assumptions on a context being available.
+/// A scope which sets the given isolate's context to null for its lifetime to
+/// ensure that code does not make assumptions on a context being available.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NullContextScope {
@@ -17744,7 +18091,7 @@ impl ExecutionAccess {
     pub unsafe fn Unlock(isolate: *mut Isolate) { RecursiveMutex::Unlock(Isolate::break_access(isolate)); }
 }
 
-// Support for checking for stack-overflows.
+/// Support for checking for stack-overflows.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackLimitCheck {
@@ -17755,13 +18102,14 @@ impl StackLimitCheck {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate_: isolate } }
 
-    // Use this to check for stack-overflows in C++ code.
+    /// Use this to check for stack-overflows in C++ code.
     #[inline]
     pub unsafe fn HasOverflowed(self) -> bool {
         let stack_guard = Isolate::stack_guard(self.isolate_);
         GetCurrentStackPosition() < StackGuard::real_climit(stack_guard)
     }
 
+    /// Use this to check for interrupt request in C++ code.
     #[inline(always)]
     pub unsafe fn InterruptRequested(this: *mut Self, level_: StackGuard_InterruptLevel) -> bool {
         let stack_guard = Isolate::stack_guard((*this).isolate_);
@@ -17808,10 +18156,10 @@ impl StackTraceFailureMessage {
     pub const kStacktraceBufferSize: i32 = 32 * KB;
 }
 
-// Set the current isolate for the thread *without* entering the isolate. Used
-// e.g. by background GC threads to be able to access pointer tables.
-// This subsumes a `PtrComprCageAccessScope` which is needed in the same
-// contexts in order to be able to access on-heap objects.
+/// Set the current isolate for the thread *without* entering the isolate. Used
+/// e.g. by background GC threads to be able to access pointer tables.
+/// This subsumes a `PtrComprCageAccessScope` which is needed in the same
+/// contexts in order to be able to access on-heap objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetCurrentIsolateScope {

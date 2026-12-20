@@ -120,6 +120,7 @@ pub unsafe fn __sift_down_cb2b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if FastIterateArray_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -184,6 +185,7 @@ pub unsafe fn __sift_down_2315(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__comp, *__first.op_index(child), top) {
             break;
         }
@@ -243,6 +245,7 @@ pub unsafe fn __sift_down_d88d(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if CodeGenerator_AssembleCode_Lambda::call(__comp, *__first.op_index(child), top) {
             break;
         }
@@ -304,6 +307,7 @@ pub unsafe fn __sift_down_b235(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if PendingDependencies_InstallAllPredictable_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -361,6 +365,7 @@ pub unsafe fn __sift_down_2a39(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if GraphBuilder_Run_Lambda::call(__comp, *__first.offset(child) as usize, top as usize) {
             break;
         }
@@ -413,6 +418,7 @@ pub unsafe fn __sift_down_d132(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if op_shl_Lambda_307::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -476,6 +482,7 @@ pub unsafe fn __sift_down_6130(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if TracedHandles_GetNodeBounds_Lambda::call_b8ca(__comp, *__first.offset(child), top) {
             break;
         }
@@ -537,6 +544,7 @@ pub unsafe fn __sift_down_f75a(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -604,6 +612,7 @@ pub unsafe fn __sift_down_1a4c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -666,6 +675,7 @@ pub unsafe fn __sift_down_58f0(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(
             __comp,
             __first.offset(child),
@@ -727,6 +737,7 @@ pub unsafe fn __sift_down_8bfe(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if HighestPostDominatingHole_16_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -786,6 +797,7 @@ pub unsafe fn __sift_down_d386(__first: AtomicSlot, __comp: *mut SortIndices_Lam
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if SortIndices_Lambda::call(__comp, __first.op_index(child).to_u32(), top) {
             break;
         }
@@ -843,6 +855,7 @@ pub unsafe fn __sift_down_216b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if Module_GetModuleNamespace_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -892,6 +905,7 @@ pub unsafe fn __sift_down_8bfc(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if CollectScopeTree_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -956,6 +970,7 @@ pub unsafe fn __sift_down_004a(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if Serializer_OptimizeBackReferences_Lambda::call(__comp, *__first.__Cr_op_index_isize_const_5890f(child), top)
         {
             break;
@@ -1014,6 +1029,7 @@ pub unsafe fn __sift_down_5cb0(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if BuiltinsSorter_SortClusters_Lambda_144::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -1074,6 +1090,7 @@ pub unsafe fn __sift_down_7ba9(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if BuiltinsSorter_InitializeClusters_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -1132,6 +1149,7 @@ pub unsafe fn __sift_down_ddd2(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if LiftoffStackSlots_SortInPushOrder_Lambda::call(__comp, __first.offset(child), &raw const top) {
             break;
         }
@@ -1171,7 +1189,7 @@ pub unsafe fn __sift_down_0398(
     let mut top = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         unique_ptr_WasmCode,
     >(__first.offset(__start)));
-    let ___top = rt::guard(&raw mut top);
+    let _top = rt::guard(&raw mut top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         unique_ptr_WasmCode::op_assign_unique_ptr_WasmCode_ref(
@@ -1194,6 +1212,7 @@ pub unsafe fn __sift_down_0398(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -1251,6 +1270,7 @@ pub unsafe fn __sift_down_470e(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if ExternalReferenceList_ctor_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -1308,6 +1328,7 @@ pub unsafe fn __sift_down_WasmCode_ptr_ptr<T: Copy>(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if WasmWrapperCache_Free_Lambda::<T>::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -1356,6 +1377,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_11d4b<T: Copy>(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.offset(child), &raw const top) {
             break;
         }
@@ -1406,6 +1428,7 @@ pub unsafe fn __sift_down_2584(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.offset(child), &raw const top) {
             break;
         }
@@ -1455,6 +1478,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_c9ee7<T: Copy>(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child), top) {
             break;
         }
@@ -1504,6 +1528,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_74495<T: Copy>(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child), top) {
             break;
         }
@@ -1560,6 +1585,7 @@ pub unsafe fn __sift_down_1a0d(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_f64(), top) {
             break;
         }
@@ -1616,6 +1642,7 @@ pub unsafe fn __sift_down_5c7d(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_f32(), top) {
             break;
         }
@@ -1672,6 +1699,7 @@ pub unsafe fn __sift_down_1075(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i32(), top) {
             break;
         }
@@ -1731,6 +1759,7 @@ pub unsafe fn __sift_down_bf2b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_isize(), top) {
             break;
         }
@@ -1787,6 +1816,7 @@ pub unsafe fn __sift_down_9dd5(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i16(), top) {
             break;
         }
@@ -1843,6 +1873,7 @@ pub unsafe fn __sift_down_464c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i8(), top) {
             break;
         }
@@ -1899,6 +1930,7 @@ pub unsafe fn __sift_down_d169(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u8(), top) {
             break;
         }
@@ -1955,6 +1987,7 @@ pub unsafe fn __sift_down_94f7(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u32(), top) {
             break;
         }
@@ -2014,6 +2047,7 @@ pub unsafe fn __sift_down_3804(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_usize(), top) {
             break;
         }
@@ -2069,6 +2103,7 @@ pub unsafe fn __sift_down_59f4(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(rt::f64_to_u16(*__first.offset(child)), rt::f64_to_u16(top)) {
             break;
         }
@@ -2124,6 +2159,7 @@ pub unsafe fn __sift_down_af0f(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(rt::f32_to_u16(*__first.offset(child)), rt::f32_to_u16(top)) {
             break;
         }
@@ -2173,6 +2209,7 @@ pub unsafe fn __sift_down_3361(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2222,6 +2259,7 @@ pub unsafe fn __sift_down_11cc(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2271,6 +2309,7 @@ pub unsafe fn __sift_down_343b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2320,6 +2359,7 @@ pub unsafe fn __sift_down_f65e(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2369,6 +2409,7 @@ pub unsafe fn __sift_down_8afa(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2418,6 +2459,7 @@ pub unsafe fn __sift_down_f13a(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2467,6 +2509,7 @@ pub unsafe fn __sift_down_866c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -2523,6 +2566,7 @@ pub unsafe fn __sift_down_6e57(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u16(), top) {
             break;
         }
@@ -2582,6 +2626,7 @@ pub unsafe fn __sift_down_7720(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__first.offset(child), top) {
             break;
         }
@@ -2634,6 +2679,7 @@ pub unsafe fn __sift_down_0f57(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_pair_usize_usize_6fa8(*__first.offset(child), top) {
             break;
         }
@@ -2671,7 +2717,7 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __Cr___less_92
         top,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(__start)),
     );
-    let ___top = rt::guard(top);
+    let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         string::__Cr_op_assign_string_ref_7549b(
@@ -2693,6 +2739,7 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __Cr___less_92
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__first.offset(child), top) {
             break;
         }
@@ -2748,6 +2795,7 @@ pub unsafe fn __sift_down_a69f(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_2176(__first.offset(child), &raw const top) {
             break;
         }
@@ -2813,6 +2861,7 @@ pub unsafe fn __sift_down_55f6(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_f64(__first.op_index(child), top) {
             break;
         }
@@ -2878,6 +2927,7 @@ pub unsafe fn __sift_down_203a(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_f32(__first.op_index(child), top) {
             break;
         }
@@ -2943,6 +2993,7 @@ pub unsafe fn __sift_down_8370(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_i32(__first.op_index(child), top) {
             break;
         }
@@ -3008,6 +3059,7 @@ pub unsafe fn __sift_down_6792(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_isize(__first.op_index(child), top) {
             break;
         }
@@ -3073,6 +3125,7 @@ pub unsafe fn __sift_down_402a(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_i16(__first.op_index(child), top) {
             break;
         }
@@ -3138,6 +3191,7 @@ pub unsafe fn __sift_down_13a6(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_i8(__first.op_index(child), top) {
             break;
         }
@@ -3203,6 +3257,7 @@ pub unsafe fn __sift_down_b29b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_u8(__first.op_index(child), top) {
             break;
         }
@@ -3268,6 +3323,7 @@ pub unsafe fn __sift_down_5999(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_u32(__first.op_index(child), top) {
             break;
         }
@@ -3333,6 +3389,7 @@ pub unsafe fn __sift_down_a177(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_usize(__first.op_index(child), top) {
             break;
         }
@@ -3398,6 +3455,7 @@ pub unsafe fn __sift_down_db13(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_Reference_u16(__first.op_index(child), top) {
             break;
         }
@@ -3451,6 +3509,7 @@ pub unsafe fn __sift_down_ba2f(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__first.offset(child), top) {
             break;
         }
@@ -3498,6 +3557,7 @@ pub unsafe fn __sift_down_48c6(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call(*__first.offset(child), top) {
             break;
         }
@@ -3566,6 +3626,7 @@ pub unsafe fn __sift_down_d003(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             __first.op_index(child).to_u32(),
@@ -3638,6 +3699,7 @@ pub unsafe fn __sift_down_b66e(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             __first.op_index(child).to_u32(),
@@ -3689,6 +3751,7 @@ pub unsafe fn __sift_down_4beb(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call(*__first.offset(child), top) {
             break;
         }
@@ -3745,6 +3808,7 @@ pub unsafe fn __sift_down_5a8b(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call(*__first.offset(child) as *const LiveRange, top as *const LiveRange) {
             break;
         }
@@ -3795,6 +3859,7 @@ pub unsafe fn __sift_down_50fb(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if MaglevCallSiteInfoCompare::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -3843,6 +3908,7 @@ pub unsafe fn __sift_down_56a5(
             *__first.offset(child) as usize,
             *__first.offset(child.wrapping_add(1)) as usize,
         ) as isize);
+        // check if we are in heap-order
         if GraphBuilder_Run_Lambda::call(__comp, *__first.offset(child) as usize, top as usize) {
             break;
         }
@@ -3893,6 +3959,7 @@ pub unsafe fn __sift_down_95c9(__first: AtomicSlot, __comp: *mut SortIndices_Lam
             __first.op_index(child).to_u32(),
             __first.op_index(child.wrapping_add(1)).to_u32(),
         ) as i32);
+        // check if we are in heap-order
         if SortIndices_Lambda::call(__comp, __first.op_index(child).to_u32(), top) {
             break;
         }
@@ -3948,6 +4015,7 @@ pub unsafe fn __sift_down_f6d3(
             *__first.__Cr_op_index_isize_const_5890f(child),
             *__first.__Cr_op_index_isize_const_5890f(child.wrapping_add(1)),
         ) as isize);
+        // check if we are in heap-order
         if Serializer_OptimizeBackReferences_Lambda::call(__comp, *__first.__Cr_op_index_isize_const_5890f(child), top)
         {
             break;
@@ -3997,6 +4065,7 @@ pub unsafe fn __sift_down_dafd(
             *__first.offset(child),
             *__first.offset(child.wrapping_add(1)),
         ) as isize);
+        // check if we are in heap-order
         if ExternalReferenceList_ctor_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -4039,6 +4108,7 @@ pub unsafe fn __Cr___sift_down_T_fn_ref_isize_isize_29_6a5ab<T: Copy>(
         child = 2isize.wrapping_mul(child).wrapping_add(1);
         child = child
             .wrapping_add(rt::known(*__comp)(*__first.offset(child), *__first.offset(child.wrapping_add(1))) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child), top) {
             break;
         }
@@ -4092,6 +4162,7 @@ pub unsafe fn __sift_down_751c(
             __first.op_index(child).to_f64(),
             __first.op_index(child.wrapping_add(1)).to_f64(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_f64(), top) {
             break;
         }
@@ -4145,6 +4216,7 @@ pub unsafe fn __sift_down_5512(
             __first.op_index(child).to_f32(),
             __first.op_index(child.wrapping_add(1)).to_f32(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_f32(), top) {
             break;
         }
@@ -4198,6 +4270,7 @@ pub unsafe fn __sift_down_561d(
             __first.op_index(child).to_i32(),
             __first.op_index(child.wrapping_add(1)).to_i32(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i32(), top) {
             break;
         }
@@ -4251,6 +4324,7 @@ pub unsafe fn __sift_down_80f3(
             __first.op_index(child).to_isize(),
             __first.op_index(child.wrapping_add(1)).to_isize(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_isize(), top) {
             break;
         }
@@ -4304,6 +4378,7 @@ pub unsafe fn __sift_down_62d5(
             __first.op_index(child).to_i16(),
             __first.op_index(child.wrapping_add(1)).to_i16(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i16(), top) {
             break;
         }
@@ -4357,6 +4432,7 @@ pub unsafe fn __sift_down_ca33(
             __first.op_index(child).to_i8(),
             __first.op_index(child.wrapping_add(1)).to_i8(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_i8(), top) {
             break;
         }
@@ -4410,6 +4486,7 @@ pub unsafe fn __sift_down_c293(
             __first.op_index(child).to_u8(),
             __first.op_index(child.wrapping_add(1)).to_u8(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u8(), top) {
             break;
         }
@@ -4463,6 +4540,7 @@ pub unsafe fn __sift_down_36bd(
             __first.op_index(child).to_u32(),
             __first.op_index(child.wrapping_add(1)).to_u32(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u32(), top) {
             break;
         }
@@ -4516,6 +4594,7 @@ pub unsafe fn __sift_down_b673(
             __first.op_index(child).to_usize(),
             __first.op_index(child.wrapping_add(1)).to_usize(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_usize(), top) {
             break;
         }
@@ -4562,6 +4641,7 @@ pub unsafe fn __sift_down_6057(
             rt::f64_to_u16(*__first.offset(child)),
             rt::f64_to_u16(*__first.offset(child.wrapping_add(1))),
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(rt::f64_to_u16(*__first.offset(child)), rt::f64_to_u16(top)) {
             break;
         }
@@ -4608,6 +4688,7 @@ pub unsafe fn __sift_down_1c40(
             rt::f32_to_u16(*__first.offset(child)),
             rt::f32_to_u16(*__first.offset(child.wrapping_add(1))),
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(rt::f32_to_u16(*__first.offset(child)), rt::f32_to_u16(top)) {
             break;
         }
@@ -4654,6 +4735,7 @@ pub unsafe fn __sift_down_8d11(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4700,6 +4782,7 @@ pub unsafe fn __sift_down_d319(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4746,6 +4829,7 @@ pub unsafe fn __sift_down_55f8(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4792,6 +4876,7 @@ pub unsafe fn __sift_down_9196(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4838,6 +4923,7 @@ pub unsafe fn __sift_down_d51a(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4884,6 +4970,7 @@ pub unsafe fn __sift_down_4ac2(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4930,6 +5017,7 @@ pub unsafe fn __sift_down_812c(
             *__first.offset(child) as u16,
             *__first.offset(child.wrapping_add(1)) as u16,
         ) as isize);
+        // check if we are in heap-order
         if rt::known(*__comp)(*__first.offset(child) as u16, top as u16) {
             break;
         }
@@ -4983,6 +5071,7 @@ pub unsafe fn __sift_down_31fe(
             __first.op_index(child).to_u16(),
             __first.op_index(child.wrapping_add(1)).to_u16(),
         ) as i32);
+        // check if we are in heap-order
         if rt::known(*__comp)(__first.op_index(child).to_u16(), top) {
             break;
         }
@@ -5039,6 +5128,7 @@ pub unsafe fn __sift_down_635d(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_f64(__first.op_index(child), top) {
             break;
         }
@@ -5095,6 +5185,7 @@ pub unsafe fn __sift_down_4e10(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_f32(__first.op_index(child), top) {
             break;
         }
@@ -5151,6 +5242,7 @@ pub unsafe fn __sift_down_adf1(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_i32(__first.op_index(child), top) {
             break;
         }
@@ -5207,6 +5299,7 @@ pub unsafe fn __sift_down_253c(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_isize(__first.op_index(child), top) {
             break;
         }
@@ -5263,6 +5356,7 @@ pub unsafe fn __sift_down_ea4f(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_i16(__first.op_index(child), top) {
             break;
         }
@@ -5319,6 +5413,7 @@ pub unsafe fn __sift_down_0d45(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_i8(__first.op_index(child), top) {
             break;
         }
@@ -5375,6 +5470,7 @@ pub unsafe fn __sift_down_0093(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_u8(__first.op_index(child), top) {
             break;
         }
@@ -5431,6 +5527,7 @@ pub unsafe fn __sift_down_c1d0(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_u32(__first.op_index(child), top) {
             break;
         }
@@ -5487,6 +5584,7 @@ pub unsafe fn __sift_down_5eef(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_usize(__first.op_index(child), top) {
             break;
         }
@@ -5543,6 +5641,7 @@ pub unsafe fn __sift_down_ecb5(
             __first.op_index(child),
             __first.op_index(child.wrapping_add(1)),
         ) as i32);
+        // check if we are in heap-order
         if (*__comp).call_Reference_u16(__first.op_index(child), top) {
             break;
         }
@@ -5602,6 +5701,7 @@ pub unsafe fn __sift_down_6037(
             __first.op_index(child).to_u32(),
             __first.op_index(child.wrapping_add(1)).to_u32(),
         ) as i32);
+        // check if we are in heap-order
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             __first.op_index(child).to_u32(),
@@ -5665,6 +5765,7 @@ pub unsafe fn __sift_down_f0fa(
             __first.op_index(child).to_u32(),
             __first.op_index(child.wrapping_add(1)).to_u32(),
         ) as i32);
+        // check if we are in heap-order
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             __first.op_index(child).to_u32(),
@@ -5736,6 +5837,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_3019(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, __first.offset(child), top) {
             break;
         }
@@ -5785,6 +5887,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_39ed(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if (*__comp).call_i32_ref(*__first.offset(child), top) {
             break;
         }
@@ -5828,6 +5931,7 @@ pub unsafe fn __sift_down__RangeAlgPolicy_b8c1(
         child = child.wrapping_add(
             (*__comp).call_i32_ref(*__first.offset(child), *__first.offset(child.wrapping_add(1))) as isize,
         );
+        // check if we are in heap-order
         if (*__comp).call_i32_ref(*__first.offset(child), top) {
             break;
         }

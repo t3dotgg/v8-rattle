@@ -95,8 +95,8 @@ impl TestingModuleBuilder {
 }
 
 impl WasmRunnerBase {
-    // Resets the state for building the next function.
-    // The main function called will always be the first function.
+    /// Resets the state for building the next function.
+    /// The main function called will always be the first function.
     #[inline]
     pub unsafe fn NewFunction_f64_f64_f64_f64_f64(this: *mut Self, name: *const i8) -> *mut WasmFunctionCompiler {
         Self::NewFunction(this, Self::CreateSig_f64_f64_f64_f64_f64(this), name)
@@ -1328,6 +1328,8 @@ impl CommonWasmRunner_f64_f64_f64_f64_f64 {
 
     #[inline]
     pub unsafe fn Call_f64(this: *mut Self, p: f64, p_2: f64, p_3: f64, p_4: f64) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_4 {
             __elems_: [
@@ -1348,6 +1350,7 @@ impl CommonWasmRunner_f64_f64_f64_f64_f64 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1378,6 +1381,8 @@ impl CommonWasmRunner_f64_f64_f64_i32 {
 
     #[inline]
     pub unsafe fn Call_f64_f64_i32(this: *mut Self, p: f64, p_2: f64, p_3: i32) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_f64(this, p), Self::MakeParam_f64(this, p_2), Self::MakeParam_i32(this, p_3)],
@@ -1393,6 +1398,7 @@ impl CommonWasmRunner_f64_f64_f64_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1423,6 +1429,8 @@ impl CommonWasmRunner_f64_f64_f64 {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_f64_b896b(this: *mut Self, p: f64, p_2: f64) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_f64(this, p), Self::MakeParam_f64(this, p_2)] };
@@ -1437,6 +1445,7 @@ impl CommonWasmRunner_f64_f64_f64 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1483,6 +1492,8 @@ impl wasm_CommonWasmRunner_ed68f<f64, f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_30398(this: *mut Self, p: f64) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_f64(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1496,6 +1507,7 @@ impl wasm_CommonWasmRunner_ed68f<f64, f64> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1558,6 +1570,8 @@ impl wasm_CommonWasmRunner_ed68f<f64, isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_ae6d2(this: *mut Self, p: isize) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_isize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1571,6 +1585,7 @@ impl wasm_CommonWasmRunner_ed68f<f64, isize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1601,6 +1616,8 @@ impl wasm_CommonWasmRunner_ed68f<f64, usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_62bbe(this: *mut Self, p: usize) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_usize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1614,6 +1631,7 @@ impl wasm_CommonWasmRunner_ed68f<f64, usize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1644,6 +1662,8 @@ impl wasm_CommonWasmRunner_43501<f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_49d85(this: *mut Self) -> f64 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -1660,6 +1680,7 @@ impl wasm_CommonWasmRunner_43501<f64> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1698,6 +1719,8 @@ impl CommonWasmRunner_f32_f32_f32_f32_f32 {
 
     #[inline]
     pub unsafe fn Call(this: *mut Self, p: f32, p_2: f32, p_3: f32, p_4: f32) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_4 {
             __elems_: [
@@ -1718,6 +1741,7 @@ impl CommonWasmRunner_f32_f32_f32_f32_f32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1748,6 +1772,8 @@ impl CommonWasmRunner_f32_f32_f32_i32 {
 
     #[inline]
     pub unsafe fn Call_f32_f32_i32(this: *mut Self, p: f32, p_2: f32, p_3: i32) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam(this, p), Self::MakeParam(this, p_2), Self::MakeParam_i32(this, p_3)],
@@ -1763,6 +1789,7 @@ impl CommonWasmRunner_f32_f32_f32_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1793,6 +1820,8 @@ impl CommonWasmRunner_f32_f32_f32 {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_f32_5361e(this: *mut Self, p: f32, p_2: f32) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_f32(this, p), Self::MakeParam_f32(this, p_2)] };
@@ -1807,6 +1836,7 @@ impl CommonWasmRunner_f32_f32_f32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1853,6 +1883,8 @@ impl wasm_CommonWasmRunner_ed68f<f32, f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_a8e9b(this: *mut Self, p: f32) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1866,6 +1898,7 @@ impl wasm_CommonWasmRunner_ed68f<f32, f32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1896,6 +1929,8 @@ impl CommonWasmRunner_f32_i32_i32 {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_i32_19500(this: *mut Self, p: i32, p_2: i32) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_i32(this, p_2)] };
@@ -1910,6 +1945,7 @@ impl CommonWasmRunner_f32_i32_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1940,6 +1976,8 @@ impl wasm_CommonWasmRunner_ed68f<f32, isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_9a0f9(this: *mut Self, p: isize) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_isize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1953,6 +1991,7 @@ impl wasm_CommonWasmRunner_ed68f<f32, isize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -1983,6 +2022,8 @@ impl wasm_CommonWasmRunner_ed68f<f32, usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_7ecab(this: *mut Self, p: usize) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_usize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -1996,6 +2037,7 @@ impl wasm_CommonWasmRunner_ed68f<f32, usize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2026,6 +2068,8 @@ impl wasm_CommonWasmRunner_43501<f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_6b94f(this: *mut Self) -> f32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -2042,6 +2086,7 @@ impl wasm_CommonWasmRunner_43501<f32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2072,6 +2117,8 @@ impl CommonWasmRunner_i32_f64_f64_f64 {
 
     #[inline]
     pub unsafe fn Call_f64_f64_f64(this: *mut Self, p: f64, p_2: f64, p_3: f64) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_f64(this, p), Self::MakeParam_f64(this, p_2), Self::MakeParam_f64(this, p_3)],
@@ -2087,6 +2134,7 @@ impl CommonWasmRunner_i32_f64_f64_f64 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2117,6 +2165,8 @@ impl CommonWasmRunner_i32_f64_f64 {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_f64_84150(this: *mut Self, p: f64, p_2: f64) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_f64(this, p), Self::MakeParam_f64(this, p_2)] };
@@ -2131,6 +2181,7 @@ impl CommonWasmRunner_i32_f64_f64 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2161,6 +2212,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_a7b7b(this: *mut Self, p: f64) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_f64(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2174,6 +2227,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, f64> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2204,6 +2258,8 @@ impl CommonWasmRunner_i32_f32_f32_f32 {
 
     #[inline]
     pub unsafe fn Call_f32_f32_f32(this: *mut Self, p: f32, p_2: f32, p_3: f32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam(this, p), Self::MakeParam(this, p_2), Self::MakeParam(this, p_3)],
@@ -2219,6 +2275,7 @@ impl CommonWasmRunner_i32_f32_f32_f32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2249,6 +2306,8 @@ impl CommonWasmRunner_i32_f32_f32 {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_f32_8a1dd(this: *mut Self, p: f32, p_2: f32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_f32(this, p), Self::MakeParam_f32(this, p_2)] };
@@ -2263,6 +2322,7 @@ impl CommonWasmRunner_i32_f32_f32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2293,6 +2353,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_e05ee(this: *mut Self, p: f32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2306,6 +2368,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, f32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2344,6 +2407,8 @@ impl CommonWasmRunner_i32_i32_i32_i32_i32 {
 
     #[inline]
     pub unsafe fn Call_i32(this: *mut Self, p: i32, p_2: i32, p_3: i32, p_4: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_4 {
             __elems_: [
@@ -2364,6 +2429,7 @@ impl CommonWasmRunner_i32_i32_i32_i32_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2394,6 +2460,8 @@ impl CommonWasmRunner_i32_i32_i32_i32 {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_i32_i32_112ec(this: *mut Self, p: i32, p_2: i32, p_3: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_i32(this, p_2), Self::MakeParam_i32(this, p_3)],
@@ -2409,6 +2477,7 @@ impl CommonWasmRunner_i32_i32_i32_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2439,6 +2508,8 @@ impl CommonWasmRunner_i32_i32_i32_isize {
 
     #[inline]
     pub unsafe fn Call_i32_i32_isize(this: *mut Self, p: i32, p_2: i32, p_3: isize) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_i32(this, p_2), Self::MakeParam_isize(this, p_3)],
@@ -2454,6 +2525,7 @@ impl CommonWasmRunner_i32_i32_i32_isize {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2484,6 +2556,8 @@ impl CommonWasmRunner_i32_i32_isize {
 
     #[inline]
     pub unsafe fn Call_i32_isize(this: *mut Self, p: i32, p_2: isize) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_isize(this, p_2)] };
@@ -2498,6 +2572,7 @@ impl CommonWasmRunner_i32_i32_isize {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2528,6 +2603,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, i32> {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_70a3e(this: *mut Self, p: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2541,6 +2618,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, i32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2579,6 +2657,8 @@ impl CommonWasmRunner_i32_isize_isize {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_isize_97911(this: *mut Self, p: isize, p_2: isize) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_2 {
             __elems_: [Self::MakeParam_isize(this, p), Self::MakeParam_isize(this, p_2)],
@@ -2594,6 +2674,7 @@ impl CommonWasmRunner_i32_isize_isize {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2624,6 +2705,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_0e6ca(this: *mut Self, p: isize) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_isize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2637,6 +2720,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, isize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2667,6 +2751,8 @@ impl CommonWasmRunner_i32_i16_i32 {
 
     #[inline]
     pub unsafe fn Call_i16_i32(this: *mut Self, p: i16, p_2: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_i16(this, p), Self::MakeParam_i32(this, p_2)] };
@@ -2681,6 +2767,7 @@ impl CommonWasmRunner_i32_i16_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2711,6 +2798,8 @@ impl CommonWasmRunner_i32_i16_i16 {
 
     #[inline]
     pub unsafe fn Call_i16_i16(this: *mut Self, p: i16, p_2: i16) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_i16(this, p), Self::MakeParam_i16(this, p_2)] };
@@ -2725,6 +2814,7 @@ impl CommonWasmRunner_i32_i16_i16 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2763,6 +2853,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, i16> {
 
     #[inline]
     pub unsafe fn Call_i16(this: *mut Self, p: i16) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i16(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2776,6 +2868,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, i16> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2806,6 +2899,8 @@ impl CommonWasmRunner_i32_i8_i16 {
 
     #[inline]
     pub unsafe fn Call_i8_i16(this: *mut Self, p: i8, p_2: i16) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam(this, p), Self::MakeParam_i16(this, p_2)] };
@@ -2820,6 +2915,7 @@ impl CommonWasmRunner_i32_i8_i16 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2858,6 +2954,8 @@ impl CommonWasmRunner_i32_i8_i8_i32 {
 
     #[inline]
     pub unsafe fn Call(this: *mut Self, p: i8, p_2: i8, p_3: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_i8(this, p), Self::MakeParam_i8(this, p_2), Self::MakeParam_i32(this, p_3)],
@@ -2873,6 +2971,7 @@ impl CommonWasmRunner_i32_i8_i8_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2903,6 +3002,8 @@ impl CommonWasmRunner_i32_i8_i8 {
 
     #[inline]
     pub unsafe fn Call(this: *mut Self, p: i8, p_2: i8) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam(this, p), Self::MakeParam(this, p_2)] };
@@ -2917,6 +3018,7 @@ impl CommonWasmRunner_i32_i8_i8 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2955,6 +3057,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, i8> {
 
     #[inline]
     pub unsafe fn Call(this: *mut Self, p: i8) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i8(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -2968,6 +3072,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, i8> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -2998,6 +3103,8 @@ impl CommonWasmRunner_i32_u8_u8 {
 
     #[inline]
     pub unsafe fn Call_u8_u8(this: *mut Self, p: u8, p_2: u8) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u8(this, p), Self::MakeParam_u8(this, p_2)] };
@@ -3012,6 +3119,7 @@ impl CommonWasmRunner_i32_u8_u8 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3042,6 +3150,8 @@ impl CommonWasmRunner_i32_u8_u16 {
 
     #[inline]
     pub unsafe fn Call_u8_u16(this: *mut Self, p: u8, p_2: u16) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u8(this, p), Self::MakeParam_u16(this, p_2)] };
@@ -3056,6 +3166,7 @@ impl CommonWasmRunner_i32_u8_u16 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3086,6 +3197,8 @@ impl CommonWasmRunner_i32_u32_u32 {
 
     #[inline]
     pub unsafe fn wasm_Call_u32_u32_9bd34(this: *mut Self, p: u32, p_2: u32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u32(this, p), Self::MakeParam_u32(this, p_2)] };
@@ -3100,6 +3213,7 @@ impl CommonWasmRunner_i32_u32_u32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3130,6 +3244,8 @@ impl wasm_CommonWasmRunner_ed68f<i32, u32> {
 
     #[inline]
     pub unsafe fn wasm_Call_u32_dbcb7(this: *mut Self, p: u32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_u32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3143,6 +3259,7 @@ impl wasm_CommonWasmRunner_ed68f<i32, u32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3173,6 +3290,8 @@ impl CommonWasmRunner_i32_u16_u32 {
 
     #[inline]
     pub unsafe fn Call_u16_u32(this: *mut Self, p: u16, p_2: u32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u16(this, p), Self::MakeParam_u32(this, p_2)] };
@@ -3187,6 +3306,7 @@ impl CommonWasmRunner_i32_u16_u32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3217,6 +3337,8 @@ impl CommonWasmRunner_i32_u16_u16 {
 
     #[inline]
     pub unsafe fn Call_u16_u16(this: *mut Self, p: u16, p_2: u16) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u16(this, p), Self::MakeParam_u16(this, p_2)] };
@@ -3231,6 +3353,7 @@ impl CommonWasmRunner_i32_u16_u16 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3261,6 +3384,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_d7ffd(this: *mut Self, p: f64) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_f64(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3303,6 +3428,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_8b987(this: *mut Self, p: f32) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3345,6 +3472,8 @@ impl CommonWasmRunner_isize_i32_i32_i32 {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_i32_i32_8924d(this: *mut Self, p: i32, p_2: i32, p_3: i32) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_i32(this, p_2), Self::MakeParam_i32(this, p_3)],
@@ -3389,6 +3518,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, i32> {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_465ec(this: *mut Self, p: i32) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3441,6 +3572,8 @@ impl CommonWasmRunner_isize_isize_isize_isize_isize {
 
     #[inline]
     pub unsafe fn Call_isize(this: *mut Self, p: isize, p_2: isize, p_3: isize, p_4: isize) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_4 {
             __elems_: [
@@ -3490,6 +3623,8 @@ impl CommonWasmRunner_isize_isize_isize_isize {
 
     #[inline]
     pub unsafe fn Call_isize(this: *mut Self, p: isize, p_2: isize, p_3: isize) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [
@@ -3538,6 +3673,8 @@ impl CommonWasmRunner_isize_isize_isize {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_isize_1c39d(this: *mut Self, p: isize, p_2: isize) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_2 {
             __elems_: [Self::MakeParam_isize(this, p), Self::MakeParam_isize(this, p_2)],
@@ -3582,6 +3719,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_553a5(this: *mut Self, p: isize) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_isize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3624,6 +3763,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, u32> {
 
     #[inline]
     pub unsafe fn wasm_Call_u32_a2032(this: *mut Self, p: u32) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_u32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3666,6 +3807,8 @@ impl wasm_CommonWasmRunner_ed68f<isize, usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_11661(this: *mut Self, p: usize) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_usize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3708,6 +3851,8 @@ impl wasm_CommonWasmRunner_43501<isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_d60e7(this: *mut Self) -> isize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -3753,6 +3898,8 @@ impl wasm_CommonWasmRunner_43501<i8> {
 
     #[inline]
     pub unsafe fn wasm_Call_09b50(this: *mut Self) -> i8 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -3769,6 +3916,7 @@ impl wasm_CommonWasmRunner_43501<i8> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3799,6 +3947,8 @@ impl wasm_CommonWasmRunner_ed68f<u32, f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_db5ab(this: *mut Self, p: f64) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_f64(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3812,6 +3962,7 @@ impl wasm_CommonWasmRunner_ed68f<u32, f64> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3842,6 +3993,8 @@ impl wasm_CommonWasmRunner_ed68f<u32, f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_3d763(this: *mut Self, p: f32) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3855,6 +4008,7 @@ impl wasm_CommonWasmRunner_ed68f<u32, f32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3885,6 +4039,8 @@ impl wasm_CommonWasmRunner_ed68f<u32, i32> {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_83328(this: *mut Self, p: i32) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -3898,6 +4054,7 @@ impl wasm_CommonWasmRunner_ed68f<u32, i32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3936,6 +4093,8 @@ impl CommonWasmRunner_u32_u32_u32_u32 {
 
     #[inline]
     pub unsafe fn Call_u32(this: *mut Self, p: u32, p_2: u32, p_3: u32) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_3 {
             __elems_: [Self::MakeParam_u32(this, p), Self::MakeParam_u32(this, p_2), Self::MakeParam_u32(this, p_3)],
@@ -3951,6 +4110,7 @@ impl CommonWasmRunner_u32_u32_u32_u32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -3989,6 +4149,8 @@ impl CommonWasmRunner_u32_u32_u32 {
 
     #[inline]
     pub unsafe fn wasm_Call_u32_u32_9e937(this: *mut Self, p: u32, p_2: u32) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_u32(this, p), Self::MakeParam_u32(this, p_2)] };
@@ -4003,6 +4165,7 @@ impl CommonWasmRunner_u32_u32_u32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -4033,6 +4196,8 @@ impl wasm_CommonWasmRunner_ed68f<u32, u32> {
 
     #[inline]
     pub unsafe fn wasm_Call_u32_0db4a(this: *mut Self, p: u32) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_u32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4046,6 +4211,7 @@ impl wasm_CommonWasmRunner_ed68f<u32, u32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -4084,6 +4250,8 @@ impl CommonWasmRunner_u32_usize_usize {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_usize_491e8(this: *mut Self, p: usize, p_2: usize) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_2 {
             __elems_: [Self::MakeParam_usize(this, p), Self::MakeParam_usize(this, p_2)],
@@ -4099,6 +4267,7 @@ impl CommonWasmRunner_u32_usize_usize {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -4129,6 +4298,8 @@ impl wasm_CommonWasmRunner_ed68f<u32, usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_4ac64(this: *mut Self, p: usize) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_usize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4142,6 +4313,7 @@ impl wasm_CommonWasmRunner_ed68f<u32, usize> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -4172,6 +4344,8 @@ impl wasm_CommonWasmRunner_43501<u32> {
 
     #[inline]
     pub unsafe fn wasm_Call_d6b87(this: *mut Self) -> u32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -4188,6 +4362,7 @@ impl wasm_CommonWasmRunner_43501<u32> {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,
@@ -4246,6 +4421,8 @@ impl wasm_CommonWasmRunner_ed68f<usize, f64> {
 
     #[inline]
     pub unsafe fn wasm_Call_f64_aec31(this: *mut Self, p: f64) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_f64(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4288,6 +4465,8 @@ impl wasm_CommonWasmRunner_ed68f<usize, f32> {
 
     #[inline]
     pub unsafe fn wasm_Call_f32_1e5bb(this: *mut Self, p: f32) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4330,6 +4509,8 @@ impl wasm_CommonWasmRunner_ed68f<usize, i32> {
 
     #[inline]
     pub unsafe fn wasm_Call_i32_cc7e2(this: *mut Self, p: i32) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_i32(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4372,6 +4553,8 @@ impl wasm_CommonWasmRunner_ed68f<usize, isize> {
 
     #[inline]
     pub unsafe fn wasm_Call_isize_773f5(this: *mut Self, p: isize) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_isize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4414,6 +4597,8 @@ impl CommonWasmRunner_usize_usize_usize {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_usize_02fe9(this: *mut Self, p: usize, p_2: usize) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_2 {
             __elems_: [Self::MakeParam_usize(this, p), Self::MakeParam_usize(this, p_2)],
@@ -4458,6 +4643,8 @@ impl wasm_CommonWasmRunner_ed68f<usize, usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_usize_32561(this: *mut Self, p: usize) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = array_DirectHandle_Object_1 { __elems_: [Self::MakeParam_usize(this, p)] };
         let retval = WasmRunnerBase::CallViaJS(
@@ -4500,6 +4687,8 @@ impl wasm_CommonWasmRunner_43501<usize> {
 
     #[inline]
     pub unsafe fn wasm_Call_49c6f(this: *mut Self) -> usize {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -4561,6 +4750,8 @@ impl wasm_CommonWasmRunner_43501<()> {
 
     #[inline]
     pub unsafe fn wasm_Call_58572(this: *mut Self) {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
             __elems_: [__empty { _empty: 0 }; 8],
@@ -4578,6 +4769,8 @@ impl wasm_CommonWasmRunner_43501<()> {
 impl CommonWasmRunner_i32_i32_i32 {
     #[inline]
     pub unsafe fn wasm_Call_i32_i32_e3fde(this: *mut Self, p: i32, p_2: i32) -> i32 {
+        // We should only call code after having built it (via one of the
+        // `Build(...)` methods).
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
         let mut param_objs =
             array_DirectHandle_Object_2 { __elems_: [Self::MakeParam_i32(this, p), Self::MakeParam_i32(this, p_2)] };
@@ -4592,6 +4785,7 @@ impl CommonWasmRunner_i32_i32_i32 {
         }
         let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
+        // Otherwise it must be a number (Smi or HeapNumber).
         rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
         let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
             internal_Union_e13b5<Smi, HeapNumber>,

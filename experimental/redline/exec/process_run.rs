@@ -23,6 +23,7 @@ use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
 
+/// `args` without argv[0]; `env` is the complete environment of the child.
 pub unsafe fn RunProcess(
     ret: *mut ProcessResult,
     executable: *const string,
@@ -188,15 +189,26 @@ pub unsafe fn RunProcess(
     core::mem::forget(_result);
 }
 
+// Runs a program once as a plain process (no REPRL): stdout goes to
+// /dev/null, stderr is captured (bounded), and the process is killed after a
+// timeout. The crash amplifier uses it to measure a d8 command line exactly as
+// ClusterFuzz runs it.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProcessResult {
+    /// false: the process could not be spawned
     pub started: bool,
+    /// valid if signal == 0
     pub exit_code: i32,
+    /// the signal that ended the process, or 0
     pub signal: i32,
+    /// killed after the timeout
     pub timed_out: bool,
     pub wall_us: usize,
+    /// at most max_stderr bytes
     pub stderr_text: string,
+    /// why it could not be spawned
     pub error: string,
 }
 

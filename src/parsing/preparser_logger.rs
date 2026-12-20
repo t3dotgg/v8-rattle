@@ -8,7 +8,7 @@
 #[derive(Clone, Copy)]
 pub struct PreParserLogger {
     pub end_: i32,
-    // For function entries.
+    /// For function entries.
     pub num_parameters_: i32,
     pub function_length_: i32,
     pub num_inner_infos_: i32,

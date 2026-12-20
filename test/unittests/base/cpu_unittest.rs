@@ -69,6 +69,7 @@ impl CPUTest_FeatureImplications_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(cpu, CPU);
         CPU::ctor(cpu);
+        // ia32 and x64 features
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!CPU::has_sse(cpu) || CPU::has_mmx(cpu)),
@@ -439,6 +440,7 @@ impl CPUTest_FeatureImplications_Test {
                 }
             }
         }
+        // arm features
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!CPU::has_vfp3_d32(cpu) || CPU::has_vfp3(cpu)),

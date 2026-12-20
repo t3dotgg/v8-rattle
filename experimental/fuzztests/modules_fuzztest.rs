@@ -109,8 +109,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registry::Registratio
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
-// Provide operator<< and AbslStringify for domain structs that implement
-// Print(std::ostream&), matching test/unittests/wasm/*-fuzztest.cc.
+/// Provide operator<< and AbslStringify for domain structs that implement
+/// Print(std::ostream&), matching test/unittests/wasm/*-fuzztest.cc.
 pub unsafe fn op_shl_DriverActionSpec(os: *mut ostream, t: *const DriverActionSpec) -> *mut ostream {
     DriverActionSpec::Print(t, os);
     os
@@ -273,7 +273,7 @@ pub const kExtraAsyncAndGenerator: ExtraExportFlags = 1 << 2;
 pub const kExtraLateLetAndDestructuring: ExtraExportFlags = 1 << 3;
 pub const kOmitBaseValExports: ExtraExportFlags = 1 << 4;
 
-// Orthogonal control-flow / scope wrapper around statements in a module body.
+/// Orthogonal control-flow / scope wrapper around statements in a module body.
 pub type WrapperKind = u8;
 pub mod wrapper_kind {
     pub const kNone: u8 = 0;
@@ -313,8 +313,8 @@ pub unsafe fn WrapperKindName(kind: WrapperKind) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Orthogonal atomic operations that can be placed inside any wrapper, handler,
-// disposer, or thenable export.
+/// Orthogonal atomic operations that can be placed inside any wrapper, handler,
+/// disposer, or thenable export.
 pub type OpKind = u8;
 pub mod op_kind {
     pub const kNop: u8 = 0;
@@ -679,8 +679,8 @@ impl ModuleGraphSpec {
     }
 }
 
-// Enable required harmony flags before TestWithIsolate initializes the Isolate
-// so Genesis registers the corresponding intrinsics on the context.
+/// Enable required harmony flags before TestWithIsolate initializes the Isolate
+/// so Genesis registers the corresponding intrinsics on the context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithModuleFeatureFlagsMixin_Test {
@@ -2297,317 +2297,345 @@ impl ModuleGraphTest {
         let _out = rt::guard(out);
         match (*stmt).wrapper {
             wrapper_kind::kNone => {
-                rt::temp!(t_1, string);
-                Self::EmitOp(t_1.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, true);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(out as *mut ostream, t_1.live()),
-                    c"\n".as_ptr(),
-                );
+                {
+                    rt::temp!(t_1, string);
+                    Self::EmitOp(
+                        t_1.p(),
+                        this,
+                        (*stmt).primary_op,
+                        mod_idx,
+                        stmt_id,
+                        (*stmt).target,
+                        ns_vars,
+                        /* allow_await= */ true,
+                    );
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(out as *mut ostream, t_1.live()),
+                        c"\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kTryCatch => {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
-                                {
-                                    Self::EmitOp(
-                                        t_2.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_2.live()
-                                },
+                {
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
+                                    {
+                                        Self::EmitOp(
+                                            t_2.p(),
+                                            this,
+                                            (*stmt).primary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_2.live()
+                                    },
+                                ),
+                                c" } catch (e) { ".as_ptr(),
                             ),
-                            c" } catch (e) { ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_3.p(),
+                                    this,
+                                    (*stmt).secondary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_3.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_3.p(),
-                                this,
-                                (*stmt).secondary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_3.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kTryFinally => {
-                rt::temp!(t_4, string);
-                rt::temp!(t_5, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
-                                {
-                                    Self::EmitOp(
-                                        t_4.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_4.live()
-                                },
+                {
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
+                                    {
+                                        Self::EmitOp(
+                                            t_4.p(),
+                                            this,
+                                            (*stmt).primary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_4.live()
+                                    },
+                                ),
+                                c" } finally { ".as_ptr(),
                             ),
-                            c" } finally { ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_5.p(),
+                                    this,
+                                    (*stmt).secondary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_5.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_5.p(),
-                                this,
-                                (*stmt).secondary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_5.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kTryCatchFinally => {
-                rt::temp!(t_6, string);
-                rt::temp!(t_7, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
-                                {
-                                    Self::EmitOp(
-                                        t_6.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_6.live()
-                                },
+                {
+                    rt::temp!(t_6, string);
+                    rt::temp!(t_7, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { ".as_ptr()),
+                                    {
+                                        Self::EmitOp(
+                                            t_6.p(),
+                                            this,
+                                            (*stmt).primary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_6.live()
+                                    },
+                                ),
+                                c" } catch (e) {} finally { ".as_ptr(),
                             ),
-                            c" } catch (e) {} finally { ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_7.p(),
+                                    this,
+                                    (*stmt).secondary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_7.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_7.p(),
-                                this,
-                                (*stmt).secondary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_7.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kUsing => {
-                rt::temp!(t_8, string);
-                rt::temp!(t_9, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_usize(
-                                        op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ using u_".as_ptr()),
-                                        stmt_id,
+                {
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_9, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        ostream::op_shl_usize(
+                                            op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ using u_".as_ptr()),
+                                            stmt_id,
+                                        ),
+                                        c" = { [Symbol.dispose]() { ".as_ptr(),
                                     ),
-                                    c" = { [Symbol.dispose]() { ".as_ptr(),
+                                    {
+                                        Self::EmitOp(
+                                            t_8.p(),
+                                            this,
+                                            (*stmt).secondary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ false,
+                                        );
+                                        t_8.live()
+                                    },
                                 ),
-                                {
-                                    Self::EmitOp(
-                                        t_8.p(),
-                                        this,
-                                        (*stmt).secondary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        false,
-                                    );
-                                    t_8.live()
-                                },
+                                c" } }; ".as_ptr(),
                             ),
-                            c" } }; ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_9.p(),
+                                    this,
+                                    (*stmt).primary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_9.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_9.p(),
-                                this,
-                                (*stmt).primary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_9.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kAwaitUsing => {
-                rt::temp!(t_10, string);
-                rt::temp!(t_11, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    ostream::op_shl_usize(
-                                        op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ await using u_".as_ptr()),
-                                        stmt_id,
+                {
+                    rt::temp!(t_10, string);
+                    rt::temp!(t_11, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        ostream::op_shl_usize(
+                                            op_shl_char_traits_i8_i8_ptr(
+                                                out as *mut ostream,
+                                                c"{ await using u_".as_ptr(),
+                                            ),
+                                            stmt_id,
+                                        ),
+                                        c" = { async [Symbol.asyncDispose]() { ".as_ptr(),
                                     ),
-                                    c" = { async [Symbol.asyncDispose]() { ".as_ptr(),
+                                    {
+                                        Self::EmitOp(
+                                            t_10.p(),
+                                            this,
+                                            (*stmt).secondary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_10.live()
+                                    },
                                 ),
-                                {
-                                    Self::EmitOp(
-                                        t_10.p(),
-                                        this,
-                                        (*stmt).secondary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_10.live()
-                                },
+                                c" } }; ".as_ptr(),
                             ),
-                            c" } }; ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_11.p(),
+                                    this,
+                                    (*stmt).primary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_11.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_11.p(),
-                                this,
-                                (*stmt).primary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_11.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kMicrotask => {
-                rt::temp!(t_12, string);
-                rt::temp!(t_13, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    out as *mut ostream,
-                                    c"Promise.resolve().then(async () => { ".as_ptr(),
+                {
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_13, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        out as *mut ostream,
+                                        c"Promise.resolve().then(async () => { ".as_ptr(),
+                                    ),
+                                    {
+                                        Self::EmitOp(
+                                            t_12.p(),
+                                            this,
+                                            (*stmt).primary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_12.live()
+                                    },
                                 ),
-                                {
-                                    Self::EmitOp(
-                                        t_12.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_12.live()
-                                },
+                                c" }); ".as_ptr(),
                             ),
-                            c" }); ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_13.p(),
+                                    this,
+                                    (*stmt).secondary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_13.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_13.p(),
-                                this,
-                                (*stmt).secondary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_13.live()
-                        },
-                    ),
-                    c"\n".as_ptr(),
-                );
+                        c"\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kForAwait => {
-                rt::temp!(t_14, string);
-                rt::temp!(t_15, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            op_shl_i8_char_traits_i8_allocator_i8(
-                                op_shl_char_traits_i8_i8_ptr(
-                                    out as *mut ostream,
-                                    c"for await (const x of (async function* () { yield 1; ".as_ptr(),
+                {
+                    rt::temp!(t_14, string);
+                    rt::temp!(t_15, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                op_shl_i8_char_traits_i8_allocator_i8(
+                                    op_shl_char_traits_i8_i8_ptr(
+                                        out as *mut ostream,
+                                        c"for await (const x of (async function* () { yield 1; ".as_ptr(),
+                                    ),
+                                    {
+                                        Self::EmitOp(
+                                            t_14.p(),
+                                            this,
+                                            (*stmt).primary_op,
+                                            mod_idx,
+                                            stmt_id,
+                                            (*stmt).target,
+                                            ns_vars,
+                                            /* allow_await= */ true,
+                                        );
+                                        t_14.live()
+                                    },
                                 ),
-                                {
-                                    Self::EmitOp(
-                                        t_14.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        true,
-                                    );
-                                    t_14.live()
-                                },
+                                c" })()) { ".as_ptr(),
                             ),
-                            c" })()) { ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_15.p(),
+                                    this,
+                                    (*stmt).secondary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ true,
+                                );
+                                t_15.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_15.p(),
-                                this,
-                                (*stmt).secondary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                true,
-                            );
-                            t_15.live()
-                        },
-                    ),
-                    c" }\n".as_ptr(),
-                );
+                        c" }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kOptimizedFn => {
                 let mut fn_ = rt::room!(string);
@@ -2636,38 +2664,40 @@ impl ModuleGraphTest {
                 {
                     rt::temp!(t_20, string);
                     op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"function ".as_ptr()), &raw const fn_), c"() { try { ".as_ptr()), {
-                        Self::EmitOp(t_20.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, false);
+                        Self::EmitOp(t_20.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
                         t_20.live()
                     }), c" } catch (e) { return e; } } %PrepareFunctionForOptimization(".as_ptr()), &raw const fn_), c"); ".as_ptr()), &raw const fn_), c"(); ".as_ptr()), &raw const fn_), c"(); %OptimizeFunctionOnNextCall(".as_ptr()), &raw const fn_), c"); ".as_ptr()), &raw const fn_), c"();\n".as_ptr());
                 }
             }
             wrapper_kind::kStaticBlock => {
-                rt::temp!(t_21, string);
-                op_shl_char_traits_i8_i8_ptr(
-                    op_shl_i8_char_traits_i8_allocator_i8(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_usize(
-                                op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"class C_".as_ptr()),
-                                stmt_id,
+                {
+                    rt::temp!(t_21, string);
+                    op_shl_char_traits_i8_i8_ptr(
+                        op_shl_i8_char_traits_i8_allocator_i8(
+                            op_shl_char_traits_i8_i8_ptr(
+                                ostream::op_shl_usize(
+                                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"class C_".as_ptr()),
+                                    stmt_id,
+                                ),
+                                c" { static { ".as_ptr(),
                             ),
-                            c" { static { ".as_ptr(),
+                            {
+                                Self::EmitOp(
+                                    t_21.p(),
+                                    this,
+                                    (*stmt).primary_op,
+                                    mod_idx,
+                                    stmt_id,
+                                    (*stmt).target,
+                                    ns_vars,
+                                    /* allow_await= */ false,
+                                );
+                                t_21.live()
+                            },
                         ),
-                        {
-                            Self::EmitOp(
-                                t_21.p(),
-                                this,
-                                (*stmt).primary_op,
-                                mod_idx,
-                                stmt_id,
-                                (*stmt).target,
-                                ns_vars,
-                                false,
-                            );
-                            t_21.live()
-                        },
-                    ),
-                    c" } }\n".as_ptr(),
-                );
+                        c" } }\n".as_ptr(),
+                    );
+                }
             }
             wrapper_kind::kEval => {
                 let mut tgt = rt::room!(string);
@@ -2694,7 +2724,7 @@ impl ModuleGraphTest {
                                     stmt_id,
                                     (*stmt).target,
                                     ns_vars,
-                                    true,
+                                    /* allow_await= */ true,
                                 );
                                 t_22.live()
                             },
@@ -2704,33 +2734,39 @@ impl ModuleGraphTest {
                 }
             }
             wrapper_kind::kPrepareStackTrace => {
-                rt::temp!(t_23, string);
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ Error.prepareStackTrace = (e, s) => { if (!globalThis.__pst) { globalThis.__pst = 1; try { ".as_ptr()), {
-                        Self::EmitOp(t_23.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, false);
+                {
+                    rt::temp!(t_23, string);
+                    op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ Error.prepareStackTrace = (e, s) => { if (!globalThis.__pst) { globalThis.__pst = 1; try { ".as_ptr()), {
+                        Self::EmitOp(t_23.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
                         t_23.live()
                     }), c" } catch (e) {} finally { globalThis.__pst = 0; } } return s.length; }; try { new Error('x').stack; } finally { delete Error.prepareStackTrace; } }\n".as_ptr());
+                }
             }
             wrapper_kind::kObjectProtoThen => {
-                rt::temp!(t_24, string);
-                rt::temp!(t_25, string);
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { Object.defineProperty(Object.prototype, 'then', { configurable: true, get() { delete Object.prototype.then; try { ".as_ptr()), {
-                        Self::EmitOp(t_24.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, false);
+                {
+                    rt::temp!(t_24, string);
+                    rt::temp!(t_25, string);
+                    op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"try { Object.defineProperty(Object.prototype, 'then', { configurable: true, get() { delete Object.prototype.then; try { ".as_ptr()), {
+                        Self::EmitOp(t_24.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
                         t_24.live()
                     }), c" } catch (e) {} return undefined; } }); await {}; ".as_ptr()), {
-                        Self::EmitOp(t_25.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, true);
+                        Self::EmitOp(t_25.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ true);
                         t_25.live()
                     }), c" } finally { delete Object.prototype.then; }\n".as_ptr());
+                }
             }
             wrapper_kind::kPromiseThenPatch => {
-                rt::temp!(t_26, string);
-                rt::temp!(t_27, string);
-                op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ const __origThen = Promise.prototype.then; try { Promise.prototype.then = function(a, b) { Promise.prototype.then = __origThen; try { ".as_ptr()), {
-                        Self::EmitOp(t_26.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, false);
+                {
+                    rt::temp!(t_26, string);
+                    rt::temp!(t_27, string);
+                    op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"{ const __origThen = Promise.prototype.then; try { Promise.prototype.then = function(a, b) { Promise.prototype.then = __origThen; try { ".as_ptr()), {
+                        Self::EmitOp(t_26.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
                         t_26.live()
                     }), c" } catch (e) {} return __origThen.call(this, a, b); }; ".as_ptr()), {
-                        Self::EmitOp(t_27.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, true);
+                        Self::EmitOp(t_27.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ true);
                         t_27.live()
                     }), c" } finally { Promise.prototype.then = __origThen; } }\n".as_ptr());
+                }
             }
             _ => {}
         }
@@ -3365,7 +3401,7 @@ impl ModuleGraphTest {
                                 0,
                                 (*m).then_export.target,
                                 &raw const ns_vars,
-                                false,
+                                /* allow_await= */ false,
                             );
                             t_10.live()
                         },
@@ -4408,6 +4444,8 @@ impl ModuleGraphTest {
         map_string_Global_Module::__Cr_clear_ffd09(&raw mut (*this).module_map_);
     }
 }
+
+// FuzzTest domain construction.
 
 pub unsafe fn AnyEdgeKind(ret: *mut ElementOfImpl_EdgeKind) {
     ElementOf_EdgeKind(

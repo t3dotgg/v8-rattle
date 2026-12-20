@@ -69,7 +69,10 @@ use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
 use rt::offset_of;
 
 impl AccessBuilder {
-    // static
+    // ===========================================================================
+    // Access to external values (based on external references).
+
+    /// Provides access to an IntPtr field identified by an external reference.
     pub unsafe fn ForExternalIntPtr() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -93,7 +96,10 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    // ===========================================================================
+    // Access to heap object fields and elements (based on tagged pointer).
+
+    /// Provides access to HeapObject::map() field.
     pub unsafe fn ForMap(
         write_barrier: WriteBarrierKind,
         shared_base: StrongAlias<SharedFlagTag, bool>,
@@ -121,7 +127,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to HeapNumber::value() field.
     pub unsafe fn ForHeapNumberValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -145,7 +151,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ContextCell fields.
     pub unsafe fn ForContextCellState() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -169,7 +175,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForContextCellTaggedValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -193,7 +198,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForContextCellInt32Value() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -217,7 +221,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForContextCellFloat64Value() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -241,10 +244,12 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to HeapNumber::value() and Oddball::to_number_raw() fields.
+    /// This is the same as ForHeapNumberValue, except it documents (and static
+    /// asserts) that both inputs are valid.
     pub unsafe fn ForHeapNumberOrOddballValue() -> FieldAccess { Self::ForHeapNumberValue() }
 
-    // static
+    /// Provides access to BigInt's bit field.
     pub unsafe fn ForBigIntBitfield() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -268,7 +273,8 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to BigInt's least significant digit on 64 bit
+    /// architectures. Do not use this on 32 bit architectures.
     pub unsafe fn ForBigIntLeastSignificantDigit64() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -292,7 +298,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSObject::properties() field.
     pub unsafe fn ForJSObjectPropertiesOrHash() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -316,7 +322,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSObject::properties() field for known pointers.
     pub unsafe fn ForJSObjectPropertiesOrHashKnownPointer() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -340,7 +346,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSObject::elements() field.
     pub unsafe fn ForJSObjectElements() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -364,7 +370,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSObject inobject property fields.
     pub unsafe fn ForJSObjectInObjectProperty(map: MapRef, index: i32, machine_type: MachineType) -> FieldAccess {
         let offset = MapRef::GetInObjectPropertyOffset(&raw const map, index);
         rt::local!(access, FieldAccess);
@@ -389,7 +395,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForJSObjectOffset(offset: i32, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -413,7 +418,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSCollecton::table() field.
     pub unsafe fn ForJSCollectionTable() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -437,7 +442,8 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSWeakCollection::table() field
+    /// (an EphemeronHashTable for JSWeakMap/JSWeakSet).
     pub unsafe fn ForJSWeakCollectionTable() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -461,7 +467,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSCollectionIterator::table() field.
     pub unsafe fn ForJSCollectionIteratorTable() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -485,7 +491,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSCollectionIterator::index() field.
     pub unsafe fn ForJSCollectionIteratorIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -509,7 +515,8 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to an ExternalPointer through the JSExternalObject::value()
+    /// field.
     pub unsafe fn ForJSExternalObjectValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -533,7 +540,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSExternalObject::value() field.
     pub unsafe fn ForJSExternalObjectPointerHandle() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -557,7 +564,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSFunction::prototype_or_initial_map() field.
     pub unsafe fn ForJSFunctionPrototypeOrInitialMap() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -581,7 +588,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSFunction::context() field.
     pub unsafe fn ForJSFunctionContext() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -606,7 +613,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSFunction::shared() field.
     pub unsafe fn ForJSFunctionSharedFunctionInfo() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -631,7 +638,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSFunction::feedback_cell() field.
     pub unsafe fn ForJSFunctionFeedbackCell() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -658,7 +665,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSFunction::dispatch_handle() field.
     pub unsafe fn ForJSFunctionDispatchHandleNoWriteBarrier() -> FieldAccess {
         // We currently don't require write barriers when writing dispatch handles of
         // JSFunctions because they are loaded from the function's FeedbackCell and
@@ -686,7 +693,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSBoundFunction::bound_target_function() field.
     pub unsafe fn ForJSBoundFunctionBoundTargetFunction() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -710,7 +717,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSBoundFunction::bound_this() field.
     pub unsafe fn ForJSBoundFunctionBoundThis() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -734,7 +741,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSBoundFunction::bound_arguments() field.
     pub unsafe fn ForJSBoundFunctionBoundArguments() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -758,7 +765,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::context() field.
     pub unsafe fn ForJSGeneratorObjectContext() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -782,7 +789,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::function() field.
     pub unsafe fn ForJSGeneratorObjectFunction() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -806,7 +813,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::receiver() field.
     pub unsafe fn ForJSGeneratorObjectReceiver() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -830,7 +837,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::continuation() field.
     pub unsafe fn ForJSGeneratorObjectContinuation() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -854,7 +861,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::input_or_debug_pos() field.
     pub unsafe fn ForJSGeneratorObjectInputOrDebugPos() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -878,7 +885,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::parameters_and_registers() field.
     pub unsafe fn ForJSGeneratorObjectParametersAndRegisters() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -902,7 +909,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSGeneratorObject::resume_mode() field.
     pub unsafe fn ForJSGeneratorObjectResumeMode() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -926,7 +933,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSAsyncFunctionObject::promise() field.
     pub unsafe fn ForJSAsyncFunctionObjectPromise() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -950,7 +957,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSAsyncFunctionObject::await_resolve_closure() field.
     pub unsafe fn ForJSAsyncFunctionObjectAwaitResolveClosure() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -974,7 +981,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSAsyncFunctionObject::await_reject_closure() field.
     pub unsafe fn ForJSAsyncFunctionObjectAwaitRejectClosure() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -998,7 +1005,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSAsyncGeneratorObject::queue() field.
     pub unsafe fn ForJSAsyncGeneratorObjectQueue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1022,7 +1029,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSAsyncGeneratorObject::is_awaiting() field.
     pub unsafe fn ForJSAsyncGeneratorObjectIsAwaiting() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1046,7 +1053,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArray::length() field.
     pub unsafe fn ForJSArrayLength_ElementsKind(elements_kind: ElementsKind) -> FieldAccess {
         let type_cache = TypeCache::Get();
         let mut access = Self::ForJSArrayLength();
@@ -1062,7 +1069,6 @@ impl AccessBuilder {
         access
     }
 
-    // static
     pub unsafe fn ForJSArrayLength() -> FieldAccess {
         let type_cache = TypeCache::Get();
         {
@@ -1089,7 +1095,7 @@ impl AccessBuilder {
         }
     }
 
-    // static
+    /// Provides access to JSArrayBuffer::bit_field() field.
     pub unsafe fn ForJSArrayBufferBitField() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1113,7 +1119,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayBuffer::byteLength() field.
     pub unsafe fn ForJSArrayBufferByteLength() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1138,7 +1144,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayBufferView::buffer() field.
     pub unsafe fn ForJSArrayBufferViewBuffer() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1163,7 +1169,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayBufferView::byteLength() field.
     pub unsafe fn ForJSArrayBufferViewByteLength() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1188,7 +1194,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayBufferView::byteOffset() field.
     pub unsafe fn ForJSArrayBufferViewByteOffset() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1213,7 +1219,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayBufferView::bitfield() field
     pub unsafe fn ForJSArrayBufferViewBitField() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1237,7 +1243,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSTypedArray::base_pointer() field.
     pub unsafe fn ForJSTypedArrayBasePointer() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1261,7 +1267,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSTypedArray::external_pointer() field.
     pub unsafe fn ForJSTypedArrayExternalPointer() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1285,7 +1291,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSDataView::data_pointer() field.
     pub unsafe fn ForJSDataViewDataPointer() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1309,7 +1315,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSDate::value() field.
     pub unsafe fn ForJSDateValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1333,7 +1339,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSDate fields.
     pub unsafe fn ForJSDateField(index: JSDate_FieldIndex) -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1357,7 +1363,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSIteratorResult::done() field.
     pub unsafe fn ForJSIteratorResultDone() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1381,7 +1387,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSIteratorResult::value() field.
     pub unsafe fn ForJSIteratorResultValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1405,7 +1411,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForJSPrimitiveWrapperValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1429,7 +1434,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSRegExp::data() field.
     pub unsafe fn ForJSRegExpData() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1453,7 +1458,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSRegExp::flags() field.
     pub unsafe fn ForJSRegExpFlags() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1477,7 +1482,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSRegExp::last_index() field.
     pub unsafe fn ForJSRegExpLastIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1501,8 +1506,17 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to FixedArray::length() field.
+    /// TODO(dmercadier): get rid of ForFixedArrayLengthLegacy once we get rid of
+    /// Turbofan. It's currently only used to make Turbofan's escape analysis
+    /// happy.
     pub unsafe fn ForFixedArrayLengthLegacy() -> FieldAccess {
+        // TF escape analysis expects all slots to be aligned to kTaggedSize,
+        // therefore we store length+padding as a single 64-bit value when pointer
+        // compression is disabled on 64-bit little-endian architectures.
+        // On big-endian, we use Uint32 to access the uint32_t
+        // length_ field directly.
+        // TAGGED_SIZE_8_BYTES && !V8_TARGET_BIG_ENDIAN
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
@@ -1526,7 +1540,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForFixedArrayLength() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1551,7 +1564,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Context::length() field.
     pub unsafe fn ForContextLength() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1576,8 +1589,14 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to WeakFixedArray::length() field.
     pub unsafe fn ForWeakFixedArrayLength() -> FieldAccess {
+        // TF escape analysis expects all slots to be aligned to kTaggedSize,
+        // therefore we store length+padding as a single 64-bit value when pointer
+        // compression is disabled on 64-bit little-endian architectures.
+        // On big-endian, we use Uint32 to access the uint32_t
+        // length_ field directly.
+        // TAGGED_SIZE_8_BYTES && !V8_TARGET_BIG_ENDIAN
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
@@ -1601,7 +1620,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to SloppyArgumentsElements::context() field.
     pub unsafe fn ForSloppyArgumentsElementsContext() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1625,7 +1644,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to SloppyArgumentsElements::arguments() field.
     pub unsafe fn ForSloppyArgumentsElementsArguments() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1649,7 +1668,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to PropertyArray::length() field.
     pub unsafe fn ForPropertyArrayLengthAndHash() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1673,7 +1692,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to DescriptorArray::enum_cache() field.
     pub unsafe fn ForDescriptorArrayEnumCache() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1697,7 +1716,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::bit_field() byte.
     pub unsafe fn ForMapBitField() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1721,7 +1740,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::bit_field2() byte.
     pub unsafe fn ForMapBitField2() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1745,7 +1764,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::bit_field3() field.
     pub unsafe fn ForMapBitField3() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1769,7 +1788,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::descriptors() field.
     pub unsafe fn ForMapDescriptors() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1793,7 +1812,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::instance_type() field.
     pub unsafe fn ForMapInstanceType() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1818,7 +1837,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::prototype() field.
     pub unsafe fn ForMapPrototype() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1842,7 +1861,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Map::native_context() field.
     pub unsafe fn ForMapNativeContext() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1866,7 +1885,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Module::regular_exports() field.
     pub unsafe fn ForModuleRegularExports() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1890,7 +1909,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Module::regular_imports() field.
     pub unsafe fn ForModuleRegularImports() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1914,7 +1933,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Name::raw_hash_field() field.
     pub unsafe fn ForNameRawHashField() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1938,7 +1957,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to String::length() field.
     pub unsafe fn ForStringLength() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1963,7 +1982,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ConsString::first() field.
     pub unsafe fn ForConsStringFirst() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -1989,7 +2008,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ConsString::second() field.
     pub unsafe fn ForConsStringSecond() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2015,7 +2034,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ThinString::actual() field.
     pub unsafe fn ForThinStringActual() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2040,7 +2059,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to SlicedString::offset() field.
     pub unsafe fn ForSlicedStringOffset() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2065,7 +2084,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to SlicedString::parent() field.
     pub unsafe fn ForSlicedStringParent() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2090,7 +2109,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ExternalString::resource_data() field.
     pub unsafe fn ForExternalStringResourceData() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2114,7 +2133,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to SeqOneByteString characters.
     pub unsafe fn ForSeqOneByteStringCharacter() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2126,7 +2145,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to SeqTwoByteString characters.
     pub unsafe fn ForSeqTwoByteStringCharacter() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2138,7 +2157,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to JSArrayIterator::iterated_object() field.
     pub unsafe fn ForJSArrayIteratorIteratedObject() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2162,7 +2181,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayIterator::next_index() field.
     pub unsafe fn ForJSArrayIteratorNextIndex() -> FieldAccess {
         // In generic case, cap to 2^53-1 (per ToLength() in spec) via
         // kPositiveSafeInteger
@@ -2188,7 +2207,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSArrayIterator::kind() field.
     pub unsafe fn ForJSArrayIteratorKind() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2212,7 +2231,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSStringIterator::string() field.
     pub unsafe fn ForJSStringIteratorString() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2236,7 +2255,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to JSStringIterator::index() field.
     pub unsafe fn ForJSStringIteratorIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2260,7 +2279,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to arguments object fields.
     pub unsafe fn ForArgumentsLength() -> FieldAccess {
         let offset = JSStrictArgumentsObject::kLengthOffset;
         rt::local!(access, FieldAccess);
@@ -2285,7 +2304,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForArgumentsCallee() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2309,7 +2327,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to FixedArray slots.
     pub unsafe fn ForFixedArraySlot(index: usize, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
         let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index as i32);
         rt::local!(access, FieldAccess);
@@ -2334,7 +2352,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForFeedbackVectorSlot(index: i32) -> FieldAccess {
         let offset = FeedbackVector::OffsetOfElementAt(index);
         rt::local!(access, FieldAccess);
@@ -2359,7 +2376,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to PropertyArray slots.
     pub unsafe fn ForPropertyArraySlot(
         index: i32,
         representation: Representation,
@@ -2413,7 +2430,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForWeakFixedArraySlot(index: i32) -> FieldAccess {
         let offset = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_OffsetOfElementAt_i32_91caf(index);
         rt::local!(access, FieldAccess);
@@ -2438,7 +2454,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Cell::value() field.
     pub unsafe fn ForCellValue() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2462,7 +2478,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to ScopeInfo flags.
     pub unsafe fn ForScopeInfoFlags() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2486,7 +2502,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Context slots.
     pub unsafe fn ForContextSlot(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
         rt::local!(access, FieldAccess);
@@ -2511,7 +2527,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Context slots that are known to be pointers.
     pub unsafe fn ForContextSlotKnownPointer(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
         rt::local!(access, FieldAccess);
@@ -2536,7 +2552,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Context slots that are known to be Smis.
     pub unsafe fn ForContextSlotSmi(index: usize) -> FieldAccess {
         let offset = Context::OffsetOfElementAt(index as i32);
         rt::local!(access, FieldAccess);
@@ -2561,7 +2577,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to FixedArray elements.
     pub unsafe fn ForFixedArrayElement() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2573,7 +2589,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to WeakFixedArray elements.
     pub unsafe fn ForWeakFixedArrayElement() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2585,7 +2601,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to SloppyArgumentsElements elements.
     pub unsafe fn ForSloppyArgumentsElementsMappedEntry() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2597,7 +2613,7 @@ impl AccessBuilder {
         access
     }
 
-    // statics
+    /// statics
     pub unsafe fn ForFixedArrayElement_ElementsKind(kind: ElementsKind) -> ElementAccess {
         let mut access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2636,7 +2652,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to FixedDoubleArray elements.
     pub unsafe fn ForFixedDoubleArrayElement() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2648,7 +2664,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to EnumCache::keys() field.
     pub unsafe fn ForEnumCacheKeys() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2672,7 +2688,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to EnumCache::indices() field.
     pub unsafe fn ForEnumCacheIndices() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2696,7 +2712,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to Fixed{type}TypedArray and External{type}Array elements.
     pub unsafe fn ForTypedArrayElement(type_: ExternalArrayType, is_external: bool) -> ElementAccess {
         let taggedness: BaseTaggedness = if is_external { kUntaggedBase } else { kTaggedBase };
         let header_size: i32 = if is_external { 0 } else { ByteArray::OffsetOfDataStart_ByteArray() };
@@ -2820,7 +2836,7 @@ impl AccessBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// Provides access to the for-in cache array.
     pub unsafe fn ForJSForInCacheArrayElement(mode: ForInMode) -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -2832,7 +2848,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to HashTable fields.
     pub unsafe fn ForHashTableBaseNumberOfElements() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2858,7 +2874,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForHashTableBaseNumberOfDeletedElement() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2884,7 +2899,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForHashTableBaseCapacity() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -2908,7 +2922,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to OrderedHashMapOrSet fields.
     pub unsafe fn ForOrderedHashMapOrSetNextTable() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
@@ -2934,7 +2948,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfBuckets() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
@@ -2960,7 +2973,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfDeletedElements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
@@ -2986,7 +2998,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForOrderedHashMapOrSetNumberOfElements() -> FieldAccess {
         // TODO(turbofan): This will be redundant with the HashTableBase
         // methods above once the hash table unification is done.
@@ -3012,7 +3023,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to OrderedHashMap elements.
     pub unsafe fn ForOrderedHashMapEntryValue() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
@@ -3025,7 +3036,7 @@ impl AccessBuilder {
         access
     }
 
-    // static
+    /// Provides access to Dictionary fields.
     pub unsafe fn ForDictionaryNextEnumerationIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3049,7 +3060,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForDictionaryObjectHashIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3075,7 +3085,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to NameDictionary fields.
     pub unsafe fn ForNameDictionaryFlagsIndex() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3099,7 +3109,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to FeedbackCell fields.
     pub unsafe fn ForFeedbackCellInterruptBudget() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3123,7 +3133,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForFeedbackCellDispatchHandleNoWriteBarrier() -> FieldAccess {
         // Dispatch handles in FeedbackCells are effectively const-after-init and so
         // they are marked as kNoWriteBarrier here (because the fields will not be
@@ -3150,7 +3159,7 @@ impl AccessBuilder {
         *access
     }
 
-    // static
+    /// Provides access to a FeedbackVector fields.
     pub unsafe fn ForFeedbackVectorInvocationCount() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3174,7 +3183,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForFeedbackVectorFlags() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3198,7 +3206,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForFeedbackVectorClosureFeedbackCellArray() -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
@@ -3222,7 +3229,6 @@ impl AccessBuilder {
         *access
     }
 
-    // static
     pub unsafe fn ForWasmArrayLength() -> FieldAccess {
         rt::local!(v_1, FieldAccess);
         FieldAccess::ctor(
@@ -3246,7 +3252,6 @@ impl AccessBuilder {
         *v_1
     }
 
-    // static
     pub unsafe fn ForWasmDispatchTableLength() -> FieldAccess {
         rt::local!(v_1, FieldAccess);
         FieldAccess::ctor(
@@ -3271,9 +3276,9 @@ impl AccessBuilder {
     }
 }
 
-// This access builder provides a set of static methods constructing commonly
-// used FieldAccess and ElementAccess descriptors. These descriptors serve as
-// parameters to simplified load/store operators.
+/// This access builder provides a set of static methods constructing commonly
+/// used FieldAccess and ElementAccess descriptors. These descriptors serve as
+/// parameters to simplified load/store operators.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessBuilder {
@@ -3281,7 +3286,7 @@ pub struct AccessBuilder {
 }
 
 impl AccessBuilder {
-    // Provides access to JSTypedArray::byteLength() field.
+    /// Provides access to JSTypedArray::byteLength() field.
     #[inline]
     pub unsafe fn ForJSTypedArrayByteLength() -> FieldAccess { Self::ForJSArrayBufferViewByteLength() }
 

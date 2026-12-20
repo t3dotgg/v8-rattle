@@ -59,6 +59,12 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::test_::unittests::heap::heap_unittest::GetRememberedSetSize_Lambda;
 
 impl UpdateTypedSlotHelper {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Updates a typed slot using an untyped slot callback where |addr| depending
+    /// on slot type represents either address for respective RelocInfo or address
+    /// of the uncompressed constant pool entry.
+    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     pub unsafe fn internal_UpdateTypedSlot_Lambda_WritableJitAllocation_ref_Heap_ptr_SlotType_usi_0c0c3(
         jit_allocation: *mut WritableJitAllocation,
         heap: *mut Heap,
@@ -371,6 +377,7 @@ impl UpdateTypedSlotHelper {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Returns the HeapObject referenced by the given typed slot entry.
     #[inline]
     pub unsafe fn GetTargetObject(heap: *mut Heap, slot_type: SlotType, addr: usize) -> Tagged_HeapObject {
         match slot_type {
@@ -410,8 +417,8 @@ pub struct RememberedSetOperations {
 }
 
 impl RememberedSetOperations {
-    // Given a page and a slot in that page, this function adds the slot to the
-    // remembered set.
+    /// Given a page and a slot in that page, this function adds the slot to the
+    /// remembered set.
     #[inline]
     pub unsafe fn Insert_0(slot_set: *mut SlotSet, slot_offset: usize) {
         BasicSlotSet::<4>::Insert::<{ BasicSlotSet::<4>::base_kBitsPerBucketLog2_ab72a }>(
@@ -751,13 +758,13 @@ impl RememberedSetOperations {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RememberedSet<const type_: u32> {
+pub struct RememberedSet<const TYPE_: u32> {
     pub _empty: u8,
 }
 
-impl<const type_: u32> RememberedSet<type_> {
-    // Given a page and a slot in that page, this function adds the slot to the
-    // remembered set.
+impl<const TYPE_: u32> RememberedSet<TYPE_> {
+    /// Given a page and a slot in that page, this function adds the slot to the
+    /// remembered set.
     #[inline]
     pub unsafe fn internal_Insert_MutablePage_ptr_usize_95_e484f<const N: usize>(
         page: *mut MutablePage,
@@ -765,7 +772,7 @@ impl<const type_: u32> RememberedSet<type_> {
     ) {
         let mut slot_set = MutablePage::internal_slot_set_127_3b083::<N>(page);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateSlotSet(page, type_);
+            slot_set = MutablePage::AllocateSlotSet(page, TYPE_);
         }
         RememberedSetOperations::Insert_0(slot_set, slot_offset);
     }
@@ -777,13 +784,13 @@ impl<const type_: u32> RememberedSet<type_> {
     ) {
         let mut slot_set = MutablePage::internal_slot_set_127_f66e7::<N>(page);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateSlotSet(page, type_);
+            slot_set = MutablePage::AllocateSlotSet(page, TYPE_);
         }
         RememberedSetOperations::Insert_1(slot_set, slot_offset);
     }
 
-    // Given a page and a slot set, this function merges the slot set to the set
-    // of the page. |other_slot_set| should not be used after calling this method.
+    /// Given a page and a slot set, this function merges the slot set to the set
+    /// of the page. |other_slot_set| should not be used after calling this method.
     #[inline]
     pub unsafe fn MergeAndDelete<const N: usize>(chunk: *mut MutablePage, other_slot_set: *mut SlotSet) {
         let slot_set = MutablePage::internal_slot_set_127_f66e7::<N>(chunk);
@@ -795,8 +802,8 @@ impl<const type_: u32> RememberedSet<type_> {
         BasicSlotSet::<4>::Delete(other_slot_set as *mut BasicSlotSet<4>);
     }
 
-    // Given a page and a range of slots in that page, this function removes the
-    // slots from the remembered set.
+    /// Given a page and a range of slots in that page, this function removes the
+    /// slots from the remembered set.
     #[inline]
     pub unsafe fn RemoveRange<const N: usize>(
         chunk: *mut MutablePage,
@@ -808,16 +815,16 @@ impl<const type_: u32> RememberedSet<type_> {
         RememberedSetOperations::RemoveRange(slot_set, chunk, start, end, mode);
     }
 
-    // Iterates and filters the remembered set in the given memory chunk with
-    // the given callback. The callback should take (Address slot) and return
-    // SlotCallbackResult.
-    //
-    // Notice that |mode| can only be of FREE* or PREFREE* if there are no other
-    // threads concurrently inserting slots.
+    /// Iterates and filters the remembered set in the given memory chunk with
+    /// the given callback. The callback should take (Address slot) and return
+    /// SlotCallbackResult.
+    ///
+    /// Notice that |mode| can only be of FREE* or PREFREE* if there are no other
+    /// threads concurrently inserting slots.
     #[inline]
     pub unsafe fn internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_772d9<const N: usize>(
         chunk: *mut MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<type_>,
+        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<TYPE_>,
         mode: BasicSlotSet_EmptyBucketMode,
     ) -> i32 {
         let slot_set = MutablePage::internal_slot_set_127_3b083::<N>(chunk);
@@ -828,7 +835,7 @@ impl<const type_: u32> RememberedSet<type_> {
     #[inline]
     pub unsafe fn internal_Iterate_MutablePage_ptr_Lambda_EmptyBucketMode_194_da879<const N: usize>(
         chunk: *mut MutablePage,
-        callback: GetRememberedSetSize_Lambda<type_>,
+        callback: GetRememberedSetSize_Lambda<TYPE_>,
         mode: BasicSlotSet_EmptyBucketMode,
     ) -> i32 {
         let slot_set = MutablePage::internal_slot_set_127_3b083::<N>(chunk);
@@ -839,10 +846,10 @@ impl<const type_: u32> RememberedSet<type_> {
     pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_8f5ff(
         slot_set: *mut SlotSet,
         chunk: *const MutablePage,
-        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<type_>,
+        callback: RememberedSetUpdatingItem_UpdateUntypedOldToNewPointers_Lambda<TYPE_>,
         mode: BasicSlotSet_EmptyBucketMode,
     ) -> i32 {
-        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_eb929::<type_>(
+        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_eb929::<TYPE_>(
             slot_set, chunk, callback, mode,
         )
     }
@@ -852,10 +859,10 @@ impl<const type_: u32> RememberedSet<type_> {
     pub unsafe fn internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_18a69(
         slot_set: *mut SlotSet,
         chunk: *const MutablePage,
-        callback: GetRememberedSetSize_Lambda<type_>,
+        callback: GetRememberedSetSize_Lambda<TYPE_>,
         mode: BasicSlotSet_EmptyBucketMode,
     ) -> i32 {
-        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_95c61::<type_>(
+        RememberedSetOperations::internal_Iterate_SlotSet_ptr_MutablePage_ptr_Lambda_EmptyBucketM_95c61::<TYPE_>(
             slot_set, chunk, callback, mode,
         )
     }
@@ -898,32 +905,32 @@ impl<const type_: u32> RememberedSet<type_> {
                 MutablePage::possibly_empty_buckets(chunk),
             )
         {
-            MutablePage::ReleaseSlotSet(chunk, type_);
+            MutablePage::ReleaseSlotSet(chunk, TYPE_);
             return true;
         }
         false
     }
 
-    // Given a page and a typed slot in that page, this function adds the slot
-    // to the remembered set.
+    /// Given a page and a typed slot in that page, this function adds the slot
+    /// to the remembered set.
     #[inline]
     pub unsafe fn InsertTyped<const N: usize>(memory_chunk: *mut MutablePage, slot_type: SlotType, offset: u32) {
         let mut slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(memory_chunk);
         if slot_set.is_null() {
-            slot_set = MutablePage::AllocateTypedSlotSet(memory_chunk, type_);
+            slot_set = MutablePage::AllocateTypedSlotSet(memory_chunk, TYPE_);
         }
         TypedSlots::Insert(slot_set as *mut TypedSlots, slot_type, offset);
     }
 
-    // Given a page and a range of typed slots in that page, this function removes
-    // the slots from the remembered set.
+    /// Given a page and a range of typed slots in that page, this function removes
+    /// the slots from the remembered set.
     #[inline]
     pub unsafe fn RemoveRangeTyped<const N: usize>(page: *mut MutablePage, start: usize, end: usize) {
         let slot_set = MutablePage::internal_typed_slot_set_140_b3f8d::<N>(page);
         if !slot_set.is_null() {
-            TypedSlotSet::Iterate::<type_>(
+            TypedSlotSet::Iterate::<TYPE_>(
                 slot_set,
-                RememberedSet_RemoveRangeTyped_Lambda::<type_> { start, end },
+                RememberedSet_RemoveRangeTyped_Lambda::<TYPE_> { start, end },
                 TypedSlotSet::FREE_EMPTY_CHUNKS,
             );
         }
@@ -931,8 +938,8 @@ impl<const type_: u32> RememberedSet<type_> {
 }
 
 impl RememberedSet<0> {
-    // Given a page and a slot set, this function merges the slot set to the set
-    // of the page. |other_slot_set| should not be used after calling this method.
+    /// Given a page and a slot set, this function merges the slot set to the set
+    /// of the page. |other_slot_set| should not be used after calling this method.
     #[inline]
     pub unsafe fn MergeAndDeleteTyped(chunk: *mut MutablePage, other_typed_slot_set: *mut TypedSlotSet) {
         let typed_slot_set = MutablePage::internal_typed_slot_set_140_3eb7b::<0>(chunk);
@@ -971,9 +978,9 @@ impl RememberedSet<0> {
         slots
     }
 
-    // Iterates and filters typed pointers in the given memory chunk with the
-    // given callback. The callback should take (SlotType slot_type, Address addr)
-    // and return SlotCallbackResult.
+    /// Iterates and filters typed pointers in the given memory chunk with the
+    /// given callback. The callback should take (SlotType slot_type, Address addr)
+    /// and return SlotCallbackResult.
     #[inline]
     pub unsafe fn internal_IterateTyped_Lambda_MutablePage_ptr_Lambda_274_dcdcc(
         chunk: *mut MutablePage,
@@ -1381,12 +1388,12 @@ impl RememberedSet<1> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RememberedSet_RemoveRangeTyped_Lambda<const type_: u32> {
+pub struct RememberedSet_RemoveRangeTyped_Lambda<const TYPE_: u32> {
     pub start: usize,
     pub end: usize,
 }
 
-impl<const type_: u32> RememberedSet_RemoveRangeTyped_Lambda<type_> {
+impl<const TYPE_: u32> RememberedSet_RemoveRangeTyped_Lambda<TYPE_> {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
         if (*this).start <= slot_addr && slot_addr < (*this).end { REMOVE_SLOT } else { KEEP_SLOT }
@@ -1400,8 +1407,8 @@ pub struct UpdateTypedSlotHelper {
 }
 
 impl UpdateTypedSlotHelper {
-    // Updates a code entry slot using an untyped slot callback.
-    // The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
+    /// Updates a code entry slot using an untyped slot callback.
+    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
     pub unsafe fn internal_UpdateCodeEntry_Lambda_usize_Lambda_319_f65b8(
         entry_address: usize,
@@ -1470,8 +1477,8 @@ impl UpdateTypedSlotHelper {
         result
     }
 
-    // Updates a code target slot using an untyped slot callback.
-    // The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
+    /// Updates a code target slot using an untyped slot callback.
+    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
     pub unsafe fn internal_UpdateCodeTarget_Lambda_WritableRelocInfo_ptr_Lambda_335_cca78(
         rinfo: *mut WritableRelocInfo,
@@ -1556,8 +1563,8 @@ impl UpdateTypedSlotHelper {
         result
     }
 
-    // Updates an embedded pointer slot using an untyped slot callback.
-    // The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
+    /// Updates an embedded pointer slot using an untyped slot callback.
+    /// The callback accepts FullMaybeObjectSlot and returns SlotCallbackResult.
     #[inline]
     pub unsafe fn internal_UpdateEmbeddedPointer_Lambda_Heap_ptr_WritableRelocInfo_ptr_Lambda_352_f27f3(
         heap: *mut Heap,

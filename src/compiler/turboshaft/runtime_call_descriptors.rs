@@ -33,9 +33,9 @@ pub struct runtime_Descriptor<Derived> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-// Default effects are CanCallAnything to be as safe as possible. Individual
-// RuntimeCallDescriptor can declare their own kEffects fields with narrower
-// effects if desired.
+/// Default effects are CanCallAnything to be as safe as possible. Individual
+/// RuntimeCallDescriptor can declare their own kEffects fields with narrower
+/// effects if desired.
 pub const kEffects: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 95 },
     consumes: EffectDimensions { bits: 111 },
@@ -1170,7 +1170,7 @@ impl runtime_StackGuard {
 
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    // TODO(nicohartmann@): Verify this.
+    /// TODO(nicohartmann@): Verify this.
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
@@ -1217,7 +1217,7 @@ impl runtime_StackGuardWithGap_Arguments {
 impl runtime_StackGuardWithGap {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    // TODO(nicohartmann@): Verify this.
+    /// TODO(nicohartmann@): Verify this.
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
@@ -1453,8 +1453,8 @@ pub struct runtime_TerminateExecution {
 impl runtime_TerminateExecution {
     pub const kFunction: Runtime_FunctionId = Runtime::kTerminateExecution;
 
-    // Termination never resumes in JS, and Isolate::Throw does not walk frames
-    // to construct a message for termination exceptions.
+    /// Termination never resumes in JS, and Isolate::Throw does not walk frames
+    /// to construct a message for termination exceptions.
     pub const kCanTriggerLazyDeopt: bool = false;
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
@@ -2055,8 +2055,8 @@ pub struct runtime_MajorGCForCompilerTesting {
 impl runtime_MajorGCForCompilerTesting {
     pub const kFunction: Runtime_FunctionId = Runtime::kMajorGCForCompilerTesting;
 
-    // A GC never triggers a lazy deoptimization for the topmost optimized
-    // frame.
+    /// A GC never triggers a lazy deoptimization for the topmost optimized
+    /// frame.
     pub const kCanTriggerLazyDeopt: bool = false;
 
     pub const kProperties: Flags<u8, u8> =
@@ -2110,7 +2110,7 @@ impl runtime_ArrayIsArray_Arguments {
 }
 
 impl runtime_ArrayIsArray {
-    // TODO(dmercadier): check if this can really lazy deopt.
+    /// TODO(dmercadier): check if this can really lazy deopt.
     pub const kCanTriggerLazyDeopt: bool = true;
 
     pub const kProperties: Flags<u8, u8> =

@@ -60,8 +60,8 @@ impl base_DoublyThreadedList_Elem_ptr_iterator_98ae7 {
 }
 
 impl base_DoublyThreadedList_Elem_ptr_723e6 {
-    // Removes `x` from the list. Iterators that are currently on `x` are
-    // invalidated. To remove while iterating, use RemoveAt.
+    /// Removes `x` from the list. Iterators that are currently on `x` are
+    /// invalidated. To remove while iterating, use RemoveAt.
     #[inline]
     pub unsafe fn base_Remove_Elem_ptr_6ec9b(x: *mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem) {
         if (*DoublyThreadedListTraits::<*mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>::base_prev_Elem_ptr_da0b8(x)).is_null() {
@@ -78,8 +78,8 @@ impl base_DoublyThreadedList_Elem_ptr_723e6 {
         *DoublyThreadedListTraits::<*mut DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>::base_next_Elem_ptr_c42ae(x) = std::ptr::null_mut::<DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem>();
     }
 
-    // Add `x` at the beginning of the list. `x` will not be visible to any
-    // existing iterator. Does not invalidate any existing iterator.
+    /// Add `x` at the beginning of the list. `x` will not be visible to any
+    /// existing iterator. Does not invalidate any existing iterator.
     #[inline]
     pub unsafe fn base_PushFront_Elem_ptr_3015f(
         this: *mut Self,
@@ -95,9 +95,9 @@ impl base_DoublyThreadedList_Elem_ptr_723e6 {
         (*this).head_ = x;
     }
 
-    // Removes the element at `it`, and make `it` point to the next element.
-    // Iterators on the same element as `it` are invalidated. Other iterators are
-    // not affected.
+    /// Removes the element at `it`, and make `it` point to the next element.
+    /// Iterators on the same element as `it` are invalidated. Other iterators are
+    /// not affected.
     #[inline]
     pub unsafe fn base_RemoveAt_iterator_ref_aebfa(
         this: *mut Self,

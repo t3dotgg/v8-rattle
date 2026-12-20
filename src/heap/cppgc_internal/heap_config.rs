@@ -13,10 +13,15 @@ pub mod collection_type {
     pub const kMajor: u8 = 1;
 }
 
-// Specifies how free memory should be returned to the system.
+/// Specifies how free memory should be returned to the system.
 pub type FreeMemoryHandling = u8;
 pub mod free_memory_handling {
+    /// Do not discard or decommit free memory.
     pub const kRetainMemory: u8 = 0;
+    /// Return memory to the system as much as possible:
+    /// - Discard free address ranges as they are found, if supported by the
+    ///   current build configuration (see CanDiscardMemory()).
+    /// - Decommit pooled pages at the end of a sweep cycle.
     pub const kReleaseMemory: u8 = 1;
 }
 

@@ -8,8 +8,8 @@ use crate::src::flags::flags::{FindFlagByPointer, FlagValue};
 use crate::src::flags::flags_impl::Flag;
 use crate::test_::common::flag_utils::FlagScope;
 
-// TODO(clemensb): Replace whole-test usages of {FlagScope} with direct calls to
-// {FlagValue::Set} (since tests run in isolated processes).
+/// TODO(clemensb): Replace whole-test usages of {FlagScope} with direct calls to
+/// {FlagValue::Set} (since tests run in isolated processes).
 impl rt::Destroy for FlagScope<*const i8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FlagScope<*const i8>) { FlagScope::<*const i8>::internal_dtor_6fb09(this) }

@@ -85,11 +85,11 @@ pub unsafe fn Runtime_ThrowUnsupportedSuperError(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowUnsupportedSuperError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate__), message_template::kUnsupportedSuper)
+            Factory::NewReferenceError(Isolate::factory(isolate_2), message_template::kUnsupportedSuper)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -138,12 +138,12 @@ pub unsafe fn __RT_impl_Runtime_ThrowConstructorNonCallableError(
         isolate,
     );
     if String_::length(name.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewError_DirectHandle_JSFunction_MessageTemplate_1052(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     realm_type_error_function,
                     message_template::kAnonymousConstructorNonCallable,
                 )
@@ -155,12 +155,12 @@ pub unsafe fn __RT_impl_Runtime_ThrowConstructorNonCallableError(
             false,
         );
     }
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     Isolate::Throw(
-        isolate___2,
+        isolate_3,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewError_DirectHandle_JSFunction_MessageTemplate_T_1052::<String_>(
-                Isolate::factory(isolate___2),
+                Isolate::factory(isolate_3),
                 realm_type_error_function,
                 message_template::kConstructorNonCallable,
                 name,
@@ -186,11 +186,11 @@ pub unsafe fn Runtime_ThrowStaticPrototypeError(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowStaticPrototypeError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kStaticPrototype)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStaticPrototype)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -215,11 +215,11 @@ pub unsafe fn __RT_impl_Runtime_ThrowSuperAlreadyCalledError(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate__), message_template::kSuperAlreadyCalled)
+            Factory::NewReferenceError(Isolate::factory(isolate_2), message_template::kSuperAlreadyCalled)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -237,11 +237,11 @@ pub unsafe fn Runtime_ThrowSuperNotCalled(args_length: i32, args_object: *mut us
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowSuperNotCalled(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewReferenceError(Isolate::factory(isolate__), message_template::kSuperNotCalled)
+            Factory::NewReferenceError(Isolate::factory(isolate_2), message_template::kSuperNotCalled)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -293,12 +293,12 @@ pub unsafe fn ThrowNotSuperConstructor(
     );
     // anonymous class
     if String_::length(function_name.internal_op_arrow_const_e867b().op_arrow()) == 0 {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotSuperConstructorAnonymousClass,
                     super_name,
                 )
@@ -310,12 +310,12 @@ pub unsafe fn ThrowNotSuperConstructor(
             false,
         );
     }
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     Isolate::Throw(
-        isolate___2,
+        isolate_3,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewTypeError_9a41(
-                Isolate::factory(isolate___2),
+                Isolate::factory(isolate_3),
                 message_template::kNotSuperConstructor,
                 super_name,
                 function_name,
@@ -360,12 +360,12 @@ pub unsafe fn KeyToName_NumberDictionary(isolate: *mut Isolate, key: Handle<Obje
     )
 }
 
-// Gets |index|'th argument which may be a class constructor object, a class
-// prototype object or a class method. In the latter case the following
-// post-processing may be required:
-// 1) set method's name to a concatenation of |name_prefix| and |key| if the
-//    method's shared function info indicates that method does not have a
-//    shared name.
+/// Gets |index|'th argument which may be a class constructor object, a class
+/// prototype object or a class method. In the latter case the following
+/// post-processing may be required:
+/// 1) set method's name to a concatenation of |name_prefix| and |key| if the
+///    method's shared function info indicates that method does not have a
+///    shared name.
 pub unsafe fn GetMethodAndSetName_NameDictionary(
     isolate: *mut Isolate,
     args: *mut Arguments<0>,
@@ -424,11 +424,11 @@ pub unsafe fn GetMethodAndSetName_NumberDictionary(
     MaybeDirectHandle::<Object>::new_T_259::<JSFunction>(method)
 }
 
-// Gets |index|'th argument which may be a class constructor object, a class
-// prototype object or a class method.
-// This is a simplified version of GetMethodAndSetName()
-// function above that is used when it's guaranteed that the method has
-// shared name.
+/// Gets |index|'th argument which may be a class constructor object, a class
+/// prototype object or a class method.
+/// This is a simplified version of GetMethodAndSetName()
+/// function above that is used when it's guaranteed that the method has
+/// shared name.
 pub unsafe fn GetMethodWithSharedName(
     isolate: *mut Isolate,
     args: *mut Arguments<0>,
@@ -1108,7 +1108,7 @@ pub unsafe fn AddDescriptorsByTemplate_NameDictionary(
             { BitField_u32_2_29::base_kMask_80ef9 },
             { base_kShift_e82a8 },
         >(flags as u32) as i32;
-        let value = Smi::FromInt(key_index.wrapping_add(1));
+        let value = Smi::FromInt(key_index.wrapping_add(1)); // Value follows name.
         let key = (*args).at::<Object>(key_index);
         let mut element: u32 = 0;
         let mut name = internal_Cast_T_SourceLocation_520_d4b93::<Object, Name>(key, SourceLocation::CurrentIfDebug());
@@ -1197,6 +1197,10 @@ pub unsafe fn AddDescriptorsByTemplate_NameDictionary(
 }
 
 pub unsafe fn CreateClassPrototype(isolate: *mut Isolate) -> DirectHandle<JSObject> {
+    // For constant tracking we want to avoid the hassle of handling
+    // in-object properties, so create a map with no in-object
+    // properties.
+
     // TODO(ishell) Support caching of zero in-object properties map
     // by ObjectLiteralMapFromCache().
     let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
@@ -1426,12 +1430,12 @@ pub unsafe fn DefineClass(
             return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
         }
         if !TryCast_JSPrototype_Object_DirectHandle(maybe_prototype_parent, &raw mut prototype_parent) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kPrototypeParentNotAnObject,
                         maybe_prototype_parent,
                     )
@@ -1455,12 +1459,12 @@ pub unsafe fn DefineClass(
             isolate,
         );
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kExtendsValueNotConstructor,
                     super_class,
                 )
@@ -1543,16 +1547,16 @@ pub unsafe fn __RT_impl_Runtime_DefineClass(mut args: Arguments<0>, isolate: *mu
     let class_boilerplate = DirectHandle::<ClassBoilerplate>::internal_new_T_674_f08ef(args.at::<ClassBoilerplate>(0));
     let constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.at::<JSFunction>(1));
     let super_class = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
     if !DefineClass(isolate, class_boilerplate, super_class, constructor, &raw mut args)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub type SuperMode = i32;
@@ -1574,12 +1578,12 @@ pub unsafe fn GetSuperHolder(
             message_template::kNonObjectPropertyStoreWithProperty
         };
         let name = PropertyKey::GetName(key, isolate);
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_MessageTemplate_DirectHandle_Object_T_1094::<Name>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message,
                     home_object_proto,
                     name,
@@ -1668,22 +1672,22 @@ pub unsafe fn __RT_impl_Runtime_LoadFromSuper(args: Arguments<0>, isolate: *mut 
     let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
     let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(2));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     rt::local!(key, PropertyKey);
     PropertyKey::ctor_DirectHandle(key, isolate, name);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
-    if !LoadFromSuper(isolate, receiver, home_object_proto, key).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
+    if !LoadFromSuper(isolate, receiver, home_object_proto, key).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_LoadKeyedFromSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -1698,10 +1702,10 @@ pub unsafe fn __RT_impl_Runtime_LoadKeyedFromSuper(args: Arguments<0>, isolate: 
     let home_object = DirectHandle::<JSObject>::internal_new_T_674_f08ef(args.at::<JSObject>(1));
     let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut success = false;
@@ -1712,15 +1716,14 @@ pub unsafe fn __RT_impl_Runtime_LoadKeyedFromSuper(args: Arguments<0>, isolate: 
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
-    if !LoadFromSuper(isolate, receiver, home_object_proto, lookup_key).internal_To_T_const_289_0bbc7(&raw mut result__)
-    {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
+    if !LoadFromSuper(isolate, receiver, home_object_proto, lookup_key).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn StoreToSuper(
@@ -1765,24 +1768,24 @@ pub unsafe fn __RT_impl_Runtime_StoreToSuper(args: Arguments<0>, isolate: *mut I
     let name = DirectHandle::<Name>::internal_new_T_674_f08ef(args.at::<Name>(2));
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     rt::local!(key, PropertyKey);
     PropertyKey::ctor_DirectHandle(key, isolate, name);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
     if !StoreToSuper(isolate, home_object_proto, receiver, key, value, store_origin::kNamed)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_StoreKeyedToSuper(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -1798,10 +1801,10 @@ pub unsafe fn __RT_impl_Runtime_StoreKeyedToSuper(args: Arguments<0>, isolate: *
     let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(3));
     let mut home_object_proto = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !GetHomeObjectPrototype(isolate, home_object).internal_To_T_const_289_0bbc7(&raw mut home_object_proto) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut success = false;
@@ -1812,14 +1815,14 @@ pub unsafe fn __RT_impl_Runtime_StoreKeyedToSuper(args: Arguments<0>, isolate: *
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate___2 = isolate;
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_3 = isolate;
     if !StoreToSuper(isolate, home_object_proto, receiver, lookup_key, value, store_origin::kMaybeKeyed)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }

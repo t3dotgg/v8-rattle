@@ -38,7 +38,7 @@ pub unsafe fn Push(out: *mut __Cr_vector_Statement_ptr_35b77, s: *mut Statement)
 }
 
 pub unsafe fn PushAll(out: *mut __Cr_vector_Statement_ptr_35b77, statements: *const __Cr_vector_Statement_ptr_35b77) {
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_3e311(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_3e311(
         out,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(out)),
         __Cr_vector_Statement_ptr_35b77::begin_const(statements),
@@ -46,12 +46,12 @@ pub unsafe fn PushAll(out: *mut __Cr_vector_Statement_ptr_35b77, statements: *co
     );
 }
 
-// The name that the last cg.Declare() or cg.DeclareGuarded() registered.
+/// The name that the last cg.Declare() or cg.DeclareGuarded() registered.
 pub unsafe fn LastDeclared(ctx: *const GenContext) -> basic_string_view<i8, char_traits_i8> {
     (*vector_Variable::front_const(&raw const (*ctx).visible)).name
 }
 
-// `try { body } catch (e) {}` with a fresh name for the exception.
+/// `try { body } catch (e) {}` with a fresh name for the exception.
 pub unsafe fn Guarded(ctx: *mut GenContext, body: *mut __Cr_vector_Statement_ptr_35b77) -> *mut Statement {
     Try(
         T(ctx),
@@ -69,12 +69,12 @@ pub unsafe fn Guarded(ctx: *mut GenContext, body: *mut __Cr_vector_Statement_ptr
     ) as *mut Statement
 }
 
-// At least one statement, and at most `max` statements.
+/// At least one statement, and at most `max` statements.
 pub unsafe fn BodySize(r: *mut Random, max: i32) -> i32 {
     1i32.wrapping_add(Random::SmallCount(r, max.wrapping_sub(1).max(0), 0.5))
 }
 
-// `Symbol.<name>`.
+/// `Symbol.<name>`.
 pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     Member(
         t,
@@ -90,9 +90,9 @@ pub unsafe fn WellKnownSymbol(t: *mut Tree, name: basic_string_view<i8, char_tra
     ) as *mut Expression
 }
 
-// A name from the first `size` names of a small shared pool, like Fuzzilli's
-// custom property names (JavaScriptEnvironment.swift:307). Objects that use
-// names of one small pool often share maps and transitions.
+/// A name from the first `size` names of a small shared pool, like Fuzzilli's
+/// custom property names (JavaScriptEnvironment.swift:307). Objects that use
+/// names of one small pool often share maps and transitions.
 pub unsafe fn PoolName(r: *mut Random, size: i32) -> basic_string_view<i8, char_traits_i8> {
     let kPoolSize = (size_of::<[basic_string_view<i8, char_traits_i8>; 8]>()
         / size_of::<basic_string_view<i8, char_traits_i8>>()) as i32;
@@ -110,6 +110,8 @@ pub static PoolName_kPool: rt::Const<[basic_string_view<i8, char_traits_i8>; 8]>
     basic_string_view::<i8, char_traits_i8> { __data_: c"g".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
     basic_string_view::<i8, char_traits_i8> { __data_: c"h".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
+
+// --- RegExpPaths ------------------------------------------------------------
 
 pub static kRegExpPathsEdgeLastIndexChance: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -202,8 +204,8 @@ pub unsafe fn start_kRegExpPathsMaxStatements() {
     );
 }
 
-// The replacement argument of Symbol.replace (V8CommonProfile.swift:713-738):
-// a string, a pattern with `$` substitutions or a function.
+/// The replacement argument of Symbol.replace (V8CommonProfile.swift:713-738):
+/// a string, a pattern with `$` substitutions or a function.
 pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -282,7 +284,7 @@ pub unsafe fn RegExpReplacement(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
     ) as *mut Expression
 }
 
-// One call of a regexp method on `re` (V8CommonProfile.swift:687-773).
+/// One call of a regexp method on `re` (V8CommonProfile.swift:687-773).
 pub unsafe fn RegExpMethodCall(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -492,6 +494,10 @@ impl RegExpMethodCall_Lambda {
     }
 }
 
+/// Fuzzilli's V8RegExpFuzzer (V8CommonProfile.swift:644-792). A function makes
+/// a regexp, sets an edge-case lastIndex and calls one regexp method in a try
+/// block. The program calls the function twice on the fast path. Then it calls
+/// the function once more under %SetForceSlowPath(true).
 pub unsafe fn GenRegExpPaths(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -767,6 +773,8 @@ pub static GenRegExpPaths_kLastIndex: rt::Const<[f64; 15]> = rt::Const::new([
     4294967296.0,
 ]);
 
+// --- SerializerRoundTrip ----------------------------------------------------
+
 pub static kSerializerRoundTripVariableChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kSerializerRoundTripVariableChance() {
@@ -878,8 +886,8 @@ pub unsafe fn start_kSerializerRoundTripMaxExtraChanges() {
     );
 }
 
-// A new value for the serializer: a literal, or an object of a builtin type
-// that the serializer knows.
+/// A new value for the serializer: a literal, or an object of a builtin type
+/// that the serializer knows.
 pub unsafe fn SerializableValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     match Random::Index(r, 4) {
@@ -911,6 +919,10 @@ pub unsafe fn SerializableValue(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut 
     }
 }
 
+/// Fuzzilli's ValueSerializerFuzzer (V8CommonProfile.swift:606-640).
+/// d8.serializer.serialize() writes a value to an ArrayBuffer. The program
+/// flips a bit or replaces a byte through a Uint8Array view, and then
+/// deserializes the buffer. Both calls can throw, so they are guarded.
 pub unsafe fn GenSerializerRoundTrip(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1114,6 +1126,8 @@ impl GenSerializerRoundTrip_Lambda {
     }
 }
 
+// --- FastApiCall ------------------------------------------------------------
+
 pub static kFastApiCallNoParamsChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFastApiCallNoParamsChance() {
@@ -1261,9 +1275,9 @@ pub unsafe fn start_kFastApiCallTurbofanChance() {
     );
 }
 
-// A method of d8.test.FastCAPI (src/d8/d8-test.cc) and the kinds of its
-// arguments. Letters i, u, l, w, f, d, b, n and s name scalar types. Letters
-// U, A, T (`typed_array`), p and x name arrays, pointers or any value.
+/// A method of d8.test.FastCAPI (src/d8/d8-test.cc) and the kinds of its
+/// arguments. Letters i, u, l, w, f, d, b, n and s name scalar types. Letters
+/// U, A, T (`typed_array`), p and x name arrays, pointers or any value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiMethod {
@@ -1401,8 +1415,8 @@ pub static kFastApiMethods: rt::Const<[FastApiMethod; 42]> = rt::Const::new([
     },
 ]);
 
-// A number for an argument of C type `kind`: often an edge value of the C
-// types, else a generated number.
+/// A number for an argument of C type `kind`: often an edge value of the C
+/// types, else a generated number.
 pub unsafe fn FastApiNumber(cg: *mut CodeGen, kind: i8) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
@@ -1439,7 +1453,7 @@ pub static FastApiNumber_kEdges: rt::Const<[f64; 20]> = rt::Const::new([
     5e-324,
 ]);
 
-// An argument of `kind` for a FastCAPI method. `api` is the receiver.
+/// An argument of `kind` for a FastCAPI method. `api` is the receiver.
 pub unsafe fn FastApiArgument(
     cg: *mut CodeGen,
     kind: i8,
@@ -1565,6 +1579,12 @@ impl FastApiArgument_Lambda {
     }
 }
 
+/// Fuzzilli's FastApiCallFuzzer (V8CommonProfile.swift:1187-1218), with the
+/// methods of d8.test.FastCAPI at :97-100 and :1136-1141. A function calls a
+/// method of the API object with typed arguments in a try block. The program
+/// prepares the function, calls it twice, optimizes it and calls it again.
+/// This port knows more methods than Fuzzilli: all the methods of
+/// src/d8/d8-test.cc that work without Wasm, and the fast attribute.
 pub unsafe fn GenFastApiCall(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1919,6 +1939,8 @@ impl GenFastApiCall_Lambda {
     }
 }
 
+// --- HomomorphicFeedback ----------------------------------------------------
+
 pub static kHomomorphicFeedbackMinObjects: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kHomomorphicFeedbackMinObjects() {
@@ -2066,6 +2088,12 @@ pub unsafe fn start_kHomomorphicFeedbackGuardChance() {
     );
 }
 
+/// Fuzzilli's HomomorphicFeedbackFuzzer (V8CommonProfile.swift:794-849).
+/// Objects get a distinct, a common and again a distinct property from a small
+/// name pool. Thus the common property is at different offsets, and some
+/// objects share a map. A consumer loads the common property. It warms up on
+/// some objects, is optimized and then runs on all objects. The homomorphic
+/// mode of ShapeChange (generators.cc) is similar, with fresh names.
 pub unsafe fn GenHomomorphicFeedback(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2397,6 +2425,8 @@ impl GenHomomorphicFeedback_Lambda {
     }
 }
 
+// --- ProtoAssignSeq ---------------------------------------------------------
+
 pub static kProtoAssignSeqMinStores: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kProtoAssignSeqMinStores() {
@@ -2524,6 +2554,13 @@ pub unsafe fn start_kProtoAssignSeqSuperClassChance() {
     );
 }
 
+/// Fuzzilli's ProtoAssignSeqOptFuzzer (V8CommonProfile.swift:1220-1266). In a
+/// containing function, the program makes a plain function, an arrow, a
+/// generator, an async function, a constructor or a class. It reads the
+/// prototype, stores 2-10 primitives to `prototype.<name>` in a row and calls
+/// `new` in a try block. Arrows, generators and async functions are not
+/// constructors. The proto_seq mode of ShapeChange (generators.cc) is a
+/// simpler version.
 pub unsafe fn GenProtoAssignSeq(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -2881,6 +2918,8 @@ pub unsafe fn GenProtoAssignSeq(
     true
 }
 
+// --- MapTransitionFocus -----------------------------------------------------
+
 pub static kMapTransitionFocusMinSteps: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kMapTransitionFocusMinSteps() {
@@ -3049,12 +3088,16 @@ pub unsafe fn start_kMapTransitionFocusMaxStatements() {
     );
 }
 
-// The weights of Fuzzilli's focused generators (V8CommonProfile.swift:575-588),
-// in the order of the cases in MapTransitionFocus. The last step merges the
-// function definition and the function call generators.
+/// The weights of Fuzzilli's focused generators (V8CommonProfile.swift:575-588),
+/// in the order of the cases in MapTransitionFocus. The last step merges the
+/// function definition and the function call generators.
 pub static kMapTransitionStepWeights: rt::Const<[f64; 9]> =
     rt::Const::new([2.0, 1.0, 1.0, 1.0, 1.0, 1e01, 1e01, 5.0, 4.0]);
 
+/// Fuzzilli's MapTransitionFuzzer (V8CommonProfile.swift:415-604). A block of
+/// focused steps works on a few objects and a small shared name pool. The steps
+/// make literals, makers, constructors and classes, and load, store or
+/// configure properties. Then %HeapObjectVerify checks each object of the block.
 pub unsafe fn GenMapTransitionFocus(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -3239,7 +3282,7 @@ pub unsafe fn GenMapTransitionFocus(
                 {
                     let mut range_1 = rt::room!(vector_string_view);
                     GenMapTransitionFocus_Lambda_897::call(&raw mut range_1, &raw const names);
-                    let ___range4 = rt::guard(&raw mut range_1);
+                    let _range_1 = rt::guard(&raw mut range_1);
                     for name in rt::values(
                         vector_string_view::begin(&raw mut range_1).__i_,
                         vector_string_view::end(&raw mut range_1).__i_,
@@ -3302,7 +3345,7 @@ pub unsafe fn GenMapTransitionFocus(
                 {
                     let mut range_2 = rt::room!(vector_string_view);
                     GenMapTransitionFocus_Lambda_897::call(&raw mut range_2, &raw const names);
-                    let ___range4_2 = rt::guard(&raw mut range_2);
+                    let _range_2 = rt::guard(&raw mut range_2);
                     for name in rt::values(
                         vector_string_view::begin(&raw mut range_2).__i_,
                         vector_string_view::end(&raw mut range_2).__i_,
@@ -3737,7 +3780,7 @@ impl GenMapTransitionFocus_Lambda_910 {
         {
             let mut range_1 = rt::room!(vector_string_view);
             GenMapTransitionFocus_Lambda_897::call(&raw mut range_1, (*this).names);
-            let ___range3 = rt::guard(&raw mut range_1);
+            let _range_1 = rt::guard(&raw mut range_1);
             for name in rt::values(
                 vector_string_view::begin(&raw mut range_1).__i_,
                 vector_string_view::end(&raw mut range_1).__i_,
@@ -3838,6 +3881,8 @@ impl GenMapTransitionFocus_Lambda_1077 {
         }
     }
 }
+
+// --- JsonRoundTrip ----------------------------------------------------------
 
 pub static kJsonRoundTripMaxPayloads: rt::Global<Tunable> = rt::Global::zeroed();
 
@@ -3971,9 +4016,9 @@ pub unsafe fn start_kJsonRoundTripMaxDataElements() {
     );
 }
 
-// Plain data for JSON.stringify: nested object and array literals with
-// numbers, strings, booleans and null. BigInts and functions are left out,
-// because JSON.stringify rejects or drops them.
+/// Plain data for JSON.stringify: nested object and array literals with
+/// numbers, strings, booleans and null. BigInts and functions are left out,
+/// because JSON.stringify rejects or drops them.
 pub unsafe fn JsonData(cg: *mut CodeGen, depth: i32) -> *mut Expression {
     let r = CodeGen::rng(cg);
     let t = CodeGen::tree(cg);
@@ -4013,6 +4058,11 @@ pub unsafe fn JsonData(cg: *mut CodeGen, depth: i32) -> *mut Expression {
     }
 }
 
+/// Fuzzilli's JSONFuzzer (ProgramTemplates.swift:496-566). JSON.stringify
+/// makes 1-5 JSON texts. Some texts get a one-character change: the character
+/// at a fixed fraction of the length is changed with xor. Then guarded
+/// JSON.parse calls read random texts. The results are declared, so that the
+/// next code can use them.
 pub unsafe fn GenJsonRoundTrip(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -4350,6 +4400,8 @@ impl GenJsonRoundTrip_Lambda {
     }
 }
 
+/// Fuzzilli's program templates (V8CommonProfile.swift, ProgramTemplates.swift)
+/// as generators with a low weight.
 pub unsafe fn TemplateGenerators(ret: *mut vector_ShapesGenerator) {
     vector_ShapesGenerator::__Cr_ctor_T_494ed(ret, initializer_list::<ShapesGenerator> { __begin_: &[ShapesGenerator { name: c"RegExpPaths".as_ptr(), description: c"regexp with an edge-case lastIndex and Symbol methods, called on the fast path and under %SetForceSlowPath(true)".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenRegExpPaths) }, ShapesGenerator { name: c"SerializerRoundTrip".as_ptr(), description: c"d8.serializer.serialize(v), change one byte, d8.serializer.deserialize(buf)".as_ptr(), weight: 0.4, requirements: kNoRequirement, fn_: Some(GenSerializerRoundTrip) }, ShapesGenerator { name: c"FastApiCall".as_ptr(), description: c"function calling a d8.test.FastCAPI method with typed arguments, prepared and optimized".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenFastApiCall) }, ShapesGenerator { name: c"HomomorphicFeedback".as_ptr(), description: c"objects {p: v}.c = v .q = v from a small name pool, f(o) loads o.c, warm-up, optimize, call on all objects".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenHomomorphicFeedback) }, ShapesGenerator { name: c"ProtoAssignSeq".as_ptr(), description: c"fresh function or class with a row of g.prototype.a = v stores and a guarded new g() inside a called function".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenProtoAssignSeq) }, ShapesGenerator { name: c"MapTransitionFocus".as_ptr(), description: c"objects, makers, constructors and classes over names a-f, loads, stores, defineProperty, then %HeapObjectVerify(o)".as_ptr(), weight: 0.4, requirements: kRecursive, fn_: Some(GenMapTransitionFocus) }, ShapesGenerator { name: c"JsonRoundTrip".as_ptr(), description: c"JSON.stringify(v), sometimes one character changed, guarded JSON.parse of the texts".as_ptr(), weight: 0.4, requirements: kNoRequirement, fn_: Some(GenJsonRoundTrip) }] as *const [ShapesGenerator; 7] as *const ShapesGenerator, __size_: 7 });
 }

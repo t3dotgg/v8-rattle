@@ -52,15 +52,15 @@ pub const kJumpTableSlotCount: i32 = 128;
 
 pub const kJumpTableSize: u32 = 1024;
 
-// This must be a safe commit page size so we pick the largest OS page size that
-// V8 is known to support. Arm64 linux can support up to 64k at runtime.
+/// This must be a safe commit page size so we pick the largest OS page size that
+/// V8 is known to support. Arm64 linux can support up to 64k at runtime.
 pub const kThunkBufferSize: usize = (64 * KB) as usize;
 
-// We need the branches (from CompileJumpTableThunk) to be within near-call
-// range of the jump table slots. The address hint to AllocateAssemblerBuffer
-// is not reliable enough to guarantee that we can always achieve this with
-// separate allocations, so we generate all code in a single
-// kMaxCodeMemory-sized chunk.
+/// We need the branches (from CompileJumpTableThunk) to be within near-call
+/// range of the jump table slots. The address hint to AllocateAssemblerBuffer
+/// is not reliable enough to guarantee that we can always achieve this with
+/// separate allocations, so we generate all code in a single
+/// kMaxCodeMemory-sized chunk.
 pub const kAssemblerBufferSize: usize = kDefaultMaxWasmCodeSpaceSizeMb as usize * MB as usize;
 
 pub const kAvailableBufferSlots: u32 = ((kAssemblerBufferSize - kJumpTableSize as usize) / kThunkBufferSize) as u32;
@@ -82,6 +82,7 @@ pub unsafe fn AllocateJumpTableThunk(
     // each test iteration expects to generate two unique addresses and we leave
     // each slot executable (and not writable).
     let rng = Isolate::random_number_generator(isolate);
+    // Ensure a chance of completion without too much thrashing.
     let mut buffer_index: i32 = 0;
     loop {
         buffer_index = RandomNumberGenerator::NextInt_i32(rng, kAvailableBufferSlots as i32);
@@ -136,6 +137,10 @@ pub unsafe fn CompileJumpTableThunk(isolate: *mut Isolate, thunk: usize, jump_ta
     Assembler::bind(masm as *mut Assembler, &raw mut exit);
     MacroAssembler::Ret(masm);
     FlushInstructionCache(thunk, kThunkBufferSize);
+    // MacOS on arm64 refuses {mprotect} calls to toggle permissions of RWX
+    // memory. Simply do nothing here, as the space will by default be executable
+    // and non-writable for the JumpTableRunner.
+
     rt::check!(
         SetPermissions(GetPlatformPageAllocator(), thunk, kThunkBufferSize, PageAllocator::kReadExecute),
         V8_Fatal,
@@ -294,6 +299,16 @@ impl JumpTablePatcher {
     }
 }
 
+/// This test is intended to stress concurrent patching of jump-table slots. It
+/// uses the following setup:
+///   1) Picks a particular slot of the jump-table. Slots are iterated over to
+///      ensure multiple entries (at different offset alignments) are tested.
+///   2) Starts multiple runners that spin through the above slot. The runners
+///      use thunk code that will jump to the same jump-table slot repeatedly
+///      until the {global_stop_bit} indicates a test-end condition.
+///   3) Start a patcher that repeatedly patches the jump-table slot back and
+///      forth between two thunk. If there is a race then chances are high that
+///      one of the runners is currently executing the jump-table slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableAssemblerTest_JumpTablePatchingStress_Test {
@@ -338,6 +353,16 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const JumpTableAssemblerTest_JumpTablePatchingStress_Test_VTABLE.0.0.slots as *const rt::Table;
+        // This test is intended to stress concurrent patching of jump-table slots. It
+        // uses the following setup:
+        //   1) Picks a particular slot of the jump-table. Slots are iterated over to
+        //      ensure multiple entries (at different offset alignments) are tested.
+        //   2) Starts multiple runners that spin through the above slot. The runners
+        //      use thunk code that will jump to the same jump-table slot repeatedly
+        //      until the {global_stop_bit} indicates a test-end condition.
+        //   3) Start a patcher that repeatedly patches the jump-table slot back and
+        //      forth between two thunk. If there is a race then chances are high that
+        //      one of the runners is currently executing the jump-table slot.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -453,7 +478,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                         &mut { jump_table_mutex },
                     );
                 }
-                rt::store_volatile(global_stop_bit.p(), 0i32);
+                rt::store_volatile(global_stop_bit.p(), 0i32); // Signal runners to keep going.
                 let mut begin_1 = list_JumpTableRunner::begin(runners);
                 let end_1 = list_JumpTableRunner::end(runners);
                 while __Cr_op_ne_T_T_62e59::<JumpTableRunner>(begin_1, end_1) {
@@ -475,7 +500,7 @@ impl JumpTableAssemblerTest_JumpTablePatchingStress_Test {
                     Thread::Join(patcher as *mut Thread);
                     __list_iterator::<JumpTablePatcher>::op_inc(&raw mut begin_3);
                 }
-                rt::store_volatile(global_stop_bit.p(), -1i32);
+                rt::store_volatile(global_stop_bit.p(), -1i32); // Signal runners to stop.
                 let mut begin_4 = list_JumpTableRunner::begin(runners);
                 let end_4 = list_JumpTableRunner::end(runners);
                 while __Cr_op_ne_T_T_62e59::<JumpTableRunner>(begin_4, end_4) {

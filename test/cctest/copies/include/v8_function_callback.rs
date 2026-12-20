@@ -19,6 +19,12 @@ impl ReturnValue<Boolean> {
         }
     }
 
+    /// Default value depends on <T>:
+    ///  - <void> -> true_value,
+    ///  - <v8::Boolean> -> true_value,
+    ///  - <v8::Integer> -> 0,
+    ///  - <v8::Value> -> undefined_value,
+    ///  - <v8::Array> -> undefined_value.
     #[inline(always)]
     pub unsafe fn v8_SetDefaultValue_18de9(this: *mut Self) { Self::Set_bool(this, true); }
 }
@@ -31,6 +37,7 @@ impl ReturnValue<Value> {
 }
 
 impl FunctionCallbackInfo<Value> {
+    /// * For construct calls, this returns the "new.target" value.
     #[inline(always)]
     pub unsafe fn NewTarget(this: *const Self) -> Local<Value> {
         if Self::IsConstructCall(this) {

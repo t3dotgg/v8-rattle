@@ -462,6 +462,7 @@ impl MacroAssemblerX64Test_TestCheck_Test {
         let _masm = rt::guard(masm);
         MacroAssemblerBase::set_root_array_available(masm as *mut MacroAssemblerBase, false);
         MacroAssemblerBase::set_abort_hard(masm as *mut MacroAssemblerBase, true);
+        // Fail if the first parameter is 17.
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(17));
         Assembler::cmpl_Register_Register(masm as *mut Assembler, rax, (*kCArgRegs.p())[0]);
         MacroAssembler::Check(masm, not_equal, abort_reason::kNoReason);
@@ -623,6 +624,7 @@ impl MacroAssemblerX64Test_TestCheck_Test {
 }
 
 pub unsafe fn EntryCode(masm: *mut MacroAssembler) {
+    // Smi constant register is callee save.
     Assembler::pushq_Register(masm as *mut Assembler, kRootRegister);
     Assembler::pushq_Register(masm as *mut Assembler, kPtrComprCageBaseRegister);
     MacroAssembler::InitializeRootRegister(masm);
@@ -708,6 +710,7 @@ impl MacroAssemblerX64Test_Smi_Test {
             if is_valid {
                 let smi_from_intptr = Smi::FromIntptr(number);
                 if number as i32 as isize == number {
+                    // Is a 32-bit int.
                     let smi_from_int = Smi::FromInt(number as i32);
                     let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref(smi_from_int, smi_from_intptr);
                     rt::check!(_cmp, V8_Fatal, c"smi_from_int == smi_from_intptr");
@@ -786,6 +789,7 @@ pub unsafe fn TestMoveSmi(masm: *mut MacroAssembler, exit: *mut Label, id: i32, 
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, exit, Label::kFar);
 }
 
+/// Test that we can move a Smi value literally into a register.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerX64Test_SmiMove_Test {
@@ -829,6 +833,7 @@ impl MacroAssemblerX64Test_SmiMove_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const MacroAssemblerX64Test_SmiMove_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that we can move a Smi value literally into a register.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -850,7 +855,7 @@ impl MacroAssemblerX64Test_SmiMove_Test {
             TestingAssemblerBuffer::CreateView(buffer.op_arrow()),
         );
         let _assembler = rt::guard(assembler);
-        let masm = assembler;
+        let masm = assembler; // Create a pointer for the __ macro.
         EntryCode(masm);
         let mut exit = Label::new();
         TestMoveSmi(masm, &raw mut exit, 1, Smi::zero());
@@ -871,7 +876,7 @@ impl MacroAssemblerX64Test_SmiMove_Test {
         TestMoveSmi(masm, &raw mut exit, 16, Smi::FromInt(0xFFFFi32.wrapping_neg()));
         TestMoveSmi(masm, &raw mut exit, 17, Smi::FromInt(-0xFFFF - 1));
         TestMoveSmi(masm, &raw mut exit, 18, Smi::FromInt(Smi::kMinValue));
-        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
+        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -971,6 +976,9 @@ pub unsafe fn TestSmiCompare(masm: *mut MacroAssembler, exit: *mut Label, id: i3
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(id.wrapping_add(3)));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, exit, Label::kFar);
     }
+    // In this build config we clobber SMIs to stress test consumers, thus
+    // SmiCompare can actually change unused bits.
+
     Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(id.wrapping_add(4)));
     Assembler::cmpq_Register_Register(masm as *mut Assembler, rcx, r8);
     Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, exit, Label::kFar);
@@ -997,6 +1005,7 @@ pub unsafe fn TestSmiCompare(masm: *mut MacroAssembler, exit: *mut Label, id: i3
     }
 }
 
+/// Test that we can compare smis for equality (and more).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerX64Test_SmiCompare_Test {
@@ -1040,6 +1049,7 @@ impl MacroAssemblerX64Test_SmiCompare_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const MacroAssemblerX64Test_SmiCompare_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that we can compare smis for equality (and more).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1083,7 +1093,7 @@ impl MacroAssemblerX64Test_SmiCompare_Test {
         TestSmiCompare(masm, &raw mut exit, 0x110, Smi::kMinValue, Smi::kMaxValue);
         TestSmiCompare(masm, &raw mut exit, 0x120, Smi::kMaxValue, Smi::kMinValue);
         TestSmiCompare(masm, &raw mut exit, 0x130, Smi::kMaxValue, Smi::kMaxValue);
-        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
+        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -1233,31 +1243,31 @@ impl MacroAssemblerX64Test_SmiTag_Test {
         let masm = assembler;
         EntryCode(masm);
         let mut exit = Label::new();
-        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number.
         Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(0));
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Move_Register_isize(masm, rdx, Smi::zero().base.ptr() as isize);
         Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, rcx, rdx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(2));
+        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(2)); // Test number.
         Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(1024));
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(1024).base.ptr() as isize);
         Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, rcx, rdx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(3));
+        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(3)); // Test number.
         Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(-1));
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(-1).base.ptr() as isize);
         Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, rcx, rdx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(4));
+        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(4)); // Test number.
         Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(Smi::kMaxValue));
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(Smi::kMaxValue).base.ptr() as isize);
         Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, rcx, rdx);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(5));
+        Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(5)); // Test number.
         Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(Smi::kMinValue));
         MacroAssembler::SmiTag(masm, rcx);
         MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(Smi::kMinValue).base.ptr() as isize);
@@ -1267,37 +1277,37 @@ impl MacroAssemblerX64Test_SmiTag_Test {
         // is okay even though that is also the src register in the calls to SmiTag.
         let mut targets: [Register; 2] = [r8, rcx];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(&raw const targets) {
             let target = *(&raw mut targets as *mut Register).add(i);
             let _cmp = CmpNEImpl_Register_ref_Register_ref(rax, target);
             rt::check!(_cmp, V8_Fatal, c"rax != target");
             let _cmp = CmpNEImpl_Register_ref_Register_ref(rdx, target);
             rt::check!(_cmp, V8_Fatal, c"rdx != target");
-            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(6));
+            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(6)); // Test number.
             Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(0));
             MacroAssembler::SmiTag_Register(masm, target, rcx);
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::zero().base.ptr() as isize);
             Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, target, rdx);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(7));
+            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(7)); // Test number.
             Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(1024));
             MacroAssembler::SmiTag_Register(masm, target, rcx);
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(1024).base.ptr() as isize);
             Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, target, rdx);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(8));
+            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(8)); // Test number.
             Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(-1));
             MacroAssembler::SmiTag_Register(masm, target, rcx);
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(-1).base.ptr() as isize);
             Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, target, rdx);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(9));
+            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(9)); // Test number.
             Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(Smi::kMaxValue));
             MacroAssembler::SmiTag_Register(masm, target, rcx);
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(Smi::kMaxValue).base.ptr() as isize);
             Assembler::cmp_tagged_Register_Register(masm as *mut Assembler, target, rdx);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
-            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(10));
+            Assembler::movq_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(10)); // Test number.
             Assembler::movq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(Smi::kMinValue));
             MacroAssembler::SmiTag_Register(masm, target, rcx);
             MacroAssembler::Move_Register_isize(masm, rdx, Smi::FromInt(Smi::kMinValue).base.ptr() as isize);
@@ -1305,7 +1315,7 @@ impl MacroAssemblerX64Test_SmiTag_Test {
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
             i = i.wrapping_add(1);
         }
-        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
+        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -1454,7 +1464,9 @@ impl MacroAssemblerX64Test_SmiCheck_Test {
         let masm = assembler;
         EntryCode(masm);
         let mut exit = Label::new();
-        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
+        Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1)); // Test number.
+        // CheckSmi
+
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(0));
         MacroAssembler::SmiTag(masm, rcx);
         let mut cond = MacroAssembler::CheckSmi_Register(masm, rcx);
@@ -1490,6 +1502,7 @@ impl MacroAssemblerX64Test_SmiCheck_Test {
         Assembler::xorq_Register_Immediate(masm as *mut Assembler, rcx, Immediate::new(kSmiTagMask as i32));
         cond = MacroAssembler::CheckSmi_Register(masm, rcx);
         Assembler::j_Label_ptr(masm as *mut Assembler, cond, &raw mut exit, Label::kFar);
+        // Success
         Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
@@ -1892,7 +1905,7 @@ impl MacroAssemblerX64Test_SmiIndex_Test {
         TestSmiIndex(masm, &raw mut exit, 0x30, 100);
         TestSmiIndex(masm, &raw mut exit, 0x40, 1000);
         TestSmiIndex(masm, &raw mut exit, 0x50, Smi::kMaxValue);
-        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
+        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -2050,17 +2063,21 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::pushq_Register(masm as *mut Assembler, r14);
         Assembler::pushq_Register(masm as *mut Assembler, rbx);
         Assembler::pushq_Register(masm as *mut Assembler, rbp);
-        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x100));
+        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x100)); // <-- rbp
         Assembler::movq_Register_Register(masm as *mut Assembler, rbp, rsp);
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x101));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x102));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x103));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x104));
-        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x105));
+        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x105)); // <-- rbx
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x106));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x107));
         Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x108));
-        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x109));
+        Assembler::pushq_Immediate(masm as *mut Assembler, Immediate::new(0x109)); // <-- rsp
+        // rbp = rsp[9]
+        // r15 = rsp[3]
+        // rbx = rsp[5]
+        // r13 = rsp[7]
         Assembler::leaq_Register_Operand(masm as *mut Assembler, r14, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, 3 * kSystemPointerSize);
@@ -2081,10 +2098,13 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(1));
         rt::local!(sp0, Operand);
         Operand::ctor_Register_i32(sp0, rsp, 0);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp0);
+        // Test 1.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp0); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x109));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Test 2.
+        // Zero to non-zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_4, Operand);
             Operand::ctor(v_4, *sp0, 2 * kSystemPointerSize);
@@ -2095,7 +2115,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(sp2, Operand);
         Operand::ctor_Register_i32(sp2, rsp, 2 * kSystemPointerSize);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp2);
+        // Test 3.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp2); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x107));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2107,6 +2128,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Non-zero to zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_6, Operand);
             Operand::ctor(v_6, *sp2, -2 * kSystemPointerSize);
@@ -2123,7 +2145,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
             times_system_pointer_size,
             2 * kSystemPointerSize,
         );
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp2c2);
+        // Test 6.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *sp2c2); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2135,6 +2158,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x103));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Non-zero to zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_8, Operand);
             Operand::ctor(v_8, *sp2c2, -2 * kSystemPointerSize);
@@ -2145,10 +2169,12 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(bp0, Operand);
         Operand::ctor_Register_i32(bp0, rbp, 0);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp0);
+        // Test 9.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp0); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x100));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Zero to non-zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_9, Operand);
             Operand::ctor(v_9, *bp0, -2 * kSystemPointerSize);
@@ -2159,10 +2185,12 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(bp2, Operand);
         Operand::ctor_Register_i32(bp2, rbp, -2 * kSystemPointerSize);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp2);
+        // Test 11.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp2); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x102));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Non-zero to zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_10, Operand);
             Operand::ctor(v_10, *bp2, 2 * kSystemPointerSize);
@@ -2187,7 +2215,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
             times_system_pointer_size,
             -4 * kSystemPointerSize,
         );
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp2c4);
+        // Test 14:
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bp2c4); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x102));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2209,7 +2238,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(bx0, Operand);
         Operand::ctor_Register_i32(bx0, rbx, 0);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx0);
+        // Test 17.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx0); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2231,7 +2261,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(bx2, Operand);
         Operand::ctor_Register_i32(bx2, rbx, 2 * kSystemPointerSize);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx2);
+        // Test 20.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx2); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x103));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2243,6 +2274,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x101));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Non-zero to zero displacement.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_17, Operand);
             Operand::ctor(v_17, *bx2, -2 * kSystemPointerSize);
@@ -2259,7 +2291,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
             times_system_pointer_size,
             -2 * kSystemPointerSize,
         );
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx2c2);
+        // Test 23.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *bx2c2); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x105));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2281,7 +2314,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(r80, Operand);
         Operand::ctor_Register_i32(r80, r8, 0);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r80);
+        // Test 26.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r80); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-2139062144));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2319,7 +2353,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(r88, Operand);
         Operand::ctor_Register_i32(r88, r8, 8 * kIntSize);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r88);
+        // Test 31.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r88); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-2004318072));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2357,7 +2392,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::incq_Register(masm as *mut Assembler, rax);
         rt::local!(r864, Operand);
         Operand::ctor_Register_i32(r864, r8, 64 * kIntSize);
-        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r864);
+        // Test 36.
+        Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, *r864); // Sanity check.
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-1061109568));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
@@ -2393,6 +2429,7 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-522133280));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // 32-bit offset to 8-bit offset.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_32, Operand);
             Operand::ctor(v_32, *r864, -60 * kIntSize);
@@ -2409,6 +2446,9 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(-50529028));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Test unaligned offsets.
+
+        // Test 43.
         Assembler::movl_Register_Operand(masm as *mut Assembler, rdx, {
             rt::local!(v_34, Operand);
             Operand::ctor(v_34, *r80, 2);
@@ -2457,6 +2497,8 @@ impl MacroAssemblerX64Test_OperandOffset_Test {
         Assembler::cmpl_Register_Immediate(masm as *mut Assembler, rdx, Immediate::new(0x41414040));
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut exit, Label::kFar);
         Assembler::incq_Register(masm as *mut Assembler, rax);
+        // Success.
+
         Assembler::movl_Register_Immediate(masm as *mut Assembler, rax, Immediate::new(0));
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         Assembler::leaq_Register_Operand(masm as *mut Assembler, rsp, {
@@ -4024,7 +4066,7 @@ impl MacroAssemblerX64Test_SIMDMacros_Test {
             inf,
             -inf,
         );
-        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax);
+        Assembler::xorq_Register_Register(masm as *mut Assembler, rax, rax); // Success.
         Assembler::bind(masm as *mut Assembler, &raw mut exit);
         ExitCode(masm);
         Assembler::ret_(masm as *mut Assembler, 0);
@@ -4107,6 +4149,7 @@ impl MacroAssemblerX64Test_SIMDMacros_Test {
     }
 }
 
+/// Test the pre-AVX10 path.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerX64Test_S256Select_Test {
@@ -4150,6 +4193,7 @@ impl MacroAssemblerX64Test_S256Select_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const MacroAssemblerX64Test_S256Select_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the pre-AVX10 path.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4180,6 +4224,7 @@ impl MacroAssemblerX64Test_S256Select_Test {
         let src1 = ymm2;
         let src2 = ymm3;
         let tmp = ymm4;
+        // Load src1, src2, mask
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src1, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -4195,7 +4240,9 @@ impl MacroAssemblerX64Test_S256Select_Test {
             Operand::ctor_Register_i32(v_3, (*kCArgRegs.p())[2], 0);
             *v_3
         });
+        // Bitselect
         MacroAssembler::S256Select(masm, dst, mask, src1, src2, tmp);
+        // Store result
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -4443,7 +4490,9 @@ impl MacroAssemblerX64Test_AreAliased_Test {
             &raw const MacroAssemblerX64Test_AreAliased_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn TestBody(this: *mut Self) {}
+    pub unsafe fn TestBody(this: *mut Self) {
+        // no_regs are allowed in
+    }
 }
 
 pub static MacroAssemblerX64Test_AreAliased_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
@@ -4657,6 +4706,7 @@ impl MacroAssemblerX64Test_DeoptExitSizeIsFixed_Test {
     }
 }
 
+/// Test the pre-AVX10 path.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerX64Test_I64x2Mul_Test {
@@ -4700,6 +4750,7 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const MacroAssemblerX64Test_I64x2Mul_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the pre-AVX10 path.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4727,6 +4778,7 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
         let rhs = xmm2;
         let tmp1 = xmm3;
         let tmp2 = xmm4;
+        // Load array
         Assembler::movdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -4737,7 +4789,9 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         SharedMacroAssemblerBase::I64x2MulPreAvx10(masm as *mut SharedMacroAssemblerBase, dst, lhs, rhs, tmp1, tmp2);
+        // Store result array
         Assembler::movdqu(
             masm as *mut Assembler,
             {
@@ -4866,6 +4920,7 @@ impl MacroAssemblerX64Test_I64x2Mul_Test {
     }
 }
 
+/// Test the pre-AVX10 path.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroAssemblerX64Test_I64x4Mul_Test {
@@ -4909,6 +4964,7 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const MacroAssemblerX64Test_I64x4Mul_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test the pre-AVX10 path.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4939,6 +4995,7 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
         let rhs = ymm2;
         let tmp1 = ymm3;
         let tmp2 = ymm4;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -4949,7 +5006,9 @@ impl MacroAssemblerX64Test_I64x4Mul_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         MacroAssembler::I64x4Mul(masm, dst, lhs, rhs, tmp1, tmp2);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -5934,6 +5993,7 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
         let lhs = ymm1;
         let rhs = ymm2;
         let tmp = ymm3;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -5944,7 +6004,9 @@ impl MacroAssemblerX64Test_F64x4Min_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         MacroAssembler::F64x4Min(masm, dst, lhs, rhs, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -6157,6 +6219,7 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
         let lhs = ymm1;
         let rhs = ymm2;
         let tmp = ymm3;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -6167,7 +6230,9 @@ impl MacroAssemblerX64Test_F64x4Max_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         MacroAssembler::F64x4Max(masm, dst, lhs, rhs, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -6380,6 +6445,7 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
         let lhs = ymm1;
         let rhs = ymm2;
         let tmp = ymm3;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -6390,7 +6456,9 @@ impl MacroAssemblerX64Test_F32x8Min_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         MacroAssembler::F32x8Min(masm, dst, lhs, rhs, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -6642,6 +6710,7 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
         let lhs = ymm1;
         let rhs = ymm2;
         let tmp = ymm3;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, lhs, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -6652,7 +6721,9 @@ impl MacroAssemblerX64Test_F32x8Max_Test {
             Operand::ctor_Register_i32(v_2, (*kCArgRegs.p())[1], 0);
             *v_2
         });
+        // Calculation
         MacroAssembler::F32x8Max(masm, dst, lhs, rhs, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -7075,6 +7146,7 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7101,6 +7173,7 @@ pub unsafe fn RunExtMulTest_i32_isize_fn(isolate: *mut Isolate, expected_op: Opt
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -7180,6 +7253,7 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7206,6 +7280,7 @@ pub unsafe fn RunExtMulTest_i16_i32_fn(isolate: *mut Isolate, expected_op: Optio
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -7285,6 +7360,7 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7311,6 +7387,7 @@ pub unsafe fn RunExtMulTest_i8_i16_fn(isolate: *mut Isolate, expected_op: Option
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -7390,6 +7467,7 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7416,6 +7494,7 @@ pub unsafe fn RunExtMulTest_u8_u16_fn(isolate: *mut Isolate, expected_op: Option
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -7495,6 +7574,7 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7521,6 +7601,7 @@ pub unsafe fn RunExtMulTest_u32_usize_fn(isolate: *mut Isolate, expected_op: Opt
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -7600,6 +7681,7 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
     let lhs = xmm1;
     let rhs = xmm2;
     let tmp = ymm3;
+    // Load array
     Assembler::vmovdqu_XMMRegister_Operand(masm as *mut Assembler, lhs, {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
@@ -7626,6 +7708,7 @@ pub unsafe fn RunExtMulTest_u16_u32_fn(isolate: *mut Isolate, expected_op: Optio
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
+    // Store result array
     Assembler::vmovdqu_Operand_YMMRegister(
         masm as *mut Assembler,
         {
@@ -8414,12 +8497,15 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16S_Test {
         let dst = ymm0;
         let src = ymm1;
         let tmp = ymm2;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
+        // Calculation
         MacroAssembler::I32x8ExtAddPairwiseI16x16S(masm, dst, src, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -8628,12 +8714,15 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32S_Test {
         let dst = ymm0;
         let src = ymm1;
         let tmp = ymm2;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
+        // Calculation
         MacroAssembler::I16x16ExtAddPairwiseI8x32S(masm, dst, src, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -8851,12 +8940,15 @@ impl MacroAssemblerX64Test_I32x8ExtAddPairwiseI16x16U_Test {
         let dst = ymm0;
         let src = ymm1;
         let tmp = ymm2;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
+        // Calculation
         MacroAssembler::I32x8ExtAddPairwiseI16x16U(masm, dst, src, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -9063,12 +9155,15 @@ impl MacroAssemblerX64Test_I16x16ExtAddPairwiseI8x32U_Test {
         let dst = ymm0;
         let src = ymm1;
         let tmp = ymm2;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
+        // Calculation
         MacroAssembler::I16x16ExtAddPairwiseI8x32U(masm, dst, src, tmp);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -9655,12 +9750,15 @@ impl MacroAssemblerX64Test_I32x8SConvertF32x8_Test {
         let src = ymm1;
         let tmp = ymm2;
         let scratch = r10;
+        // Load array
         Assembler::vmovdqu_YMMRegister_Operand(masm as *mut Assembler, src, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, (*kCArgRegs.p())[0], 0);
             *v_1
         });
+        // Calculation
         MacroAssembler::I32x8SConvertF32x8(masm, dst, src, tmp, scratch);
+        // Store result array
         Assembler::vmovdqu_Operand_YMMRegister(
             masm as *mut Assembler,
             {
@@ -10474,6 +10572,35 @@ impl MacroAssemblerX64Test_Cvtpd2ph_Test {
                 TestingAssemblerBuffer::start(this_3)
             },
         );
+        // Float16 subnormal numbers.
+        // Float16 normal numbers.
+        // Underflow to zero.
+        // Overflow to infinity.
+        // An integer which rounds down under ties-to-even when cast to
+        // float16.
+        // An integer which rounds up under ties-to-even when cast to
+        // float16.
+        // Smallest normal float16.
+        // Largest subnormal float16.
+        // Smallest float16.
+        // Largest double which rounds to 0 when cast to
+        // float16.
+        // Smallest double which does not round to 0 when
+        // cast to float16.
+        // A double which rounds up to a subnormal under
+        // ties-to-even when cast to float16.
+        // A double which rounds down to a subnormal under
+        // ties-to-even when cast to float16.
+        // The next double above the one on the previous
+        // line one.
+        // Max finite float16.
+        // Smallest double which rounds to infinity when cast to float16.
+        // Largest double which does not round to infinity
+        // when cast to float16.
+        // Smallest double which rounds to a
+        // non-subnormal when cast to float16.
+        // Largest double which rounds to a subnormal when
+        // cast to float16.
         rt::local!(test_cases, vector_f64);
         vector_f64::__Cr_ctor_T_494ed(
             test_cases,
@@ -11108,6 +11235,8 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                     }
                 }
                 if src.base.code() > 7 {
+                    // When src is in xmm8-xmm15, VPBROADCASTD is 5 bytes:
+                    // 3-byte VEX prefix (0xC4) + opcode 0x58 + ModR/M
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u8_i32(
@@ -11163,6 +11292,8 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                         }
                     }
                 } else {
+                    // When src is in xmm0-xmm7, VPSHUFD is 5 bytes:
+                    // 2-byte VEX prefix (0xC5) + opcode 0x70 + ModR/M + imm8(0x00)
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u8_i32(
@@ -11269,6 +11400,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                 let size = AssemblerBase::pc_offset(masm as *const AssemblerBase).wrapping_sub(size_before);
                 let code = AssemblerBase::buffer_start(masm as *const AssemblerBase).offset(size_before as isize);
                 if src.base.code() > 7 {
+                    // 3-byte VEX (0xC4) + opcode 0x70 + ModR/M + imm8
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_i32_i32(
@@ -11378,6 +11510,7 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                         }
                     }
                 } else {
+                    // 2-byte VEX (0xC5) + opcode 0x70 + ModR/M + imm8
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_i32_i32(
@@ -11540,10 +11673,10 @@ impl MacroAssemblerX64Test_PshufdOptimization_Test {
                 Operand::ctor_Register_i32(v_46, (*kCArgRegs.p())[0], 0);
                 *v_46
             });
-            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm9, xmm8, 0);
-            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm0, xmm8, 0);
-            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm10, xmm0, 0);
-            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm1, xmm0, 0);
+            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm9, xmm8, 0); // src > 7: vpbroadcastd
+            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm0, xmm8, 0); // src > 7: vpbroadcastd
+            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm10, xmm0, 0); // src <= 7: vpshufd
+            SharedMacroAssemblerBase::Pshufd_XMMRegister(masm as *mut SharedMacroAssemblerBase, xmm1, xmm0, 0); // src <= 7: vpshufd
             Assembler::movdqu(
                 masm as *mut Assembler,
                 {

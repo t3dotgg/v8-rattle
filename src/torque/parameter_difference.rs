@@ -16,9 +16,9 @@ use crate::src::torque::types::{IsAssignableFrom, Type, Type_vtable};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterDifference {
-    // Pointwise difference between call arguments and a signature.
-    // {std::nullopt} means that an implicit conversion was necessary,
-    // otherwise we store the supertype found in the signature.
+    /// Pointwise difference between call arguments and a signature.
+    /// {std::nullopt} means that an implicit conversion was necessary,
+    /// otherwise we store the supertype found in the signature.
     pub difference_: vector_optional_const_Type_ptr,
 }
 
@@ -48,17 +48,17 @@ impl ParameterDifference {
         }
     }
 
-    // An overload is selected if it is strictly better than all alternatives.
-    // This means that it has to be strictly better in at least one parameter,
-    // and better or equally good in all others.
-    //
-    // When comparing a pair of corresponding parameters of two overloads...
-    // ... they are considered equally good if:
-    //     - They are equal.
-    //     - Both require some implicit conversion.
-    // ... one is considered better if:
-    //     - It is a strict subtype of the other.
-    //     - It doesn't require an implicit conversion, while the other does.
+    /// An overload is selected if it is strictly better than all alternatives.
+    /// This means that it has to be strictly better in at least one parameter,
+    /// and better or equally good in all others.
+    ///
+    /// When comparing a pair of corresponding parameters of two overloads...
+    /// ... they are considered equally good if:
+    ///     - They are equal.
+    ///     - Both require some implicit conversion.
+    /// ... one is considered better if:
+    ///     - It is a strict subtype of the other.
+    ///     - It doesn't require an implicit conversion, while the other does.
     #[inline]
     pub unsafe fn StrictlyBetterThan(this: *const Self, other: *const Self) -> bool {
         let mut better_parameter_found = false;

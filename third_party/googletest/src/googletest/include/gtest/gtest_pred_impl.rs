@@ -47,8 +47,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
 };
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{AssertionFailure, AssertionSuccess};
 
-// Helper function for implementing {EXPECT|ASSERT}_PRED2.  Don't use
-// this in your code.
+/// Helper function for implementing {EXPECT|ASSERT}_PRED2.  Don't use
+/// this in your code.
 pub unsafe fn AssertPred2Helper_bit_equal_to_f64_f64_f64(
     ret: *mut AssertionResult,
     pred_text: *const i8,

@@ -122,7 +122,10 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                // ...and only if {value} is a NaN, perform the expensive bit
+                // check. See http://crbug.com/v8/8264 for details.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kHoleNanUpper32))));
                 let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
                 let result = get_1_bool_V_Word32(&raw mut parts);
@@ -137,7 +140,10 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_2 = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                // ...and only if {value} is a NaN, perform the expensive bit
+                // check. See http://crbug.com/v8/8264 for details.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kUndefinedNanUpper32))));
                 let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
                 let result = get_1_bool_V_Word32(&raw mut parts_2);
@@ -152,6 +158,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_3 = rt::guard(done);
+                // First check whether {value} is a NaN at all...
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                 // ...and only if {value} is a NaN, perform the expensive bit
                 // check. See http://crbug.com/v8/8264 for details.
@@ -214,6 +221,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                                 bound
                             } != 0
                         {
+                            // Checking -0.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
@@ -253,6 +261,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                                 bound
                             } != 0
                         {
+                            // Checking -0.
                             AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
@@ -321,6 +330,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done = rt::guard(done);
+                // BigInts with value 0 must be of size 0 (canonical form).
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<BigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f6412(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word64_usize::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(Self::turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(this, V::<WordWithBits<32>>::Invalid(), V::<WordWithBits<64>>::Invalid())));
                 // The GOTO_IF above could have been changed to an unconditional GOTO,
                 // in which case we are now in unreachable code, so we can skip the
@@ -489,6 +499,8 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_fbf53(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32)))), branch_hint::kNone), outside_smi_range, rt::zeroed!(__Cr_tuple_ae173));
                     if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
+                        // In case of 0, we need to check the high bits for the IEEE -0
+                        // pattern.
                         {
                             let mut state = rt::room!(
                                 AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>
@@ -561,6 +573,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _allocate_heap_number = rt::guard(allocate_heap_number);
+                // First check whether {input} is a NaN at all...
                 {
                     let mut state =
                         rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
@@ -747,6 +760,28 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                             -4503599627370496.0E0,
                         );
                     if kind == float_unary_op_kind::kRoundUp {
+                        // General case for ceil.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if temp1 < input then
+                        //         temp1 + 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //       input
+                        //     else
+                        //       if input <= -2^52 then
+                        //         input
+                        //       else
+                        //         let temp1 = -0 - input in
+                        //         let temp2 = (2^52 + temp1) - 2^52 in
+                        //         if temp1 < temp2 then -0 - (temp2 - 1) else -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
@@ -860,6 +895,31 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                         let result = get_1_bool_V_Float64(&raw mut parts);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
+                        // General case for floor.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if input < temp1 then
+                        //         temp1 - 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //       input
+                        //     else
+                        //       if input <= -2^52 then
+                        //         input
+                        //       else
+                        //         let temp1 = -0 - input in
+                        //         let temp2 = (2^52 + temp1) - 2^52 in
+                        //         if temp2 < temp1 then
+                        //           -1 - temp2
+                        //         else
+                        //           -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
@@ -973,6 +1033,21 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                         let result = get_1_bool_V_Float64(&raw mut parts_2);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
+                        // Generate case for round ties to even:
+                        //
+                        //   let value = floor(input) in
+                        //   let temp1 = input - value in
+                        //   if temp1 < 0.5 then
+                        //     value
+                        //   else if 0.5 < temp1 then
+                        //     value + 1.0
+                        //   else
+                        //     let temp2 = value % 2.0 in
+                        //     if temp2 == 0.0 then
+                        //       value
+                        //     else
+                        //       value + 1.0
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
@@ -992,6 +1067,30 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                         let result = get_1_bool_V_Float64(&raw mut parts_3);
                         return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
+                        // General case for trunc.
+                        //
+                        //   if 0.0 < input then
+                        //     if 2^52 <= input then
+                        //       input
+                        //     else
+                        //       let temp1 = (2^52 + input) - 2^52 in
+                        //       if input < temp1 then
+                        //         temp1 - 1
+                        //       else
+                        //         temp1
+                        //   else
+                        //     if input == 0 then
+                        //        input
+                        //     if input <= -2^52 then
+                        //       input
+                        //     else
+                        //       let temp1 = -0 - input in
+                        //       let temp2 = (2^52 + temp1) - 2^52 in
+                        //       if temp1 < temp2 then
+                        //          -0 - (temp2 - 1)
+                        //       else
+                        //          -0 - temp2
+
                         rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
                         turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
@@ -1095,6 +1194,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if the {code} is a one byte character.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
             let mut iteration: i32 = 0;
@@ -1111,6 +1211,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
                     // Load the string for the {code} directly from the roots table.
                     let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_82d7e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, code);
                     let entry = V::<String_>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_579e6(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadRootRegister_297a1(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base), OptionalOpIndex::new_OpIndex(index.base), IsolateData::root_slot_offset(root_index::kFirstSingleCharacterString), MemoryRepresentation::UncompressedTaggedPointer()));
+                    // Use the {entry} from the {table}.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<String_>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(entry));
                 } else if iteration == 1
                     && {
@@ -1167,6 +1268,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
             SourceLocation::CurrentIfDebug(),
         );
         let _done = rt::guard(done);
+        // Check if the input is a single code unit.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<String_>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_77ec7(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(codepoint), ConstOrV_Word32_u32::new(0x10000)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(Self::turboshaft_StringFromSingleCharCode_V_Word32_d1634(this, codepoint)));
         let mut code = V::<WordWithBits<32>>::new();
         match encoding {
@@ -1265,7 +1367,9 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_CodeComment_MessageWithSourceLocation_4759_8b060(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, CodeAssembler_MessageWithSourceLocation::new(c"AllocateSeqTwoByteString".as_ptr(), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_818f6.p() })));
         // Allocate a new string object.
         let mut string = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_dd311::<SeqTwoByteString>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new(SeqTwoByteString::SizeFor(length as i32) as usize), type_, kTaggedAligned);
+        // Set padding to 0.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Initialize_SeqTwoByteString_Uninitialized_SeqTwoByteString_ref_OpIndex_Memo_ed198(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut string, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Constant_i32_19092(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::Uint32(), kNoWriteBarrier, SeqTwoByteString::SizeFor(length as i32).wrapping_sub(kObjectAlignment as i32));
+        // Initialize remaining fields.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeField_SeqTwoByteString_Object_Map(
             &raw mut (*Self::Asm::<Assembler_e670>(this))
                 .base_NumberBuiltinsReducer_5626
@@ -1331,8 +1435,8 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
         string
     }
 
-    // Pass {bitfield} = {digit} = OpIndex::Invalid() to construct the canonical
-    // 0n BigInt.
+    /// Pass {bitfield} = {digit} = OpIndex::Invalid() to construct the canonical
+    /// 0n BigInt.
     #[inline]
     pub unsafe fn turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(
         this: *mut Self,

@@ -133,8 +133,11 @@ impl StringHasher {
         Name::CreateHashFieldValue(hash, name_hash_field_type::kHash)
     }
 
+    /// Raw encode/decode without seeding. Use the public overloads above.
     #[inline(always)]
     pub unsafe fn MakeArrayIndexHash(mut value: u32, length: u32) -> u32 {
+        // For array indexes mix the length into the hash as an array index could
+        // be zero.
         value = value.wrapping_shl(base_kShift_e82a8 as u32);
         value |= length.wrapping_shl(base_kShift_39a91 as u32);
         value
@@ -147,11 +150,24 @@ impl StringHasher {
         )
     }
 
+    /// Calculate the hash value for a string consisting of 1 to
+    /// String::kMaxArrayIndexSize digits with no leading zeros (except "0").
+    ///
+    /// The entire hash field consists of (from least significant bit to most):
+    ///  - HashFieldType::kIntegerIndex
+    ///  - kArrayIndexValueBits::kSize bits containing the hash value
+    ///  - The length of the decimal string
+    ///
+    /// When V8_ENABLE_SEEDED_ARRAY_INDEX_HASH is enabled, the numeric value
+    /// is scrambled using secrets derived from the hash seed. When it's disabled
+    /// the public overloads ignore the seed, whose retrieval should be optimized
+    /// away in common configurations.
     #[inline(always)]
     pub unsafe fn MakeArrayIndexHash_HashSeed(value: u32, length: u32, seed: HashSeed) -> u32 {
         Self::MakeArrayIndexHash(value, length)
     }
 
+    /// Decode array index value from raw hash field and reverse seeding, if any.
     #[inline(always)]
     pub unsafe fn DecodeArrayIndexFromHashField_HashSeed(raw_hash_field: u32, seed: HashSeed) -> u32 {
         let value = Self::DecodeArrayIndexFromHashField(raw_hash_field);
@@ -241,6 +257,9 @@ pub unsafe fn TryParseArrayIndex_u16(
     kSuccess
 }
 
+// The following function wouldn't do anything on 32-bit platforms, because
+// kMaxArrayIndexSize == kMaxIntegerIndexSize there.
+
 #[inline(always)]
 pub unsafe fn TryParseIntegerIndex_u8(chars: *const u8, length: u32, mut i: u32, mut index: usize) -> IndexParseResult {
     while i < length {
@@ -285,6 +304,10 @@ pub unsafe fn TryParseIntegerIndex_u16(
 }
 
 impl StringHasher {
+    /// If `out_one_byte_content` is non-null, it is set to whether the input
+    /// content fits in one byte; remains untouched when no content scan happens
+    /// (trivial-hash for length > kMaxHashCalcLength). Used by internalization
+    /// to canonicalize 2-byte-with-1-byte-content without a second pass.
     #[inline]
     pub unsafe fn HashSequentialString_i8(
         chars_raw: *const i8,
@@ -342,6 +365,8 @@ impl StringHasher {
                     }
                     _ => {}
                 }
+                // If the we failed to compute an index hash, this falls through into the
+                // non-index hash case.
             } else if length > String_::kMaxHashCalcLength {
                 // We should never go down this path if we might have an index value.
                 return Self::GetTrivialHash(length);
@@ -421,6 +446,8 @@ impl StringHasher {
                     }
                     _ => {}
                 }
+                // If the we failed to compute an index hash, this falls through into the
+                // non-index hash case.
             } else if length > String_::kMaxHashCalcLength {
                 // We should never go down this path if we might have an index value.
                 return Self::GetTrivialHash(length);
@@ -500,6 +527,8 @@ impl StringHasher {
                     }
                     _ => {}
                 }
+                // If the we failed to compute an index hash, this falls through into the
+                // non-index hash case.
             } else if length > String_::kMaxHashCalcLength {
                 // We should never go down this path if we might have an index value.
                 return Self::GetTrivialHash(length);
@@ -584,8 +613,8 @@ pub unsafe fn IsOnly8BitSIMD(mut chars: *const u16, len: u32) -> bool {
     true
 }
 
-// A simple incremental string hasher. Slow but allows for special casing each
-// individual character.
+/// A simple incremental string hasher. Slow but allows for special casing each
+/// individual character.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunningStringHasher {
@@ -597,8 +626,8 @@ impl RunningStringHasher {
     pub unsafe fn new(seed: u32) -> Self { Self { running_hash_: seed } }
 }
 
-// Helper class for incrementally calculating string hashes in a form suitable
-// for storing into Name::raw_hash_field.
+/// Helper class for incrementally calculating string hashes in a form suitable
+/// for storing into Name::raw_hash_field.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringHasher {
@@ -606,8 +635,8 @@ pub struct StringHasher {
 }
 
 impl StringHasher {
-    // No string is allowed to have a hash of zero.  That value is reserved
-    // for internal properties.  If the hash calculation yields zero then we
-    // use 27 instead.
+    /// No string is allowed to have a hash of zero.  That value is reserved
+    /// for internal properties.  If the hash calculation yields zero then we
+    /// use 27 instead.
     pub const kZeroHash: i32 = 27;
 }

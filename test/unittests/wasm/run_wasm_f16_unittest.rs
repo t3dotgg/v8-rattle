@@ -3433,7 +3433,7 @@ pub unsafe fn RunF16x8RoundRaw(
     );
     let check_lane = RunF16x8RoundRaw_Lambda { _empty: 0 };
     let mut offset: usize = 0;
-    while offset < size_of::<[i8; 24]>() {
+    while offset < rt::len(RunF16x8RoundRaw_kInputs.p()) {
         for lane in 0..kLanes {
             TestingModuleBuilder::WriteMemory::<u16>(
                 WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -7545,21 +7545,22 @@ pub unsafe fn RunWasm_F16x8AddRaw(execution_tier: TestExecutionTier) {
     let check = RunWasm_F16x8AddRaw_Lambda_390 { r, memory: &raw mut memory, check_lane: &raw mut check_lane };
     // Raw bits avoid splat conversions quieting NaNs or hiding subnormals.
     let mut i: usize = 0;
-    while i < size_of::<[i8; 33]>() {
+    while i < rt::len(RunWasm_F16x8AddRaw_inputs.p()) {
         let mut j: usize = 0;
-        while j < size_of::<[i8; 33]>() {
+        while j < rt::len(RunWasm_F16x8AddRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8AddRaw_inputs.p() as *const u16)
-                        .add(i.wrapping_add(lane as usize) % size_of::<[i8; 33]>()),
+                        .add(i.wrapping_add(lane as usize) % rt::len(RunWasm_F16x8AddRaw_inputs.p())),
                 );
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunWasm_F16x8AddRaw_inputs.p() as *const u16)
-                        .add(j.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 33]>()),
+                    *(RunWasm_F16x8AddRaw_inputs.p() as *const u16).add(
+                        j.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunWasm_F16x8AddRaw_inputs.p()),
+                    ),
                 );
             }
             RunWasm_F16x8AddRaw_Lambda_390::call(&raw const check);
@@ -7591,10 +7592,14 @@ impl RunWasm_F16x8AddRaw_Lambda_376 {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u16, b: u16, expected: u16, actual: u16) {
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(expected) {
+            // Includes the sign of zero.
             let _cmp = base_CmpEQImpl_T_T_424_eb435(expected, actual);
             rt::check!(_cmp, V8_Fatal, c"expected == actual");
             return;
         }
+        // The reference FP32-to-FP16 conversion canonicalizes NaNs. Check raw
+        // operands instead: Wasm requires a canonical NaN if all NaN inputs are
+        // canonical, and otherwise permits any arithmetic (quiet) NaN.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7e00, (actual & 0x7e00) as i32);
         rt::check!(_cmp, V8_Fatal, c"0x7e00 == actual & 0x7e00");
         if (!crate::test_::unittests::wasm::wasm_simd_utils::isnan(a) || IsCanonical_u16(a))
@@ -7661,7 +7666,8 @@ impl RunWasm_F16x8AddRaw_Lambda_390 {
     }
 }
 
-// Raw bits avoid splat conversions quieting NaNs or hiding subnormals.
+/// Raw bits avoid splat conversions quieting NaNs or hiding subnormals.
+/// Quiet NaNs
 pub static RunWasm_F16x8AddRaw_inputs: rt::Const<[u16; 33]> = rt::Const::new([
     0, 0x8000, 1, 0x8001, 0x03ff, 0x83ff, 0x0400, 0x8400, 0x0401, 0x8401, 0x1000, 0x9000, 0x3bff, 0x3c00, 0xbc00,
     0x3c01, 0xbc01, 0x4000, 0xc000, 0x7bff, 0xfbff, 0x7c00, 0xfc00, 0x7c01, 0xfc01, 0x7dff, 0xfdff, 0x7e00, 0xfe00,
@@ -8069,21 +8075,22 @@ pub unsafe fn RunWasm_F16x8SubRaw(execution_tier: TestExecutionTier) {
     let mut check_lane = RunWasm_F16x8SubRaw_Lambda_473 { _empty: 0 };
     let check = RunWasm_F16x8SubRaw_Lambda_485 { runner, memory: &raw mut memory, check_lane: &raw mut check_lane };
     let mut left: usize = 0;
-    while left < size_of::<[i8; 33]>() {
+    while left < rt::len(RunWasm_F16x8SubRaw_inputs.p()) {
         let mut right: usize = 0;
-        while right < size_of::<[i8; 33]>() {
+        while right < rt::len(RunWasm_F16x8SubRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8SubRaw_inputs.p() as *const u16)
-                        .add(left.wrapping_add(lane as usize) % size_of::<[i8; 33]>()),
+                        .add(left.wrapping_add(lane as usize) % rt::len(RunWasm_F16x8SubRaw_inputs.p())),
                 );
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunWasm_F16x8SubRaw_inputs.p() as *const u16)
-                        .add(right.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 33]>()),
+                    *(RunWasm_F16x8SubRaw_inputs.p() as *const u16).add(
+                        right.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunWasm_F16x8SubRaw_inputs.p()),
+                    ),
                 );
             }
             RunWasm_F16x8SubRaw_Lambda_485::call(&raw const check);
@@ -8656,21 +8663,22 @@ pub unsafe fn RunWasm_F16x8MulRaw(execution_tier: TestExecutionTier) {
         );
     }
     let mut left: usize = 0;
-    while left < size_of::<[i8; 40]>() {
+    while left < rt::len(RunWasm_F16x8MulRaw_inputs.p()) {
         let mut right: usize = 0;
-        while right < size_of::<[i8; 40]>() {
+        while right < rt::len(RunWasm_F16x8MulRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8MulRaw_inputs.p() as *const u16)
-                        .add(left.wrapping_add(lane as usize) % size_of::<[i8; 40]>()),
+                        .add(left.wrapping_add(lane as usize) % rt::len(RunWasm_F16x8MulRaw_inputs.p())),
                 );
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunWasm_F16x8MulRaw_inputs.p() as *const u16)
-                        .add(right.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 40]>()),
+                    *(RunWasm_F16x8MulRaw_inputs.p() as *const u16).add(
+                        right.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunWasm_F16x8MulRaw_inputs.p()),
+                    ),
                 );
             }
             RunWasm_F16x8MulRaw_Lambda_583::call(&raw const check);
@@ -9279,21 +9287,22 @@ pub unsafe fn RunWasm_F16x8DivRaw(execution_tier: TestExecutionTier) {
         );
     }
     let mut left: usize = 0;
-    while left < size_of::<[i8; 48]>() {
+    while left < rt::len(RunWasm_F16x8DivRaw_inputs.p()) {
         let mut right: usize = 0;
-        while right < size_of::<[i8; 48]>() {
+        while right < rt::len(RunWasm_F16x8DivRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(lane as isize),
                     *(RunWasm_F16x8DivRaw_inputs.p() as *const u16)
-                        .add(left.wrapping_add(lane as usize) % size_of::<[i8; 48]>()),
+                        .add(left.wrapping_add(lane as usize) % rt::len(RunWasm_F16x8DivRaw_inputs.p())),
                 );
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunWasm_F16x8DivRaw_inputs.p() as *const u16)
-                        .add(right.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 48]>()),
+                    *(RunWasm_F16x8DivRaw_inputs.p() as *const u16).add(
+                        right.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunWasm_F16x8DivRaw_inputs.p()),
+                    ),
                 );
             }
             RunWasm_F16x8DivRaw_Lambda_708::call(&raw const check);
@@ -9725,9 +9734,9 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
     let mut check_lane = RunF16x8PminPmaxRaw_Lambda_830 { is_min, native };
     let check = RunF16x8PminPmaxRaw_Lambda_842 { runner, memory: &raw mut memory, check_lane: &raw mut check_lane };
     let mut left: usize = 0;
-    while left < size_of::<[i8; 32]>() {
+    while left < rt::len(RunF16x8PminPmaxRaw_inputs.p()) {
         let mut right: usize = 0;
-        while right < size_of::<[i8; 32]>() {
+        while right < rt::len(RunF16x8PminPmaxRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -9737,8 +9746,9 @@ pub unsafe fn RunF16x8PminPmaxRaw(execution_tier: TestExecutionTier, is_min: boo
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunF16x8PminPmaxRaw_inputs.p() as *const u16)
-                        .add(right.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 32]>()),
+                    *(RunF16x8PminPmaxRaw_inputs.p() as *const u16).add(
+                        right.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunF16x8PminPmaxRaw_inputs.p()),
+                    ),
                 );
             }
             RunF16x8PminPmaxRaw_Lambda_842::call(&raw const check);
@@ -10538,9 +10548,9 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
     let mut check_lane = RunF16x8MinMaxRaw_Lambda_936 { is_min };
     let check = RunF16x8MinMaxRaw_Lambda_949 { runner, memory: &raw mut memory, check_lane: &raw mut check_lane };
     let mut left: usize = 0;
-    while left < size_of::<[i8; 32]>() {
+    while left < rt::len(RunF16x8MinMaxRaw_inputs.p()) {
         let mut right: usize = 0;
-        while right < size_of::<[i8; 32]>() {
+        while right < rt::len(RunF16x8MinMaxRaw_inputs.p()) {
             for lane in 0..kLanes {
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
@@ -10550,8 +10560,9 @@ pub unsafe fn RunF16x8MinMaxRaw(execution_tier: TestExecutionTier, is_min: bool)
                 TestingModuleBuilder::WriteMemory::<u16>(
                     WasmRunnerBase::builder(runner as *mut WasmRunnerBase),
                     memory.offset(kLanes.wrapping_add(lane) as isize),
-                    *(RunF16x8MinMaxRaw_inputs.p() as *const u16)
-                        .add(right.wrapping_add(3i32.wrapping_mul(lane) as usize) % size_of::<[i8; 32]>()),
+                    *(RunF16x8MinMaxRaw_inputs.p() as *const u16).add(
+                        right.wrapping_add(3i32.wrapping_mul(lane) as usize) % rt::len(RunF16x8MinMaxRaw_inputs.p()),
+                    ),
                 );
             }
             RunF16x8MinMaxRaw_Lambda_949::call(&raw const check);
@@ -11411,6 +11422,7 @@ pub unsafe fn ConvertToInt(f16: u16, unsigned_result: bool) -> i16 {
     }
 }
 
+/// Tests both signed and unsigned conversion.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test {
@@ -11453,9 +11465,13 @@ impl RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests both signed and unsigned conversion.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8ConvertF16x8(test_execution_tier::kLiftoff); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Tests both signed and unsigned conversion.
+        RunWasm_I16x8ConvertF16x8(test_execution_tier::kLiftoff);
+    }
 }
 
 pub static RunWasmF16Test_RunWasmLiftoff_I16x8ConvertF16x8_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -11555,9 +11571,13 @@ impl RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests both signed and unsigned conversion.
     }
 
-    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8ConvertF16x8(test_execution_tier::kTurbofan); }
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Tests both signed and unsigned conversion.
+        RunWasm_I16x8ConvertF16x8(test_execution_tier::kTurbofan);
+    }
 }
 
 pub static RunWasmF16Test_RunWasmTurbofan_I16x8ConvertF16x8_Test_test_info_: rt::Late<*mut TestInfo> =
@@ -12449,10 +12469,10 @@ pub unsafe fn RunWasm_F32x4PromoteLowF16x8(execution_tier: TestExecutionTier) {
     }
 }
 
-// A binary16 product has at most 22 significant bits. Binary64 retains the
-// product and any addend capable of affecting binary16 rounding, including
-// perturbations of a halfway product. Convert directly to half: going through
-// float can erase those perturbations and introduce double rounding.
+/// A binary16 product has at most 22 significant bits. Binary64 retains the
+/// product and any addend capable of affecting binary16 rounding, including
+/// perturbations of a halfway product. Convert directly to half: going through
+/// float can erase those perturbations and introduce double rounding.
 pub unsafe fn FmaF16(a: u16, b: u16, c: u16, negate: bool, through_float: bool) -> u16 {
     let mut lhs = fp16_ieee_to_fp32_value(a) as f64;
     let rhs = fp16_ieee_to_fp32_value(b) as f64;
@@ -12517,6 +12537,7 @@ impl RunWasmF16Test_F16x8FmaReference_Test {
             let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for negate in rt::values(range_1.begin(), range_1.end()) {
                 let sign = if negate { 0x8000i32 } else { 0i32 } as u16;
+                // A tiny addend changes which side of a half-way product is rounded.
                 let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e01, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x3e01 == FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate)");
                 let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e02, FmaF16(0x3e00 ^ sign, 0x3c01, 0x8001, negate, true));
@@ -12525,6 +12546,7 @@ impl RunWasmF16Test_F16x8FmaReference_Test {
                 rt::check!(_cmp, V8_Fatal, c"0x3e05 == FmaF16(0x3e00 ^ sign, 0x3c03, 0x0001, negate)");
                 let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x3e04, FmaF16(0x3e00 ^ sign, 0x3c03, 1, negate, true));
                 rt::check!(_cmp, V8_Fatal, c"0x3e04 == FmaF16(0x3e00 ^ sign, 0x3c03, 0x0001, negate, true)");
+                // (1 + 2^-10) * (1 - 2^-10) - 1 = -2^-20, not zero.
                 let _cmp = base_CmpEQImpl_i32_T_443_fb101(0x8010, FmaF16(0x3c01 ^ sign, 0x3bfe, 0xbc00, negate, false));
                 rt::check!(_cmp, V8_Fatal, c"0x8010 == FmaF16(0x3c01 ^ sign, 0x3bfe, 0xbc00, negate)");
                 let _cmp = base_CmpEQImpl_i32_T_443_fb101(0, FmaF16(0x3c00 ^ sign, 0x3c00, 0xbc00, negate, false));
@@ -13058,7 +13080,7 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
     for lhs in rt::values_in(RunF16x8FmaRaw_edges.p()) {
         for rhs in rt::values_in(RunF16x8FmaRaw_edges.p()) {
             let mut acc: usize = 0;
-            while acc < size_of::<[i8; 30]>() {
+            while acc < rt::len(RunF16x8FmaRaw_edges.p()) {
                 for lane in 0..kLanes {
                     TestingModuleBuilder::WriteMemory::<u16>(
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
@@ -13074,7 +13096,7 @@ pub unsafe fn RunF16x8FmaRaw(execution_tier: TestExecutionTier, negate: bool) {
                         WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                         memory.offset((2i32 * 8).wrapping_add(lane) as isize),
                         *(RunF16x8FmaRaw_edges.p() as *const u16)
-                            .add(acc.wrapping_add(lane as usize) % size_of::<[i8; 30]>()),
+                            .add(acc.wrapping_add(lane as usize) % rt::len(RunF16x8FmaRaw_edges.p())),
                     );
                 }
                 RunF16x8FmaRaw_Lambda_1285::call(&raw const check);
@@ -13109,6 +13131,9 @@ impl RunF16x8FmaRaw_Lambda_1261 {
         let fused = FmaF16(lhs, rhs, acc, (*this).negate, false);
         let widened = FmaF16(lhs, rhs, acc, (*this).negate, true);
         if !crate::test_::unittests::wasm::wasm_simd_utils::isnan(fused) {
+            // The proposal's native-half and FP32-widened lowerings can differ.
+            // Keep both references separate; neither is an oracle for the other.
+
             let native = UseAvx10_1()
                 && ((*this).execution_tier == test_execution_tier::kLiftoff || CpuFeatures::IsSupported(F16C));
             let _cmp = base_CmpEQImpl_T_T_424_eb435(if native { fused } else { widened }, actual);
@@ -13705,7 +13730,7 @@ pub const finf: f32 = f32::INFINITY;
 
 pub const qNan: f32 = f32::NAN;
 
-// Fused Multiply-Add performs a * b + c.
+/// Fused Multiply-Add performs a * b + c.
 pub static qfma_array: rt::Global<[FMOperation; 5]> = rt::Global::new([
     FMOperation { a: 2.0, b: 3.0, c: 1.0, fused_result: 7.0 },
     FMOperation { a: large_n, b: large_n, c: f32::NEG_INFINITY, fused_result: f32::NEG_INFINITY },
@@ -13718,7 +13743,7 @@ pub unsafe fn qfma_vector() -> base_Vector_d161b<FMOperation> {
     base_ArrayVector_T_243_ac2ff::<FMOperation, 5>(qfma_array.p()).to_Vector_const_FMOperation_FMOperation()
 }
 
-// Fused Multiply-Subtract performs -(a * b) + c.
+/// Fused Multiply-Subtract performs -(a * b) + c.
 pub static qfms_array: rt::Global<[FMOperation; 5]> = rt::Global::new([
     FMOperation { a: 2.0, b: 3.0, c: 1.0, fused_result: -5.0 },
     FMOperation { a: large_n, b: large_n, c: finf, fused_result: finf },
@@ -13979,6 +14004,7 @@ pub unsafe fn RunWasm_F16x8Qfma(execution_tier: TestExecutionTier) {
         for i in 0..8i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            // exact
             CheckFloat16LaneResult_f32(x.a, x.b, x.c, expected, actual_lane, true);
         }
     }
@@ -14232,6 +14258,7 @@ pub unsafe fn RunWasm_F16x8Qfms(execution_tier: TestExecutionTier) {
         for i in 0..8i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<i16, 8>::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            // exact
             CheckFloat16LaneResult_f32(x.a, x.b, x.c, expected, actual_lane, true);
         }
     }

@@ -21,19 +21,19 @@ use crate::lib::__vector::vector::{
 };
 use crate::src::api::api::ToLocalEmpty;
 
-// *
-// A stack-allocated class that governs a number of local handles.
-// After a handle scope has been created, all local handles will be
-// allocated within that handle scope until either the handle scope is
-// deleted or another handle scope is created.  If there is already a
-// handle scope and a new one is created, all allocations will take
-// place in the new handle scope until it is deleted.  After that,
-// new handles will again be allocated in the original handle scope.
-//
-// After the handle scope of a local handle has been deleted the
-// garbage collector will no longer track the object stored in the
-// handle and may deallocate it.  The behavior of accessing a handle
-// for which the handle scope has been deleted is undefined.
+/// *
+/// A stack-allocated class that governs a number of local handles.
+/// After a handle scope has been created, all local handles will be
+/// allocated within that handle scope until either the handle scope is
+/// deleted or another handle scope is created.  If there is already a
+/// handle scope and a new one is created, all allocations will take
+/// place in the new handle scope until it is deleted.  After that,
+/// new handles will again be allocated in the original handle scope.
+///
+/// After the handle scope of a local handle has been deleted the
+/// garbage collector will no longer track the object stored in the
+/// handle and may deallocate it.  The behavior of accessing a handle
+/// for which the handle scope has been deleted is undefined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScope {
@@ -140,34 +140,34 @@ impl<T: Copy> LocalBase<T> {
     pub unsafe fn FromRepr(repr: *mut usize) -> Self { Self::new_usize_ptr(repr) }
 }
 
-// *
-// An object reference managed by the v8 garbage collector.
-//
-// All objects returned from v8 have to be tracked by the garbage collector so
-// that it knows that the objects are still alive.  Also, because the garbage
-// collector may move objects, it is unsafe to point directly to an object.
-// Instead, all objects are stored in handles which are known by the garbage
-// collector and updated whenever an object moves.  Handles should always be
-// passed by value (except in cases like out-parameters) and they should never
-// be allocated on the heap.
-//
-// There are two types of handles: local and persistent handles.
-//
-// Local handles are light-weight and transient and typically used in local
-// operations.  They are managed by HandleScopes. That means that a HandleScope
-// must exist on the stack when they are created and that they are only valid
-// inside of the HandleScope active during their creation. For passing a local
-// handle to an outer HandleScope, an EscapableHandleScope and its Escape()
-// method must be used.
-//
-// Persistent handles can be used when storing objects across several
-// independent operations and have to be explicitly deallocated when they're no
-// longer used.
-//
-// It is safe to extract the object stored in the handle by dereferencing the
-// handle (for instance, to extract the Object* from a Local<Object>); the value
-// will still be governed by a handle behind the scenes and the same rules apply
-// to these values as to their handles.
+/// *
+/// An object reference managed by the v8 garbage collector.
+///
+/// All objects returned from v8 have to be tracked by the garbage collector so
+/// that it knows that the objects are still alive.  Also, because the garbage
+/// collector may move objects, it is unsafe to point directly to an object.
+/// Instead, all objects are stored in handles which are known by the garbage
+/// collector and updated whenever an object moves.  Handles should always be
+/// passed by value (except in cases like out-parameters) and they should never
+/// be allocated on the heap.
+///
+/// There are two types of handles: local and persistent handles.
+///
+/// Local handles are light-weight and transient and typically used in local
+/// operations.  They are managed by HandleScopes. That means that a HandleScope
+/// must exist on the stack when they are created and that they are only valid
+/// inside of the HandleScope active during their creation. For passing a local
+/// handle to an outer HandleScope, an EscapableHandleScope and its Escape()
+/// method must be used.
+///
+/// Persistent handles can be used when storing objects across several
+/// independent operations and have to be explicitly deallocated when they're no
+/// longer used.
+///
+/// It is safe to extract the object stored in the handle by dereferencing the
+/// handle (for instance, to extract the Object* from a Local<Object>); the value
+/// will still be governed by a handle behind the scenes and the same rules apply
+/// to these values as to their handles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Local<T> {
@@ -176,13 +176,15 @@ pub struct Local<T> {
 }
 
 impl<T: Copy> Local<T> {
+    /// *
+    /// Default constructor: Returns an empty handle.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: LocalBase::<T>::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Constructor for handling automatic up casting.
-    // Ex. Local<Object> can be passed when Local<Value> is expected but not
-    // the other way round.
+    /// *
+    /// Constructor for handling automatic up casting.
+    /// Ex. Local<Object> can be passed when Local<Value> is expected but not
+    /// the other way round.
     #[inline(always)]
     pub unsafe fn new_T_373<S: Copy>(that: Local<S>) -> Self {
         Self { base: LocalBase::<T>::new_T::<S>(that.base), _of: std::marker::PhantomData }
@@ -193,6 +195,16 @@ impl<T: Copy> Local<T> {
 
     #[inline(always)]
     pub unsafe fn op_deref(this: *const Self) -> *mut T { Self::op_arrow(this) }
+
+    // *
+    // Checks whether two handles are equal or different.
+    // They are equal iff they are both empty or they are both non-empty and the
+    // objects to which they refer are physically equal.
+    //
+    // If both handles refer to JS objects, this is the same as strict
+    // non-equality. For primitives, such as numbers or strings, a `false` return
+    // value does not indicate that the values aren't equal in the JavaScript
+    // sense. Use `Value::StrictEquals()` to check primitives for equality.
 
     #[inline(always)]
     pub unsafe fn op_eq<S: Copy>(this: *const Self, that: *const Local<S>) -> bool {
@@ -208,10 +220,10 @@ impl<T: Copy> Local<T> {
     #[inline(always)]
     pub unsafe fn op_ne(this: *const Self, that: *const Self) -> bool { !Self::op_eq::<T>(this, that) }
 
-    // *
-    // Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
-    // This is only valid if the handle actually refers to a value of the
-    // target type or if the handle is empty.
+    /// *
+    /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
+    /// This is only valid if the handle actually refers to a value of the
+    /// target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn v8_Cast_T_416_d5435<S: Copy>(that: Local<S>) -> Self {
         Self::new_T(LocalBase::<T>::new_T::<S>(that.base))
@@ -220,16 +232,20 @@ impl<T: Copy> Local<T> {
     #[inline(always)]
     pub unsafe fn v8_Cast_T_416_3c565(that: Self) -> Self { Self::new_T(that.base) }
 
-    // *
-    // Calling this is equivalent to Local<S>::Cast().
-    // In particular, this is only valid if the handle actually refers to a value
-    // of the target type or if the handle is empty.
+    /// *
+    /// Calling this is equivalent to Local<S>::Cast().
+    /// In particular, this is only valid if the handle actually refers to a value
+    /// of the target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn v8_As_const_432_fa655<S: Copy>(self) -> Local<S> { Local::<S>::v8_Cast_T_416_d5435::<T>(self) }
 
     #[inline(always)]
     pub unsafe fn v8_As_const_432_aaad3(self) -> Self { Self::v8_Cast_T_416_3c565(self) }
 
+    /// *
+    /// Create a local handle for the content of another handle.
+    /// The referee is kept alive by the local handle even when
+    /// the original handle is destroyed/disposed.
     #[inline(always)]
     pub unsafe fn v8_New_Isolate_ptr_T_bdcdd(isolate: *mut Isolate, that: Self) -> Self {
         Self::v8_New_Isolate_ptr_T_59e63(isolate, IndirectHandleBase::value::<T>(&raw const that.base.base))
@@ -273,7 +289,7 @@ impl<T: Copy> Local<T> {
         Self::new_T(LocalBase::<T>::New(isolate, that))
     }
 
-    // Unsafe cast, should be avoided.
+    /// Unsafe cast, should be avoided.
     #[inline(always)]
     pub unsafe fn UnsafeAs<S: Copy>(this: *const Self) -> Local<S> {
         Local::<S>::new_T(LocalBase::<S>::new_T::<T>((*this).base))
@@ -287,8 +303,8 @@ impl Local<Data> {
     }
 }
 
-// A local variant that is suitable for off-stack allocation.
-// Used internally by LocalVector<T>. Not to be used directly!
+/// A local variant that is suitable for off-stack allocation.
+/// Used internally by LocalVector<T>. Not to be used directly!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalUnchecked<T> {
@@ -302,7 +318,7 @@ impl<T: Copy> LocalUnchecked<T> {
         Self { base: Local::<T>::new_no_checking_tag(StackAllocated_0::do_not_check), _of: std::marker::PhantomData }
     }
 
-    // Implicit conversion from Local.
+    /// Implicit conversion from Local.
     #[inline]
     pub unsafe fn new_T(other: Local<T>) -> Self {
         Self {
@@ -453,15 +469,15 @@ impl LocalVector<Array> {
     }
 }
 
-// *
-// A MaybeLocal<> is a wrapper around Local<> that enforces a check whether
-// the Local<> is empty before it can be used.
-//
-// If an API method returns a MaybeLocal<>, the API method can potentially fail
-// either because an exception is thrown, or because an exception is pending,
-// e.g. because a previous API call threw an exception that hasn't been caught
-// yet, or because a TerminateExecution exception was thrown. In that case, an
-// empty MaybeLocal is returned.
+/// *
+/// A MaybeLocal<> is a wrapper around Local<> that enforces a check whether
+/// the Local<> is empty before it can be used.
+///
+/// If an API method returns a MaybeLocal<>, the API method can potentially fail
+/// either because an exception is thrown, or because an exception is pending,
+/// e.g. because a previous API call threw an exception that hasn't been caught
+/// yet, or because a TerminateExecution exception was thrown. In that case, an
+/// empty MaybeLocal is returned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeLocal<T> {
@@ -470,20 +486,22 @@ pub struct MaybeLocal<T> {
 }
 
 impl<T: Copy> MaybeLocal<T> {
+    /// *
+    /// Default constructor: Returns an empty handle.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { local_: Local::<T>::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Implicitly construct MaybeLocal from Local.
+    /// *
+    /// Implicitly construct MaybeLocal from Local.
     #[inline(always)]
     pub unsafe fn v8_new_T_741_65e77(that: Local<T>) -> Self { Self { local_: that, _of: std::marker::PhantomData } }
 
     #[inline(always)]
     pub unsafe fn IsEmpty(self) -> bool { self.local_.base.base.IsEmpty() }
 
-    // *
-    // Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
-    // |false| is returned and |out| is assigned with nullptr.
+    /// *
+    /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
+    /// |false| is returned and |out| is assigned with nullptr.
     #[inline(always)]
     pub unsafe fn v8_ToLocal_T_const_756_2b9e9(this: *const Self, out: *mut Local<T>) -> bool {
         *out = (*this).local_;
@@ -496,6 +514,9 @@ impl<T: Copy> MaybeLocal<T> {
         !(*this).IsEmpty()
     }
 
+    /// *
+    /// Converts this MaybeLocal<> to a Local<>. If this MaybeLocal<> is empty,
+    /// V8 will crash the process.
     #[inline(always)]
     pub unsafe fn ToLocalChecked(this: *mut Self) -> Local<T> {
         if (*this).IsEmpty() {
@@ -504,18 +525,18 @@ impl<T: Copy> MaybeLocal<T> {
         (*this).local_
     }
 
-    // *
-    // Converts this MaybeLocal<> to a Local<>, using a default value if this
-    // MaybeLocal<> is empty.
+    /// *
+    /// Converts this MaybeLocal<> to a Local<>, using a default value if this
+    /// MaybeLocal<> is empty.
     #[inline(always)]
     pub unsafe fn FromMaybe(self, default_value: Local<T>) -> Local<T> {
         if self.IsEmpty() { default_value } else { self.local_ }
     }
 
-    // *
-    // Cast a handle to a subclass, e.g. MaybeLocal<Value> to MaybeLocal<Object>.
-    // This is only valid if the handle actually refers to a value of the target
-    // type or if the handle is empty.
+    /// *
+    /// Cast a handle to a subclass, e.g. MaybeLocal<Value> to MaybeLocal<Object>.
+    /// This is only valid if the handle actually refers to a value of the target
+    /// type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn Cast(that: MaybeLocal<Value>) -> Self {
         Self::v8_new_T_741_65e77(Local::<T>::v8_Cast_T_416_d5435::<Value>(that.local_))
@@ -528,24 +549,24 @@ impl MaybeLocal<Value> {
         Self { local_: Local::<Value>::new_T_373::<S>(that), _of: std::marker::PhantomData }
     }
 
-    // *
-    // Implicitly up-cast MaybeLocal<S> to MaybeLocal<T> if T is a base of S.
+    /// *
+    /// Implicitly up-cast MaybeLocal<S> to MaybeLocal<T> if T is a base of S.
     #[inline(always)]
     pub unsafe fn new_T_747<S: Copy>(that: MaybeLocal<S>) -> Self {
         Self { local_: Local::<Value>::new_T_373::<S>(that.local_), _of: std::marker::PhantomData }
     }
 
-    // *
-    // Calling this is equivalent to MaybeLocal<S>::Cast().
-    // In particular, this is only valid if the handle actually refers to a value
-    // of the target type or if the handle is empty.
+    /// *
+    /// Calling this is equivalent to MaybeLocal<S>::Cast().
+    /// In particular, this is only valid if the handle actually refers to a value
+    /// of the target type or if the handle is empty.
     #[inline(always)]
     pub unsafe fn As<S: Copy>(self) -> MaybeLocal<S> { MaybeLocal::<S>::Cast(self) }
 }
 
-// *
-// A HandleScope which first allocates a handle in the current scope
-// which will be later filled with the escape value.
+/// *
+/// A HandleScope which first allocates a handle in the current scope
+/// which will be later filled with the escape value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapableHandleScopeBase {
@@ -590,10 +611,10 @@ impl EscapableHandleScope {
     }
 }
 
-// *
-// A SealHandleScope acts like a handle scope in which no handle allocations
-// are allowed. It can be useful for debugging handle leaks.
-// Handles can be allocated within inner normal HandleScopes.
+/// *
+/// A SealHandleScope acts like a handle scope in which no handle allocations
+/// are allowed. It can be useful for debugging handle leaks.
+/// Handles can be allocated within inner normal HandleScopes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SealHandleScope {

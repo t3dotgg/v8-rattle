@@ -9,8 +9,8 @@ use crate::src::common::globals::AllocationSpace;
 use crate::src::heap::heap::Heap;
 use crate::src::utils::allocation::Malloced;
 
-// ----------------------------------------------------------------------------
-// BaseSpace is the abstract superclass for all allocation spaces.
+/// ----------------------------------------------------------------------------
+/// BaseSpace is the abstract superclass for all allocation spaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseSpace_vtable {
@@ -27,7 +27,7 @@ pub struct BaseSpace {
     pub vptr: *const rt::Table,
     pub heap_: *mut Heap,
     pub id_: AllocationSpace,
-    // Keeps track of committed memory in a space.
+    /// Keeps track of committed memory in a space.
     pub committed_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
@@ -53,8 +53,8 @@ impl BaseSpace {
     #[inline]
     pub unsafe fn identity(this: *const Self) -> AllocationSpace { (*this).id_ }
 
-    // Return the total amount committed memory for this space, i.e., allocatable
-    // memory and page headers.
+    /// Return the total amount committed memory for this space, i.e., allocatable
+    /// memory and page headers.
     #[inline]
     pub unsafe fn CommittedMemory(this: *const Self) -> usize {
         __atomic_base_usize_0::to_usize(&raw const (*this).committed_.base.base)

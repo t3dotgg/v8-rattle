@@ -53,7 +53,7 @@ pub unsafe fn MachineTypeForC_void_ptr() -> MachineType { MachineType::Pointer()
 #[inline]
 pub unsafe fn MachineTypeForC_void() -> MachineType { MachineType::None_() }
 
-// Helper for building machine signatures from C types.
+/// Helper for building machine signatures from C types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CSignature {

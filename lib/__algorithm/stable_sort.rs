@@ -47,18 +47,17 @@ pub unsafe fn __insertion_sort_move_6e52(
     if !__Cr_op_eq_T_T_bc68b::<CaseInfo>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<CaseInfo>(
             last2,
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<CaseInfo>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 =
-                __wrap_iter::<*mut CaseInfo>::__Cr_op_inc_0be8d(&raw mut __first1) as *const __wrap_iter<*mut CaseInfo>;
-            __Cr_op_eq_T_T_bc68b::<CaseInfo>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<CaseInfo>(
+            *__wrap_iter::<*mut CaseInfo>::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -96,7 +95,7 @@ pub unsafe fn __insertion_sort_move_67bc(
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<SwitchOp_Case>(
             last2,
@@ -145,7 +144,7 @@ pub unsafe fn __insertion_sort_move<T: Copy>(
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_cee4::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<pair<i32, *mut Node>>(
             last2,
@@ -197,18 +196,17 @@ pub unsafe fn __insertion_sort_move_a691(
     if !__Cr_op_eq_T_T_bc68b::<WasmExport>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<WasmExport>(
             last2,
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<WasmExport>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter::<*mut WasmExport>::__Cr_op_inc_0be8d(&raw mut __first1)
-                as *const __wrap_iter<*mut WasmExport>;
-            __Cr_op_eq_T_T_bc68b::<WasmExport>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<WasmExport>(
+            *__wrap_iter::<*mut WasmExport>::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -246,7 +244,7 @@ pub unsafe fn __insertion_sort_move_7305(
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<*mut Tree>(
             last2,
@@ -301,7 +299,7 @@ pub unsafe fn __insertion_sort_move_e1a9(
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<*mut Tree>(
             last2,
@@ -346,7 +344,7 @@ pub unsafe fn __merge_move_construct_8bb6(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<CaseInfo>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<CaseInfo>(__first2, __last2) {
@@ -399,7 +397,7 @@ pub unsafe fn __merge_move_construct_1da3(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
             while __first2 != __last2 {
@@ -452,7 +450,7 @@ pub unsafe fn __merge_move_construct<T: Copy>(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_cee4::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
             while __first2 != __last2 {
@@ -505,7 +503,7 @@ pub unsafe fn __merge_move_construct_d3eb(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<WasmExport>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<WasmExport>(__first2, __last2) {
@@ -558,7 +556,7 @@ pub unsafe fn __merge_move_construct_83aa(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
             while __first2 != __last2 {
@@ -613,7 +611,7 @@ pub unsafe fn __merge_move_construct_3ba3(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
             while __first2 != __last2 {
@@ -882,7 +880,7 @@ pub unsafe fn __stable_sort_move_e041(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if SwitchInfo_CasesSortedByValue_Lambda::call(
                 __comp,
                 *(*__wrap_iter::<*mut CaseInfo>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -943,7 +941,7 @@ pub unsafe fn __stable_sort_move_9dfa(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_253::call(__comp, *__last1, *__first1) {
                 __Cr___construct_at_T_T_43_58845::<SwitchOp_Case>(
@@ -1001,7 +999,7 @@ pub unsafe fn __stable_sort_move<T: Copy>(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_cee4::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             let p_1 = __last1 as *const pair<i32, *mut Node>;
             let p_2 = __first1 as *const pair<i32, *mut Node>;
@@ -1061,7 +1059,7 @@ pub unsafe fn __stable_sort_move_2e63(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             let p_1 =
                 (*__wrap_iter::<*mut WasmExport>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref() as *const WasmExport;
             let p_2 = __first1.op_deref() as *const WasmExport;
@@ -1121,7 +1119,7 @@ pub unsafe fn __stable_sort_move_eb75(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if ZoneList_Tree_ptr_StableSort_fn_Lambda::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_e9733(
                 __comp, __last1, __first1,
@@ -1181,7 +1179,7 @@ pub unsafe fn __stable_sort_move_08a0(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if ZoneList_StableSort_Lambda::<Disjunction_SortConsecutiveAtoms_Lambda>::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_fe2c5(__comp, __last1, __first1) {
                 __Cr___construct_at_T_T_43_58845::<*mut Tree>(__first2, *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Tree>(__last1));
@@ -1482,7 +1480,7 @@ pub unsafe fn __stable_sort_impl_a6cf(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<CaseInfo>(__last, __first);
     let mut unique_buf = unique_ptr_CaseInfo_0ab5::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut CaseInfo, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<CaseInfo>(), 0);
     if len > 128 {
         unique_ptr_CaseInfo_0ab5::op_assign(
@@ -1502,7 +1500,7 @@ pub unsafe fn __stable_sort_impl_f71f(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<WasmExport>(__last, __first);
     let mut unique_buf = unique_ptr_WasmExport_8839::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut WasmExport, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<WasmExport>(), 0);
     if len > 128 {
         unique_ptr_WasmExport_8839::op_assign(
@@ -1522,7 +1520,7 @@ pub unsafe fn __stable_sort_impl<T: Copy>(
 ) {
     let len: isize = rt::ptr_diff(__last, __first);
     let mut unique_buf = unique_ptr_557f::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf =
         pair_pair_i32_Node_ptr_ptr_isize::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<pair<i32, *mut Node>>(), 0);
     if len > 0 {
@@ -1543,7 +1541,7 @@ pub unsafe fn __stable_sort_impl_a333(
 ) {
     let len: isize = rt::ptr_diff(__last, __first);
     let mut unique_buf = unique_ptr_Case_21d1::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut SwitchOp_Case, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<SwitchOp_Case>(), 0);
     if len > 128 {
         unique_ptr_Case_21d1::op_assign(
@@ -1563,7 +1561,7 @@ pub unsafe fn __stable_sort_impl_9690(
 ) {
     let len: isize = rt::ptr_diff(__last, __first);
     let mut unique_buf = unique_ptr_Tree_ptr_79af::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut *mut Tree, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<*mut Tree>(), 0);
     if len > 128 {
         unique_ptr_Tree_ptr_79af::op_assign(
@@ -1583,7 +1581,7 @@ pub unsafe fn __stable_sort_impl_cfaf(
 ) {
     let len: isize = rt::ptr_diff(__last, __first);
     let mut unique_buf = unique_ptr_Tree_ptr_79af::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut *mut Tree, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<*mut Tree>(), 0);
     if len > 128 {
         unique_ptr_Tree_ptr_79af::op_assign(

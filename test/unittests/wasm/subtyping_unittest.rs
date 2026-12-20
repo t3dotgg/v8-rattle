@@ -1249,6 +1249,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 );
             }
             let _gtest_trace_335 = rt::guard(gtest_trace_335);
+            // Concrete reference types, i31ref, structref and arrayref are subtypes
+            // of eqref, externref/funcref/anyref/exnref/functions are not.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(&raw mut gtest_ar, c"IsSubtypeOf(ref_type, kWasmEqRef, module1)".as_ptr(), c"ref_type != kWasmAnyRef && !is_any_func && !is_extern && !is_string_view && ref_type != kWasmStringRef && !is_exn && !is_any_cont && !is_waitqueue".as_ptr(), &IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(ref_type, kWasmEqRef.base.to_ValueType(), module1), &(!kWasmAnyRef.base.op_eq(ref_type) && !is_any_func && !is_extern && !is_string_view && !kWasmStringRef.base.op_eq(ref_type) && !is_exn && !is_any_cont && !is_waitqueue));
@@ -1291,6 +1293,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Struct types are subtypes of structref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1354,6 +1357,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Array types are subtypes of arrayref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1417,6 +1421,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Functions are subtypes of funcref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1480,6 +1485,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Each reference type is a subtype of itself.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
@@ -1560,6 +1566,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Each non-func, non-extern, non-exn, non-waitqueue, non-string-view,
+            // non-cont reference type is a subtype of anyref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1621,6 +1629,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only anyref is a supertype of anyref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1680,6 +1689,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only externref and nullexternref are subtypes of externref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1743,6 +1753,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only nullexternref is a subtype of nullexternref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1806,6 +1817,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Each nullable non-func, non-extern reference type is a supertype of
+            // nullref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1881,6 +1894,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only nullref is a subtype of nullref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -1944,6 +1958,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only nullable funcs are supertypes of nofunc.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -2007,6 +2022,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only nullfuncref is a subtype of nullfuncref.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -2070,6 +2086,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only waitqueue and nullwaitqueue are subtypes of waitqueue.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -2133,6 +2150,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Only nullwaitqueue is a subtype of nullwaitqueue.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_bool_bool(
@@ -2444,6 +2462,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Unrelated refs are unrelated.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -2527,6 +2546,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // ref is a subtype of ref null for the same struct/array.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -2781,6 +2801,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // ref null is not a subtype of ref for the same struct/array.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
@@ -2951,6 +2972,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // ref is a subtype of ref null if the same is true for the underlying
+        // structs/arrays.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3078,6 +3101,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Prefix subtyping for structs.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3205,6 +3229,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Mutable fields are invariant.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3246,6 +3271,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Immutable fields are covariant.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3372,6 +3398,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Prefix subtyping + immutable field covariance for structs.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3499,6 +3526,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // No subtyping between mutable/immutable fields.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3581,6 +3609,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Recursive types.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3707,6 +3736,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Function subtyping;
+        // Unrelated function types are unrelated.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3748,6 +3779,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Function type with different parameter counts are unrelated.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3789,6 +3821,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Parameter contravariance holds.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -3915,6 +3948,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Return type covariance holds.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -4041,6 +4075,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Identical types are subtype-related.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -4293,6 +4328,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Continuation subtyping:
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -5060,6 +5096,9 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Canonicalization tests.
+
+        // Groups should only be canonicalized to identical groups.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
@@ -5724,6 +5763,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // A type should not be canonicalized to an identical one with a different
+        // group structure.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
@@ -5807,6 +5848,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // A subtype should also be subtype of an equivalent type.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -6144,6 +6186,9 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Final types
+
+        // A type is not a valid subtype of a final type.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -6268,6 +6313,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // A final and a non-final type are distinct.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
@@ -6351,6 +6397,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Shared types */
+        // A shared type can be a subtype of a shared type.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -6466,6 +6514,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // A shared type is not a valid subtype of a non-shared type and vice versa.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ValidSubtypeDefinition(
@@ -6536,6 +6585,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Two shared types are identical. A shared and non-shared type are
+        // distinct.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(EquivalentTypes(
@@ -8306,6 +8357,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Unions and intersections.
+
         // Distinct numeric types are unrelated.
         for type1 in rt::values_in(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()) {
             for type2 in rt::values_in(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()) {
@@ -8445,6 +8498,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 || kWasmStringViewWtf8.base.op_eq(type_)
                 || kWasmStringViewWtf16.base.op_eq(type_)
             {
+                // String views aren't subtypes of any nor supertypes of null.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_ValueType_IndependentHeapType(
@@ -8515,6 +8569,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 || inexact_type.op_eq(refNullC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
                 || inexact_type.op_eq(refC(44, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)))
             {
+                // func, cont and extern types don't share the same type hierarchy as
+                // anyref.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_ValueType_IndependentHeapType(
@@ -8684,6 +8740,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Exact and inexact versions of the same type
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -8940,6 +8997,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Abstract types vs abstract types.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -9469,6 +9527,11 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Imported strings and stringref represent the same values. Still, they are
+        // in different type hierarchies and therefore incompatible (e.g. due to
+        // different null representation).
+        // (There is no interoperability between stringref and imported strings as
+        // they are competing proposals.)
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -11363,6 +11426,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         let struct_type = refS(0, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
         let array_type = refA(2, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
         let function_type = refF(11, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false));
+        // Abstract vs indexed types.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -12929,6 +12993,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Indexed types of different kinds.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -13037,6 +13102,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Nullable vs. non-nullable.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -13145,6 +13211,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Concrete types of the same kind.
+        // Subtyping relation.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -13369,6 +13437,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Common ancestor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_ValueType(
@@ -13433,6 +13502,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // No common ancestor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -15539,6 +15609,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 }
             }
         }
+        // Intersection of ($s0 | i31) and ($a2 | i31) is i31:
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_ValueType_IndependentHeapType(
@@ -16146,15 +16217,17 @@ impl WasmSubtypingTest_Subtyping_Test {
         let _test_types = rt::guard(&raw mut test_types);
         vector_ValueType::__Cr_reserve_usize_4df19(
             &raw mut test_types,
-            size_of::<[i8; 7]>() + size_of::<[i8; 35]>() + 20,
+            rt::len(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p())
+                + rt::len(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p())
+                + 20,
         );
-        vector_ValueType::__Cr_insert_T_T_T_539_8ec91(
+        vector_ValueType::__Cr_insert_T_T_T_542_8ec91(
             &raw mut test_types,
             __wrap_iter::<*const ValueType>::new_T_56(vector_ValueType::end(&raw mut test_types)),
             __Cr_begin_T_23_2e67b::<ValueType, 7>(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
             __Cr_end_T_28_45b61::<ValueType, 7>(WasmSubtypingTest_Subtyping_Test_TestBody_numeric_types.p()),
         );
-        vector_ValueType::__Cr_insert_T_T_T_539_8ec91(
+        vector_ValueType::__Cr_insert_T_T_T_542_8ec91(
             &raw mut test_types,
             __wrap_iter::<*const ValueType>::new_T_56(vector_ValueType::end(&raw mut test_types)),
             __Cr_begin_T_23_2e67b::<ValueType, 35>(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()),
@@ -16221,6 +16294,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 );
             }
             let _gtest_trace_951 = rt::guard(gtest_trace_951);
+            // Neutral elements: kWasmTop wrt. intersection, kWasmBottom wrt. union.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_ValueType_ValueType(
@@ -16275,6 +16349,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     }
                 }
             }
+            // Absorbing element: kWasmTop wrt. union, kWasmBottom wrt. intersection.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_ValueType_IndependentHeapType(
@@ -16639,6 +16714,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         }
                     }
                 }
+                // Test commutativity.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_ValueType_ValueType(
@@ -16693,6 +16769,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                         }
                     }
                 }
+                // If the union of a and b is b, then a is a subtype of b, so the
+                // intersection has to be a.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_bool_bool(
@@ -16769,6 +16847,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         );
                     }
                     let _gtest_trace_997 = rt::guard(gtest_trace_997);
+                    // Test associativity.
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_ValueType_ValueType(

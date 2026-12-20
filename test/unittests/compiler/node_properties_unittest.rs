@@ -111,7 +111,7 @@ impl NodePropertiesTest {
             ),
             0,
             op,
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const nodes) as i32,
             &raw mut nodes as *const *mut Node,
             false,
         )
@@ -131,7 +131,7 @@ impl NodePropertiesTest {
             ),
             0,
             op,
-            size_of::<[i8; 2]>() as i32,
+            rt::len(&raw const nodes) as i32,
             &raw mut nodes as *const *mut Node,
             false,
         )
@@ -948,7 +948,11 @@ impl NodePropertiesTest_CollectControlProjections_Branch_Test {
             CommonOperatorBuilder::IfTrue(common),
             branch,
         );
-        NodeProperties::CollectControlProjections(branch, &raw mut result as *mut *mut Node, size_of::<[i8; 2]>());
+        NodeProperties::CollectControlProjections(
+            branch,
+            &raw mut result as *mut *mut Node,
+            rt::len(&raw const result),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
@@ -1126,7 +1130,7 @@ impl NodePropertiesTest_CollectControlProjections_Call_Test {
             CommonOperatorBuilder::IfSuccess(common),
             call,
         );
-        NodeProperties::CollectControlProjections(call, &raw mut result as *mut *mut Node, size_of::<[i8; 2]>());
+        NodeProperties::CollectControlProjections(call, &raw mut result as *mut *mut Node, rt::len(&raw const result));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
@@ -1309,7 +1313,7 @@ impl NodePropertiesTest_CollectControlProjections_Switch_Test {
             CommonOperatorBuilder::IfValue(common, 2, 0, branch_hint::kNone),
             sw,
         );
-        NodeProperties::CollectControlProjections(sw, &raw mut result as *mut *mut Node, size_of::<[i8; 3]>());
+        NodeProperties::CollectControlProjections(sw, &raw mut result as *mut *mut Node, rt::len(&raw const result));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             PredicateFormatterFromMatcher_4ab1::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_a2e3b(

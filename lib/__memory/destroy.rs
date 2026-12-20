@@ -107,7 +107,7 @@ pub unsafe fn __destroy_TranslatedFrame_ptr(
     __first
 }
 
-// Destroy all elements in [__first, __last) from left to right using allocator destruction.
+/// Destroy all elements in [__first, __last) from left to right using allocator destruction.
 #[inline]
 pub unsafe fn __allocator_destroy_c097(
     __alloc: *mut allocator<StackTraceDebugDetails>,

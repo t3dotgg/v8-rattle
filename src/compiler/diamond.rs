@@ -10,7 +10,7 @@ use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuild
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
 
-// A helper to make it easier to build diamond-shaped control patterns.
+/// A helper to make it easier to build diamond-shaped control patterns.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Diamond {
@@ -64,17 +64,17 @@ impl Diamond {
         this
     }
 
-    // Place {this} after {that} in control flow order.
+    /// Place {this} after {that} in control flow order.
     #[inline]
     pub unsafe fn Chain_Diamond_ref(this: *mut Self, that: *const Self) {
         Node::ReplaceInput((*this).branch, 1, (*that).merge);
     }
 
-    // Place {this} after {that} in control flow order.
+    /// Place {this} after {that} in control flow order.
     #[inline]
     pub unsafe fn Chain(this: *mut Self, that: *mut Node) { Node::ReplaceInput((*this).branch, 1, that); }
 
-    // Nest {this} into either the if_true or if_false branch of {that}.
+    /// Nest {this} into either the if_true or if_false branch of {that}.
     #[inline]
     pub unsafe fn Nest(this: *mut Self, that: *const Self, cond: bool) {
         if cond {

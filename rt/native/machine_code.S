@@ -500,6 +500,45 @@ begin rt_enter_any
   ret
 end rt_enter_any
 
+#ifdef RT_LIBRARY
+// The stub of an exported function calls this on a thread that is here for the first time. It keeps all registers in which C may have arguments.
+begin rt_adopt
+  push rdi
+  push rsi
+  push rdx
+  push rcx
+  push r8
+  push r9
+  sub rsp, 72
+  movsd [rsp], xmm0
+  movsd [rsp + 8], xmm1
+  movsd [rsp + 16], xmm2
+  movsd [rsp + 24], xmm3
+  movsd [rsp + 32], xmm4
+  movsd [rsp + 40], xmm5
+  movsd [rsp + 48], xmm6
+  movsd [rsp + 56], xmm7
+  call rt_adopt_thread
+  mov r14, rax
+  movsd xmm0, [rsp]
+  movsd xmm1, [rsp + 8]
+  movsd xmm2, [rsp + 16]
+  movsd xmm3, [rsp + 24]
+  movsd xmm4, [rsp + 32]
+  movsd xmm5, [rsp + 40]
+  movsd xmm6, [rsp + 48]
+  movsd xmm7, [rsp + 56]
+  add rsp, 72
+  pop r9
+  pop r8
+  pop rcx
+  pop rdx
+  pop rsi
+  pop rdi
+  ret
+end rt_adopt
+#endif
+
 // void rt_prepare_thread(bool is_free): Rattle's runtime has just set r14 for this thread, on the way to `main` or to an `extern "C" fn`.
 begin rt_prepare_thread
   mov byte ptr [rip + rt_is_free], dil

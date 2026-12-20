@@ -7,9 +7,9 @@
 use crate::src::interpreter::bytecode_operands::{OperandScale, operand_scale};
 use crate::src::zone::zone::Zone;
 
-// A jump table for a set of targets in a bytecode array. When an entry in the
-// table is bound, it represents a known position in the bytecode array. If no
-// entries match, the switch falls through.
+/// A jump table for a set of targets in a bytecode array. When an entry in the
+/// table is bound, it represents a known position in the bytecode array. If no
+/// entries match, the switch falls through.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeJumpTable {
@@ -21,9 +21,9 @@ pub struct BytecodeJumpTable {
 }
 
 impl BytecodeJumpTable {
-    // Constructs a new BytecodeJumpTable starting at |constant_pool_index|, with
-    // the given |size|, where the case values of the table start at
-    // |case_value_base|.
+    /// Constructs a new BytecodeJumpTable starting at |constant_pool_index|, with
+    /// the given |size|, where the case values of the table start at
+    /// |case_value_base|.
     #[inline]
     pub unsafe fn new(constant_pool_index: usize, size: i32, case_value_base: i32, zone: *mut Zone) -> Self {
         Self {

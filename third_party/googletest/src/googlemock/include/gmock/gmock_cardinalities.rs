@@ -33,7 +33,17 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::BetweenCardinalityImpl;
 
-// The implementation of a cardinality.
+// To implement a cardinality Foo, define:
+//   1. a class FooCardinality that implements the
+//      CardinalityInterface interface, and
+//   2. a factory function that creates a Cardinality object from a
+//      const FooCardinality*.
+//
+// The two-level delegation design follows that of Matcher, providing
+// consistency for extension developers.  It also eases ownership
+// management as Cardinality objects can now be copied like plain values.
+
+/// The implementation of a cardinality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CardinalityInterface_vtable {
@@ -77,8 +87,8 @@ impl CardinalityInterface {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Conservative estimate on the lower/upper bound of the number of
-    // calls allowed.
+    /// Conservative estimate on the lower/upper bound of the number of
+    /// calls allowed.
     #[inline]
     pub unsafe fn ConservativeLowerBound(this: *const Self) -> i32 { 0 }
 
@@ -86,10 +96,10 @@ impl CardinalityInterface {
     pub unsafe fn ConservativeUpperBound(this: *const Self) -> i32 { i32::MAX }
 }
 
-// A Cardinality is a copyable and IMMUTABLE (except by assignment)
-// object that specifies how many times a mock function is expected to
-// be called.  The implementation of Cardinality is just a std::shared_ptr
-// to const CardinalityInterface. Don't inherit from Cardinality!
+/// A Cardinality is a copyable and IMMUTABLE (except by assignment)
+/// object that specifies how many times a mock function is expected to
+/// be called.  The implementation of Cardinality is just a std::shared_ptr
+/// to const CardinalityInterface. Don't inherit from Cardinality!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cardinality {
@@ -116,7 +126,7 @@ impl Cardinality {
         shared_ptr::<CardinalityInterface, *const CardinalityInterface>::dtor(&raw mut (*this).impl_);
     }
 
-    // Constructs a Cardinality from its implementation.
+    /// Constructs a Cardinality from its implementation.
     #[inline]
     pub unsafe fn new(impl_: *const CardinalityInterface) -> Self {
         Self {
@@ -126,8 +136,8 @@ impl Cardinality {
         }
     }
 
-    // Conservative estimate on the lower/upper bound of the number of
-    // calls allowed.
+    /// Conservative estimate on the lower/upper bound of the number of
+    /// calls allowed.
     #[inline]
     pub unsafe fn ConservativeLowerBound(self) -> i32 {
         let this_1 = self.impl_.op_arrow();
@@ -140,24 +150,24 @@ impl Cardinality {
         ((**(this_1 as *const *const CardinalityInterface_vtable)).ConservativeUpperBound)(this_1)
     }
 
-    // Returns true if and only if call_count calls will satisfy this
-    // cardinality.
+    /// Returns true if and only if call_count calls will satisfy this
+    /// cardinality.
     #[inline]
     pub unsafe fn IsSatisfiedByCallCount(self, call_count: i32) -> bool {
         let this_1 = self.impl_.op_arrow();
         BetweenCardinalityImpl::IsSatisfiedByCallCount(this_1 as *const BetweenCardinalityImpl, call_count)
     }
 
-    // Returns true if and only if call_count calls will saturate this
-    // cardinality.
+    /// Returns true if and only if call_count calls will saturate this
+    /// cardinality.
     #[inline]
     pub unsafe fn IsSaturatedByCallCount(self, call_count: i32) -> bool {
         let this_1 = self.impl_.op_arrow();
         BetweenCardinalityImpl::IsSaturatedByCallCount(this_1 as *const BetweenCardinalityImpl, call_count)
     }
 
-    // Returns true if and only if call_count calls will over-saturate this
-    // cardinality, i.e. exceed the maximum number of allowed calls.
+    /// Returns true if and only if call_count calls will over-saturate this
+    /// cardinality, i.e. exceed the maximum number of allowed calls.
     #[inline]
     pub unsafe fn IsOverSaturatedByCallCount(this: *const Self, call_count: i32) -> bool {
         let this_1 = (*this).impl_.op_arrow();
@@ -168,7 +178,7 @@ impl Cardinality {
             }
     }
 
-    // Describes self to an ostream
+    /// Describes self to an ostream
     #[inline]
     pub unsafe fn DescribeTo(self, os: *mut ostream) {
         let this_1 = self.impl_.op_arrow();

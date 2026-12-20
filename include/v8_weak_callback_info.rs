@@ -55,27 +55,31 @@ impl<T: Copy, U: Copy> WeakCallbackInfo<T, U> {
     #[inline(always)]
     pub unsafe fn GetParameter(this: *const Self) -> *mut U { (*this).parameter_ }
 
-    // *
-    // When a weak callback is first invoked the embedders _must_ Reset() the
-    // handle which triggered the callback. The handle itself is unusable for
-    // anything else. No other V8 API calls may be called in the first callback.
-    // Additional work requires scheduling a second invocation via
-    // `SetSecondPassCallback()` which will be called some time after all the
-    // initial callbacks are processed.
-    //
-    // The second pass callback is prohibited from executing JavaScript. Embedders
-    // should schedule another callback in case this is required.
+    /// *
+    /// When a weak callback is first invoked the embedders _must_ Reset() the
+    /// handle which triggered the callback. The handle itself is unusable for
+    /// anything else. No other V8 API calls may be called in the first callback.
+    /// Additional work requires scheduling a second invocation via
+    /// `SetSecondPassCallback()` which will be called some time after all the
+    /// initial callbacks are processed.
+    ///
+    /// The second pass callback is prohibited from executing JavaScript. Embedders
+    /// should schedule another callback in case this is required.
     #[inline]
     pub unsafe fn SetSecondPassCallback(this: *const Self, callback: Option<unsafe fn(*const Self)>) {
         *(*this).callback_ = callback;
     }
 }
 
-// *
-// Weakness type for weak handles.
+/// *
+/// Weakness type for weak handles.
 pub type WeakCallbackType = i32;
 pub mod weak_callback_type {
+    /// *
+    /// Passes a user-defined void* parameter back to the callback.
     pub const kParameter: i32 = 0;
+    /// *
+    /// Passes the first two internal fields of the object back to the callback.
     pub const kInternalFields: i32 = 1;
 }
 

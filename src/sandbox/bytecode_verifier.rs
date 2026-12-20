@@ -28,7 +28,8 @@ use crate::src::utils::bit_vector::BitVector;
 use crate::src::zone::zone::Zone;
 
 impl BytecodeVerifier {
-    // static
+    /// Verifies the given bytecode to guarantee certain security properties with
+    /// regards to the sandbox. If verification fails, this will crash the process.
     pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
         if (*v8_flags.p()).verify_bytecode_full.to_bool() {
             Self::VerifyFull(isolate, bytecode, zone);
@@ -38,8 +39,14 @@ impl BytecodeVerifier {
         BytecodeArray::MarkVerified(bytecode.internal_op_arrow_const_e867b().op_arrow(), isolate);
     }
 
-    // static
     pub unsafe fn VerifyLight(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+        // VerifyLight is meant to catch the most important issues (in particular,
+        // ones that we've seen in the past) and should be lightweight enough to be
+        // enabled by default.
+        //
+        // In particular, the lightweight verification ensures basic control-flow
+        // integrity (CFI) by validating that jump targets are valid.
+
         let bytecode_length = BytecodeArray::length(bytecode.internal_op_arrow_const_e867b().op_arrow()) as u32;
         rt::local!(valid_offsets, BitVector);
         BitVector::ctor_i32(valid_offsets, bytecode_length as i32, zone);
@@ -101,8 +108,17 @@ impl BytecodeVerifier {
         }
     }
 
-    // static
     pub unsafe fn VerifyFull(isolate: IsolateForSandbox, mut bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+        // VerifyFull does full verification and is for now just used during fuzzing
+        // (to test the verifier). However, in the future it may also (sometimes)
+        // be enabled in production as well.
+        //
+        // Full verification includes the lightweight verification for CFI but also
+        // ensures that registers accesses are valid (i.e. don't read/write
+        // out-of-bounds on the stack). In addition, we also need to check a few more
+        // invariants, for example that various IDs embedded in the bytecode are
+        // valid, but that is mostly for fuzzer cleanliness.
+
         let VerifyRegister = BytecodeVerifier_VerifyFull_Lambda { bytecode: &raw mut bytecode };
         let incoming_new_target_or_generator = BytecodeArray::incoming_new_target_or_generator_register(
             bytecode.internal_op_arrow_const_e867b().op_arrow(),
@@ -296,8 +312,18 @@ impl BytecodeVerifier_VerifyFull_Lambda {
 }
 
 impl BytecodeVerifier {
-    // static
     pub unsafe fn IsAllowedRuntimeFunction(id: Runtime_FunctionId) -> bool {
+        // This was purely for fuzzer-cleanliness and so we only added functions to
+        // this blocklist if we saw them cause crashes during fuzzing. Now that
+        // %InstallBytecode is disabled for fuzzing, this blocklist is currently not
+        // used in practice (as the bytecode compiler never emits calls to these
+        // functions). We are keeping the list in case %InstallBytecode is later
+        // re-enabled on the fuzzers.
+        //
+        // It's unclear if we'll ever need this in production, but if we decide to
+        // use it, we should do a more thorough audit to determine which functions
+        // should be disallowed here.
+
         if !(*v8_flags.p()).fuzzing.to_bool() {
             return true;
         }
@@ -444,21 +470,21 @@ impl BytecodeVerifier {
     }
 }
 
-// Bytecode verifier to ensure bytecode is safe to execute.
-//
-// The verifier's scope is sandbox safety only: it guarantees that executing
-// the bytecode cannot escape the sandbox. Light verification covers
-// control-flow integrity, full verification additionally covers that
-// registers and parameters don't refer to memory outside of the sandbox.
-// Bytecode that is semantically incorrect but still cannot escape the
-// sandbox (for example a register that the bytecode generator would never
-// emit at that place) is intentionally accepted if it can never be generated
-// in production, i.e. if it can only be constructed by installing arbitrary
-// bytecode. Semantically incorrect bytecode that our own code can generate
-// is a bug and should be fixed, even if it is sandbox-safe.
-//
-// See the design document for more details:
-// https://docs.google.com/document/d/1UUooVKUvf1zDobG34VDVuLsjoKZd-CeSuhvBcLysc7U/edit?usp=sharing
+/// Bytecode verifier to ensure bytecode is safe to execute.
+///
+/// The verifier's scope is sandbox safety only: it guarantees that executing
+/// the bytecode cannot escape the sandbox. Light verification covers
+/// control-flow integrity, full verification additionally covers that
+/// registers and parameters don't refer to memory outside of the sandbox.
+/// Bytecode that is semantically incorrect but still cannot escape the
+/// sandbox (for example a register that the bytecode generator would never
+/// emit at that place) is intentionally accepted if it can never be generated
+/// in production, i.e. if it can only be constructed by installing arbitrary
+/// bytecode. Semantically incorrect bytecode that our own code can generate
+/// is a bug and should be fixed, even if it is sandbox-safe.
+///
+/// See the design document for more details:
+/// https://docs.google.com/document/d/1UUooVKUvf1zDobG34VDVuLsjoKZd-CeSuhvBcLysc7U/edit?usp=sharing
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifier {
@@ -468,6 +494,10 @@ pub struct BytecodeVerifier {
 impl BytecodeVerifier {
     #[inline]
     pub unsafe fn FailVerification(reason: *const i8) -> ! {
+        // If desired, we could log more information here, such as the current
+        // bytecode and its offset. This might require making the BytecodeVerifier
+        // a non-static class with the BytecodeArrayIterator as a member, so that
+        // we can access it here.
         V8_Fatal(c"Bytecode verification failed: %s".as_ptr(), rt::va!(reason))
     }
 

@@ -90,6 +90,13 @@ impl GeneratorBuiltinsAssembler {
         )
     }
 
+    /// Currently, AsyncModules in V8 are built on top of JSAsyncFunctionObjects
+    /// with an initial yield. Thus, we need some way to 'resume' the
+    /// underlying JSAsyncFunctionObject owned by an AsyncModule. To support this
+    /// the body of resume is factored out below, and shared by JSGeneratorObject
+    /// prototype methods as well as AsyncModuleEvaluate. The only difference
+    /// between AsyncModuleEvaluate and JSGeneratorObject::PrototypeNext is
+    /// the expected receiver.
     pub unsafe fn InnerResume(
         this: *mut Self,
         args: *mut CodeStubArguments,
@@ -151,6 +158,8 @@ impl GeneratorBuiltinsAssembler {
             offset_of!(JSGeneratorObject, resume_mode_) as i32,
             CodeAssembler::compiler_SmiConstant_T_668_08d8b(&raw mut (*this).base.base_CodeAssembler, resume_mode),
         );
+        // Resume the {receiver} using our trampoline.
+        // Close the generator if there was an exception.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -191,6 +200,8 @@ impl GeneratorBuiltinsAssembler {
             TNode::<HeapObject>::new_T::<JSGeneratorObject>(receiver),
             offset_of!(JSGeneratorObject, continuation_) as i32,
         );
+        // The generator function should not close the generator by itself, let's
+        // check it is indeed not closed yet.
         let executing = CodeAssembler::SmiConstant(
             &raw mut (*this).base.base_CodeAssembler,
             JSGeneratorObject::kGeneratorExecuting,
@@ -264,9 +275,11 @@ impl GeneratorBuiltinsAssembler {
                 );
             }
             JSGeneratorObject::kRethrow => {
+                // Currently only async generators use this mode.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             JSGeneratorObject::kNextTrySkipAlloc | JSGeneratorObject::kNextAllocSkipped => {
+                // Handshake states only set by optimized callers or the generator body.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -421,7 +434,9 @@ impl Generate {
         AsyncModuleEvaluateAssembler::GenerateAsyncModuleEvaluateImpl(assembler);
     }
 
+    /// https://tc39.es/ecma262/#sec-generator.prototype.next
     pub unsafe fn GeneratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-generator.prototype.next
         rt::local!(assembler, GeneratorPrototypeNextAssembler);
         GeneratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -477,6 +492,7 @@ impl GeneratorPrototypeNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         GeneratorBuiltinsAssembler::ctor(this as *mut GeneratorBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-generator.prototype.next
     }
 
     #[inline]
@@ -485,6 +501,7 @@ impl GeneratorPrototypeNextAssembler {
         index: Builtin_GeneratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -493,6 +510,7 @@ impl GeneratorPrototypeNextAssembler {
         this: *mut Self,
         index: Builtin_GeneratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.next
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -501,7 +519,9 @@ impl GeneratorPrototypeNextAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-generator.prototype.return
     pub unsafe fn GeneratorPrototypeReturn(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-generator.prototype.return
         rt::local!(assembler, GeneratorPrototypeReturnAssembler);
         GeneratorPrototypeReturnAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -557,6 +577,7 @@ impl GeneratorPrototypeReturnAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         GeneratorBuiltinsAssembler::ctor(this as *mut GeneratorBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-generator.prototype.return
     }
 
     #[inline]
@@ -565,6 +586,7 @@ impl GeneratorPrototypeReturnAssembler {
         index: Builtin_GeneratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.return
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -573,6 +595,7 @@ impl GeneratorPrototypeReturnAssembler {
         this: *mut Self,
         index: Builtin_GeneratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.return
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -581,7 +604,9 @@ impl GeneratorPrototypeReturnAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-generator.prototype.throw
     pub unsafe fn GeneratorPrototypeThrow(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-generator.prototype.throw
         rt::local!(assembler, GeneratorPrototypeThrowAssembler);
         GeneratorPrototypeThrowAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -638,6 +663,7 @@ impl GeneratorPrototypeThrowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         GeneratorBuiltinsAssembler::ctor(this as *mut GeneratorBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-generator.prototype.throw
     }
 
     #[inline]
@@ -646,6 +672,7 @@ impl GeneratorPrototypeThrowAssembler {
         index: Builtin_GeneratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.throw
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -654,6 +681,7 @@ impl GeneratorPrototypeThrowAssembler {
         this: *mut Self,
         index: Builtin_GeneratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-generator.prototype.throw
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -662,7 +690,9 @@ impl GeneratorPrototypeThrowAssembler {
 }
 
 impl Generate {
+    /// TODO(cbruni): Merge with corresponding bytecode handler.
     pub unsafe fn SuspendGeneratorBaseline(state: *mut CodeAssemblerState) {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         rt::local!(assembler, SuspendGeneratorBaselineAssembler);
         SuspendGeneratorBaselineAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -836,12 +866,14 @@ impl SuspendGeneratorBaselineAssembler {
         index: SuspendGeneratorBaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSGeneratorObject> {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         CodeAssembler::Parameter_JSGeneratorObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         GeneratorBuiltinsAssembler::ctor(this as *mut GeneratorBuiltinsAssembler, state);
+        // TODO(cbruni): Merge with corresponding bytecode handler.
     }
 
     #[inline]
@@ -849,6 +881,7 @@ impl SuspendGeneratorBaselineAssembler {
         this: *mut Self,
         index: SuspendGeneratorBaselineDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -923,7 +956,9 @@ impl SuspendGeneratorBaselineAssembler_GenerateSuspendGeneratorBaselineImpl_Lamb
 }
 
 impl Generate {
+    /// TODO(cbruni): Merge with corresponding bytecode handler.
     pub unsafe fn ResumeGeneratorBaseline(state: *mut CodeAssemblerState) {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         rt::local!(assembler, ResumeGeneratorBaselineAssembler);
         ResumeGeneratorBaselineAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1029,12 +1064,14 @@ impl ResumeGeneratorBaselineAssembler {
         index: ResumeGeneratorBaselineDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSGeneratorObject> {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         CodeAssembler::Parameter_JSGeneratorObject(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         GeneratorBuiltinsAssembler::ctor(this as *mut GeneratorBuiltinsAssembler, state);
+        // TODO(cbruni): Merge with corresponding bytecode handler.
     }
 
     #[inline]
@@ -1042,6 +1079,7 @@ impl ResumeGeneratorBaselineAssembler {
         this: *mut Self,
         index: ResumeGeneratorBaselineDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // TODO(cbruni): Merge with corresponding bytecode handler.
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 

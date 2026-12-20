@@ -12,7 +12,6 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_script::{ScriptCompiler_CachedData, ScriptCompiler_CachedData_CompatibilityCheckResult};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_i32_T_85_f2a71, __Cr_copy_n_T_usize_T_85_fb7cf};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_DebugInfo};
@@ -50,6 +49,7 @@ use crate::src::common::globals::{
 };
 use crate::src::copies::base::logging::CmpLEImpl_u32_i32;
 use crate::src::copies::base::macros::{IsAligned_i32_isize, IsAligned_isize_isize, IsAligned_usize_isize};
+use crate::src::copies::lib::__algorithm::copy_n::copy_n_const_u8_ptr_i32_u8_ptr_0;
 use crate::src::copies::lib::__algorithm::fill_n::fill_n_u8_ptr_u32_i32;
 use crate::src::copies::lib::array::array_ExternalPointerTag_0;
 use crate::src::execution::isolate::Isolate;
@@ -126,6 +126,10 @@ use crate::src::utils::utils::PrintF;
 use crate::src::utils::version::Version;
 
 impl AlignedCachedData {
+    // OpenSSL 3.0+ deprecates the low-level SHA256_Init/Update/Final API, which
+    // remains the standard streaming SHA-256 interface in BoringSSL. Suppress the
+    // deprecation warning when building against OpenSSL (e.g. in Node.js).
+
     pub unsafe fn ctor(this: *mut Self, data: *const u8, length: i32) {
         (*this).bits = 0;
         (*this).data_ = data;
@@ -172,9 +176,11 @@ impl GuardedCodeCacheForTesting {
             c"memory_.SetPermissions(memory_.address(), data_size, PageAllocator::kReadWrite)"
         );
         (*this).guard_page_ = VirtualMemory::address(&raw const (*this).memory_).wrapping_add(data_size);
+        // Code cache sizes are pointer-aligned, so AlignedCachedData uses the copy as
+        // is.
         rt::check!(IsAligned_i32_isize(length, kPointerAlignment), V8_Fatal, c"IsAligned(length, kPointerAlignment)");
         let copy = (*this).guard_page_.wrapping_sub(length as usize) as *mut u8;
-        __Cr_copy_n_T_i32_T_85_f2a71::<u8>(data, length, copy);
+        copy_n_const_u8_ptr_i32_u8_ptr_0(data, length, copy);
         (*this).data_ = base_VectorOf_T_usize_249_a1b3f::<u8>(copy, length as usize).to_Vector_const_u8_u8();
     }
 
@@ -189,7 +195,6 @@ impl CodeSerializer {
         TrustedSectionSerializer::ctor(&raw mut (*this).trusted_serializer_, isolate, this as *mut Serializer);
     }
 
-    // static
     pub unsafe fn Serialize(isolate: *mut Isolate, info: Handle<SharedFunctionInfo>) -> *mut ScriptCompiler_CachedData {
         rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
@@ -344,6 +349,8 @@ impl CodeSerializer {
         reference: ExternalReferenceEncoder_Value,
         tag: ExternalPointerTag,
     ) -> bool {
+        // The tag is read from the external pointer table entry that an in-sandbox
+        // object refers to, so it can be the tag of any entry.
         rt::check!(
             contains_dc55(*CodeSerializer_kSerializableExternalPointerTags.p(), &raw const tag),
             V8_Fatal,
@@ -395,14 +402,18 @@ impl CodeSerializer {
             V8_Fatal,
             c"!InstanceTypeChecker::IsInstructionStream(instance_type)"
         );
+        // Past this point we should not see any (context-specific) maps anymore.
         rt::check!(!IsMap_InstanceType(instance_type), V8_Fatal, c"!InstanceTypeChecker::IsMap(instance_type)");
+        // There should be no references to the global object embedded.
         rt::check!(!IsJSGlobalProxy_InstanceType(instance_type) && !IsJSGlobalObject_InstanceType(instance_type), V8_Fatal, c"!InstanceTypeChecker::IsJSGlobalProxy(instance_type) && !InstanceTypeChecker::IsJSGlobalObject(instance_type)");
+        // Embedded FixedArrays that need rehashing must support rehashing.
         rt::check!(
             !HeapObject::NeedsRehashing(obj.internal_op_arrow_const_3ce6b().op_arrow())
                 || HeapObject::CanBeRehashed(obj.internal_op_arrow_const_3ce6b().op_arrow()),
             V8_Fatal,
             c"obj->NeedsRehashing() implies obj->CanBeRehashed()"
         );
+        // We expect no instantiated function objects or contexts.
         rt::check!(
             !IsJSFunction_InstanceType(instance_type) && !IsContext_InstanceType(instance_type),
             V8_Fatal,
@@ -579,10 +590,10 @@ impl CodeSerializer {
     }
 }
 
-// NOTE(mmarchini): when v8_flags.interpreted_frames_native_stack is on, we want
-// to create duplicates of InterpreterEntryTrampoline for the deserialized
-// functions, otherwise we'll call the builtin IET for those functions (which
-// is not what a user of this flag wants).
+/// NOTE(mmarchini): when v8_flags.interpreted_frames_native_stack is on, we want
+/// to create duplicates of InterpreterEntryTrampoline for the deserialized
+/// functions, otherwise we'll call the builtin IET for those functions (which
+/// is not what a user of this flag wants).
 pub unsafe fn CreateInterpreterDataForDeserializedCode(
     isolate: *mut Isolate,
     result_sfi: DirectHandle<SharedFunctionInfo>,
@@ -780,6 +791,8 @@ pub unsafe fn FinalizeDeserialization(
     timer: *const ElapsedTimer,
     script_details: *const ScriptDetails,
 ) {
+    // Devtools can report time in this function as profiler overhead, since none
+    // of the following tasks would need to happen normally.
     let mut trace_event_unique_category_group_enabled413 =
         Acquire_Load_isize(FinalizeDeserialization_trace_event_unique_atomic413.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled413.is_null() {
@@ -908,6 +921,8 @@ pub unsafe fn FinalizeDeserialization(
     }
 }
 
+/// Devtools can report time in this function as profiler overhead, since none
+/// of the following tasks would need to happen normally.
 pub static FinalizeDeserialization_trace_event_unique_atomic413: rt::Global<isize> = rt::Global::new(0);
 
 pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(
@@ -1116,6 +1131,8 @@ impl CodeSerializer {
         );
         let _scd = rt::guard(scd);
         if (*data).sanity_check_result != ScriptCompiler_CachedData::kSuccess {
+            // Exit early but don't report yet, we'll re-check this when finishing on
+            // the main thread
             return;
         }
         if SerializedCodeData::IsEmpty(scd) {
@@ -1184,6 +1201,11 @@ impl CodeSerializer {
         );
         let _scd = rt::guard(scd);
         if sanity_check_result != ScriptCompiler_CachedData::kSuccess {
+            // The only case where the deserialization result could exist despite a
+            // check failure is on a source mismatch, since we can't test for this
+            // off-thread.
+            // The only kind of sanity check we can't test for off-thread is a source
+            // mismatch.
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Cached code failed check: %s]\n".as_ptr(), rt::va!(ToString(sanity_check_result)));
             }
@@ -1201,6 +1223,7 @@ impl CodeSerializer {
             }
             return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
+        // Change the result persistent handle into a regular handle.
         result = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
             result.internal_op_deref_const_a21ff(),
             isolate,
@@ -1219,6 +1242,12 @@ impl CodeSerializer {
                 ),
                 isolate,
             );
+            // Fix up the source on the script. This should be the only deserialized
+            // script, and the off-thread deserializer should have set its source to the
+            // empty string. In debug mode the code cache does contain the original
+            // source.
+            // Check whether the source is reclaimed (replaced by empty string) or
+            // unreclaimable (already a read-only string).
             rt::check!(
                 HeapLayout::InReadOnlySpace(
                     Script::source(result_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base
@@ -1264,6 +1293,8 @@ impl CodeSerializer {
 }
 
 impl SerializedCodeData {
+    /// Used when producing. The trusted section starts with the external
+    /// references.
     pub unsafe fn ctor_vector_u8_ptr(
         this: *mut Self,
         untrusted_payload: *const vector_JsType,
@@ -1521,7 +1552,7 @@ impl SerializedCodeData_SourceHash {
 }
 
 impl SerializedCodeData {
-    // Return ScriptData object and relinquish ownership over it to the caller.
+    /// Return ScriptData object and relinquish ownership over it to the caller.
     pub unsafe fn GetScriptData(this: *mut Self) -> *mut AlignedCachedData {
         let result = rt::operator_new(size_of::<AlignedCachedData>()) as *mut AlignedCachedData;
         AlignedCachedData::ctor(result, (*this).base.data_, (*this).base.size_ as i32);
@@ -1551,7 +1582,8 @@ impl SerializedCodeData {
 }
 
 impl CodeSerializer {
-    // static
+    /// For %GetCodeCache and %ConsumeCodeCache. Returns the untrusted section of
+    /// `cache`.
     pub unsafe fn UntrustedPayloadForTesting(cache: base_Vector_d161b<u8>) -> base_Vector_d161b<u8> {
         SerializedCodeData::UntrustedPayload(
             &rt::scoped(SerializedCodeData::new_u8_ptr(
@@ -1562,7 +1594,8 @@ impl CodeSerializer {
         )
     }
 
-    // static
+    /// Returns `header_and_trusted_section`, followed by `untrusted` and padding,
+    /// with the payload length updated.
     pub unsafe fn WithUntrustedPayloadForTesting(
         ret: *mut vector_JsType,
         header_and_trusted_section: base_Vector_d161b<u8>,
@@ -1574,7 +1607,7 @@ impl CodeSerializer {
             header_and_trusted_section.end(),
         );
         let _result = rt::guard(ret);
-        vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+        vector_JsType::__Cr_insert_T_T_T_542_8ec91(
             ret,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             untrusted.begin(),
@@ -1615,6 +1648,7 @@ impl SerializedCodeData {
         (*this).base.vptr = &raw const SerializedCodeData_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    /// Used when consuming.
     pub unsafe fn FromCachedData(
         ret: *mut Self,
         isolate: *mut Isolate,
@@ -1638,6 +1672,8 @@ impl SerializedCodeData {
         *ret = Self::new(scd);
     }
 
+    /// For cached data which is consumed before the source is available (e.g.
+    /// off-thread).
     pub unsafe fn FromCachedDataWithoutSource(
         ret: *mut Self,
         local_isolate: *mut LocalIsolate,
@@ -1659,6 +1695,9 @@ impl SerializedCodeData {
         *ret = Self::new(scd);
     }
 
+    /// For cached data which was previously already sanity checked by
+    /// FromCachedDataWithoutSource. The rejection result from that call should be
+    /// passed into this one.
     pub unsafe fn FromPartiallySanityCheckedCachedData(
         ret: *mut Self,
         isolate: *mut Isolate,
@@ -1673,6 +1712,8 @@ impl SerializedCodeData {
         // success.
         *rejection_result = (*data).sanity_check_result;
         if *rejection_result != ScriptCompiler_CachedData::kSuccess {
+            // FromCachedDataWithoutSource doesn't check the source, so there can't be
+            // a source mismatch.
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
@@ -1687,6 +1728,8 @@ impl SerializedCodeData {
             *rejection_result = Self::SanityCheckJustSource_Isolate_ptr(scd, isolate, source, script_details);
         }
         if *rejection_result != ScriptCompiler_CachedData::kSuccess {
+            // This check only checks the source, so the only possible failure is a
+            // source mismatch.
             AlignedCachedData::Reject(cached_data);
             *ret = Self::new_u8_ptr(std::ptr::null::<u8>(), 0);
             return;
@@ -1752,11 +1795,11 @@ impl AlignedCachedData {
     pub unsafe fn ReleaseDataOwnership(this: *mut Self) { (*this).set_owns_data_(false); }
 }
 
-// For code cache fuzzing. A copy of a code cache that ends right before an
-// inaccessible page, which the sandbox crash filter treats as safe to read.
-// Reads outside the sandbox are not part of the attacker model, but the filter
-// would still report them, and a truncated or malformed untrusted section
-// easily causes small reads past its end.
+/// For code cache fuzzing. A copy of a code cache that ends right before an
+/// inaccessible page, which the sandbox crash filter treats as safe to read.
+/// Reads outside the sandbox are not part of the attacker model, but the filter
+/// would still report them, and a truncated or malformed untrusted section
+/// easily causes small reads past its end.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GuardedCodeCacheForTesting {
@@ -1810,7 +1853,7 @@ impl OffThreadDeserializeData {
     pub unsafe fn HasResult(this: *const Self) -> bool { !(*this).maybe_result.base.is_null() }
 }
 
-// Wrapper around ScriptData to provide code-serializer-specific functionality.
+/// Wrapper around ScriptData to provide code-serializer-specific functionality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializedCodeData {
@@ -1878,17 +1921,13 @@ impl SerializedCodeData_SourceHash {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bytes: *const u8) {
-        __Cr_copy_n_T_usize_T_85_fb7cf::<u8>(
-            bytes,
-            kSizeOfSha256Digest,
-            __Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_),
-        );
+        rt::memmove_inline(__Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_), bytes, 32usize);
     }
 }
 
 impl SerializedCodeData {
-    // The data header consists of uint32_t-sized entries (except for the 256-bit
-    // source hash):
+    /// The data header consists of uint32_t-sized entries (except for the 256-bit
+    /// source hash):
     pub const kVersionHashOffset: u32 = SerializedData::kTrustedPayloadLengthOffset + kUInt32Size as u32;
 
     pub const kSourceHashOffset: u32 = Self::kVersionHashOffset + kUInt32Size as u32;
@@ -1997,7 +2036,7 @@ pub static CodeSerializer_VTABLE: rt::Const<(rt::VTable<CodeSerializer_vtable>,)
     },
 },));
 
-// The external pointer tags that a code cache may contain.
+/// The external pointer tags that a code cache may contain.
 pub static CodeSerializer_kSerializableExternalPointerTags: rt::Const<array_ExternalPointerTag_0> =
     rt::Const::new(rt::zeroed());
 
@@ -2018,9 +2057,9 @@ impl CodeSerializer {
         &raw mut (*this).trusted_serializer_
     }
 
-    // Slices usually refer to the script source (e.g. debug magic comment
-    // values), which is an attached object: off-thread deserialization attaches
-    // a placeholder instead of the source.
+    /// Slices usually refer to the script source (e.g. debug magic comment
+    /// values), which is an attached object: off-thread deserialization attaches
+    /// a placeholder instead of the source.
     #[inline]
     pub unsafe fn SerializeSlicedStringsAsSequentialStrings(this: *const Self) -> bool { true }
 }

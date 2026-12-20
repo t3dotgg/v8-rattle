@@ -139,48 +139,48 @@ use crate::src::wasm::turboshaft_graph_interface::{
 use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
 use crate::src::wasm::wasm_code_manager::WasmCodeManager_NewNativeModule_Lambda;
 
-// A non-owning reference to any invocable object (e.g. function pointer, method
-// pointer, functor, lambda, et cetera) suitable for use as a type-erased
-// argument to ForEach-style functions or other visitor patterns that:
-//
-// - do not need to copy or take ownership of the argument
-// - synchronously call the invocable that was passed as an argument
-//
-// `base::FunctionRef` makes no heap allocations: it is trivially copyable and
-// should be passed by value.
-//
-// `base::FunctionRef` has no null/empty state: a `base::FunctionRef` is always
-// valid to invoke.
-//
-// The usual lifetime precautions for other non-owning references types (e.g.
-// `std::string_view`, `base::span`) also apply to `base::FunctionRef`.
-// `base::FunctionRef` should typically be used as an argument; returning a
-// `base::FunctionRef` or storing a `base::FunctionRef` as a field is dangerous
-// and likely to result in lifetime bugs.
-//
-// `base::RepeatingCallback` and `base::BindRepeating()` is another common way
-// to represent type-erased invocable objects. In contrast, it requires a heap
-// allocation and is not trivially copyable. It should be used when there are
-// ownership requirements (e.g. partial application of arguments to a function
-// stored for asynchronous execution).
-//
-// Note: `base::FunctionRef` is similar to `absl::FunctionRef<R(Args...)>`, but
-// with stricter conversions between function types. Return type conversions are
-// allowed (e.g. `int` -> `bool`, `Derived*` -> `Base*`); other than that,
-// function parameter types must match exactly, and return values may not be
-// silently discarded, e.g. `absl::FunctionRef` allows the following:
-//
-//   // Silently discards `42`.
-//   [] (absl::FunctionRef<void()> r) {
-//     r();
-//   }([] { return 42; });
-//
-// But with `base::FunctionRef`:
-//
-//   // Does not compile!
-//   [] (base::FunctionRef<void()> r) {
-//     r();
-//   }([] { return 42; });
+/// A non-owning reference to any invocable object (e.g. function pointer, method
+/// pointer, functor, lambda, et cetera) suitable for use as a type-erased
+/// argument to ForEach-style functions or other visitor patterns that:
+///
+/// - do not need to copy or take ownership of the argument
+/// - synchronously call the invocable that was passed as an argument
+///
+/// `base::FunctionRef` makes no heap allocations: it is trivially copyable and
+/// should be passed by value.
+///
+/// `base::FunctionRef` has no null/empty state: a `base::FunctionRef` is always
+/// valid to invoke.
+///
+/// The usual lifetime precautions for other non-owning references types (e.g.
+/// `std::string_view`, `base::span`) also apply to `base::FunctionRef`.
+/// `base::FunctionRef` should typically be used as an argument; returning a
+/// `base::FunctionRef` or storing a `base::FunctionRef` as a field is dangerous
+/// and likely to result in lifetime bugs.
+///
+/// `base::RepeatingCallback` and `base::BindRepeating()` is another common way
+/// to represent type-erased invocable objects. In contrast, it requires a heap
+/// allocation and is not trivially copyable. It should be used when there are
+/// ownership requirements (e.g. partial application of arguments to a function
+/// stored for asynchronous execution).
+///
+/// Note: `base::FunctionRef` is similar to `absl::FunctionRef<R(Args...)>`, but
+/// with stricter conversions between function types. Return type conversions are
+/// allowed (e.g. `int` -> `bool`, `Derived*` -> `Base*`); other than that,
+/// function parameter types must match exactly, and return values may not be
+/// silently discarded, e.g. `absl::FunctionRef` allows the following:
+///
+///   // Silently discards `42`.
+///   [] (absl::FunctionRef<void()> r) {
+///     r();
+///   }([] { return 42; });
+///
+/// But with `base::FunctionRef`:
+///
+///   // Does not compile!
+///   [] (base::FunctionRef<void()> r) {
+///     r();
+///   }([] { return 42; });
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionRef<T> {
@@ -231,8 +231,8 @@ pub type base_FunctionRef_fn_5e21f = FunctionRef<unsafe fn(usize, usize, i32)>;
 pub type base_FunctionRef_fn_a13bc = FunctionRef<unsafe fn(usize, u8, u8)>;
 
 impl FunctionRef<unsafe fn(usize) -> bool> {
-    // `LIFETIME_BOUND` is important; since `FunctionRef` retains
-    // only a reference to `functor`, `functor` must outlive `this`.
+    /// `LIFETIME_BOUND` is important; since `FunctionRef` retains
+    /// only a reference to `functor`, `functor` must outlive `this`.
     #[inline]
     pub unsafe fn base_new_Lambda_Lambda_ref_102_88790(functor: *const Isolate_RetryCustomAllocate_Lambda) -> Self {
         Self {

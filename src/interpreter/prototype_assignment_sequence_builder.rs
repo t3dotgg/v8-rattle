@@ -24,7 +24,7 @@ use crate::src::objects::union::Union_Smi_d88a;
 use crate::src::zone::zone_containers::ZoneVector_379b;
 
 impl ProtoAssignmentSeqBuilder {
-    // Populate the boilerplate description.
+    /// Populate the boilerplate description.
     pub unsafe fn BuildBoilerplateDescription_Isolate(this: *mut Self, isolate: *mut Isolate, script: Handle<Script>) {
         if !(*this).boilerplate_description_.base.is_null() {
             return;
@@ -100,7 +100,6 @@ impl ProtoAssignmentSeqBuilder {
         (*this).boilerplate_description_ = boilerplate_description;
     }
 
-    // static
     pub unsafe fn GetBoilerplateValue_Isolate(
         expression: *mut Expression,
         isolate: *mut Isolate,
@@ -154,7 +153,7 @@ impl ProtoAssignmentSeqBuilder {
         (*this).boilerplate_description_ = Handle::<ObjectBoilerplateDescription>::new();
     }
 
-    // Get the boilerplate description, populating it if necessary.
+    /// Get the boilerplate description, populating it if necessary.
     #[inline]
     pub unsafe fn GetOrBuildBoilerplateDescription_Isolate(
         this: *mut Self,

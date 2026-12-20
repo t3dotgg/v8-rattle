@@ -26,8 +26,8 @@ impl __equal_to {
     pub unsafe fn __Cr_call_T_T_const_26_0c271<T: Copy>(self, __x: *mut T, __y: *mut T) -> bool { __x == __y }
 }
 
-// The definition is required because __less is part of the ABI, but it's empty
-// because all comparisons should be transparent.
+/// The definition is required because __less is part of the ABI, but it's empty
+/// because all comparisons should be transparent.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr___less_a4035<_T1> {

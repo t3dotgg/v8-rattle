@@ -6,11 +6,11 @@
 
 use crate::src::base::logging::V8_Fatal;
 
-// WARNING: Phases in this list should be sorted by when they appear in the
-// pipeline. This is then used by the printer/verifier to print/verify
-// invariants that only hold (or don't hold) after some specific phases. For
-// instance, after the AnyUseMarking phase, nodes have regalloc data that the
-// printer can print.
+/// WARNING: Phases in this list should be sorted by when they appear in the
+/// pipeline. This is then used by the printer/verifier to print/verify
+/// invariants that only hold (or don't hold) after some specific phases. For
+/// instance, after the AnyUseMarking phase, nodes have regalloc data that the
+/// printer can print.
 pub type MaglevPhase = u32;
 pub const kNone: MaglevPhase = 0;
 pub const kMaglevGraphBuilding: MaglevPhase = 1;

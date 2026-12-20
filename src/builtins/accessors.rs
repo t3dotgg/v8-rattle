@@ -117,8 +117,10 @@ pub unsafe fn CheckForName(
 }
 
 impl Accessors {
-    // Returns true for properties that are accessors to object fields.
-    // If true, *object_offset contains offset of object field.
+    /// Returns true for properties that are accessors to object fields.
+    /// If true, the matching FieldIndex is returned through |field_index|.
+    /// Returns true for properties that are accessors to object fields.
+    /// If true, *object_offset contains offset of object field.
     pub unsafe fn IsJSObjectFieldAccessor(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -185,9 +187,9 @@ impl Accessors {
         MaybeDirectHandle::<Object>::new_T_259::<Object>(value)
     }
 
-    //
-    // Accessors::ReconfigureToDataProperty
-    //
+    ///
+    /// Accessors::ReconfigureToDataProperty
+    ///
     pub unsafe fn ReconfigureToDataProperty(
         key: Local<crate::include::v8_primitive::Name>,
         val: Local<Value>,
@@ -221,6 +223,10 @@ impl Accessors {
             );
         }
     }
+
+    //
+    // Accessors::ArgumentsIterator
+    //
 
     pub unsafe fn ArgumentsIteratorGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -257,6 +263,10 @@ impl Accessors {
         );
         Self::MakeAccessor(isolate, name, Some(Self::ArgumentsIteratorGetter_plain), None)
     }
+
+    //
+    // Accessors::ArrayLength
+    //
 
     pub unsafe fn ArrayLengthGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -366,6 +376,8 @@ impl Accessors {
             return;
         }
         if JSArray::SetLength(isolate, array, length).v8_IsNothing_const_179c1() {
+            // TODO(victorgomes): AccessorNameBooleanSetterCallback does not handle
+            // exceptions.
             V8_Fatal(c"Fatal JavaScript invalid array length %u".as_ptr(), rt::va!(length));
         }
         let mut actual_new_len: u32 = 0;
@@ -441,6 +453,10 @@ impl Accessors {
             Some(Self::ArrayLengthSetter_plain),
         )
     }
+
+    //
+    // Accessors::ModuleNamespaceEntry
+    //
 
     pub unsafe fn ModuleNamespaceEntryGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -558,6 +574,10 @@ impl Accessors {
         )
     }
 
+    //
+    // Accessors::StringLength
+    //
+
     pub unsafe fn StringLengthGetter(
         name: Local<crate::include::v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
@@ -607,6 +627,10 @@ impl Accessors {
             None,
         )
     }
+
+    //
+    // Accessors::FunctionPrototype
+    //
 
     pub unsafe fn FunctionPrototypeGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -683,6 +707,10 @@ impl Accessors {
         )
     }
 
+    //
+    // Accessors::FunctionLength
+    //
+
     pub unsafe fn FunctionLengthGetter(
         name: Local<crate::include::v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
@@ -724,6 +752,10 @@ impl Accessors {
             Some(Self::ReconfigureToDataProperty_plain),
         )
     }
+
+    //
+    // Accessors::FunctionName
+    //
 
     pub unsafe fn FunctionNameGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -769,6 +801,10 @@ impl Accessors {
         )
     }
 }
+
+//
+// Accessors::FunctionArguments
+//
 
 pub unsafe fn ArgumentsFromDeoptInfo(frame: *mut JavaScriptFrame, inlined_frame_index: i32) -> Handle<JSObject> {
     let isolate = StackFrame::isolate(frame as *const StackFrame);
@@ -866,10 +902,13 @@ pub unsafe fn GetFrameArguments(
             AllocationHint::new(),
         ),
     );
+    // Copy the parameters to the arguments object.
     for i in 0..length {
         let mut value: Tagged_Object =
             CommonFrameWithJSLinkage::GetParameter(frame as *const CommonFrameWithJSLinkage, i as i32);
         if IsTheHole(value) {
+            // Generators currently use holes as dummy arguments when resuming.  We
+            // must not leak those.
             Tagged_Object::op_assign(
                 &raw mut value,
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -924,6 +963,9 @@ pub unsafe fn GetFrameArguments(
 }
 
 impl Accessors {
+    /// Accessor function called directly from the runtime system. Returns the
+    /// newly materialized arguments object for the given {frame}. Note that for
+    /// optimized frames it is possible to specify an {inlined_jsframe_index}.
     pub unsafe fn FunctionGetArguments(frame: *mut JavaScriptFrame, inlined_jsframe_index: i32) -> Handle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
         let requested_frame_fp = StackFrame::fp(frame as *const StackFrame);
@@ -944,6 +986,7 @@ impl Accessors {
                 JavaScriptStackFrameIterator::Advance(it);
             }
         }
+        // Requested frame not found.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -960,7 +1003,9 @@ pub unsafe fn AllowAccessToFunction(
 }
 
 impl Accessors {
-    // static
+    /// Used to implement legacy .arguments and .caller.
+    ///
+    /// TODO(https://crbug.com/414525205): Move these out of accessors.
     pub unsafe fn GetLegacyFunctionArguments(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -1024,6 +1069,10 @@ impl Accessors {
     }
 }
 
+//
+// Accessors::FunctionCaller
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameFunctionIterator {
@@ -1053,8 +1102,8 @@ impl FrameFunctionIterator {
         Self::GetFrames(this);
     }
 
-    // Iterate through functions until the first occurrence of 'function'.
-    // Returns true if one is found, and false if the iterator ends before.
+    /// Iterate through functions until the first occurrence of 'function'.
+    /// Returns true if one is found, and false if the iterator ends before.
     #[inline]
     pub unsafe fn Find(this: *mut Self, function: DirectHandle<JSFunction>) -> bool {
         loop {
@@ -1068,10 +1117,10 @@ impl FrameFunctionIterator {
         true
     }
 
-    // Iterate through functions, at least one step, until the first candidate
-    // is found that is not toplevel and either user-provided JavaScript or
-    // "native" (not defined in user-provided scripts, but directly exposed).
-    // Returns true if one is found, and false if the iterator ends before.
+    /// Iterate through functions, at least one step, until the first candidate
+    /// is found that is not toplevel and either user-provided JavaScript or
+    /// "native" (not defined in user-provided scripts, but directly exposed).
+    /// Returns true if one is found, and false if the iterator ends before.
     #[inline]
     pub unsafe fn FindNextNonTopLevelNativeOrUserJavaScript(this: *mut Self) -> bool {
         loop {
@@ -1091,11 +1140,11 @@ impl FrameFunctionIterator {
         true
     }
 
-    // In case of inlined frames the function could have been materialized from
-    // deoptimization information. If that is the case we need to make sure that
-    // subsequent call will see the same function, since we are about to hand out
-    // the value to JavaScript. Make sure to store the materialized value and
-    // trigger a deoptimization of the underlying frame.
+    /// In case of inlined frames the function could have been materialized from
+    /// deoptimization information. If that is the case we need to make sure that
+    /// subsequent call will see the same function, since we are about to hand out
+    /// the value to JavaScript. Make sure to store the materialized value and
+    /// trigger a deoptimization of the underlying frame.
     #[inline]
     pub unsafe fn MaterializeFunction(this: *mut Self) -> DirectHandle<JSFunction> {
         if (*this).inlined_frame_index_ == 0 {
@@ -1168,6 +1217,8 @@ impl FrameFunctionIterator {
             FrameSummaries::op_assign(&raw mut (*this).summaries_, t_1.live());
         }
         if FrameSummaries::size(&raw const (*this).summaries_) == 0 {
+            // We skip method wrappers from summaries and stack traces, because
+            // they are not interesting.
             return;
         }
         (*this).inlined_frame_index_ = FrameSummaries::size(&raw const (*this).summaries_);
@@ -1215,7 +1266,6 @@ pub unsafe fn FindCaller(isolate: *mut Isolate, function: DirectHandle<JSFunctio
 }
 
 impl Accessors {
-    // static
     pub unsafe fn GetLegacyFunctionCaller(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -1234,6 +1284,10 @@ impl Accessors {
         };
         result
     }
+
+    //
+    // Accessors::BoundFunctionLength
+    //
 
     pub unsafe fn BoundFunctionLengthGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -1279,6 +1333,10 @@ impl Accessors {
             Some(Self::ReconfigureToDataProperty_plain),
         )
     }
+
+    //
+    // Accessors::BoundFunctionName
+    //
 
     pub unsafe fn BoundFunctionNameGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -1326,6 +1384,10 @@ impl Accessors {
         )
     }
 
+    //
+    // Accessors::WrappedFunctionLength
+    //
+
     pub unsafe fn WrappedFunctionLengthGetter(
         name: Local<crate::include::v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
@@ -1370,6 +1432,10 @@ impl Accessors {
             Some(Self::ReconfigureToDataProperty_plain),
         )
     }
+
+    //
+    // Accessors::InstantiateLazyFunction
+    //
 
     pub unsafe fn InstantiateLazyClosureGetter(
         name: Local<crate::include::v8_primitive::Name>,
@@ -1485,6 +1551,10 @@ impl Accessors {
         info
     }
 
+    //
+    // Accessors::ValueUnavailable
+    //
+
     pub unsafe fn ValueUnavailableGetter(
         name: Local<crate::include::v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
@@ -1563,6 +1633,10 @@ impl Accessors {
         )
     }
 
+    //
+    // Accessors::WrappedFunctionName
+    //
+
     pub unsafe fn WrappedFunctionNameGetter(
         name: Local<crate::include::v8_primitive::Name>,
         info: *const PropertyCallbackInfo<Value>,
@@ -1609,6 +1683,10 @@ impl Accessors {
             Some(Self::ReconfigureToDataProperty_plain),
         )
     }
+
+    //
+    // Accessors::ErrorStack
+    //
 
     pub unsafe fn ErrorStackGetter(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -1683,6 +1761,8 @@ impl Accessors {
         }
     }
 }
+
+// Accessors contains all predefined proxy accessors.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

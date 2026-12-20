@@ -479,6 +479,10 @@ pub unsafe fn FindEphemeronEdge(
     std::ptr::null::<crate::include::v8_profiler::HeapGraphEdge>()
 }
 
+// The following functions are not Wasm-specific, but are only used in a
+// Wasm-specific test. As long as this is the case we only define them if Wasm
+// is enabled to avoid warnings about unused functions.
+
 pub unsafe fn GetProperties(ret: *mut vector_string, isolate: *mut Isolate, node: *const HeapGraphNode) {
     let num_children = HeapGraphNode::GetChildrenCount(node);
     vector_string::__Cr_ctor_usize_2dce7(ret, num_children as usize);
@@ -577,7 +581,7 @@ pub unsafe fn EnsureNoUninstrumentedInternals(isolate: *mut Isolate, node: *cons
     }
 }
 
-// Check that snapshot has no unretained entries except root.
+/// Check that snapshot has no unretained entries except root.
 pub unsafe fn ValidateSnapshot(snapshot: *const HeapSnapshot, depth: i32) -> bool {
     let heap_snapshot = snapshot as *mut crate::src::profiler::heap_snapshot_generator::HeapSnapshot;
     rt::local!(visited, PointerTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_9936_Impl>);
@@ -846,6 +850,7 @@ pub unsafe fn TestHeapSnapshotObjectSizes() {
         c"b".as_ptr(),
     );
     rt::check!(!x2.is_null(), V8_Fatal, c"x2");
+    // Test sizes.
     let _cmp = CmpNEImpl_i32_i32(0, HeapGraphNode::GetShallowSize(x) as i32);
     rt::check!(_cmp, V8_Fatal, c"0 != static_cast<int>(x->GetShallowSize())");
     let _cmp = CmpNEImpl_i32_i32(0, HeapGraphNode::GetShallowSize(x1) as i32);
@@ -1085,6 +1090,9 @@ pub unsafe fn TestHeapSnapshotCodeObjects() {
         c"shared".as_ptr(),
     );
     rt::check!(!lazy_sfi.is_null(), V8_Fatal, c"lazy_sfi");
+    // TODO(leszeks): Check that there's bytecode on the compiled function, but
+    // not the lazy function.
+
     // Verify that non-compiled function doesn't contain references to "x"
     // literal, while compiled function does. The scope info is stored in
     // ScopeInfo objects attached to the SharedFunctionInfo.
@@ -1969,7 +1977,7 @@ pub static TestHeapSnapshotExternalString_kPropertyName4: rt::Const<[i8; 23]> =
 pub static TestHeapSnapshotExternalString_kPropertyName5: rt::Const<[i8; 22]> =
     rt::Const::new(rt::chars(b"fifth external string"));
 
-// TODO(https://crbug.com/333672197): remove.
+/// TODO(https://crbug.com/333672197): remove.
 pub unsafe fn GetHiddenPrototype(isolate: *mut Isolate, global_proxy: Local<Object>) -> Local<Object> {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let i_global_proxy =
@@ -2279,6 +2287,7 @@ pub unsafe fn TestHeapSnapshotWeakCollection() {
     let count = HeapGraphNode::GetChildrenCount(wm_table);
     while i < count {
         let prop = HeapGraphNode::GetChild(wm_table, i);
+        // Verify NO edge to k.
         let _cmp = base_CmpNEImpl_T_T_425_f95b9(
             HeapGraphNode::GetId(k),
             HeapGraphNode::GetId(crate::include::v8_profiler::HeapGraphEdge::GetToNode(prop)),
@@ -2575,7 +2584,7 @@ pub unsafe fn CompileModuleForSnapshot(isolate: *mut Isolate, name: *const i8, s
     ))
 }
 
-// Evaluates a module whose imports all resolve to deferred_module_dependency.
+/// Evaluates a module whose imports all resolve to deferred_module_dependency.
 pub unsafe fn EvaluateModuleForSnapshot(context: Local<Context>, name: *const i8, source: *const i8) {
     let module = CompileModuleForSnapshot(CcTest::isolate(), name, source);
     rt::check!(
@@ -2591,8 +2600,8 @@ pub unsafe fn EvaluateModuleForSnapshot(context: Local<Context>, name: *const i8
     MaybeLocal::<Promise>::ToLocalChecked(&mut Module::Evaluate(Local::<Module>::op_arrow(&raw const module), context));
 }
 
-// Returns whether |to| can be reached from |from| by following at most |depth|
-// edges.
+/// Returns whether |to| can be reached from |from| by following at most |depth|
+/// edges.
 pub unsafe fn IsReachable(from: *const HeapGraphNode, to: *const HeapGraphNode, depth: i32) -> bool {
     if HeapGraphNode::GetId(from) == HeapGraphNode::GetId(to) {
         return true;
@@ -2615,6 +2624,9 @@ pub unsafe fn IsReachable(from: *const HeapGraphNode, to: *const HeapGraphNode, 
     false
 }
 
+/// A deferred module namespace must reference its module in heap snapshots,
+/// and the module must reference both its namespaces and, once evaluated, its
+/// exports. Taking a snapshot must not evaluate the deferred module.
 pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_defer_import_eval, true);
     rt::local!(env, LocalContext);
@@ -2682,6 +2694,7 @@ pub unsafe fn TestHeapSnapshotDeferredModuleNamespace() {
     rt::check!(_cmp, V8_Fatal, c"std::string_view{\"Deferred Module\"} == std::string_view{GetName(ns)}");
     let mut module = GetChildByName(ns, c"system / SourceTextModule".as_ptr());
     rt::check!(!module.is_null(), V8_Fatal, c"(module) != nullptr");
+    // The module holds the namespace through a Cell.
     rt::check!(IsReachable(module, ns, 2), V8_Fatal, c"IsReachable(module, ns, 2)");
     // Evaluate the module, and import it eagerly as well.
     CompileRun(c"ns.foo".as_ptr());
@@ -2895,6 +2908,7 @@ pub unsafe fn TestHeapSnapshotInternalReferences() {
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let global_node = GetGlobalObject(snapshot, true);
+    // The first reference will not present, because it's a Smi.
     rt::check!(
         GetProperty(
             LocalContext::isolate(env),
@@ -2906,6 +2920,7 @@ pub unsafe fn TestHeapSnapshotInternalReferences() {
         V8_Fatal,
         c"!GetProperty(env.isolate(), global_node, v8::HeapGraphEdge::kInternal, \"0\")"
     );
+    // The second reference is to an object.
     rt::check!(
         !GetProperty(
             LocalContext::isolate(env),
@@ -3814,6 +3829,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
                 rt::check!(_cmp, V8_Fatal, c"entries_size > stats_update.entries_size()");
                 let _cmp = base_CmpEQImpl_T_T_424_88ed3(1, TestStatsStream::entries_count(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"1u == stats_update.entries_count()");
+                // Two strings from forth interval were released.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(4, TestStatsStream::first_interval_index(stats_update));
                 rt::check!(_cmp, V8_Fatal, c"4 == stats_update.first_interval_index()");
             }
@@ -3830,6 +3846,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
             rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_size()");
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, TestStatsStream::entries_count(stats_update));
             rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_count()");
+            // The last string from forth interval was released.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(4, TestStatsStream::first_interval_index(stats_update));
             rt::check!(_cmp, V8_Fatal, c"4 == stats_update.first_interval_index()");
         }
@@ -3846,6 +3863,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_size()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(0, TestStatsStream::entries_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"0u == stats_update.entries_count()");
+        // The only string from the second interval was released.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, TestStatsStream::first_interval_index(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2 == stats_update.first_interval_index()");
     }
@@ -3877,6 +3895,7 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         entries_size = TestStatsStream::entries_size(stats_update);
         let _cmp = CmpLTImpl_u32_u32(0, entries_size);
         rt::check!(_cmp, V8_Fatal, c"0u < entries_size = stats_update.entries_size()");
+        // They are the array and its buffer.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, TestStatsStream::entries_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2u == stats_update.entries_count()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(8, TestStatsStream::first_interval_index(stats_update));
@@ -3896,6 +3915,8 @@ pub unsafe fn TestHeapSnapshotObjectsStats() {
         GetHeapStatsUpdate(stats_update, heap_profiler, std::ptr::null_mut::<u32>());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, TestStatsStream::intervals_count(stats_update));
         rt::check!(_cmp, V8_Fatal, c"1 == stats_update.intervals_count()");
+        // The first interval was changed because old buffer was collected.
+        // The second interval was changed because new buffer was allocated.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, TestStatsStream::updates_written(stats_update));
         rt::check!(_cmp, V8_Fatal, c"2 == stats_update.updates_written()");
         let _cmp = CmpLTImpl_u32_u32(entries_size, TestStatsStream::entries_size(stats_update));
@@ -3937,25 +3958,22 @@ pub unsafe fn TestHeapObjectIds() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let heap_profiler = Isolate::GetHeapProfiler(LocalContext::isolate(env));
     let kLength: i32 = 10;
-    let mut objects: [Local<Object>; 10] = {
-        rt::local!(v_1, [Local<Object>; 10]);
-        rt::construct_array(v_1 as *mut Local<Object>, 10usize, |e_2| *e_2 = Local::<Object>::new());
-        *v_1
-    };
+    rt::local!(objects, [Local<Object>; 10]);
+    rt::construct_array(objects as *mut Local<Object>, rt::len(objects), |e_1| *e_1 = Local::<Object>::new());
     rt::local!(ids, [u32; 10]);
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, false);
     for i in 0..kLength {
-        *(&raw mut objects as *mut Local<Object>).offset(i as isize) = Object::New(isolate);
+        *(objects as *mut Local<Object>).offset(i as isize) = Object::New(isolate);
     }
     {
-        rt::temp!(t_3, TestStatsStream);
-        GetHeapStatsUpdate(t_3.p(), heap_profiler, std::ptr::null_mut::<u32>());
-        t_3.live();
+        rt::temp!(t_2, TestStatsStream);
+        GetHeapStatsUpdate(t_2.p(), heap_profiler, std::ptr::null_mut::<u32>());
+        t_2.live();
     }
     for i in 0..kLength {
         let id = HeapProfiler::GetObjectId_Local_Value(
             heap_profiler,
-            Local::<Value>::new_T_373::<Object>(*(&raw mut objects as *mut Local<Object>).offset(i as isize)),
+            Local::<Value>::new_T_373::<Object>(*(objects as *mut Local<Object>).offset(i as isize)),
         );
         let _cmp = base_CmpNEImpl_T_T_425_f95b9(HeapProfiler::kUnknownObjectId, id);
         rt::check!(_cmp, V8_Fatal, c"v8::HeapProfiler::kUnknownObjectId != id");
@@ -3966,14 +3984,14 @@ pub unsafe fn TestHeapObjectIds() {
     for i in 0..kLength {
         let id = HeapProfiler::GetObjectId_Local_Value(
             heap_profiler,
-            Local::<Value>::new_T_373::<Object>(*(&raw mut objects as *mut Local<Object>).offset(i as isize)),
+            Local::<Value>::new_T_373::<Object>(*(objects as *mut Local<Object>).offset(i as isize)),
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(*(ids as *mut u32).offset(i as isize), id);
         rt::check!(_cmp, V8_Fatal, c"ids[i] == id");
         let obj = HeapProfiler::FindObjectById(heap_profiler, *(ids as *mut u32).offset(i as isize));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
-                Local::<Object>::op_arrow((&raw mut objects as *mut Local<Object>).offset(i as isize)) as *const Value,
+                Local::<Object>::op_arrow((objects as *mut Local<Object>).offset(i as isize)) as *const Value,
                 LocalContext::local(env),
                 obj
             )),
@@ -3985,7 +4003,7 @@ pub unsafe fn TestHeapObjectIds() {
     for i in 0..kLength {
         let id = HeapProfiler::GetObjectId_Local_Value(
             heap_profiler,
-            Local::<Value>::new_T_373::<Object>(*(&raw mut objects as *mut Local<Object>).offset(i as isize)),
+            Local::<Value>::new_T_373::<Object>(*(objects as *mut Local<Object>).offset(i as isize)),
         );
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(HeapProfiler::kUnknownObjectId, id);
         rt::check!(_cmp, V8_Fatal, c"v8::HeapProfiler::kUnknownObjectId == id");
@@ -4057,6 +4075,7 @@ pub unsafe fn TestHeapSnapshotGetNodeById() {
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
     let root = HeapSnapshot::GetRoot(snapshot);
     CheckChildrenIds(snapshot, root, 0, 3);
+    // Check a big id, which should not exist yet.
     rt::check!(
         HeapSnapshot::GetNodeById(snapshot, 0x1000000).is_null(),
         V8_Fatal,
@@ -4268,7 +4287,7 @@ pub unsafe fn TestTakeHeapSnapshotAborting() {
         TestActivityControl::done(&raw mut aborting_control),
     );
     rt::check!(_cmp, V8_Fatal, c"aborting_control.total() > aborting_control.done()");
-    let mut control = TestActivityControl::new(-1);
+    let mut control = TestActivityControl::new(-1); // Don't abort.
     let snapshot = HeapProfiler::TakeHeapSnapshot_ActivityControl_ptr(
         heap_profiler,
         &raw mut control as *mut ActivityControl,
@@ -4444,7 +4463,7 @@ impl EmbedderGraphBuilder_Node {
         this
     }
 
-    // v8::EmbedderGraph::Node
+    /// v8::EmbedderGraph::Node
     #[inline]
     pub unsafe fn Name(this: *mut Self) -> *const i8 { (*this).name_ }
 
@@ -4507,7 +4526,7 @@ impl EmbedderGraphBuilder_Group {
         this
     }
 
-    // v8::EmbedderGraph::EmbedderNode
+    /// v8::EmbedderGraph::EmbedderNode
     #[inline]
     pub unsafe fn IsRootNode(this: *mut Self) -> bool { true }
 }
@@ -4775,7 +4794,7 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId_RegularNode {
         this
     }
 
-    // v8::EmbedderGraph::Node
+    /// v8::EmbedderGraph::Node
     #[inline]
     pub unsafe fn Name(this: *mut Self) -> *const i8 { (*this).name_ }
 
@@ -4876,7 +4895,7 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId_RootNode {
         this
     }
 
-    // v8::EmbedderGraph::EmbedderNode
+    /// v8::EmbedderGraph::EmbedderNode
     #[inline]
     pub unsafe fn IsRootNode(this: *mut Self) -> bool { true }
 }
@@ -7277,6 +7296,7 @@ pub unsafe fn TestManyLocalsInSharedContext() {
         c"context".as_ptr(),
     );
     rt::check!(!context_object.is_null(), V8_Fatal, c"context_object");
+    // Check the objects are not duplicated in the context.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         (crate::src::objects::contexts::Context::MIN_CONTEXT_EXTENDED_SLOTS as i32)
             .wrapping_add(num_objects)
@@ -7407,6 +7427,7 @@ pub unsafe fn TestAllocationSitesAreVisible() {
     let array_val = HeapProfiler::FindObjectById(heap_profiler, HeapGraphNode::GetId(transition_info));
     rt::check!(Value::IsArray(Local::<Value>::op_arrow(&raw const array_val)), V8_Fatal, c"array_val->IsArray()");
     let array = Local::<Array>::v8_Cast_T_416_d5435::<Value>(array_val);
+    // Verify the array is "a" in the code above.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(3, Array::Length(Local::<Array>::op_arrow(&raw const array)));
     rt::check!(_cmp, V8_Fatal, c"3u == array->Length()");
     rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Integer>::op_arrow(&Integer::New(isolate, 3)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Array>::op_arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)))))), V8_Fatal, c"v8::Integer::New(isolate, 3) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
@@ -7549,7 +7570,7 @@ pub unsafe fn TestCheckCodeNames() {
         LocalContext::isolate(env),
         snapshot,
         &raw mut builtin_path1 as *mut *const i8,
-        size_of::<[i8; 3]>() as i32,
+        rt::len(&raw const builtin_path1) as i32,
     );
     rt::check!(!node.is_null(), V8_Fatal, c"node");
     let mut builtin_path2: [*const i8; 3] =
@@ -7558,7 +7579,7 @@ pub unsafe fn TestCheckCodeNames() {
         LocalContext::isolate(env),
         snapshot,
         &raw mut builtin_path2 as *mut *const i8,
-        size_of::<[i8; 3]>() as i32,
+        rt::len(&raw const builtin_path2) as i32,
     );
     rt::check!(!node.is_null(), V8_Fatal, c"node");
     rt::local!(node_name, String__Utf8Value);
@@ -7813,6 +7834,8 @@ pub unsafe fn TestTrackBumpPointerAllocations() {
     rt::check!(_cmp, V8_Fatal, c"node->allocation_size() >= 4 * node->allocation_count()");
     HeapProfiler::StopTrackingHeapObjects(heap_profiler);
     HeapProfiler::StartTrackingHeapObjects(heap_profiler, true);
+    // Now check that not all allocations are tracked if we manually reenable
+    // inline allocations.
     rt::check!(
         FlagValues::single_generation.to_bool() || !Heap::IsInlineAllocationEnabled(CcTest::heap()),
         V8_Fatal,
@@ -8452,7 +8475,7 @@ impl EmbedderNode {
         this
     }
 
-    // Graph::Node overrides.
+    /// Graph::Node overrides.
     #[inline]
     pub unsafe fn Name(this: *mut Self) -> *const i8 { (*this).name_ }
 
@@ -8517,14 +8540,14 @@ impl EmbedderRootNode {
         this
     }
 
-    // Graph::Node override.
+    /// Graph::Node override.
     #[inline]
     pub unsafe fn IsRootNode(this: *mut Self) -> bool { true }
 }
 
-// Used to pass the global object to the BuildEmbedderGraph callback.
-// Otherwise, the callback has to iterate the global handles to find the
-// global object.
+/// Used to pass the global object to the BuildEmbedderGraph callback.
+/// Otherwise, the callback has to iterate the global handles to find the
+/// global object.
 pub static global_object_pointer: rt::Global<*mut Local<Value>> = rt::Global::zeroed();
 
 pub unsafe fn BuildEmbedderGraph(v8_isolate: *mut Isolate, graph: *mut EmbedderGraph, data: *mut rt::c_void) {
@@ -9197,7 +9220,7 @@ impl EmbedderNodeWithPrefix {
         this
     }
 
-    // Graph::Node overrides.
+    /// Graph::Node overrides.
     #[inline]
     pub unsafe fn Name(this: *mut Self) -> *const i8 { (*this).name_ }
 
@@ -9713,7 +9736,7 @@ pub unsafe fn TestSamplingHeapProfilerApiSamples() {
             CmpEQImpl_i32_usize(0, unordered_set_u32::count_u32_ref(&raw const node_ids, &raw const (*node).node_id));
         rt::check!(_cmp, V8_Fatal, c"0 == node_ids.count(node->node_id)");
         unordered_set_u32::insert_u32_ref(&raw mut node_ids, &raw const (*node).node_id);
-        __Cr_vector_Node_ptr_71f02::__Cr_insert_T_T_T_539_c4e87(
+        __Cr_vector_Node_ptr_71f02::__Cr_insert_T_T_T_542_c4e87(
             &raw mut nodes_to_visit,
             __wrap_iter::<*const *mut AllocationProfile_Node>::new_T_56(__Cr_vector_Node_ptr_71f02::end(
                 &raw mut nodes_to_visit,
@@ -9802,7 +9825,7 @@ pub unsafe fn TestSamplingHeapProfilerSetInterval() {
     {
         rt::local!(range_2, vector_Sample);
         HeapProfiler::GetSamplingHeapProfilerSamples(range_2, heap_profiler);
-        let ___range1 = rt::guard(range_2);
+        let _range_2 = rt::guard(range_2);
         for s in rt::each(vector_Sample::begin(range_2).__i_, vector_Sample::end(range_2).__i_) {
             if (*s).sample_id > max_id_before {
                 let _cmp = CmpEQImpl_usize_usize(updated_interval, (*s).sample_interval);
@@ -9860,7 +9883,7 @@ pub unsafe fn TestSamplingHeapProfilerSampleIntervalSurvivesGC() {
     {
         rt::local!(range_1, vector_Sample);
         HeapProfiler::GetSamplingHeapProfilerSamples(range_1, heap_profiler);
-        let ___range1 = rt::guard(range_1);
+        let _range_1 = rt::guard(range_1);
         for s in rt::each(vector_Sample::begin(range_1).__i_, vector_Sample::end(range_1).__i_) {
             let _cmp = CmpEQImpl_usize_usize(interval, (*s).sample_interval);
             rt::check!(_cmp, V8_Fatal, c"interval == s.sample_interval");
@@ -9952,6 +9975,8 @@ pub unsafe fn TestSamplingHeapProfilerLeftTrimming() {
     HeapProfiler::StartSamplingHeapProfiler(heap_profiler, 64, 16, HeapProfiler::kSamplingNoFlags, None);
     CompileRun(c"for (var j = 0; j < 500; ++j) {\n  var a = [];\n  for (var i = 0; i < 5; ++i)\n      a[i] = i;\n  for (var i = 0; i < 3; ++i)\n      a.shift();\n}\n".as_ptr());
     InvokeMinorGC(CcTest::heap());
+    // Should not crash.
+
     HeapProfiler::StopSamplingHeapProfiler(heap_profiler);
 }
 
@@ -10115,6 +10140,7 @@ pub unsafe fn TestSamplingHeapProfilerSampleIsLive() {
             dead_samples = dead_samples.wrapping_add(1);
         }
     }
+    // We expect both retained and collected allocations in this profile.
     let _cmp = CmpGTImpl_i32_i32(live_samples, 0);
     rt::check!(_cmp, V8_Fatal, c"live_samples > 0");
     let _cmp = CmpGTImpl_i32_i32(dead_samples, 0);
@@ -10150,12 +10176,13 @@ pub unsafe fn NullSampleContextExtractor(p1: *mut Isolate) -> *mut rt::c_void {
     std::ptr::null_mut::<rt::c_void>()
 }
 
-// Checks that each sample's context is the one the counting extractor returned
-// for it, and returns the number of samples whose object was collected.
+/// Checks that each sample's context is the one the counting extractor returned
+/// for it, and returns the number of samples whose object was collected.
 pub unsafe fn CheckCountingSampleContexts(samples: *const vector_Sample) -> usize {
     rt::check!(!vector_Sample::empty(samples), V8_Fatal, c"!samples.empty()");
     let mut dead_samples: usize = 0;
     for sample in rt::each(vector_Sample::begin_const(samples).__i_, vector_Sample::end_const(samples).__i_) {
+        // Sample ids and extractor calls both count from 1.
         let _cmp = CmpEQImpl_void_ptr_void_ptr(((*sample).sample_id << 1) as *mut rt::c_void, (*sample).context);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(sample.sample_id << 1) == sample.context");
         if !(*sample).is_live {
@@ -10506,6 +10533,8 @@ pub unsafe fn TestSamplingHeapProfilerSampleDuringDeopt() {
     // Lazy deopt from runtime call from inlined callback function.
     let source: *const i8 = c"var b =   [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25];(function f() {  var result = 0;  var lazyDeopt = function(deopt) {    var callback = function(v,i,o) {      result += i;      if (i == 13 && deopt) {          %DeoptimizeNow();      }      return v;    };    b.map(callback);  };  %PrepareFunctionForOptimization(lazyDeopt);  lazyDeopt();  lazyDeopt();  %OptimizeFunctionOnNextCall(lazyDeopt);  lazyDeopt();  lazyDeopt(true);  lazyDeopt();})();".as_ptr();
     CompileRun(source);
+    // Should not crash.
+
     let mut profile = unique_ptr_AllocationProfile::new_165(HeapProfiler::GetAllocationProfile(heap_profiler));
     let _profile = rt::guard(&raw mut profile);
     rt::check!(profile.to_bool(), V8_Fatal, c"profile");
@@ -10876,7 +10905,7 @@ pub unsafe fn TestWeakReference() {
         unique_ptr_AssemblerBuffer::new_157(),
     );
     let _assm = rt::guard(assm);
-    Assembler::nop(assm);
+    Assembler::nop(assm); // supported on all architectures
     let mut desc = CodeDesc::new();
     Assembler::GetCode(assm, i_isolate, &raw mut desc);
     let code: DirectHandle<Code> = {
@@ -10983,6 +11012,9 @@ pub unsafe fn start_register_test_Bug8373_2() {
 }
 
 pub unsafe fn TestHeapSnapshotDeleteDuringTakeSnapshot() {
+    // Check that a heap snapshot can be deleted during GC while another one
+    // is being taken.
+
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -11141,6 +11173,7 @@ pub unsafe fn TestObjectRetainedInHandle() {
     );
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
+    // Make sure to keep the handle alive.
     rt::check!(!handle.is_null(), V8_Fatal, c"!handle.is_null()");
 }
 
@@ -11188,6 +11221,7 @@ pub unsafe fn TestObjectRetainedInDirectHandle() {
     };
     let snapshot = HeapProfiler::TakeHeapSnapshot(heap_profiler, &HeapProfiler_HeapSnapshotOptions::new());
     rt::check!(ValidateSnapshot(snapshot, 3), V8_Fatal, c"ValidateSnapshot(snapshot)");
+    // Make sure to keep the handle alive.
     rt::check!(!direct.is_null(), V8_Fatal, c"!direct.is_null()");
 }
 
@@ -11207,6 +11241,9 @@ pub unsafe fn start_register_test_ObjectRetainedInDirectHandle() {
     rt::at_exit!(register_test_ObjectRetainedInDirectHandle.p());
 }
 
+/// Regression test for crbug.com/579051834: The allocation tracker computes
+/// line ends of scripts lazily inside a no-GC scope. This must not allocate on
+/// the V8 heap (e.g. by flattening a non-flat script source).
 pub unsafe fn TestAllocationTrackerConsStringScriptSource() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -11378,7 +11415,7 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
     let module_object = MaybeLocal::<Value>::ToLocalChecked(&mut Object::CallAsConstructor(
         Local::<Object>::op_arrow(&raw const module_class),
         context,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const module_args) as i32,
         &raw mut module_args as *mut Local<Value>,
     ));
     let set_property = TestHeapSnapshotWithWasmInstance_Lambda_5340 { context, isolate };
@@ -11394,7 +11431,7 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
     let instance_object = MaybeLocal::<Value>::ToLocalChecked(&mut Object::CallAsConstructor(
         Local::<Object>::op_arrow(&raw const instance_class),
         context,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const instance_args) as i32,
         &raw mut instance_args as *mut Local<Value>,
     ));
     // Store the instance object as global "instance".
@@ -11516,6 +11553,8 @@ pub unsafe fn TestHeapSnapshotWithWasmInstance() {
         V8_Fatal,
         c"std::string_view{\"system / CppGCManaged (WasmNativeModule)\"} == std::string_view{*managed_name}"
     );
+    // The size of the CppGCManaged is computed from the size of the NativeModule.
+    // This is multiple kB, just conservatively assume >= 500b here.
     let _cmp = CmpLEImpl_i32_usize(500, HeapGraphNode::GetShallowSize(managed_node));
     rt::check!(_cmp, V8_Fatal, c"500 <= managed_node->GetShallowSize()");
 }

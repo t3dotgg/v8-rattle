@@ -61,6 +61,10 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl JSV8BreakIterator {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         (*this).locale_.internal_load_const_2c95f()
@@ -234,11 +238,11 @@ impl JSV8BreakIterator {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -336,11 +340,11 @@ impl JSV8BreakIterator {
                 std::ptr::null_mut::<rt::c_void>(),
             )
         {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -391,7 +395,7 @@ impl JSV8BreakIterator {
     }
 }
 
-// Extract type from options
+/// Extract type from options
 pub type JSV8BreakIterator_New_Type = i32;
 pub mod jsv8_break_iterator_new_type {
     pub const CHARACTER: i32 = 0;
@@ -461,6 +465,12 @@ pub struct JSV8BreakIterator_ResolvedOptions_Lambda {
 impl JSV8BreakIterator_ResolvedOptions_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, break_iterator: *mut BreakIterator) -> Handle<InternalizedString> {
+        // Since the developer calling the Intl.v8BreakIterator already know the
+        // type, we usually do not need to know the type unless the
+        // resolvedOptions() is called, we use the following trick to figure out the
+        // type instead of storing it with the JSV8BreakIterator object to save
+        // memory. This routine is not fast but should be seldom used only.
+
         // We need to clone a copy of break iterator because we need to setText to
         // it.
         let mut cloned_break_iterator = unique_ptr_BreakIterator::new_165(((**(break_iterator
@@ -479,15 +489,19 @@ impl JSV8BreakIterator_ResolvedOptions_Lambda {
         ((**(this_1 as *const *const BreakIterator_vtable)).setText)(this_1, data);
         let this_2 = cloned_break_iterator.op_arrow();
         match ((**(this_2 as *const *const BreakIterator_vtable)).next)(this_2) {
+            // After "H"
             1 => FactoryBase::<Factory>::internal_character_string_54e8f(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ),
+            // After "He"
             2 => FactoryBase::<Factory>::internal_word_string_1e275(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ),
+            // After "He "
             3 => FactoryBase::<Factory>::internal_line_string_952cb(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ),
+            // After "He is."
             6 => FactoryBase::<Factory>::internal_sentence_string_8b8f2(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
             ),

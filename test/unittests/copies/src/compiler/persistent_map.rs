@@ -50,6 +50,7 @@ impl PersistentMap_i32_i32 {
         PersistentMap_i32_i32_iterator::begin((*this).tree_, (*this).def_value_)
     }
 
+    /// Add or overwrite an existing key-value pair.
     pub unsafe fn Set(this: *mut Self, key: i32, mut new_value: i32) {
         Self::compiler_Modify_Lambda_i32_Lambda_407_84d4b(
             this,
@@ -58,6 +59,8 @@ impl PersistentMap_i32_i32 {
         );
     }
 
+    /// Modify an entry in-place, avoiding repeated search.
+    /// `F` is a functional that expects a `Value*` parameter to modify it.
     pub unsafe fn compiler_Modify_Lambda_i32_Lambda_407_84d4b(
         this: *mut Self,
         mut key: i32,

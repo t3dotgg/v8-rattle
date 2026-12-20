@@ -14,41 +14,41 @@ use crate::src::heap::cppgc_internal::globals::{
 };
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 
-// A bitmap for recording object starts. Objects have to be allocated at
-// minimum granularity of kGranularity.
-//
-// Depends on internals such as:
-// - kBlinkPageSize
-// - kAllocationGranularity
-//
-// ObjectStartBitmap supports concurrent reads from multiple threads but
-// only a single mutator thread can write to it. ObjectStartBitmap relies on
-// being allocated inside the same normal page.
+/// A bitmap for recording object starts. Objects have to be allocated at
+/// minimum granularity of kGranularity.
+///
+/// Depends on internals such as:
+/// - kBlinkPageSize
+/// - kAllocationGranularity
+///
+/// ObjectStartBitmap supports concurrent reads from multiple threads but
+/// only a single mutator thread can write to it. ObjectStartBitmap relies on
+/// being allocated inside the same normal page.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectStartBitmap {
-    // `fully_populated_` is used to denote that the bitmap is populated with all
-    // currently allocated objects on the page and is in a consistent state. It is
-    // used to guard against using the bitmap for finding headers during
-    // concurrent sweeping.
-    //
-    // Although this flag can be used by both the main thread and concurrent
-    // sweeping threads, it is not atomic. The flag should never be accessed by
-    // multiple threads at the same time. If data races are observed on this flag,
-    // it likely means that the bitmap is queried while concurrent sweeping is
-    // active, which is not supported and should be avoided.
+    /// `fully_populated_` is used to denote that the bitmap is populated with all
+    /// currently allocated objects on the page and is in a consistent state. It is
+    /// used to guard against using the bitmap for finding headers during
+    /// concurrent sweeping.
+    ///
+    /// Although this flag can be used by both the main thread and concurrent
+    /// sweeping threads, it is not atomic. The flag should never be accessed by
+    /// multiple threads at the same time. If data races are observed on this flag,
+    /// it likely means that the bitmap is queried while concurrent sweeping is
+    /// active, which is not supported and should be avoided.
     pub fully_populated_: bool,
-    // The bitmap contains a bit for every kGranularity aligned address on a
-    // a NormalPage, i.e., for a page of size kBlinkPageSize.
+    /// The bitmap contains a bit for every kGranularity aligned address on a
+    /// a NormalPage, i.e., for a page of size kBlinkPageSize.
     pub object_start_bit_map_: __Cr_array_b7f31<u8, 2048>,
 }
 
 impl ObjectStartBitmap {
-    // Granularity of addresses added to the bitmap.
+    /// Granularity of addresses added to the bitmap.
     #[inline]
     pub unsafe fn Granularity() -> usize { kAllocationGranularity }
 
-    // Maximum number of entries in the bitmap.
+    /// Maximum number of entries in the bitmap.
     #[inline]
     pub unsafe fn MaxEntries() -> usize { Self::kReservedForBitmap * Self::kBitsPerCell }
 
@@ -68,8 +68,11 @@ impl ObjectStartBitmap {
         Self::MarkAsFullyPopulated(this);
     }
 
+    /// Finds an object header based on an
+    /// address_maybe_pointing_to_the_middle_of_object. Will search for an object
+    /// start in decreasing address order.
     #[inline]
-    pub unsafe fn FindHeader<const mode: u8>(
+    pub unsafe fn FindHeader<const MODE: u8>(
         this: *const Self,
         address_maybe_pointing_to_the_middle_of_object: *const u8,
     ) -> *mut HeapObjectHeader {
@@ -78,11 +81,11 @@ impl ObjectStartBitmap {
         let mut object_start_number = object_offset / kAllocationGranularity;
         let mut cell_index = object_start_number / Self::kBitsPerCell;
         let bit = object_start_number & Self::kCellMask;
-        let mut byte = Self::load::<mode>(this, cell_index)
+        let mut byte = Self::load::<MODE>(this, cell_index)
             & (1i32.wrapping_shl(bit.wrapping_add(1) as u32) as u8).wrapping_sub(1);
         while byte == 0 && cell_index != 0 {
             cell_index = cell_index.wrapping_sub(1);
-            byte = Self::load::<mode>(this, cell_index);
+            byte = Self::load::<MODE>(this, cell_index);
         }
         if byte == 0 {
             return std::ptr::null_mut::<HeapObjectHeader>();
@@ -97,12 +100,12 @@ impl ObjectStartBitmap {
     }
 
     #[inline]
-    pub unsafe fn SetBit<const mode: u8>(this: *mut Self, header_address: *const u8) {
+    pub unsafe fn SetBit<const MODE: u8>(this: *mut Self, header_address: *const u8) {
         let mut cell_index: usize = 0;
         let mut object_bit: usize = 0;
         Self::ObjectStartIndexAndBit(this, header_address, &raw mut cell_index, &raw mut object_bit);
         // Only a single mutator thread can write to the bitmap, so no need for CAS.
-        Self::store::<mode>(
+        Self::store::<MODE>(
             this,
             cell_index,
             Self::load::<0>(this, cell_index) | 1i32.wrapping_shl(object_bit as u32) as u8,
@@ -110,11 +113,11 @@ impl ObjectStartBitmap {
     }
 
     #[inline]
-    pub unsafe fn ClearBit<const mode: u8>(this: *mut Self, header_address: *const u8) {
+    pub unsafe fn ClearBit<const MODE: u8>(this: *mut Self, header_address: *const u8) {
         let mut cell_index: usize = 0;
         let mut object_bit: usize = 0;
         Self::ObjectStartIndexAndBit(this, header_address, &raw mut cell_index, &raw mut object_bit);
-        Self::store::<mode>(
+        Self::store::<MODE>(
             this,
             cell_index,
             Self::load::<0>(this, cell_index) & !(1i32.wrapping_shl(object_bit as u32) as u8),
@@ -163,9 +166,13 @@ impl ObjectStartBitmap {
         *bit = object_start_number & Self::kCellMask;
     }
 
+    /// Marks the bitmap as fully populated. Unpopulated bitmaps are in an
+    /// inconsistent state and must be populated before they can be used to find
+    /// object headers.
     #[inline]
     pub unsafe fn MarkAsFullyPopulated(this: *mut Self) { (*this).fully_populated_ = true; }
 
+    /// Clear the object start bitmap.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         (*this).fully_populated_ = false;

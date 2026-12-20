@@ -19,6 +19,8 @@ use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::string::string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_DefaultPlatform_0bd6(__location: *mut DefaultPlatform) -> *mut DefaultPlatform {
     rt::new_at(
@@ -80,6 +82,11 @@ pub unsafe fn __construct_at_414c(
 ) -> *mut pair<string, string> {
     construct_at_d261(__location, __args, __args_3, __args_4)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_DefaultPlatform(__loc: *mut DefaultPlatform) {

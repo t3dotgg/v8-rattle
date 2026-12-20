@@ -31,19 +31,19 @@ pub unsafe fn GetMachineRepresentation_ValueTypeBase(type_: ValueTypeBase) -> Ma
 #[inline]
 pub unsafe fn GetMachineRepresentation(type_: MachineType) -> MachineRepresentation { type_.representation() }
 
-// This shared helper ensures that {GetWasmCallDescriptor} and
-// {SignatureHasher::Hash} remain in sync.
-// The {SigType} type must match the {Signature} class, i.e. must support:
-//    size_t parameter_count();
-//    size_t return_count();
-//    T GetParam(size_t index);   for T in {ValueType, MachineType}
-//    T GetReturn(size_t index);  for T in {ValueType, MachineType}
-// The {ResultCollector} type must match the {LocationSignature::Builder}
-// class, i.e. must support:
-//    void AddParamAt(size_t index, LinkageLocation location);
-//    void AddReturnAt(size_t index, LinkageLocation location);
-// {extra_callable_param} configures adding the implicit "callable" parameter
-// that import call wrappers have, hard-coded to use the kJSFunctionRegister.
+/// This shared helper ensures that {GetWasmCallDescriptor} and
+/// {SignatureHasher::Hash} remain in sync.
+/// The {SigType} type must match the {Signature} class, i.e. must support:
+///    size_t parameter_count();
+///    size_t return_count();
+///    T GetParam(size_t index);   for T in {ValueType, MachineType}
+///    T GetReturn(size_t index);  for T in {ValueType, MachineType}
+/// The {ResultCollector} type must match the {LocationSignature::Builder}
+/// class, i.e. must support:
+///    void AddParamAt(size_t index, LinkageLocation location);
+///    void AddReturnAt(size_t index, LinkageLocation location);
+/// {extra_callable_param} configures adding the implicit "callable" parameter
+/// that import call wrappers have, hard-coded to use the kJSFunctionRegister.
 pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_FunctionSig_ptr_bool_DummyResultCollector_ref_i_0383d(
     sig: *const Signature<ValueType>,
     extra_callable_param: bool,
@@ -66,7 +66,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -86,7 +86,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -94,6 +94,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector::AddParamAt(
@@ -141,7 +142,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             LinkageLocationAllocator::Next(&raw mut rets, ret_),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -185,7 +186,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -205,7 +206,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -213,6 +214,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector::AddParamAt(
@@ -260,7 +262,7 @@ pub unsafe fn wasm_IterateSignatureImpl_DummyResultCollector_FunctionSig_Functio
             LinkageLocationAllocator::Next(&raw mut rets, ret_),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -304,7 +306,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -324,7 +326,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -332,6 +334,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
         for i in 0..parameter_count {
             let param = GetMachineRepresentation(Signature::<MachineType>::GetParam(sig, i));
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureBuilder_8166::AddParamAt(
@@ -375,7 +378,7 @@ pub unsafe fn IterateSignatureImpl_32dc(
         }
         SignatureBuilder_8166::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -415,7 +418,7 @@ pub unsafe fn IterateSignatureImpl_029c(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -435,7 +438,7 @@ pub unsafe fn IterateSignatureImpl_029c(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -443,6 +446,7 @@ pub unsafe fn IterateSignatureImpl_029c(
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureBuilder_8166::AddParamAt(
@@ -486,7 +490,7 @@ pub unsafe fn IterateSignatureImpl_029c(
         }
         SignatureBuilder_8166::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -526,7 +530,7 @@ pub unsafe fn IterateSignatureImpl_c043(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -546,7 +550,7 @@ pub unsafe fn IterateSignatureImpl_c043(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -554,6 +558,7 @@ pub unsafe fn IterateSignatureImpl_c043(
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureBuilder_8166::AddParamAt(
@@ -597,7 +602,7 @@ pub unsafe fn IterateSignatureImpl_c043(
         }
         SignatureBuilder_8166::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -637,7 +642,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -657,7 +662,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -665,6 +670,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<CanonicalValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureHasher::AddParamAt(
@@ -708,7 +714,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_49ee(
         }
         SignatureHasher::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -748,7 +754,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -768,7 +774,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -776,6 +782,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
         for i in 0..parameter_count {
             let param = GetMachineRepresentation_ValueTypeBase(Signature::<ValueType>::GetParam(sig, i).base);
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureHasher::AddParamAt(
@@ -819,7 +826,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_FunctionSig(
         }
         SignatureHasher::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -859,7 +866,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
         0,
         LinkageLocationAllocator::Next(&raw mut params, machine_representation::kTaggedPointer),
     );
-    let param_offset: usize = 1;
+    let param_offset: usize = 1; // Actual params start here.
     // Parameters are separated into two groups (first all untagged, then all
     // tagged parameters). This allows for easy iteration of tagged parameters
     // during frame iteration. It also allows for easy signature verification
@@ -881,7 +888,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
             LinkageLocationAllocator::Next(&raw mut params, param),
         );
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut params);
+    LinkageLocationAllocator::EndSlotArea(&raw mut params); // End the untagged area. Tagged slots come after.
     if !untagged_parameter_slots.is_null() {
         *untagged_parameter_slots = LinkageLocationAllocator::NumStackSlots(&raw const params);
     }
@@ -891,6 +898,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
                 Signature::<CanonicalValueType>::GetParam(sig as *const Signature<CanonicalValueType>, i).base,
             );
             if !IsAnyTagged(param) {
+                // Skip untagged parameters.
                 continue;
             }
             SignatureHasher::AddParamAt(
@@ -936,7 +944,7 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
         }
         SignatureHasher::AddReturnAt(locations, i, LinkageLocationAllocator::Next(&raw mut rets, ret_));
     }
-    LinkageLocationAllocator::EndSlotArea(&raw mut rets);
+    LinkageLocationAllocator::EndSlotArea(&raw mut rets); // End the untagged area.
     if !untagged_return_slots.is_null() {
         *untagged_return_slots = LinkageLocationAllocator::NumStackSlots(&raw const rets);
     }
@@ -956,20 +964,20 @@ pub unsafe fn IterateSignatureImpl_SignatureHasher_CanonicalSig(
     }
 }
 
-// Computes a "signature hash" for sandbox hardening: two functions should have
-// the same "signature hash" iff mixing them up (due to in-sandbox corruption)
-// cannot possibly lead to a sandbox escape. That means in particular that we
-// must ensure the following properties:
-// - there must be no tagged/untagged mixups among parameters passed in GP
-//   registers.
-// - there must be no tagged/untagged mixups among parameters passed on the
-//   stack.
-// - there must be no mismatch in the sizes of the stack regions used for
-//   passing parameters.
-// - these same properties must hold for return values.
-// To achieve this, we simulate the linkage locations that
-// {GetWasmCallDescriptor} would assign, and collect the counts of
-// tagged/untagged parameters in registers and on the stack, respectively.
+/// Computes a "signature hash" for sandbox hardening: two functions should have
+/// the same "signature hash" iff mixing them up (due to in-sandbox corruption)
+/// cannot possibly lead to a sandbox escape. That means in particular that we
+/// must ensure the following properties:
+/// - there must be no tagged/untagged mixups among parameters passed in GP
+///   registers.
+/// - there must be no tagged/untagged mixups among parameters passed on the
+///   stack.
+/// - there must be no mismatch in the sizes of the stack regions used for
+///   passing parameters.
+/// - these same properties must hold for return values.
+/// To achieve this, we simulate the linkage locations that
+/// {GetWasmCallDescriptor} would assign, and collect the counts of
+/// tagged/untagged parameters in registers and on the stack, respectively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignatureHasher {
@@ -1002,6 +1010,9 @@ impl SignatureHasher {
         // It seems tempting to use the {total_*_slots} return values here
         // to compute {hasher.*.tagged_on_stack_}, but that would be
         // incorrect in the presence of padding slots (on arm64).
+        // no extra callable parameter
+        // total_parameter_slots
+        // total_return_slots
         IterateSignatureImpl_SignatureHasher_49ee(
             sig,
             false,
@@ -1020,6 +1031,9 @@ impl SignatureHasher {
         // It seems tempting to use the {total_*_slots} return values here
         // to compute {hasher.*.tagged_on_stack_}, but that would be
         // incorrect in the presence of padding slots (on arm64).
+        // no extra callable parameter
+        // total_parameter_slots
+        // total_return_slots
         IterateSignatureImpl_SignatureHasher_FunctionSig(
             sig,
             false,
@@ -1038,6 +1052,9 @@ impl SignatureHasher {
         // It seems tempting to use the {total_*_slots} return values here
         // to compute {hasher.*.tagged_on_stack_}, but that would be
         // incorrect in the presence of padding slots (on arm64).
+        // no extra callable parameter
+        // total_parameter_slots
+        // total_return_slots
         IterateSignatureImpl_SignatureHasher_CanonicalSig(
             sig,
             false,
@@ -1053,6 +1070,7 @@ impl SignatureHasher {
     #[inline]
     pub unsafe fn AddParamAt(this: *mut Self, index: usize, location: LinkageLocation) {
         if index == 0 {
+            // Skip the instance object.
             return;
         }
         Self::CountLocation(this, location, &raw mut (*this).params_);
@@ -1120,6 +1138,8 @@ impl SignatureHasher {
             (*counts).tagged_in_reg_ = (*counts).tagged_in_reg_.wrapping_add(1);
         } else if IsIntegral(type_.representation()) {
             (*counts).untagged_in_reg_ = (*counts).untagged_in_reg_.wrapping_add(1);
+        } else {
+            // No need to count FP registers.
         }
     }
 }

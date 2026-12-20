@@ -75,6 +75,7 @@ impl IntSet {
 
     #[inline]
     pub unsafe fn Insert(this: *mut Self, x: i32) {
+        // 0 corresponds to (void*)nullptr - illegal key value
         let _cmp = CmpNEImpl_i32_i32(0, x);
         rt::check!(_cmp, V8_Fatal, c"0 != x");
         let p = TemplateHashMapImpl_void_ptr_9936::base_LookupOrInsert_void_ptr_ref_u32_3edc1(
@@ -82,13 +83,16 @@ impl IntSet {
             &(x as usize as *mut rt::c_void),
             rt::known((*this).hash_)(x as u32),
         );
+        // insert is set!
         rt::check!(!p.is_null(), V8_Fatal, c"(p) != nullptr");
         let _cmp = CmpEQImpl_void_ptr_void_ptr(x as usize as *mut rt::c_void, (*p).key);
         rt::check!(_cmp, V8_Fatal, c"reinterpret_cast<void*>(x) == p->key");
+        // we don't care about p->value
     }
 
     #[inline]
     pub unsafe fn Remove(this: *mut Self, x: i32) {
+        // 0 corresponds to (void*)nullptr - illegal key value
         let _cmp = CmpNEImpl_i32_i32(0, x);
         rt::check!(_cmp, V8_Fatal, c"0 != x");
         TemplateHashMapImpl_void_ptr_9936::base_Remove_void_ptr_ref_u32_2c23e(

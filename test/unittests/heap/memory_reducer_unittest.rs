@@ -3528,7 +3528,7 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerTriggersGC_Test {
         if !(*v8_flags.p()).incremental_marking.to_bool() {
             return;
         }
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false); // For SimulateFullSpace.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
         FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).memory_reducer_delay_ms, 0);
         let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_9c72>::i_isolate(
@@ -3560,6 +3560,7 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerTriggersGC_Test {
         );
         // Run the MemoryReducer task.
         MemoryReducerMockPlatform::PerformTask(platform);
+        // Check that we do a GC here, and reschedule memory reducer.
         rt::check!(!IncrementalMarking::IsStopped(marking), V8_Fatal, c"!marking->IsStopped()");
         rt::check!(Heap::ShouldReduceMemory(heap), V8_Fatal, c"heap->ShouldReduceMemory()");
         rt::check!(MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"platform.PendingTask()");
@@ -3580,6 +3581,7 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerTriggersGC_Test {
             ))),
         );
         rt::check!(_cmp, V8_Fatal, c"cppgc::EmbedderStackState::kNoHeapPointers == cppgc::internal::HeapBase::From(heap->cpp_heap()->GetHeapHandle()) .stack_state_of_prev_gc()");
+        // We did a GC, so memory reducer should be rescheduled.
         rt::check!(MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"platform.PendingTask()");
         rt::check!(LimitBasedMemoryReducer::is_scheduled(memory_reducer), V8_Fatal, c"memory_reducer->is_scheduled()");
         // Run the memory reducer task. Since we haven't allocated since the last
@@ -3705,6 +3707,7 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerNotifyMarkCompact_Test {
         rt::check!(LimitBasedMemoryReducer::is_scheduled(memory_reducer), V8_Fatal, c"memory_reducer->is_scheduled()");
         rt::check!(MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"platform.PendingTask()");
         MemoryReducerMockPlatform::PerformTask(platform);
+        // We did not do a GC, so don't reschedule.
         rt::check!(!MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"!platform.PendingTask()");
         rt::check!(
             !LimitBasedMemoryReducer::is_scheduled(memory_reducer),
@@ -3825,6 +3828,8 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerBackgrounded_Test {
         rt::check!(!MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"!platform.PendingTask()");
         // Send to background.
         crate::src::execution::isolate::Isolate::SetPriority(isolate, isolate_priority::kBestEffort);
+        // MemoryReducer should not be running yet, but the task to start it should
+        // be scheduled by us going to background.
         rt::check!(
             !LimitBasedMemoryReducer::is_scheduled(memory_reducer),
             V8_Fatal,
@@ -3833,10 +3838,13 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerBackgrounded_Test {
         rt::check!(MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"platform.PendingTask()");
         // Run the task to schedule MemoryReducer.
         MemoryReducerMockPlatform::PerformTask(platform);
+        // Verify that MemoryReducer was scheduled.
         rt::check!(LimitBasedMemoryReducer::is_scheduled(memory_reducer), V8_Fatal, c"memory_reducer->is_scheduled()");
         rt::check!(MemoryReducerMockPlatform::PendingTask(platform), V8_Fatal, c"platform.PendingTask()");
         // Run the memory reducer task.
         MemoryReducerMockPlatform::PerformTask(platform);
+        // Check that we don't reschedule the memory reducer here, because we didn't
+        // do a GC.
         rt::check!(
             !LimitBasedMemoryReducer::is_scheduled(memory_reducer),
             V8_Fatal,
@@ -3993,6 +4001,7 @@ impl LimitBasedMemoryReducerTest_LimitBasedMemoryReducerOvershoot_Test {
             V8_Fatal,
             c"!memory_reducer->is_scheduled()"
         );
+        // Limits must not be shrunk while major incremental marking is running.
         let _cmp = CmpEQImpl_usize_usize(limit_before, HeapLimits::old_generation_allocation_limit(Heap::limits(heap)));
         rt::check!(_cmp, V8_Fatal, c"limit_before == heap->limits()->old_generation_allocation_limit()");
         let _cmp = CmpGEImpl_usize_usize(HeapLimits::old_generation_allocation_limit(Heap::limits(heap)), consumed);

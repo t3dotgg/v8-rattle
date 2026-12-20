@@ -8,8 +8,8 @@ use crate::src::handles::handles::Handle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 
-// A no-op bytecode verifier that doesn't perform any validation.
-// This must only be used for testing purposes.
+/// A no-op bytecode verifier that doesn't perform any validation.
+/// This must only be used for testing purposes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoOpBytecodeVerifier {

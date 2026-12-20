@@ -30,11 +30,11 @@ use crate::src::objects::string_set::StringSet;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 
-// Collects stack-allocated parameters and locals from `scope` into `blocklist`.
-// Hidden scopes are not skipped here: synthetic variables are filtered out, and
-// redeclared names across parent/child scopes are idempotent in the StringSet,
-// achieving the same shadowing alignment as IsDebuggerVisibleParent without
-// needing pairwise scope comparison.
+/// Collects stack-allocated parameters and locals from `scope` into `blocklist`.
+/// Hidden scopes are not skipped here: synthetic variables are filtered out, and
+/// redeclared names across parent/child scopes are idempotent in the StringSet,
+/// achieving the same shadowing alignment as IsDebuggerVisibleParent without
+/// needing pairwise scope comparison.
 pub unsafe fn AddScopeStackLocalsToBlockList(
     isolate: *mut Isolate,
     mut blocklist: Handle<StringSet>,

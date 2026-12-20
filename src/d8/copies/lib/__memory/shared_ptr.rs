@@ -371,16 +371,21 @@ impl __shared_ptr_emplace<Worker, 208> {
     }
 }
 
+//
+// std::allocate_shared and std::make_shared
+//
+
 pub unsafe fn __allocate_shared_impl_d551(
     __alloc: allocator<ModuleEmbedderData>,
     __args: *mut Isolate,
 ) -> shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData> {
     rt::local!(guard, __allocation_guard_5d59);
     __allocation_guard_5d59::__Cr_ctor_T_usize_52_dbd29::<ModuleEmbedderData>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_5d59::__get(guard);
+    let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ModuleEmbedderData, 176>::ctor_Isolate_ptr_allocator_ModuleEmbedderData(
-        p_1, __alloc, __args,
+        __allocation_guard_5d59::__get(guard),
+        __alloc,
+        __args,
     );
     let control_block = __allocation_guard_5d59::__release_ptr(guard);
     shared_ptr::<ModuleEmbedderData, *mut ModuleEmbedderData>::__Cr___create_with_control_block_T_T_590_d1c05::<
@@ -394,9 +399,12 @@ pub unsafe fn __allocate_shared_impl_e44d(
 ) -> shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap> {
     rt::local!(guard, __allocation_guard_b117);
     __allocation_guard_b117::__Cr_ctor_T_usize_52_dbd29::<AsyncHooksWrap>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_b117::__get(guard);
-    __shared_ptr_emplace::<AsyncHooksWrap, 48>::ctor_Isolate_ptr_ref_allocator_AsyncHooksWrap(p_1, __alloc, __args);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<AsyncHooksWrap, 48>::ctor_Isolate_ptr_ref_allocator_AsyncHooksWrap(
+        __allocation_guard_b117::__get(guard),
+        __alloc,
+        __args,
+    );
     let control_block = __allocation_guard_b117::__release_ptr(guard);
     shared_ptr::<AsyncHooksWrap, *mut AsyncHooksWrap>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<AsyncHooksWrap, 48>,
@@ -410,9 +418,13 @@ pub unsafe fn __allocate_shared_impl_9b54(
 ) -> shared_ptr<DelayedTasksPlatform_DelayedTaskRunner, *mut DelayedTasksPlatform_DelayedTaskRunner> {
     rt::local!(guard, __allocation_guard_7c30);
     __allocation_guard_7c30::__Cr_ctor_T_usize_52_dbd29::<DelayedTasksPlatform_DelayedTaskRunner>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_7c30::__get(guard);
-    __shared_ptr_emplace::<DelayedTasksPlatform_DelayedTaskRunner, 32>::ctor_49b0(p_1, __alloc, __args, __args_3);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<DelayedTasksPlatform_DelayedTaskRunner, 32>::ctor_49b0(
+        __allocation_guard_7c30::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+    );
     let control_block = __allocation_guard_7c30::__release_ptr(guard);
     shared_ptr::<DelayedTasksPlatform_DelayedTaskRunner, *mut DelayedTasksPlatform_DelayedTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DelayedTasksPlatform_DelayedTaskRunner, 32>>(__shared_ptr_emplace::<DelayedTasksPlatform_DelayedTaskRunner, 32>::__get_elem(control_block), control_block)
 }
@@ -423,9 +435,8 @@ pub unsafe fn __allocate_shared_impl_214c(
 ) -> shared_ptr<PAInSandboxAllocator, *mut PAInSandboxAllocator> {
     rt::local!(guard, __allocation_guard_0420);
     __allocation_guard_0420::__Cr_ctor_T_usize_52_dbd29::<PAInSandboxAllocator>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_0420::__get(guard);
-    __shared_ptr_emplace_1142::ctor_Sandbox_ptr(p_1, __alloc, __args);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace_1142::ctor_Sandbox_ptr(__allocation_guard_0420::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_0420::__release_ptr(guard);
     shared_ptr::<PAInSandboxAllocator, *mut PAInSandboxAllocator>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_1142,
@@ -439,9 +450,13 @@ pub unsafe fn __allocate_shared_impl_0429(
 ) -> shared_ptr<Worker, *mut Worker> {
     rt::local!(guard, __allocation_guard_3527);
     __allocation_guard_3527::__Cr_ctor_T_usize_52_dbd29::<Worker>(guard, __alloc, 1);
-    let ___guard = rt::guard(guard);
-    let p_1 = __allocation_guard_3527::__get(guard);
-    __shared_ptr_emplace::<Worker, 208>::ctor_Isolate_ptr_ref_i8_ptr(p_1, __alloc, __args, __args_3);
+    let _guard = rt::guard(guard);
+    __shared_ptr_emplace::<Worker, 208>::ctor_Isolate_ptr_ref_i8_ptr(
+        __allocation_guard_3527::__get(guard),
+        __alloc,
+        __args,
+        __args_3,
+    );
     let control_block = __allocation_guard_3527::__release_ptr(guard);
     shared_ptr::<Worker, *mut Worker>::__Cr___create_with_control_block_T_T_590_df481::<208>(
         __shared_ptr_emplace::<Worker, 208>::__get_elem(control_block),

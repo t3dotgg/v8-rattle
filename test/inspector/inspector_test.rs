@@ -71,7 +71,7 @@ pub unsafe fn start_task_runners() {
     rt::at_exit!(task_runners.p());
 }
 
-// Sets global[@@toStringTag] to "global".
+/// Sets global[@@toStringTag] to "global".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalToStringTagExtension {
@@ -948,7 +948,7 @@ impl UtilsExtension {
         }
         {
             rt::temp!(t_3, vector_u16);
-            rt::temp!(t_6, unique_ptr_ExecuteWrappedStringTask);
+            rt::temp!(t_5, unique_ptr_ExecuteWrappedStringTask);
             TaskRunner::Append(
                 *UtilsExtension_backend_runner_.p(),
                 __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<ExecuteWrappedStringTask>({
@@ -973,14 +973,17 @@ impl UtilsExtension {
                         >(info, 1)
                         .v8_As_const_432_fa655::<String_>(),
                     );
-                    let p_4 = t_3.live();
-                    let a_5 = FunctionCallbackInfo::<Value>::op_index::<
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
-                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
-                    >(info, 2)
-                    .v8_As_const_432_fa655::<String_>();
-                    *t_6.p() = make_unique_ExecuteWrappedStringTask_0(a_1, a_2, p_4, a_5);
-                    t_6.live()
+                    *t_5.p() = make_unique_ExecuteWrappedStringTask_0(
+                        a_1,
+                        a_2,
+                        t_3.live(),
+                        FunctionCallbackInfo::<Value>::op_index::<
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                        >(info, 2)
+                        .v8_As_const_432_fa655::<String_>(),
+                    );
+                    t_5.live()
                 }),
             );
         }
@@ -3353,21 +3356,21 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
     {
         let mut frontend_extensions = vector_unique_ptr_SetupGlobalTask::new();
         let _frontend_extensions = rt::guard(&raw mut frontend_extensions);
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<GlobalToStringTagExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<GlobalToStringTagExtension>(
             &raw mut frontend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<GlobalToStringTagExtension>()) as *mut GlobalToStringTagExtension,
                 GlobalToStringTagExtension::new(),
             ),
         );
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<UtilsExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<UtilsExtension>(
             &raw mut frontend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<UtilsExtension>()) as *mut UtilsExtension,
                 UtilsExtension::new(),
             ),
         );
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<ConsoleExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<ConsoleExtension>(
             &raw mut frontend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<ConsoleExtension>()) as *mut ConsoleExtension,
@@ -3393,28 +3396,28 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         }
         let mut backend_extensions = vector_unique_ptr_SetupGlobalTask::new();
         let _backend_extensions = rt::guard(&raw mut backend_extensions);
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<GlobalToStringTagExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<GlobalToStringTagExtension>(
             &raw mut backend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<GlobalToStringTagExtension>()) as *mut GlobalToStringTagExtension,
                 GlobalToStringTagExtension::new(),
             ),
         );
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<SetTimeoutExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<SetTimeoutExtension>(
             &raw mut backend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<SetTimeoutExtension>()) as *mut SetTimeoutExtension,
                 SetTimeoutExtension::new(),
             ),
         );
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<ConsoleExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<ConsoleExtension>(
             &raw mut backend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<ConsoleExtension>()) as *mut ConsoleExtension,
                 ConsoleExtension::new(),
             ),
         );
-        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1088_50577::<InspectorExtension>(
+        vector_unique_ptr_SetupGlobalTask::__Cr_emplace_back_T_1091_50577::<InspectorExtension>(
             &raw mut backend_extensions,
             &mut rt::new_at(
                 rt::operator_new(size_of::<InspectorExtension>()) as *mut InspectorExtension,
@@ -3483,6 +3486,8 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
         if !(startup_data.data as *mut i8).is_null() {
             rt::operator_delete(startup_data.data as *mut rt::c_void);
         }
+        // TaskRunners go out of scope here, which causes Isolate teardown and all
+        // running background tasks to be properly joined.
     }
     FreeCurrentEmbeddedBlob();
     0

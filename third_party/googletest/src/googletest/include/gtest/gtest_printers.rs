@@ -82,14 +82,14 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{DerivedGCed, GCed};
 
-// Used to print an STL-style container when the user doesn't define
-// a PrintTo() for it.
-//
-// NOTE: Since std::span does not have const_iterator until C++23, it would
-// fail IsContainerTest before C++23. However, IsContainerTest only uses
-// the presence of const_iterator to avoid treating iterators as containers
-// because of iterator::iterator. Which means std::span satisfies the *intended*
-// condition of IsContainerTest.
+/// Used to print an STL-style container when the user doesn't define
+/// a PrintTo() for it.
+///
+/// NOTE: Since std::span does not have const_iterator until C++23, it would
+/// fail IsContainerTest before C++23. However, IsContainerTest only uses
+/// the presence of const_iterator to avoid treating iterators as containers
+/// because of iterator::iterator. Which means std::span satisfies the *intended*
+/// condition of IsContainerTest.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainerPrinter {
@@ -103,7 +103,7 @@ impl ContainerPrinter {
         container: *const __Cr_array_b7f31<u8, N>,
         os: *mut ostream,
     ) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(
@@ -113,6 +113,7 @@ impl ContainerPrinter {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -134,13 +135,14 @@ impl ContainerPrinter {
         container: *const ZoneVector<*mut T>,
         os: *mut ostream,
     ) {
-        let kMaxCount: usize = 32;
+        let kMaxCount: usize = 32; // The maximum number of elements to print.
         op_shl_char_traits_i8(os, b'{' as i8);
         let mut count: usize = 0;
         for elem in rt::each(ZoneVector::<*mut T>::begin_const(container), ZoneVector::<*mut T>::end_const(container)) {
             if count > 0 {
                 op_shl_char_traits_i8(os, b',' as i8);
                 if count == kMaxCount {
+                    // Enough has been printed.
                     op_shl_char_traits_i8_i8_ptr(os, c" ...".as_ptr());
                     break;
                 }
@@ -158,12 +160,12 @@ impl ContainerPrinter {
     }
 }
 
-// Used to print a pointer that is neither a char pointer nor a member
-// pointer, when the user doesn't define PrintTo() for it.  (A member
-// variable pointer or member function pointer doesn't really point to
-// a location in the address space.  Their representation is
-// implementation-defined.  Therefore they will be printed as raw
-// bytes.)
+/// Used to print a pointer that is neither a char pointer nor a member
+/// pointer, when the user doesn't define PrintTo() for it.  (A member
+/// variable pointer or member function pointer doesn't really point to
+/// a location in the address space.  Their representation is
+/// implementation-defined.  Therefore they will be printed as raw
+/// bytes.)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionPointerPrinter {
@@ -426,13 +428,13 @@ pub struct ConvertibleToIntegerPrinter {
 }
 
 impl ConvertibleToIntegerPrinter {
-    // Since T has no << operator or PrintTo() but can be implicitly
-    // converted to intmax_t, we print it as an intmax_t.
-    //
-    // Most likely T is an enum type (either named or unnamed), in which
-    // case printing it as an integer is the desired behavior.  In case
-    // T is not an enum, printing it as an integer is the best we can do
-    // given that it has no user-defined printer.
+    /// Since T has no << operator or PrintTo() but can be implicitly
+    /// converted to intmax_t, we print it as an intmax_t.
+    ///
+    /// Most likely T is an enum type (either named or unnamed), in which
+    /// case printing it as an integer is the desired behavior.  In case
+    /// T is not an enum, printing it as an integer is the best we can do
+    /// given that it has no user-defined printer.
     #[inline]
     pub unsafe fn PrintValue(value: isize, os: *mut ostream) { ostream::op_shl_isize(os, value); }
 }
@@ -444,22 +446,23 @@ pub struct RawBytesPrinter {
 }
 
 impl RawBytesPrinter {
-    // SFINAE on `sizeof` to make sure we have a complete type.
+    /// SFINAE on `sizeof` to make sure we have a complete type.
     #[inline]
     pub unsafe fn PrintValue<T: Copy>(value: *const T, os: *mut ostream) {
+        // Load bearing cast to void* to support iOS
         PrintBytesInObjectTo(value as *const u8, size_of::<T>(), os);
     }
 }
 
-// Select the best printer in the following order:
-//  - Print containers (they have begin/end/etc).
-//  - Print function pointers.
-//  - Print object pointers.
-//  - Print protocol buffers.
-//  - Use the stream operator, if available.
-//  - Print types convertible to intmax_t.
-//  - Print types convertible to StringView, if available.
-//  - Fallback to printing the raw bytes of the object.
+/// Select the best printer in the following order:
+///  - Print containers (they have begin/end/etc).
+///  - Print function pointers.
+///  - Print object pointers.
+///  - Print protocol buffers.
+///  - Use the stream operator, if available.
+///  - Print types convertible to intmax_t.
+///  - Print types convertible to StringView, if available.
+///  - Fallback to printing the raw bytes of the object.
 pub unsafe fn internal_PrintWithFallback_T_ostream_ptr_354_b2daf<T: Copy>(value: *mut T, os: *mut ostream) {
     PointerPrinter::internal_PrintValue_T_ostream_ptr_223_b4b83::<T>(value, os);
 }
@@ -622,7 +625,21 @@ pub unsafe fn PrintWithFallback_void_ptr(value: *mut rt::c_void, os: *mut ostrea
     PointerPrinter::PrintValue_void(value, os);
 }
 
-// The default case.
+// FormatForComparison<ToPrint, OtherOperand>::Format(value) formats a
+// value of type ToPrint that is an operand of a comparison assertion
+// (e.g. ASSERT_EQ).  OtherOperand is the type of the other operand in
+// the comparison, and is used to help determine the best way to
+// format the value.  In particular, when the value is a C string
+// (char pointer) and the other operand is an STL string object, we
+// want to format the C string as a string, since we know it is
+// compared by value with the string object.  If the value is a char
+// pointer but the other operand is not an STL string object, we don't
+// know whether the pointer is supposed to point to a NUL-terminated
+// string, and thus want to print it as a pointer to be safe.
+//
+// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+/// The default case.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FormatForComparison_e6b9b {
@@ -923,7 +940,7 @@ impl internal_FormatForComparison_e6b9b {
     }
 }
 
-// Array.
+/// Array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_FormatForComparison_e8125<ToPrint, OtherOperand> {
@@ -1168,14 +1185,14 @@ impl FormatForComparison_const_i8_ptr_string {
     pub unsafe fn Format(ret: *mut string, value: *const i8) { PrintToString_const_i8_ptr(ret, &raw const value); }
 }
 
-// Formats a comparison assertion (e.g. ASSERT_EQ, EXPECT_LT, and etc)
-// operand to be used in a failure message.  The type (but not value)
-// of the other operand may affect the format.  This allows us to
-// print a char* as a raw pointer when it is compared against another
-// char* or void*, and print it as a C string when it is compared
-// against an std::string object, for example.
-//
-// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+/// Formats a comparison assertion (e.g. ASSERT_EQ, EXPECT_LT, and etc)
+/// operand to be used in a failure message.  The type (but not value)
+/// of the other operand may affect the format.  This allows us to
+/// print a char* as a raw pointer when it is compared against another
+/// char* or void*, and print it as a C string when it is compared
+/// against an std::string object, for example.
+///
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 pub unsafe fn internal_FormatForComparisonFailureMessage_T_T_465_403c5<T: Copy, U: Copy>(
     ret: *mut string,
     value: *const *mut T,
@@ -1652,17 +1669,17 @@ pub unsafe fn internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328
     internal_FormatForComparison_e6b9b::internal_Format_void_ptr_ref_e2055(ret, value);
 }
 
-// Prints the given value using the << operator if it has one;
-// otherwise prints the bytes in it.  This is what
-// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
-// or overloaded for type T.
-//
-// A user can override this behavior for a class type Foo by defining
-// an overload of PrintTo() in the namespace where Foo is defined.  We
-// give the user this option as sometimes defining a << operator for
-// Foo is not desirable (e.g. the coding style may prevent doing it,
-// or there is already a << operator but it doesn't do what the user
-// wants).
+/// Prints the given value using the << operator if it has one;
+/// otherwise prints the bytes in it.  This is what
+/// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
+/// or overloaded for type T.
+///
+/// A user can override this behavior for a class type Foo by defining
+/// an overload of PrintTo() in the namespace where Foo is defined.  We
+/// give the user this option as sometimes defining a << operator for
+/// Foo is not desirable (e.g. the coding style may prevent doing it,
+/// or there is already a << operator but it doesn't do what the user
+/// wants).
 pub unsafe fn internal_PrintTo_T_ostream_ptr_492_aa231<T: Copy>(value: *mut T, os: *mut ostream) {
     internal_PrintWithFallback_T_ostream_ptr_354_b2daf::<T>(value, os);
 }
@@ -1799,28 +1816,28 @@ pub unsafe fn PrintTo(c: i8, os: *mut ostream) {
     internal_PrintTo_u8_ostream_ptr_f6d5c(c as u8, os);
 }
 
-// Overloads for other simple built-in types.
+/// Overloads for other simple built-in types.
 #[inline]
 pub unsafe fn PrintTo_bool(x: bool, os: *mut ostream) {
     op_shl_char_traits_i8_i8_ptr(os, if x { c"true".as_ptr() } else { c"false".as_ptr() });
 }
 
-// The default resolution used to print floating-point values uses only
-// 6 digits, which can be confusing if a test compares two values whose
-// difference lies in the 7th digit.  So we'd like to print out numbers
-// in full precision.
-// However if the value is something simple like 1.1, full will print a
-// long string like 1.100000001 due to floating-point numbers not using
-// a base of 10.  This routiune returns an appropriate resolution for a
-// given floating-point number, that is, 6 if it will be accurate, or a
-// max_digits10 value (full precision) if it won't,  for values between
-// 0.0001 and one million.
-// It does this by computing what those digits would be (by multiplying
-// by an appropriate power of 10), then dividing by that power again to
-// see if gets the original value back.
-// A similar algorithm applies for values larger than one million; note
-// that for those values, we must divide to get a six-digit number, and
-// then multiply to possibly get the original value again.
+/// The default resolution used to print floating-point values uses only
+/// 6 digits, which can be confusing if a test compares two values whose
+/// difference lies in the 7th digit.  So we'd like to print out numbers
+/// in full precision.
+/// However if the value is something simple like 1.1, full will print a
+/// long string like 1.100000001 due to floating-point numbers not using
+/// a base of 10.  This routiune returns an appropriate resolution for a
+/// given floating-point number, that is, 6 if it will be accurate, or a
+/// max_digits10 value (full precision) if it won't,  for values between
+/// 0.0001 and one million.
+/// It does this by computing what those digits would be (by multiplying
+/// by an appropriate power of 10), then dividing by that power again to
+/// see if gets the original value back.
+/// A similar algorithm applies for values larger than one million; note
+/// that for those values, we must divide to get a six-digit number, and
+/// then multiply to possibly get the original value again.
 pub unsafe fn AppropriateResolution_f64(mut val: f64) -> i32 {
     let full: i32 = 17;
     if val < 0.0 {
@@ -1832,6 +1849,7 @@ pub unsafe fn AppropriateResolution_f64(mut val: f64) -> i32 {
         // fail to compile when -Wdouble-promotion is enabled, as the arithmetic and
         // comparison logic would promote floats to doubles.
         if val >= 100000.0 {
+            // 100,000 to 999,999
             mulfor6 = 1.0;
         } else if val >= 10000.0 {
             mulfor6 = 1e1;
@@ -1858,12 +1876,16 @@ pub unsafe fn AppropriateResolution_f64(mut val: f64) -> i32 {
     } else if val < 1e10 {
         let mut divfor6: f64 = 1.0;
         if val >= 1e9 {
+            // 1,000,000,000 to 9,999,999,999
             divfor6 = 1e04;
         } else if val >= 1e8 {
+            // 100,000,000 to 999,999,999
             divfor6 = 1e03;
         } else if val >= 1e7 {
+            // 10,000,000 to 99,999,999
             divfor6 = 1e02;
         } else if val >= 1e6 {
+            // 1,000,000 to 9,999,999
             divfor6 = 1e01;
         }
         if rt::f64_to_i32(val / divfor6 + 0.5) as f64 * divfor6 == val {
@@ -1884,6 +1906,7 @@ pub unsafe fn AppropriateResolution_f32(mut val: f32) -> i32 {
         // fail to compile when -Wdouble-promotion is enabled, as the arithmetic and
         // comparison logic would promote floats to doubles.
         if val >= 100000.0f64 as f32 {
+            // 100,000 to 999,999
             mulfor6 = 1.0f64 as f32;
         } else if val >= 10000.0f64 as f32 {
             mulfor6 = 1e1f64 as f32;
@@ -1910,12 +1933,16 @@ pub unsafe fn AppropriateResolution_f32(mut val: f32) -> i32 {
     } else if val < 1e10f64 as f32 {
         let mut divfor6 = 1.0f64 as f32;
         if val >= 1e9f64 as f32 {
+            // 1,000,000,000 to 9,999,999,999
             divfor6 = 1e04;
         } else if val >= 1e8f64 as f32 {
+            // 100,000,000 to 999,999,999
             divfor6 = 1e03;
         } else if val >= 1e7f64 as f32 {
+            // 10,000,000 to 99,999,999
             divfor6 = 1e02;
         } else if val >= 1e6f64 as f32 {
+            // 1,000,000 to 9,999,999
             divfor6 = 1e01;
         }
         if rt::f32_to_i32(val / divfor6 + 0.5f64 as f32) as f32 * divfor6 == val {
@@ -2033,7 +2060,7 @@ pub unsafe fn internal_PrintTo_T_ostream_ptr_864_fb0f1<T: Copy>(t: *const __Cr_t
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
 }
 
-// Overload for std::pair.
+/// Overload for std::pair.
 pub unsafe fn PrintTo_T_ostream_ptr_872(value: *const pair<i32, i32>, os: *mut ostream) {
     op_shl_char_traits_i8(os, b'(' as i8);
     // We cannot use UniversalPrint(value.first, os) here, as T1 may be
@@ -2044,8 +2071,8 @@ pub unsafe fn PrintTo_T_ostream_ptr_872(value: *const pair<i32, i32>, os: *mut o
     op_shl_char_traits_i8(os, b')' as i8);
 }
 
-// Implements printing a non-reference type T by letting the compiler
-// pick the right overload of PrintTo() for T.
+/// Implements printing a non-reference type T by letting the compiler
+/// pick the right overload of PrintTo() for T.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_UniversalPrinter_13655 {
@@ -2053,9 +2080,9 @@ pub struct internal_UniversalPrinter_13655 {
 }
 
 impl internal_UniversalPrinter_13655 {
-    // Note: we deliberately don't call this PrintTo(), as that name
-    // conflicts with ::testing::internal::PrintTo in the body of the
-    // function.
+    /// Note: we deliberately don't call this PrintTo(), as that name
+    /// conflicts with ::testing::internal::PrintTo in the body of the
+    /// function.
     #[inline]
     pub unsafe fn internal_Print_T_ostream_ptr_68c55<T: Copy>(value: *mut T, os: *mut ostream) {
         // By default, ::testing::internal::PrintTo() is used for printing
@@ -2568,7 +2595,7 @@ impl internal_UniversalPrinter_13655 {
     }
 }
 
-// Printer for std::optional
+/// Printer for std::optional
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_UniversalPrinter_b752d<T> {
@@ -2618,6 +2645,10 @@ impl UniversalPrinter_nullopt_t {
     #[inline]
     pub unsafe fn Print(p1: nullopt_t, os: *mut ostream) { op_shl_char_traits_i8_i8_ptr(os, c"(nullopt)".as_ptr()); }
 }
+
+// Prints a value tersely: for a reference type, the referenced value
+// (but not the address) is printed; for a (const) char pointer, the
+// NUL-terminated string (but not the pointer) is printed.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2859,10 +2890,87 @@ impl UniversalTersePrinter_const_i32_ptr {
     }
 }
 
-// Prints a value using the type inferred by the compiler.  The
-// difference between this and UniversalTersePrint() is that for a
-// (const) char pointer, this prints both the pointer and the
-// NUL-terminated string.
+// Google Test - The Google C++ Testing and Mocking Framework
+//
+// This file implements a universal value printer that can print a
+// value of any type T:
+//
+//   void ::testing::internal::UniversalPrinter<T>::Print(value, ostream_ptr);
+//
+// A user can teach this function how to print a class type T by
+// defining either operator<<() or PrintTo() in the namespace that
+// defines T.  More specifically, the FIRST defined function in the
+// following list will be used (assuming T is defined in namespace
+// foo):
+//
+//   1. foo::PrintTo(const T&, ostream*)
+//   2. operator<<(ostream&, const T&) defined in either foo or the
+//      global namespace.
+// * Prefer AbslStringify(..) to operator<<(..), per https://abseil.io/tips/215.
+// * Define foo::PrintTo(..) if the type already has AbslStringify(..), but an
+//   alternative presentation in test results is of interest.
+//
+// However if T is an STL-style container then it is printed element-wise
+// unless foo::PrintTo(const T&, ostream*) is defined. Note that
+// operator<<() is ignored for container types.
+//
+// If none of the above is defined, it will print the debug string of
+// the value if it is a protocol buffer, or print the raw bytes in the
+// value otherwise.
+//
+// To aid debugging: when T is a reference type, the address of the
+// value is also printed; when T is a (const) char pointer, both the
+// pointer value and the NUL-terminated string it points to are
+// printed.
+//
+// We also provide some convenient wrappers:
+//
+//   // Prints a value to a string.  For a (const or not) char
+//   // pointer, the NUL-terminated string (but not the pointer) is
+//   // printed.
+//   std::string ::testing::PrintToString(const T& value);
+//
+//   // Prints a value tersely: for a reference type, the referenced
+//   // value (but not the address) is printed; for a (const or not) char
+//   // pointer, the NUL-terminated string (but not the pointer) is
+//   // printed.
+//   void ::testing::internal::UniversalTersePrint(const T& value, ostream*);
+//
+//   // Prints value using the type inferred by the compiler.  The difference
+//   // from UniversalTersePrint() is that this function prints both the
+//   // pointer and the NUL-terminated string for a (const or not) char pointer.
+//   void ::testing::internal::UniversalPrint(const T& value, ostream*);
+//
+//   // Prints the fields of a tuple tersely to a string vector, one
+//   // element for each field. Tuple support must be enabled in
+//   // gtest-port.h.
+//   std::vector<string> UniversalTersePrintTupleFieldsToStrings(
+//       const Tuple& value);
+//
+// Known limitation:
+//
+// The print primitives print the elements of an STL-style container
+// using the compiler-inferred type of *iter where iter is a
+// const_iterator of the container.  When const_iterator is an input
+// iterator but not a forward iterator, this inferred type may not
+// match value_type, and the print output may be incorrect.  In
+// practice, this is rarely a problem as for most containers
+// const_iterator is a forward iterator.  We'll fix this if there's an
+// actual need for it.  Note that this fix cannot rely on value_type
+// being defined as many user-defined container types don't have
+// value_type.
+
+// IWYU pragma: private, include "gtest/gtest.h"
+// IWYU pragma: friend gtest/.*
+// IWYU pragma: friend gmock/.*
+
+// Definitions in the internal* namespaces are subject to change without notice.
+// DO NOT USE THEM IN USER CODE!
+
+/// Prints a value using the type inferred by the compiler.  The
+/// difference between this and UniversalTersePrint() is that for a
+/// (const) char pointer, this prints both the pointer and the
+/// NUL-terminated string.
 pub unsafe fn internal_UniversalPrint_T_ostream_ptr_1190_3fe17<T: Copy>(value: *mut T, os: *mut ostream) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.

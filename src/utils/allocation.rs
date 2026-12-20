@@ -83,8 +83,8 @@ pub unsafe fn GetPageAllocatorInitializer() -> *mut PageAllocatorInitializer {
     LeakyObject::<PageAllocatorInitializer, 8>::base_get_79fc9(GetPageAllocatorInitializer_object.p())
 }
 
-// We will attempt allocation this many times. After each failure, we call
-// OnCriticalMemoryPressure to try to free some memory.
+/// We will attempt allocation this many times. After each failure, we call
+/// OnCriticalMemoryPressure to try to free some memory.
 pub const kAllocationTries: i32 = 2;
 
 pub unsafe fn GetPlatformPageAllocator() -> *mut PageAllocator { (*GetPageAllocatorInitializer()).page_allocator() }
@@ -153,6 +153,8 @@ pub unsafe fn StrNDup(str_: *const i8, n: usize) -> *mut i8 {
     result
 }
 
+/// Performs a malloc, with retry logic on failure. Returns nullptr on failure.
+/// Call free to release memory allocated with this function.
 pub unsafe fn AllocWithRetry(size: usize, malloc_fn: Option<unsafe fn(usize) -> *mut rt::c_void>) -> *mut rt::c_void {
     let mut result: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
     for _ in 0..kAllocationTries {
@@ -165,6 +167,8 @@ pub unsafe fn AllocWithRetry(size: usize, malloc_fn: Option<unsafe fn(usize) -> 
     result
 }
 
+/// Performs a malloc, with retry logic on failure. Returns nullptr on failure.
+/// Call free to release memory allocated with this function.
 pub unsafe fn AllocAtLeastWithRetry(size: usize) -> AllocationResult<*mut rt::c_void> {
     let mut result = AllocationResult::<*mut i8> { ptr: std::ptr::null_mut::<i8>(), count: 0 };
     for _ in 0..kAllocationTries {
@@ -372,6 +376,9 @@ impl VirtualMemory {
     }
 
     pub unsafe fn Release(this: *mut Self, free_start: usize) -> usize {
+        // Notice: Order is important here. The VirtualMemory object might live
+        // inside the allocated region.
+
         let old_size = (*this).region_.size();
         let free_size = old_size.wrapping_sub(free_start.wrapping_sub((*this).region_.begin()));
         rt::check!(Self::InVM(this, free_start, free_size), V8_Fatal, c"InVM(free_start, free_size)");
@@ -442,6 +449,12 @@ impl VirtualMemoryCage {
         this
     }
 
+    /// A number of attempts is made to try to reserve a region that satisfies the
+    /// constraints in params, but this may fail. The base address may be different
+    /// than the one requested.
+    /// If an existing reservation is provided, it will be used for this cage
+    /// instead. The caller retains ownership of the reservation and is responsible
+    /// for keeping the memory reserved during the lifetime of this object.
     pub unsafe fn InitReservation(
         this: *mut Self,
         params: *const VirtualMemoryCage_ReservationParams,
@@ -471,6 +484,8 @@ impl VirtualMemoryCage {
             (*this).base_ = VirtualMemory::address(&raw const (*this).reservation_);
         } else {
             let hint = (*params).requested_start_hint;
+            // Require the hint to be properly aligned because here it's not clear
+            // anymore whether it should be rounded up or down.
             rt::check!(
                 IsAligned_usize_usize(hint, (*params).base_alignment),
                 V8_Fatal,
@@ -537,7 +552,11 @@ impl VirtualMemoryCage {
     }
 }
 
-// Superclass for classes managed with new & delete.
+// This file defines memory allocation functions. If a first attempt at an
+// allocation fails, these functions call back into the embedder, then attempt
+// the allocation a second time. The embedder callback must not reenter V8.
+
+/// Superclass for classes managed with new & delete.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Malloced {
@@ -596,8 +615,8 @@ pub unsafe fn internal_DeleteArray_T_63_a7703<T: Copy>(array: *const T) {
     }
 }
 
-// Allocation policy for allocating in the C free store using malloc
-// and free. Used as the default policy for lists.
+/// Allocation policy for allocating in the C free store using malloc
+/// and free. Used as the default policy for lists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FreeStoreAllocationPolicy {
@@ -616,10 +635,10 @@ impl FreeStoreAllocationPolicy {
     }
 }
 
-// Returns the appropriate page allocator to use for ArrayBuffer backing
-// stores. If the sandbox is enabled, these must be allocated inside the
-// sandbox and so this will be the SandboxPageAllocator. Otherwise it will be
-// the PlatformPageAllocator.
+/// Returns the appropriate page allocator to use for ArrayBuffer backing
+/// stores. If the sandbox is enabled, these must be allocated inside the
+/// sandbox and so this will be the SandboxPageAllocator. Otherwise it will be
+/// the PlatformPageAllocator.
 #[inline]
 pub unsafe fn GetArrayBufferPageAllocator() -> *mut PageAllocator { GetSandboxPageAllocator() }
 
@@ -633,19 +652,19 @@ pub unsafe fn SetPermissions(
     SetPermissions_void_ptr(page_allocator, address as *mut rt::c_void, size, access)
 }
 
-// Defines whether the address space reservation is going to be used for
-// allocating executable pages.
+/// Defines whether the address space reservation is going to be used for
+/// allocating executable pages.
 pub type JitPermission = i32;
 pub mod jit_permission {
     pub const kNoJit: i32 = 0;
     pub const kMapAsJittable: i32 = 1;
 }
 
-// Represents and controls an area of reserved memory.
+/// Represents and controls an area of reserved memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualMemory {
-    // Page allocator that controls the virtual memory.
+    /// Page allocator that controls the virtual memory.
     pub page_allocator_: *mut PageAllocator,
     pub region_: AddressRegion,
 }
@@ -656,14 +675,14 @@ impl rt::Destroy for VirtualMemory {
 }
 
 impl VirtualMemory {
-    // Construct a virtual memory by assigning it some already mapped address
-    // and size.
+    /// Construct a virtual memory by assigning it some already mapped address
+    /// and size.
     #[inline]
     pub unsafe fn new(page_allocator: *mut PageAllocator, address: usize, size: usize) -> Self {
         Self { page_allocator_: page_allocator, region_: AddressRegion::new_usize(address, size) }
     }
 
-    // Move constructor.
+    /// Move constructor.
     #[inline]
     pub unsafe fn ctor_VirtualMemory_ref(this: *mut Self, other: *mut Self) {
         (*this).page_allocator_ = std::ptr::null_mut::<PageAllocator>();
@@ -671,7 +690,7 @@ impl VirtualMemory {
         Self::op_assign(this, other);
     }
 
-    // Move assignment operator.
+    /// Move assignment operator.
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).page_allocator_ = (*other).page_allocator_;
@@ -680,27 +699,27 @@ impl VirtualMemory {
         this
     }
 
-    // Returns whether the memory has been reserved.
+    /// Returns whether the memory has been reserved.
     #[inline]
     pub unsafe fn IsReserved(this: *const Self) -> bool { (*this).region_.begin() != kNullAddress }
 
     #[inline]
     pub unsafe fn region(this: *const Self) -> *const AddressRegion { &raw const (*this).region_ }
 
-    // Returns the start address of the reserved memory.
-    // If the memory was reserved with an alignment, this address is not
-    // necessarily aligned. The user might need to round it up to a multiple of
-    // the alignment to get the start of the aligned block.
+    /// Returns the start address of the reserved memory.
+    /// If the memory was reserved with an alignment, this address is not
+    /// necessarily aligned. The user might need to round it up to a multiple of
+    /// the alignment to get the start of the aligned block.
     #[inline]
     pub unsafe fn address(this: *const Self) -> usize { (*this).region_.begin() }
 
     #[inline]
     pub unsafe fn end(this: *const Self) -> usize { (*this).region_.end() }
 
-    // Returns the size of the reserved memory. The returned value is only
-    // meaningful when IsReserved() returns true.
-    // If the memory was reserved with an alignment, this size may be larger
-    // than the requested size.
+    /// Returns the size of the reserved memory. The returned value is only
+    /// meaningful when IsReserved() returns true.
+    /// If the memory was reserved with an alignment, this size may be larger
+    /// than the requested size.
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).region_.size() }
 
@@ -710,57 +729,57 @@ impl VirtualMemory {
     }
 }
 
-// Represents a VirtualMemory reservation along with a BoundedPageAllocator that
-// can be used to allocate within the reservation.
-//
-// Virtual memory cages are used for the pointer compression cage, the code
-// ranges (on platforms that require code ranges), and trusted ranges (when the
-// sandbox is enabled). They are configurable via ReservationParams.
-//
-// +-----------+------------ ~~~ --+- ~~~ -+
-// |    ...    |   ...             |  ...  |
-// +-----------+------------ ~~~ --+- ~~~ -+
-// ^           ^
-// cage base   allocatable base
-//
-//             <------------------->
-//               allocatable size
-// <------------------------------->
-//              cage size
-// <--------------------------------------->
-//            reservation size
-//
-// - The reservation is made using ReservationParams::page_allocator.
-// - cage base is the start of the virtual memory reservation and the base
-//   address of the cage.
-// - allocatable base is the cage base rounded up to the nearest
-//   ReservationParams::page_size, and is the start of the allocatable area for
-//   the BoundedPageAllocator.
-// - cage size is the size of the area from cage base to the end of the
-//   allocatable area.
-//
-// - The reservation size is configured by ReservationParams::reservation_size
-//   but it might be actually bigger if we end up over-reserving the virtual
-//   address space.
-//
-// Additionally,
-// - The alignment of the cage base is configured by
-//   ReservationParams::base_alignment.
-// - The page size of the BoundedPageAllocator is configured by
-//   ReservationParams::page_size.
-// - A hint for the value of start can be passed by
-//   ReservationParams::requested_start_hint and it must be aligned to
-//   ReservationParams::base_alignment.
-//
-// The configuration is subject to the following alignment requirements.
-// Below, AllocatePageSize is short for
-// ReservationParams::page_allocator->AllocatePageSize().
-//
-// - The reservation size must be AllocatePageSize-aligned.
-// - If the base alignment is not kAnyBaseAlignment then the base alignment
-//   must be AllocatePageSize-aligned.
-// - The base alignment may be kAnyBaseAlignment to denote any alignment is
-//   acceptable. In this case the base bias size does not need to be aligned.
+/// Represents a VirtualMemory reservation along with a BoundedPageAllocator that
+/// can be used to allocate within the reservation.
+///
+/// Virtual memory cages are used for the pointer compression cage, the code
+/// ranges (on platforms that require code ranges), and trusted ranges (when the
+/// sandbox is enabled). They are configurable via ReservationParams.
+///
+/// +-----------+------------ ~~~ --+- ~~~ -+
+/// |    ...    |   ...             |  ...  |
+/// +-----------+------------ ~~~ --+- ~~~ -+
+/// ^           ^
+/// cage base   allocatable base
+///
+///             <------------------->
+///               allocatable size
+/// <------------------------------->
+///              cage size
+/// <--------------------------------------->
+///            reservation size
+///
+/// - The reservation is made using ReservationParams::page_allocator.
+/// - cage base is the start of the virtual memory reservation and the base
+///   address of the cage.
+/// - allocatable base is the cage base rounded up to the nearest
+///   ReservationParams::page_size, and is the start of the allocatable area for
+///   the BoundedPageAllocator.
+/// - cage size is the size of the area from cage base to the end of the
+///   allocatable area.
+///
+/// - The reservation size is configured by ReservationParams::reservation_size
+///   but it might be actually bigger if we end up over-reserving the virtual
+///   address space.
+///
+/// Additionally,
+/// - The alignment of the cage base is configured by
+///   ReservationParams::base_alignment.
+/// - The page size of the BoundedPageAllocator is configured by
+///   ReservationParams::page_size.
+/// - A hint for the value of start can be passed by
+///   ReservationParams::requested_start_hint and it must be aligned to
+///   ReservationParams::base_alignment.
+///
+/// The configuration is subject to the following alignment requirements.
+/// Below, AllocatePageSize is short for
+/// ReservationParams::page_allocator->AllocatePageSize().
+///
+/// - The reservation size must be AllocatePageSize-aligned.
+/// - If the base alignment is not kAnyBaseAlignment then the base alignment
+///   must be AllocatePageSize-aligned.
+/// - The base alignment may be kAnyBaseAlignment to denote any alignment is
+///   acceptable. In this case the base bias size does not need to be aligned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualMemoryCage_vtable {
@@ -819,9 +838,9 @@ impl VirtualMemoryCage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualMemoryCage_ReservationParams {
-    // The allocator to use to reserve the virtual memory.
+    /// The allocator to use to reserve the virtual memory.
     pub page_allocator: *mut PageAllocator,
-    // See diagram above.
+    /// See diagram above.
     pub reservation_size: usize,
     pub base_alignment: usize,
     pub page_size: usize,

@@ -216,13 +216,13 @@ pub unsafe fn JoinWithSpace(ret: *mut string, a: *const string, b: *const string
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedObject {
-    // How we discovered the object's type, or why we failed to do so.
+    /// How we discovered the object's type, or why we failed to do so.
     pub type_check_result: TypeCheckResult,
-    // Pointer to some TqObject subclass, representing the most specific known
-    // type for the object.
+    /// Pointer to some TqObject subclass, representing the most specific known
+    /// type for the object.
     pub object: unique_ptr_TqObject,
-    // Collection of other guesses at more specific types than the one represented
-    // by |object|.
+    /// Collection of other guesses at more specific types than the one represented
+    /// by |object|.
     pub possible_types: vector_TypedObject,
 }
 
@@ -6589,7 +6589,7 @@ pub static ReadStringVisitor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeIn
     rt::TypeInfo::with_base(c"N2v88internal21debug_helper_internal17ReadStringVisitorE", TqObjectVisitor_TYPE_INFO.p()),
 );
 
-// An object visitor that accumulates the first few characters of a string.
+/// An object visitor that accumulates the first few characters of a string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadStringVisitor_vtable {
@@ -6879,19 +6879,24 @@ pub struct ReadStringVisitor_vtable {
 #[derive(Clone, Copy)]
 pub struct ReadStringVisitor {
     pub base: TqObjectVisitor,
+    /// Result string.
     pub string_: u16string,
     pub accessor_: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     pub heap_addresses_: *const HeapAddresses,
+    /// Index of next char to read.
     pub index_: i32,
+    /// Don't read past this index (set by SlicedString).
     pub limit_: i32,
+    /// Whether to stop further work.
     pub done_: bool,
+    /// Whether an error was encountered before any valid data.
     pub failed_: bool,
-    // If the string's characters are in a contiguous block of memory (including
-    // sequential strings, external strings where we could determine the raw data
-    // location, and thin or sliced strings pointing to either of those), then
-    // after this visitor has run, the character data's address, size per
-    // character, and number of characters will be present in the following
-    // fields.
+    /// If the string's characters are in a contiguous block of memory (including
+    /// sequential strings, external strings where we could determine the raw data
+    /// location, and thin or sliced strings pointing to either of those), then
+    /// after this visitor has run, the character data's address, size per
+    /// character, and number of characters will be present in the following
+    /// fields.
     pub raw_characters_address_: usize,
     pub size_per_character_: i32,
     pub num_characters_: i32,
@@ -7590,7 +7595,7 @@ impl ReadStringVisitor {
         (*ret).maybe_raw_characters_property = Self::GetRawCharactersProperty(visitor);
     }
 
-    // Returns the result as UTF-8 once visiting is complete.
+    /// Returns the result as UTF-8 once visiting is complete.
     #[inline]
     pub unsafe fn GetString(ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>, this: *mut Self) {
         if (*this).failed_ {
@@ -7613,7 +7618,7 @@ impl ReadStringVisitor {
                 vector_i8::data(result).offset(write_index as isize),
                 character as u32,
                 prev_char,
-                true,
+                /* replace_invalid= */ true,
             ));
             prev_char = character as i32;
             read_index = read_index.wrapping_add(1);
@@ -7628,8 +7633,8 @@ impl ReadStringVisitor {
         }
     }
 
-    // Returns a property referring to the address of the flattened character
-    // array, if possible, once visiting is complete.
+    /// Returns a property referring to the address of the flattened character
+    /// array, if possible, once visiting is complete.
     #[inline]
     pub unsafe fn GetRawCharactersProperty(this: *mut Self) -> unique_ptr_ObjectProperty {
         if (*this).failed_ || (*this).raw_characters_address_ == 0 {
@@ -8061,8 +8066,8 @@ impl ReadStringVisitor {
         (*this).num_characters_ = 0;
     }
 
-    // Unpacks a value that was fetched from the debuggee. If the value indicates
-    // that it couldn't successfully fetch memory, then prevents further work.
+    /// Unpacks a value that was fetched from the debuggee. If the value indicates
+    /// that it couldn't successfully fetch memory, then prevents further work.
     #[inline]
     pub unsafe fn GetOrFinish<T: Copy>(this: *mut Self, value: Value<T>) -> T {
         if value.validity != memory_access_result::kOk {
@@ -8093,8 +8098,8 @@ impl ReadStringVisitor {
     }
 }
 
-// Temporarily adds offsets to both index_ and limit_, to handle ConsString
-// and SlicedString.
+/// Temporarily adds offsets to both index_ and limit_, to handle ConsString
+/// and SlicedString.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadStringVisitor_IndexModifier {
@@ -8125,6 +8130,7 @@ impl ReadStringVisitor_IndexModifier {
 }
 
 impl ReadStringVisitor {
+    /// How many characters to print.
     pub const kMaxCharacters: i32 = 80;
 }
 
@@ -8132,7 +8138,7 @@ pub static AddInfoVisitor_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>
     rt::TypeInfo::with_base(c"N2v88internal21debug_helper_internal14AddInfoVisitorE", TqObjectVisitor_TYPE_INFO.p()),
 );
 
-// An object visitor that supplies extra information for some types.
+/// An object visitor that supplies extra information for some types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddInfoVisitor_vtable {
@@ -8421,12 +8427,14 @@ pub struct AddInfoVisitor_vtable {
 #[derive(Clone, Copy)]
 pub struct AddInfoVisitor {
     pub base: TqObjectVisitor,
+    // Inputs used by this visitor:
     pub accessor_: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     pub heap_addresses_: *const HeapAddresses,
-    // A brief description of the object.
+    // Outputs generated by this visitor:
+    /// A brief description of the object.
     pub brief_: string,
-    // A list of extra properties to append after the automatic ones that are
-    // created for all Torque-defined class fields.
+    /// A list of extra properties to append after the automatic ones that are
+    /// created for all Torque-defined class fields.
     pub properties_: vector_unique_ptr_ObjectProperty,
 }
 
@@ -9022,9 +9030,9 @@ impl AddInfoVisitor {
         string::__Cr_dtor_8796b(&raw mut (*this).brief_);
     }
 
-    // Returns a descriptive string and a list of properties for the given object.
-    // Both may be empty, and are meant as an addition or a replacement for,
-    // the Torque-generated data about the object.
+    /// Returns a descriptive string and a list of properties for the given object.
+    /// Both may be empty, and are meant as an addition or a replacement for,
+    /// the Torque-generated data about the object.
     #[inline]
     pub unsafe fn Visit(
         ret: *mut pair<string, vector_unique_ptr_ObjectProperty>,
@@ -9085,11 +9093,13 @@ impl AddInfoVisitor {
     }
 
     #[inline]
-    pub unsafe fn VisitString(this: *mut Self, object: *const TqString) { Self::VisitStringImpl(this, object, false); }
+    pub unsafe fn VisitString(this: *mut Self, object: *const TqString) {
+        Self::VisitStringImpl(this, object, /* is_sequential= */ false);
+    }
 
     #[inline]
     pub unsafe fn VisitSeqString(this: *mut Self, object: *const TqSeqString) {
-        Self::VisitStringImpl(this, object as *const TqString, true);
+        Self::VisitStringImpl(this, object as *const TqString, /* is_sequential= */ true);
     }
 
     #[inline]
@@ -9099,6 +9109,7 @@ impl AddInfoVisitor {
         // by a pair of values in its Map.
         let map_ptr = TqHeapObject::GetMapValue(&raw const (*object).base.base, (*this).accessor_);
         if map_ptr.validity != memory_access_result::kOk {
+            // Can't read the JSObject. Nothing useful to do.
             return;
         }
         let map = TqMap::new(map_ptr.value);
@@ -9110,6 +9121,7 @@ impl AddInfoVisitor {
         // expansion space that doesn't correspond to any user-accessible property.
         let instance_size = TqMap::GetInstanceSizeInWordsValue(&raw const map, (*this).accessor_);
         if start_offset.validity != memory_access_result::kOk || instance_size.validity != memory_access_result::kOk {
+            // Can't read the Map. Nothing useful to do.
             return;
         }
         let mut num_properties = (instance_size.value as i32).wrapping_sub(start_offset.value as i32);
@@ -9248,18 +9260,18 @@ pub unsafe fn GetHeapObjectPropertiesNotCompressed(
     make_unique_53ed(*p_7, brief, &raw mut t_13, props, &raw mut guessed_types)
 }
 
-// Describes one bitfield of a SmiTagged<...> slot as a struct property. The
-// reported shift includes the Smi encoding, so a consumer can decode the value
-// without untagging:
-//
-//   untagged value: ...|  field  |...
-//                                ^ BitField::kShift
-//
-//   stored format:  ...|  field  |...                |   0 ... 0      |T|
-//                                ^                    kSmiShiftSize kSmiTagSize
-//                                BitField::kShift + kSmiShiftSize + kSmiTagSize
-//
-// kSmiShiftSize is 0 in pointer-compressed builds and 31 otherwise.
+/// Describes one bitfield of a SmiTagged<...> slot as a struct property. The
+/// reported shift includes the Smi encoding, so a consumer can decode the value
+/// without untagging:
+///
+///   untagged value: ...|  field  |...
+///                                ^ BitField::kShift
+///
+///   stored format:  ...|  field  |...                |   0 ... 0      |T|
+///                                ^                    kSmiShiftSize kSmiTagSize
+///                                BitField::kShift + kSmiShiftSize + kSmiTagSize
+///
+/// kSmiShiftSize is 0 in pointer-compressed builds and 31 otherwise.
 pub unsafe fn SmiBitFieldProperty_BitField_bool_6_1(
     name: *const i8,
     mut type_: *const i8,
@@ -9338,9 +9350,9 @@ pub unsafe fn SmiBitFieldProperty_BitField_VariableMode_0_4(
     )
 }
 
-// Returns the first page of the given root. If the root cannot be read, or
-// if the generated table at the offset contains a different object, returns
-// zero, and in this case the hint is left as-is.
+/// Returns the first page of the given root. If the root cannot be read, or
+/// if the generated table at the offset contains a different object, returns
+/// zero, and in this case the hint is left as-is.
 pub unsafe fn FirstPageFromRoot(
     isolate_address: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
@@ -9367,20 +9379,20 @@ pub unsafe fn FirstPageFromRoot(
     MemoryChunk::address(MemoryChunk::FromAddress(address))
 }
 
-// Fill heap_addresses with info about first pages using the roots table
-// reached from the provided isolate pointer. The page of each space is located
-// through a root object known to live in it.
-//
-//   isolate --+ kIsolateRootsOffset
-//             v
-//   roots table   [kUndefinedValue]  an address in read-only space
-//
-//   |      page base      | offset |     e.g. 0x34ed0bf40000 | 0x11
-//              |
-//              '--> read_only_space_first_page, but only if
-//                   FindKnownObjectInReadOnlySpace(offset) == "UndefinedValue",
-//
-//   kEmptyScript works similarly, but it's known to be in old space.
+/// Fill heap_addresses with info about first pages using the roots table
+/// reached from the provided isolate pointer. The page of each space is located
+/// through a root object known to live in it.
+///
+///   isolate --+ kIsolateRootsOffset
+///             v
+///   roots table   [kUndefinedValue]  an address in read-only space
+///
+///   |      page base      | offset |     e.g. 0x34ed0bf40000 | 0x11
+///              |
+///              '--> read_only_space_first_page, but only if
+///                   FindKnownObjectInReadOnlySpace(offset) == "UndefinedValue",
+///
+///   kEmptyScript works similarly, but it's known to be in old space.
 pub unsafe fn FillHeapAddressesWithIsolate(
     heap_addresses: *mut HeapAddresses,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
@@ -9852,6 +9864,8 @@ pub unsafe extern "C" fn _v8_debug_helper_GetObjectProperties_c(
     _v8_debug_helper_GetObjectProperties(p0, rt::plain_callback(p1), p2, p3)
 }
 
+/// Raw library interface. If possible, use functions in v8::debug_helper
+/// namespace instead because they use smart pointers to prevent leaks.
 pub unsafe fn _v8_debug_helper_GetObjectProperties(
     object: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,

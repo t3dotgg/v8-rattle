@@ -43,7 +43,9 @@ use crate::src::runtime::runtime_test::__RT_impl_Runtime_WaitUntilBlocked_Lambda
 use crate::src::snapshot::snapshot::Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda;
 
 impl Stack {
-    // static
+    /// Returns true if |slot| is part of the stack and false otherwise.
+    /// It is a static method, ignoring the set stack start and marker, but it
+    /// considers the ASAN stack and SafeStack.
     pub unsafe fn IsOnStack(slot: *const rt::c_void) -> bool {
         crate::src::base::platform::platform::Stack::GetCurrentStackPosition().to_void_ptr() as *const rt::c_void
             <= slot
@@ -51,6 +53,8 @@ impl Stack {
     }
 }
 
+/// This method should never be inlined to ensure that a possible redzone cannot
+/// contain any data that needs to be scanned.
 #[inline(never)]
 pub unsafe fn IteratePointersInStack(visitor: *mut StackVisitor, segment: *const Stack_Segment) {
     rt::check!(!(*segment).top.is_null(), V8_Fatal, c"(segment.top) != nullptr");
@@ -79,6 +83,10 @@ pub unsafe fn IteratePointersInStack(visitor: *mut StackVisitor, segment: *const
 }
 
 impl Stack {
+    /// This method combines SetMarkerAndCallback with pointer iteration, including
+    /// background stacks. Callee-saved registers are pushed to the stack and then
+    /// a word-aligned iteration of the stack is performed. Slot values are passed
+    /// on to `visitor`. To be used for testing.
     pub unsafe fn IteratePointersForTesting(this: *mut Self, visitor: *mut StackVisitor) {
         Self::base_SetMarkerAndCallback_Lambda_Lambda_72_12877(
             this,
@@ -103,10 +111,14 @@ impl Stack_IteratePointersForTesting_Lambda {
 }
 
 impl Stack {
+    /// Word-aligned iteration of the stack, starting at the `stack_marker_`
+    /// and going to the stack start. Slot values are passed on to `visitor`.
     pub unsafe fn IteratePointersUntilMarker(this: *const Self, visitor: *mut StackVisitor) {
         Self::IteratePointersInSegment(this, visitor, (*this).current_segment_);
     }
 
+    /// Word-aligned iteration of the stack, starting at the `stack_marker_`
+    /// and going to the given address. Slot values are passed on to `visitor`.
     pub unsafe fn IteratePointersFromAddressUntilMarker(
         this: *const Self,
         visitor: *mut StackVisitor,
@@ -129,6 +141,7 @@ impl Stack {
         }
     }
 
+    /// Iterate just the background stacks, if any.
     pub unsafe fn IterateBackgroundStacks(this: *const Self, visitor: *mut StackVisitor) {
         // Temporarily stop checking MTE tags whilst scanning the stack (whilst V8
         // may not be tagging its portion of the stack, higher frames from the OS or
@@ -158,6 +171,7 @@ impl Stack {
         callback: Option<unsafe fn(*mut Self, *mut rt::c_void, *const rt::c_void)>,
     ) {
         PushAllRegistersAndIterateStack(this, argument, callback);
+        // TODO(chromium:1056170): Add support for SIMD and/or filtering.
     }
 }
 
@@ -196,16 +210,16 @@ impl StackVisitor {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Abstraction over the stack. Supports handling of:
-// - native stack;
-// - ASAN/MSAN;
-// - SafeStack: https://releases.llvm.org/10.0.0/tools/clang/docs/SafeStack.html
-//
-// Stacks grow down, so throughout this class "start" refers the highest
-// address of the stack, and top/marker the lowest.
-//
-// TODO(chromium:1056170): Consider adding a component that keeps track
-// of relevant GC stack regions where interesting pointers can be found.
+/// Abstraction over the stack. Supports handling of:
+/// - native stack;
+/// - ASAN/MSAN;
+/// - SafeStack: https://releases.llvm.org/10.0.0/tools/clang/docs/SafeStack.html
+///
+/// Stacks grow down, so throughout this class "start" refers the highest
+/// address of the stack, and top/marker the lowest.
+///
+/// TODO(chromium:1056170): Consider adding a component that keeps track
+/// of relevant GC stack regions where interesting pointers can be found.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stack {
@@ -232,7 +246,7 @@ impl Stack {
         Mutex::dtor(&raw mut (*this).lock_);
     }
 
-    // Sets the start of the stack to the provided stack start.
+    /// Sets the start of the stack to the provided stack start.
     #[inline]
     pub unsafe fn SetStackStart(this: *mut Self, stack_start: *const rt::c_void, check_for_tls: bool) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
@@ -243,8 +257,8 @@ impl Stack {
     #[inline]
     pub unsafe fn stack_start(this: *const Self) -> *const rt::c_void { (*this).current_segment_.start }
 
-    // Push callee-saved registers to the stack, set the stack marker to the
-    // current stack top and invoke the callback.
+    /// Push callee-saved registers to the stack, set the stack marker to the
+    /// current stack top and invoke the callback.
     #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_12877(
         this: *mut Self,
@@ -705,8 +719,8 @@ impl Stack {
     #[inline]
     pub unsafe fn IsMarkerSet(this: *const Self) -> bool { !(*this).current_segment_.top.is_null() }
 
-    // This method is only safe to use in a safepoint, as it does not take the
-    // mutex for background_stacks_.
+    /// This method is only safe to use in a safepoint, as it does not take the
+    /// mutex for background_stacks_.
     #[inline]
     pub unsafe fn HasBackgroundStacks(this: *const Self) -> bool {
         !map_i32_Segment::empty(&raw const (*this).background_stacks_)
@@ -718,13 +732,13 @@ impl Stack {
     }
 }
 
-// Stack segments that may contain pointers and should be scanned.
+/// Stack segments that may contain pointers and should be scanned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stack_Segment {
-    // The start and top of the stack. It must be sp <= top <= start.
-    // The top pointer is generally a marker that signals the end of the
-    // interesting stack region in which on-heap pointers can be found.
+    /// The start and top of the stack. It must be sp <= top <= start.
+    /// The top pointer is generally a marker that signals the end of the
+    /// interesting stack region in which on-heap pointers can be found.
     pub start: *const rt::c_void,
     pub top: *const rt::c_void,
 }

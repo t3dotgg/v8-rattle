@@ -2703,8 +2703,8 @@ pub static DeleteRangeInstruction_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::T
     rt::TypeInfo::with_base(c"N2v88internal6torque22DeleteRangeInstructionE", InstructionBase_TYPE_INFO.p()),
 );
 
-// Preserve the top {preserved_slots} number of slots, and delete
-// {deleted_slots} number or slots below.
+/// Preserve the top {preserved_slots} number of slots, and delete
+/// {deleted_slots} number or slots below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeleteRangeInstruction_vtable {
@@ -3300,7 +3300,7 @@ pub static LoadBitFieldInstruction_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::
     rt::TypeInfo::with_base(c"N2v88internal6torque23LoadBitFieldInstructionE", InstructionBase_TYPE_INFO.p()),
 );
 
-// Pops a bitfield struct; pushes a bitfield value extracted from it.
+/// Pops a bitfield struct; pushes a bitfield value extracted from it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadBitFieldInstruction_vtable {
@@ -3411,8 +3411,8 @@ pub static StoreBitFieldInstruction_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt:
     rt::TypeInfo::with_base(c"N2v88internal6torque24StoreBitFieldInstructionE", InstructionBase_TYPE_INFO.p()),
 );
 
-// Pops a bitfield value and a bitfield struct; pushes a new bitfield struct
-// containing the updated value.
+/// Pops a bitfield value and a bitfield struct; pushes a new bitfield struct
+/// containing the updated value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreBitFieldInstruction_vtable {
@@ -3433,7 +3433,7 @@ pub struct StoreBitFieldInstruction {
     pub base: InstructionBase,
     pub bit_field_struct_type: *const Type,
     pub bit_field: BitField,
-    // Allows skipping the mask step if we know the starting value is zero.
+    /// Allows skipping the mask step if we know the starting value is zero.
     pub starts_as_zero: bool,
 }
 
@@ -4930,6 +4930,7 @@ pub struct ReturnInstruction_vtable {
 #[derive(Clone, Copy)]
 pub struct ReturnInstruction {
     pub base: InstructionBase,
+    /// How many values to return.
     pub count: usize,
 }
 

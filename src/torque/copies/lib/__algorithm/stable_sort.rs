@@ -29,7 +29,7 @@ pub unsafe fn __insertion_sort_move_49f1(
     if !__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first1, __last1) {
         let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
         let mut h: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_39fcf::<*const ExternMacro>(
             last2,
@@ -79,7 +79,7 @@ pub unsafe fn __merge_move_construct_eb71(
 ) {
     let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
     let mut h: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first2, __last2) {
@@ -178,7 +178,7 @@ pub unsafe fn __stable_sort_move_661d(
         2 => {
             let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
             let mut h2: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if NameOverloads_Lambda_1474::call(
                 __comp,
                 *(*__wrap_iter::<*mut *const ExternMacro>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -273,7 +273,7 @@ pub unsafe fn __stable_sort_impl_ec6c(
 ) {
     let len: isize = __Cr_op_sub_T_T_218_cf9af::<*const ExternMacro>(__last, __first);
     let mut unique_buf: unique_ptr_40bb = unique_ptr_40bb::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf: pair<*mut *const ExternMacro, isize> =
         pair::<*mut *const ExternMacro, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<*const ExternMacro>(), 0);
     if len > 128 {

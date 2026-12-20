@@ -196,6 +196,8 @@ impl CcTest {
         if !extension.is_null() {
             *extension = 0;
         }
+        // Install this test in the list of tests
+
         if enabled {
             let it: pair_fd39 = {
                 rt::temp!(t_3, string);
@@ -392,6 +394,8 @@ impl CcTest {
         Context::Global(Local::<Context>::op_arrow(&Isolate::GetCurrentContext(Self::isolate())))
     }
 
+    /// TODO(dcarney): Remove.
+    /// This must be called first in a test.
     pub unsafe fn InitializeVM() {
         rt::check!(
             Relaxed_Load_i32(CcTest_isolate_used_.p()) == 0,
@@ -483,8 +487,8 @@ impl LocalContext {
     }
 }
 
-// This indirection is needed because HandleScopes cannot be heap-allocated, and
-// we don't want any unnecessary #includes in cctest.h.
+/// This indirection is needed because HandleScopes cannot be heap-allocated, and
+/// we don't want any unnecessary #includes in cctest.h.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitializedHandleScopeImpl {
@@ -536,6 +540,9 @@ impl HandleAndZoneScope {
     }
 }
 
+/// Takes a JSFunction and runs it through the test version of the optimizing
+/// pipeline, allocating the temporary compilation artifacts in a given Zone.
+/// For possible {flags} values, look at OptimizedCompilationInfo::Flag.
 pub unsafe fn Optimize(
     function: Handle<JSFunction>,
     zone: *mut Zone,
@@ -707,8 +714,10 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         LazyInstanceImpl_e29e::Get(g_cctests.p()),
         &raw const test_arg,
     );
-    let a_9 = map_string_CcTest_ptr::end_const::<__tree_node_0b6a>(LazyInstanceImpl_e29e::Get(g_cctests.p()));
-    if __Cr_op_eq_T_T_70eaf::<string, *mut CcTest, __tree_node_0b6a>(it, a_9) {
+    if __Cr_op_eq_T_T_70eaf::<string, *mut CcTest, __tree_node_0b6a>(
+        it,
+        map_string_CcTest_ptr::end_const::<__tree_node_0b6a>(LazyInstanceImpl_e29e::Get(g_cctests.p())),
+    ) {
         rt::fprintf(*stderr.p(), c"ERROR: Did not find test %s.\n".as_ptr(), rt::va!(test_arg));
         return 1;
     }
@@ -735,6 +744,7 @@ pub unsafe fn IsValidUnwrapObject(object: *mut Object) -> bool {
 }
 
 impl TestPlatform {
+    /// v8::Platform implementation.
     pub unsafe fn GetPageAllocator(this: *mut Self) -> *mut PageAllocator {
         let this_1 = CcTest::default_platform();
         ((**(this_1 as *const *const Platform_vtable)).GetPageAllocator)(this_1)
@@ -890,8 +900,8 @@ impl CcTest {
         *CcTest_allocator_.p() = allocator;
     }
 
-    // Helper function to configure a context.
-    // Must be in a HandleScope.
+    /// Helper function to configure a context.
+    /// Must be in a HandleScope.
     #[inline]
     pub unsafe fn NewContext(isolate: *mut Isolate) -> Local<Context> {
         Self::NewContext_initializer_list_CcTestExtensionId(initializer_list::<u32>::new(), isolate)
@@ -909,16 +919,16 @@ impl CcTest {
     }
 }
 
-// Switches between all the Api tests using the threading support.
-// In order to get a surprising but repeatable pattern of thread
-// switching it has extra semaphores to control the order in which
-// the tests alternate, not relying solely on the big V8 lock.
-//
-// A test is augmented with calls to ApiTestFuzzer::Fuzz() in its
-// callbacks.  This will have no effect when we are not running the
-// thread fuzzing test.  In the thread fuzzing test it will
-// pseudorandomly select a successor thread and switch execution
-// to that thread, suspending the current test.
+/// Switches between all the Api tests using the threading support.
+/// In order to get a surprising but repeatable pattern of thread
+/// switching it has extra semaphores to control the order in which
+/// the tests alternate, not relying solely on the big V8 lock.
+///
+/// A test is augmented with calls to ApiTestFuzzer::Fuzz() in its
+/// callbacks.  This will have no effect when we are not running the
+/// thread fuzzing test.  In the thread fuzzing test it will
+/// pseudorandomly select a successor thread and switch execution
+/// to that thread, suspending the current test.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiTestFuzzer {
@@ -1022,7 +1032,7 @@ impl RegisterThreadedTest {
     pub unsafe fn name(self) -> *const i8 { self.name_ }
 }
 
-// A LocalContext holds a reference to a v8::Context.
+/// A LocalContext holds a reference to a v8::Context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalContext_vtable {
@@ -1238,7 +1248,7 @@ pub unsafe fn CompileWithOrigin(
     CompileWithOrigin_Local_String__Local_String__bool(v8_str(source), v8_str(origin_url), is_shared_cross_origin)
 }
 
-// Helper functions that compile and run the source.
+/// Helper functions that compile and run the source.
 #[inline]
 pub unsafe fn CompileRun_Local_Context_i8_ptr(context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
     Script::Run(
@@ -1279,7 +1289,7 @@ pub unsafe fn CompileRun_Local_String_(source: Local<String_>) -> Local<Value> {
     Local::<Value>::new()
 }
 
-// Helper functions that compile and run the source.
+/// Helper functions that compile and run the source.
 #[inline]
 pub unsafe fn CompileRun(source: *const i8) -> Local<Value> { CompileRun_Local_String_(v8_str(source)) }
 
@@ -1336,7 +1346,7 @@ pub unsafe fn CompileRun_Local_Context_Source_ptr_CompileOptions(
     Local::<Value>::new()
 }
 
-// Helper functions that compile and run the source with given origin.
+/// Helper functions that compile and run the source with given origin.
 #[inline]
 pub unsafe fn CompileRunWithOrigin_i32(
     source: *const i8,
@@ -1405,7 +1415,7 @@ pub unsafe fn CompileRunWithOrigin(source: *const i8, origin_url: *const i8) -> 
     CompileRunWithOrigin_Local_String_(v8_str(source), origin_url)
 }
 
-// Run a ScriptStreamingTask in a separate thread.
+/// Run a ScriptStreamingTask in a separate thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamerThread {
@@ -1581,7 +1591,7 @@ pub struct InitializedHandleScope {
 }
 
 impl InitializedHandleScope {
-    // Prefixing the below with main_ reduces a lot of naming clashes.
+    /// Prefixing the below with main_ reduces a lot of naming clashes.
     #[inline]
     pub unsafe fn main_isolate(this: *mut Self) -> *mut crate::src::execution::isolate::Isolate {
         (*this).main_isolate_
@@ -1596,8 +1606,8 @@ pub struct HandleAndZoneScope {
     pub main_zone_: unique_ptr_Zone,
 }
 
-// This is a base class that can be overridden to implement a test platform. It
-// delegates all operations to the default platform.
+/// This is a base class that can be overridden to implement a test platform. It
+/// delegates all operations to the default platform.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPlatform {

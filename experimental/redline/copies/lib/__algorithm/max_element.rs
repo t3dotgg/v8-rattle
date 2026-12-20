@@ -21,11 +21,10 @@ pub unsafe fn __max_element_Lambda_ref_b519(
 ) -> __map_const_iterator<__tree_const_iterator_663f> {
     if __Cr_op_ne_T_T_02a41::<string, usize, __tree_node_2ade>(__first, __last) {
         let mut i = __first;
-        while {
-            let p_1 = __map_const_iterator::<__tree_const_iterator_663f>::op_inc(&raw mut i)
-                as *const __map_const_iterator<__tree_const_iterator_663f>;
-            __Cr_op_ne_T_T_02a41::<string, usize, __tree_node_2ade>(*p_1, __last)
-        } {
+        while __Cr_op_ne_T_T_02a41::<string, usize, __tree_node_2ade>(
+            *__map_const_iterator::<__tree_const_iterator_663f>::op_inc(&raw mut i),
+            __last,
+        ) {
             if Evaluator_PrintAudit_Lambda::call_2156(
                 __comp,
                 __map_const_iterator::<__tree_const_iterator_663f>::__Cr_op_deref_const_ff0ab(&raw const __first),

@@ -53,17 +53,21 @@ use crate::third_party::google_benchmark_chrome::src::src::statistics::{
     StatisticsCV, StatisticsMean, StatisticsMedian, StatisticsStdDev,
 };
 
-// For non-dense Range, intermediate values are powers of kRangeMultiplier.
+/// For non-dense Range, intermediate values are powers of kRangeMultiplier.
 pub const kRangeMultiplier: i32 = 8;
 
-// The size of a benchmark family determines is the number of inputs to repeat
-// the benchmark on. If this is "large" then warn the user during configuration.
+/// The size of a benchmark family determines is the number of inputs to repeat
+/// the benchmark on. If this is "large" then warn the user during configuration.
 pub const kMaxFamilySize: usize = 100;
 
 pub static kDisabledPrefix: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"DISABLED_"));
 
-// Class for managing registered benchmarks.  Note that each registered
-// benchmark identifies a family of related benchmarks to run.
+// =============================================================================//
+//                         BenchmarkFamilies
+// =============================================================================//
+
+/// Class for managing registered benchmarks.  Note that each registered
+/// benchmark identifies a family of related benchmarks to run.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkFamilies {
@@ -98,6 +102,7 @@ pub static BenchmarkFamilies_GetInstance_instance: rt::Global<BenchmarkFamilies>
 pub static BenchmarkFamilies_GetInstance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl BenchmarkFamilies {
+    /// Registers a benchmark family and returns the index assigned to it.
     pub unsafe fn AddBenchmark(this: *mut Self, mut family: unique_ptr_Benchmark) -> usize {
         let _family = rt::guard(&raw mut family);
         let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex_));
@@ -106,12 +111,15 @@ impl BenchmarkFamilies {
         index
     }
 
+    /// Clear all registered benchmark families.
     pub unsafe fn ClearBenchmarks(this: *mut Self) {
         let _l = rt::scoped(MutexLock::new(&raw mut (*this).mutex_));
         vector_unique_ptr_Benchmark::__Cr_clear_8fa75(&raw mut (*this).families_);
         vector_unique_ptr_Benchmark::shrink_to_fit(&raw mut (*this).families_);
     }
 
+    /// Extract the list of benchmark instances that match the specified
+    /// regular expression.
     pub unsafe fn FindBenchmarks(
         this: *mut Self,
         spec_: *mut string,
@@ -243,8 +251,8 @@ pub unsafe fn RegisterBenchmarkInternal(mut bench: unique_ptr_Benchmark) -> *mut
     bench_ptr
 }
 
-// FIXME: This function is a hack so that benchmark.cc can access
-// `BenchmarkFamilies`
+/// FIXME: This function is a hack so that benchmark.cc can access
+/// `BenchmarkFamilies`
 pub unsafe fn FindBenchmarksInternal(
     re: *const string,
     benchmarks: *mut vector_BenchmarkInstance,
@@ -263,6 +271,10 @@ pub unsafe fn FindBenchmarksInternal(
 }
 
 impl Benchmark {
+    // =============================================================================//
+    //                               Benchmark
+    // =============================================================================//
+
     pub unsafe fn ctor(this: *mut Self, name: *const string) {
         (*this).vptr = &raw const Benchmark_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
@@ -460,8 +472,7 @@ impl Benchmark {
         GetNullLogInstance();
         {
             rt::temp!(t_1, [string; 1]);
-            let a_2 = t_1.p() as *mut string;
-            string::__Cr_ctor_string_ref_366d5(a_2, name);
+            string::__Cr_ctor_string_ref_366d5(t_1.p() as *mut string, name);
             vector_string::op_assign_initializer_list_string(
                 &raw mut (*this).arg_names_,
                 initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 1 },
@@ -735,6 +746,10 @@ impl Benchmark {
 }
 
 impl FunctionBenchmark {
+    // =============================================================================//
+    //                            FunctionBenchmark
+    // =============================================================================//
+
     pub unsafe fn Run(this: *mut Self, st: *mut State) { rt::known((*this).func_)(st); }
 }
 
@@ -759,8 +774,8 @@ pub unsafe fn CreateDenseRange(ret: *mut vector_isize, start: isize, limit: isiz
     core::mem::forget(_args);
 }
 
-// Append the powers of 'mult' in the closed interval [lo, hi].
-// Returns iterator to the start of the inserted range.
+/// Append the powers of 'mult' in the closed interval [lo, hi].
+/// Returns iterator to the start of the inserted range.
 pub unsafe fn AddPowers_i32(dst: *mut vector_i32, lo: i32, hi: i32, mult: i32) -> __wrap_iter<*mut i32> {
     GetNullLogInstance();
     GetNullLogInstance();
@@ -808,6 +823,7 @@ pub const AddPowers_i32_kmax: i32 = i32::MAX;
 pub const AddPowers_isize_kmax: isize = isize::MAX;
 
 pub unsafe fn AddNegatedPowers_i32(dst: *mut vector_i32, lo: i32, hi: i32, mult: i32) {
+    // We negate lo and hi so we require that they cannot be equal to 'min'.
     GetNullLogInstance();
     GetNullLogInstance();
     GetNullLogInstance();
@@ -827,6 +843,7 @@ pub unsafe fn AddNegatedPowers_i32(dst: *mut vector_i32, lo: i32, hi: i32, mult:
 }
 
 pub unsafe fn AddNegatedPowers_isize(dst: *mut vector_isize, lo: isize, hi: isize, mult: i32) {
+    // We negate lo and hi so we require that they cannot be equal to 'min'.
     GetNullLogInstance();
     GetNullLogInstance();
     GetNullLogInstance();

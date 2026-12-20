@@ -19,6 +19,8 @@ pub struct __fn {
 }
 
 impl __fn {
+    // NOLINTEND(libcpp-robust-against-adl)
+
     #[inline]
     pub unsafe fn call(self, __x: *mut i32, __y: *mut i32) { swap.call_i32(__x, __y); }
 

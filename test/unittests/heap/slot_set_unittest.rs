@@ -948,9 +948,9 @@ impl TypedSlotSet_Iterate_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// These two constants must be static as a workaround
-// for a MSVC++ bug about lambda captures, see the discussion at
-// https://social.msdn.microsoft.com/Forums/SqlServer/4abf18bd-4ae4-4c72-ba3e-3b13e7909d5f
+/// These two constants must be static as a workaround
+/// for a MSVC++ bug about lambda captures, see the discussion at
+/// https://social.msdn.microsoft.com/Forums/SqlServer/4abf18bd-4ae4-4c72-ba3e-3b13e7909d5f
 pub const TypedSlotSet_Iterate_Test_TestBody_kDelta: i32 = 10000001;
 
 #[repr(C)]
@@ -1372,6 +1372,7 @@ pub struct TypedSlotSet_Merge_Test_TestBody_Lambda_151 {
 impl TypedSlotSet_Merge_Test_TestBody_Lambda_151 {
     #[inline]
     pub unsafe fn call(this: *const Self, slot_type: SlotType, slot_addr: usize) -> SlotCallbackResult {
+        // Unreachable.
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 }

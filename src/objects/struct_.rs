@@ -19,6 +19,10 @@ use crate::src::objects::tagged_field::{TaggedMember_FixedArray, TaggedMember_Ma
 use rt::offset_of;
 
 impl Struct {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, map: Tagged_ReadOnly_Map) { HeapObject::ctor(this as *mut HeapObject, map); }
 }
@@ -185,6 +189,7 @@ impl AccessorPair {
         );
     }
 
+    /// Set both components, skipping arguments which are a JavaScript null.
     #[inline]
     pub unsafe fn SetComponents(this: *mut Self, getter: Tagged_Object, setter: Tagged_Object) {
         if !IsNull(getter) {

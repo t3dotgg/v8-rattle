@@ -338,8 +338,8 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V_EXTERNAL_POINTER_TAG_COUNT.
 pub const kContextTag: u16 = 25;
 
 #[repr(C)]
@@ -776,6 +776,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
     }
 }
 
+/// The number of calls of the accessor callback.
 pub static LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_call_count: rt::Global<i32> =
     rt::Global::zeroed();
 
@@ -1174,6 +1175,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
     }
 }
 
+/// The number of calls of the accessor callback.
 pub static LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_call_count: rt::Global<i32> =
     rt::Global::zeroed();
 
@@ -1559,6 +1561,7 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
     }
 }
 
+/// The number of calls of the accessor callback.
 pub static LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_call_count: rt::Global<i32> =
     rt::Global::zeroed();
 
@@ -1675,7 +1678,7 @@ impl TryGetWithNoSideEffectsTest {
         );
     }
 
-    // Calls TryGetWithNoSideEffects(), which must neither run script nor throw.
+    /// Calls TryGetWithNoSideEffects(), which must neither run script nor throw.
     #[inline]
     pub unsafe fn TryGet_Local_Name(
         this: *mut Self,
@@ -1756,8 +1759,8 @@ impl TryGetWithNoSideEffectsTest {
         )
     }
 
-    // Expects TryGetWithNoSideEffects() to return the value of the JavaScript
-    // expression `expected`.
+    /// Expects TryGetWithNoSideEffects() to return the value of the JavaScript
+    /// expression `expected`.
     #[inline]
     pub unsafe fn ExpectValue(this: *mut Self, object: Local<Object>, key: *const i8, expected: *const i8) {
         let mut value = Local::<Value>::new();
@@ -2597,6 +2600,8 @@ impl TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test {
     pub unsafe fn dtor(this: *mut Self) { TryGetWithNoSideEffectsTest::dtor(this as *mut TryGetWithNoSideEffectsTest); }
 }
 
+/// Getters are never called, not even native functions declared side-effect
+/// free, as script can install any function as a getter on any object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
@@ -2720,6 +2725,7 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
             c"length".as_ptr(),
             c"3".as_ptr(),
         );
+        // Unlike TryGetWithNoSideEffects(), Get() calls the getter.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2807,6 +2813,8 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
         TryGetWithNoSideEffectsTest::ctor(this as *mut TryGetWithNoSideEffectsTest);
         *(this as *mut *const rt::Table) =
             &raw const TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Getters are never called, not even native functions declared side-effect
+        // free, as script can install any function as a getter on any object.
     }
 }
 
@@ -2897,6 +2905,8 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_Lambda 
     }
 }
 
+/// Properties like these are implemented as side-effect free native data
+/// properties, which behave like data properties.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test {
@@ -2981,6 +2991,8 @@ impl TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test {
         *(this as *mut *const rt::Table) =
             &raw const TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Properties like these are implemented as side-effect free native data
+        // properties, which behave like data properties.
     }
 }
 
@@ -3785,6 +3797,8 @@ impl TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_Lambda
     }
 }
 
+/// Embedders may install interface objects (e.g. `Node` in Blink) as lazy data
+/// properties on the global object. Their `prototype` holds the methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
@@ -4181,6 +4195,8 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
         *(this as *mut *const rt::Table) =
             &raw const TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Embedders may install interface objects (e.g. `Node` in Blink) as lazy data
+        // properties on the global object. Their `prototype` holds the methods.
     }
 }
 

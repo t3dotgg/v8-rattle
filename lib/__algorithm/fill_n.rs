@@ -16,6 +16,8 @@ use crate::lib::__bit_reference::{__Cr___specialized_algorithm_ab251, __bit_iter
 #[cfg(feature = "v8")]
 use crate::src::objects::slots::{SlotBase, UnalignedSlot, UnalignedSlot_Reference};
 
+// fill_n isn't specialized for std::memset, because the compiler already optimizes the loop to a call to std::memset.
+
 #[inline]
 pub unsafe fn __Cr___fill_n_T_isize_T_39_d75cd<_Tp: Copy>(
     mut __first: *mut _Tp,

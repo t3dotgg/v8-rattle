@@ -50,23 +50,25 @@ use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
 
-// Construct an instance of T in `p` through placement new, passing Args... to
-// the constructor.
-// This abstraction is here mostly for the gcc performance fix.
+/// Construct an instance of T in `p` through placement new, passing Args... to
+/// the constructor.
+/// This abstraction is here mostly for the gcc performance fix.
 pub unsafe fn PlacementNew_optional_string(p: *mut rt::c_void, __v: *mut string) {
-    let p_1 = p as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>;
-    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(p_1, __v);
+    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
+        p as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        __v,
+    );
 }
 
-// Helper base class to hold the data and all operations.
-// We move all this to a base class to allow mixing with the appropriate
-// TraitsBase specialization.
+/// Helper base class to hold the data and all operations.
+/// We move all this to a base class to allow mixing with the appropriate
+/// TraitsBase specialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusOrData_u8 {
     pub status_: Status,
-    // When T is const, we need some non-const object we can cast to void* for
-    // the placement new. dummy_ is that object.
+    /// When T is const, we need some non-const object we can cast to void* for
+    /// the placement new. dummy_ is that object.
     pub dummy_: StatusOrData_Dummy<u8>,
 }
 
@@ -92,8 +94,8 @@ impl internal_statusor_StatusOrData_c3f43<*mut RemoteFile> {
         }
     }
 
-    // Construct the value (ie. data_) through placement new with the passed
-    // argument.
+    /// Construct the value (ie. data_) through placement new with the passed
+    /// argument.
     #[inline]
     pub unsafe fn MakeValue_LocalRemoteFile_ptr(this: *mut Self, arg: *mut LocalRemoteFile) {
         PlacementNew::<*mut RemoteFile>((*this).dummy_() as *mut rt::c_void, arg as *mut RemoteFile);
@@ -905,8 +907,8 @@ impl StatusOrData_u8 {
         }
     }
 
-    // Construct the status (ie. status_) through placement new with the passed
-    // argument.
+    /// Construct the status (ie. status_) through placement new with the passed
+    /// argument.
     #[inline]
     pub unsafe fn MakeStatus(this: *mut Self) {
         PlacementNew::<Status>(&raw mut (*this).status_ as *mut rt::c_void, Status::new());

@@ -163,10 +163,10 @@ use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
 use crate::src::wasm::well_known_imports::well_known_import;
 
-// TODO(13036): See if we can find a way to have the stack walker visit
-// tagged values being passed from Wasm to runtime functions. In the meantime,
-// disallow access to safe-looking-but-actually-unsafe stack-backed handles
-// and thereby force manual creation of safe handles (backed by HandleScope).
+/// TODO(13036): See if we can find a way to have the stack walker visit
+/// tagged values being passed from Wasm to runtime functions. In the meantime,
+/// disallow access to safe-looking-but-actually-unsafe stack-backed handles
+/// and thereby force manual creation of safe handles (backed by HandleScope).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeArgumentsWithoutHandles {
@@ -179,6 +179,8 @@ impl RuntimeArgumentsWithoutHandles {
         Self { base: Arguments::<0>::new(length, arguments) }
     }
 }
+
+// (End of TODO(13036)-related hackery.)
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -195,9 +197,11 @@ impl FrameFinder_WasmFrame {
             Isolate::thread_local_top(isolate),
             StackFrameIterator_FirstStackOnly { _empty: 0 },
         );
+        // We skip at least one frame.
         for type_ in rt::values(skipped_frame_types.begin(), skipped_frame_types.end()) {
             StackFrameIterator::Advance(&raw mut (*this).frame_iterator_);
         }
+        // Type check the frame where the iterator stopped now.
     }
 
     #[inline]
@@ -254,7 +258,9 @@ pub unsafe fn __RT_impl_Runtime_WasmWasmToJSObject(
     WasmToJSObject(isolate, value, kUnshareStrings).internal_op_deref_const_1a7e3()
 }
 
+/// Identical to Runtime_WasmWasmToJSObject, except it keeps shared strings.
 pub unsafe fn Runtime_WasmExternConvertAny(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Identical to Runtime_WasmWasmToJSObject, except it keeps shared strings.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmExternConvertAny(args, isolate).base.ptr()
 }
@@ -269,7 +275,17 @@ pub unsafe fn __RT_impl_Runtime_WasmExternConvertAny(
     WasmToJSObject(isolate, value, kKeepSharedStrings).internal_op_deref_const_1a7e3()
 }
 
+/// Parameters:
+/// args[0]: the object, any JS value.
+/// args[1]: the expected canonicalized ValueType, Smi-tagged.
+/// Type checks the object against the type; if the check succeeds, returns the
+/// object in its wasm representation; otherwise throws a type error.
 pub unsafe fn Runtime_WasmJSToWasmObject(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Parameters:
+    // args[0]: the object, any JS value.
+    // args[1]: the expected canonicalized ValueType, Smi-tagged.
+    // Type checks the object against the type; if the check succeeds, returns the
+    // object in its wasm representation; otherwise throws a type error.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmJSToWasmObject(args, isolate).base.ptr()
 }
@@ -330,12 +346,14 @@ pub unsafe fn __RT_impl_Runtime_WasmMemoryGrow(
         isolate,
     );
     let ret_ = WasmMemoryObject::Grow(isolate, memory_object, delta_pages, grow_mode::kGrowBy);
+    // The WasmMemoryGrow builtin which calls this runtime function expects us to
+    // always return a Smi.
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(ret_).base)
 }
 
-// Determines the trap message for trap handler traps by decoding the
-// instruction at the faulting bytecode position when MessageTemplate::kNone is
-// passed.
+/// Determines the trap message for trap handler traps by decoding the
+/// instruction at the faulting bytecode position when MessageTemplate::kNone is
+/// passed.
 pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTemplate {
     rt::local!(frame_finder, FrameFinder_WasmFrame);
     FrameFinder_WasmFrame::ctor(
@@ -355,6 +373,7 @@ pub unsafe fn DetermineTrapHandlerMessage(isolate: *mut Isolate) -> MessageTempl
     let wire_bytes = NativeModule::wire_bytes(WasmCode::native_module(WasmFrame::wasm_code(frame)));
     let mut op = *wire_bytes.at(pos as usize) as WasmOpcode;
     let mut message = message_template::kWasmTrapMemOutOfBounds;
+    // Calling imported string function with null can trigger a signal.
     if op == kGCPrefix
         || op == kExprRefAsNonNull
         || op == kExprCallRef
@@ -429,11 +448,11 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowJSTypeError(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kWasmTrapJSTypeError)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kWasmTrapJSTypeError)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -519,11 +538,11 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowRangeError(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let message_id = MessageTemplateFromInt(args.base.smi_value_at(0));
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError(Isolate::factory(isolate__), message_id).internal_op_deref_const_a21ff().base.base,
+            Factory::NewRangeError(Isolate::factory(isolate_2), message_id).internal_op_deref_const_a21ff().base.base,
         ),
         std::ptr::null_mut::<MessageLocation>(),
         false,
@@ -555,12 +574,12 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowDataViewTypeError(
         ),
     );
     let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(args.base.op_index(1), isolate);
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_db1dd::<String_>(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_id,
                 op_name,
                 value,
@@ -598,12 +617,12 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowDataViewDetachedError(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_id,
                 op_name,
             )
@@ -630,11 +649,11 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowTypeError(
     let message_id = MessageTemplateFromInt(args.base.smi_value_at(0));
     let arg = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(args.base.op_index(1), isolate);
     if IsSmi_Tagged_Object(arg.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_id)
+                Factory::NewTypeError(Isolate::factory(isolate_2), message_id)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -643,12 +662,12 @@ pub unsafe fn __RT_impl_Runtime_WasmThrowTypeError(
             false,
         )
     } else {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_id,
                     arg,
                 )
@@ -755,7 +774,21 @@ pub unsafe fn __RT_impl_Runtime_WasmStackGuard(
     StackGuard::HandleInterrupts(Isolate::stack_guard(isolate), stack_guard_interrupt_level::kAnyEffect)
 }
 
+/// For loop back edges in optimized code. Avoids triggering side effects that
+/// could get in the way of optimizations, and doesn't need to check for real
+/// stack overflows because loops don't change the stack height.
+/// Note: API interrupts for debugging purposes can execute arbitrary JS,
+/// and we don't guard against that here. So for very particular (and presumably
+/// very unlikely) circumstances, debugging sessions can cause crashes.
+/// To properly fix that, we should implement lazy-deopt support for Wasm.
 pub unsafe fn Runtime_WasmStackGuardLoop(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // For loop back edges in optimized code. Avoids triggering side effects that
+    // could get in the way of optimizations, and doesn't need to check for real
+    // stack overflows because loops don't change the stack height.
+    // Note: API interrupts for debugging purposes can execute arbitrary JS,
+    // and we don't guard against that here. So for very particular (and presumably
+    // very unlikely) circumstances, debugging sessions can cause crashes.
+    // To properly fix that, we should implement lazy-deopt support for Wasm.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmStackGuardLoop(args, isolate).base.ptr()
 }
@@ -975,6 +1008,7 @@ pub unsafe fn __RT_impl_Runtime_WasmLiftoffDeoptFinish(
                 );
                 i = i.wrapping_add(1);
                 if i == deopt_frame_count {
+                    // All deopt frames have been visited.
                     break;
                 }
             }
@@ -991,6 +1025,9 @@ pub unsafe fn ReplaceJSToWasmWrapper(
     wrapper_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
 ) {
     let mut func_ref = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
+    // Always expect a func_ref. If this fails, we are maybe compiling a wrapper
+    // for the start function. This function is only called once, so this should
+    // not happen.
     rt::check!(
         WasmTrustedInstanceData::try_get_func_ref(trusted_instance_data.op_arrow(), function_index, &raw mut func_ref),
         V8_Fatal,
@@ -1042,6 +1079,8 @@ pub unsafe fn __RT_impl_Runtime_TierUpJSToWasmWrapper(
     let sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_id);
     let mut wrapper_code = WasmExportWrapperCache::Get(isolate, sig_id);
     if wrapper_code.base.is_null() {
+        // Set the context on the isolate and open a handle scope for allocation of
+        // new objects. Wrap {trusted_data} in a handle so it survives GCs.
         Isolate::set_context(
             isolate,
             internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
@@ -1052,6 +1091,7 @@ pub unsafe fn __RT_impl_Runtime_TierUpJSToWasmWrapper(
         let trusted_data_handle =
             DirectHandle::<WasmTrustedInstanceData>::internal_new_T_Isolate_ptr_439a9(trusted_data, isolate);
         let new_wrapper_code = JSToWasmWrapperCompilationUnit::CompileJSToWasmWrapper(isolate, sig);
+        // Compilation must have installed the wrapper into the cache.
         // Reset raw pointers still needed outside the slow path.
         wrapper_code = new_wrapper_code.internal_op_deref_const_6bcd5();
         trusted_data = trusted_data_handle.internal_op_deref_const_6bcd5();
@@ -1072,10 +1112,12 @@ pub unsafe fn __RT_impl_Runtime_TierUpJSToWasmWrapper(
         }
         let index = exp.index as i32;
         if index == function_index {
+            // Already replaced.
             continue;
         }
         let exp_function = vector_WasmFunction::op_index_const(&raw const (*module).functions, index as usize);
         if !WasmModule::canonical_sig_id(module, (*exp_function).sig_index).op_eq(sig_id) {
+            // Different signature.
             continue;
         }
         ReplaceJSToWasmWrapper(isolate, trusted_data, index, wrapper_code);
@@ -1322,6 +1364,7 @@ pub unsafe fn __RT_impl_Runtime_WasmI32AtomicWait(
         WasmTrustedInstanceData::memory_object(trusted_instance_data.op_arrow(), memory_index).op_arrow(),
     );
     let _backing_store = rt::guard(&raw mut backing_store);
+    // Should have trapped if address was OOB.
     // Trap if memory is not shared, or wait is not allowed on the isolate
     if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&BackingStore::is_shared(
         CppGCManaged_Ptr::<BackingStore>::op_arrow(&raw mut backing_store),
@@ -1381,6 +1424,7 @@ pub unsafe fn __RT_impl_Runtime_WasmI64AtomicWait(
         WasmTrustedInstanceData::memory_object(trusted_instance_data.op_arrow(), memory_index).op_arrow(),
     );
     let _backing_store = rt::guard(&raw mut backing_store);
+    // Should have trapped if address was OOB.
     // Trap if memory is not shared, or wait is not allowed on the isolate
     if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&BackingStore::is_shared(
         CppGCManaged_Ptr::<BackingStore>::op_arrow(&raw mut backing_store),
@@ -1779,6 +1823,7 @@ pub unsafe fn __RT_impl_Runtime_WasmFunctionTableGet(
         ),
         isolate,
     );
+    // We only use the runtime call for lazily initialized function references.
     if !WasmTableObject::is_in_bounds(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry_index) {
         return ThrowWasmError(
             isolate,
@@ -1818,6 +1863,7 @@ pub unsafe fn __RT_impl_Runtime_WasmFunctionTableSet(
         ),
         isolate,
     );
+    // We only use the runtime call for lazily initialized function references.
     if !WasmTableObject::is_in_bounds(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry_index) {
         return ThrowWasmError(
             isolate,
@@ -2007,7 +2053,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTableFill(
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
-// Returns true if any breakpoint was hit, false otherwise.
+/// Returns true if any breakpoint was hit, false otherwise.
 pub unsafe fn ExecuteWasmDebugBreaks(
     isolate: *mut Isolate,
     trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
@@ -2230,7 +2276,13 @@ pub unsafe fn WasmArrayCopyImpl(
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// Assumes copy ranges are in-bounds and copy length > 0.
+/// TODO(manoskouk): Unify part of this with the implementation in
+/// wasm-extern-refs.cc
 pub unsafe fn Runtime_WasmArrayCopy(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Assumes copy ranges are in-bounds and copy length > 0.
+    // TODO(manoskouk): Unify part of this with the implementation in
+    // wasm-extern-refs.cc
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmArrayCopy(args, isolate).base.ptr()
 }
@@ -2644,7 +2696,11 @@ pub unsafe fn __RT_impl_Runtime_WasmArrayInitSegment(
     )
 }
 
+/// Allocate a new suspender, and prepare for stack switching by updating the
+/// active continuation, active suspender and stack limit.
 pub unsafe fn Runtime_WasmAllocateSuspender(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Allocate a new suspender, and prepare for stack switching by updating the
+    // active continuation, active suspender and stack limit.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmAllocateSuspender(args, isolate).base.ptr()
 }
@@ -2675,6 +2731,8 @@ pub unsafe fn __RT_impl_Runtime_WasmAllocateSuspender(
     }
     // Update the suspender state.
     let active_suspender = IsolateData::active_suspender(Isolate::isolate_data(isolate));
+    // The active suspender is about to become inactive. Record the currently
+    // active stack for when we return to this suspender.
     WasmSuspenderObject::set_stack(
         active_suspender.op_arrow(),
         IsolateData::active_stack(Isolate::isolate_data(isolate)),
@@ -2688,7 +2746,7 @@ pub unsafe fn __RT_impl_Runtime_WasmAllocateSuspender(
     // The active stack is updated in {Isolate::SwitchStacks}.
     IsolateData::set_active_suspender(Isolate::isolate_data(isolate), suspender.internal_op_deref_const_6bcd5());
     StackMemory::set_index(target_stack.op_arrow(), vector_unique_ptr_StackMemory::size(Isolate::wasm_stacks(isolate)));
-    vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1088_e9251(Isolate::wasm_stacks(isolate), &raw mut target_stack);
+    vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1091_e9251(Isolate::wasm_stacks(isolate), &raw mut target_stack);
     // Stack limit will be updated in WasmReturnPromiseOnSuspendAsm builtin.
     Tagged_Object::new_TaggedImpl_1_usize(suspender.internal_op_deref_const_6bcd5().base.base)
 }
@@ -2717,6 +2775,8 @@ pub unsafe fn GetWasmFrameCount(
                     }));
                 }
             } else if StackFrame::is_javascript(frame) {
+                // By construction, the first JS frame must be the JSPI entry point and is
+                // outside of the captured stack. Stop the count.
                 break;
             }
             StackFrameIterator::Advance(it);
@@ -2786,11 +2846,17 @@ pub unsafe fn __RT_impl_Runtime_WasmSuspended(
     Tagged_Object::new_TaggedImpl_1_usize(throwaway.internal_op_deref_const_6bcd5().base.base)
 }
 
+/// Helper function needed for the stress stack switching mode.
+/// This is a runtime function to avoid writing trusted space memory from
+/// generated code.
 pub unsafe fn Runtime_ClearWasmSuspenderResumeField(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Helper function needed for the stress stack switching mode.
+    // This is a runtime function to avoid writing trusted space memory from
+    // generated code.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_ClearWasmSuspenderResumeField(args, isolate).base.ptr()
 }
@@ -2800,6 +2866,7 @@ pub unsafe fn __RT_impl_Runtime_ClearWasmSuspenderResumeField(
     args: RuntimeArgumentsWithoutHandles,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
+    // Should only be used in stress stack switching mode.
     rt::check!(
         (*v8_flags.p()).stress_wasm_stack_switching.to_bool(),
         V8_Fatal,
@@ -2907,8 +2974,8 @@ impl PrototypesSetup {
     }
 }
 
-// kLength == 0 may look weird, but it's what you'd get for
-// function wrapper(...args) { return wasm_func(this, ...args); }.
+/// kLength == 0 may look weird, but it's what you'd get for
+/// function wrapper(...args) { return wasm_func(this, ...args); }.
 pub const PrototypesSetup_ctor_kLength: i32 = 0;
 
 impl PrototypesSetup {
@@ -3108,6 +3175,7 @@ impl PrototypesSetup {
                                 proto.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
                             );
                             if Map::instance_type(map.op_arrow()) == instance_types::JS_OBJECT_TYPE {
+                                // JS_OBJECT_TYPE implies no access checks or interceptors.
                                 dictionary = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<NameDictionary>(
                                     JSReceiver::property_dictionary(
                                         proto.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -3174,6 +3242,16 @@ impl PrototypesSetup {
                                 )),
                             );
                         }
+                        // For nicer stack traces, we could call
+                        //   JSFunction::SetName(..., function, name, ...);
+                        // here, but that would have a performance cost, so for now we choose
+                        // to hide the wrappers on stack traces instead.
+                        // Note to our future selves: if we wanted names, the most performant
+                        // way would likely be to add a pre-created
+                        //   function_with_NAME_AND_readonly_prototype_map
+                        // and use that for these wrappers, to avoid needing individual SFIs
+                        // for storing their names.
+
                         if fast_path {
                             let bailout = Self::MayBeArrayIndex(this, method.name);
                             // If we have pending accessors, and we're moving on to something
@@ -3286,7 +3364,9 @@ impl PrototypesSetup {
                                 ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).exception().base.base.base,
                             );
                         }
-                    } else if parent_idx != -1 {
+                    } else if parent_idx == -1 {
+                        // No parent requested.
+                    } else {
                         Decoder::errorf_i32_u32_u32_i8_ptr_i32_u32_336(
                             this as *mut Decoder,
                             0,
@@ -3475,9 +3555,9 @@ impl PrototypesSetup {
         MaybeDirectHandle::<JSReceiver>::new()
     }
 
-    // Adding multiple properties is more efficient when the prototype
-    // object is in dictionary mode. ICs will transition it back to
-    // "fast" (but slow to modify) properties.
+    /// Adding multiple properties is more efficient when the prototype
+    /// object is in dictionary mode. ICs will transition it back to
+    /// "fast" (but slow to modify) properties.
     #[inline]
     pub unsafe fn ToDictionaryMode(this: *mut Self, object: DirectHandle<JSObject>, num_properties: i32) {
         if !JSReceiver::HasFastProperties(
@@ -3525,6 +3605,7 @@ impl PrototypesSetup {
                 DirectHandle::<Union_Smi_HeapNumber_7edb>::new_T_669::<JSFunction>(function),
             );
         } else {
+            // Ruled out by validation.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         JSReceiver::DefineOwnProperty(
@@ -3537,7 +3618,7 @@ impl PrototypesSetup {
         .FromMaybe(&false)
     }
 
-    // Returns the wrapped constructor on success.
+    /// Returns the wrapped constructor on success.
     #[inline]
     pub unsafe fn InstallConstructor(
         this: *mut Self,
@@ -3673,8 +3754,8 @@ impl PrototypesSetup {
         first >= b'0' as i8 && first <= b'9' as i8
     }
 
-    // This is not fully generic: it doesn't need to handle overwriting arbitrary
-    // properties, only those that the same fast path put there before.
+    /// This is not fully generic: it doesn't need to handle overwriting arbitrary
+    /// properties, only those that the same fast path put there before.
     #[inline]
     pub unsafe fn FastPath_AddDataProperty(
         this: *mut Self,
@@ -3764,8 +3845,8 @@ impl PrototypesSetup {
         MaybeDirectHandle::<NameDictionary>::new_T_259::<NameDictionary>(property_dictionary)
     }
 
-    // This is not fully generic: it doesn't need to handle overwriting arbitrary
-    // properties, only those that the same fast path put there before.
+    /// This is not fully generic: it doesn't need to handle overwriting arbitrary
+    /// properties, only those that the same fast path put there before.
     #[inline]
     pub unsafe fn FastPath_AddAccessorProperty(
         this: *mut Self,
@@ -4212,8 +4293,8 @@ pub unsafe fn GetElementSegment(
     )
 }
 
-// Returns the canonical rtt map at `index`, or an arbitrary non-map value if
-// the weak slot is cleared or was never set.
+/// Returns the canonical rtt map at `index`, or an arbitrary non-map value if
+/// the weak slot is cleared or was never set.
 pub unsafe fn CanonicalRttMap(isolate: *mut Isolate, index: u32) -> Tagged_Object {
     // Slots hold a weak Map, undefined, or a cleared reference; never a Smi.
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -4435,11 +4516,15 @@ pub unsafe fn __RT_impl_Runtime_WasmConfigureAllPrototypesOpt(
     PrototypesSetup::SetupPrototypes(decoder as *mut PrototypesSetup, constructors)
 }
 
+/// "Special" because the type must be in a recgroup of its own.
+/// Used by "JS String Builtins".
 pub unsafe fn Runtime_WasmCastToSpecialPrimitiveArray(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // "Special" because the type must be in a recgroup of its own.
+    // Used by "JS String Builtins".
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmCastToSpecialPrimitiveArray(args, isolate).base.ptr()
 }
@@ -4487,7 +4572,11 @@ pub unsafe fn __RT_impl_Runtime_WasmCastToSpecialPrimitiveArray(
     Tagged_Object::new_TaggedImpl_1_usize(obj.base.base)
 }
 
+/// Returns the new string if the operation succeeds.  Otherwise throws an
+/// exception and returns an empty result.
 pub unsafe fn Runtime_WasmStringNewWtf8(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Returns the new string if the operation succeeds.  Otherwise throws an
+    // exception and returns an empty result.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmStringNewWtf8(args, isolate).base.ptr()
 }
@@ -4533,6 +4622,8 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf8(
         if result_string.is_null() && !Isolate::has_exception(isolate) {
             return Tagged_Object::new_TaggedImpl_1_usize(FactoryBase::<Factory>::internal_wasm_null_b62c8(Isolate::factory(isolate) as *mut FactoryBase<Factory>).internal_op_deref_const_a21ff().base.base);
         }
+        // Fall through in case of a valid result, and in case of a pending
+        // exception because the requested string was too large.
     }
     let mut result = DirectHandle::<Object>::new();
     if !result_string.internal_ToHandle_T_const_282_02e1b::<Object>(&raw mut result) {
@@ -4609,6 +4700,8 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewWtf8Array(
         if result_string.is_null() && !Isolate::has_exception(isolate) {
             return Tagged_Object::new_TaggedImpl_1_usize(FactoryBase::<Factory>::internal_wasm_null_b62c8(Isolate::factory(isolate) as *mut FactoryBase<Factory>).internal_op_deref_const_a21ff().base.base);
         }
+        // Fall through in case of a valid result, and in case of a pending
+        // exception because the requested string was too large.
     }
     let mut result = DirectHandle::<Object>::new();
     if !result_string.internal_ToHandle_T_const_282_02e1b::<Object>(&raw mut result) {
@@ -4857,6 +4950,8 @@ pub unsafe fn __RT_impl_Runtime_WasmSubstringShared(
     );
     let start = args.base.positive_smi_value_at(1);
     let length = args.base.positive_smi_value_at(2);
+    // TSAN_ACQUIRE has been called in the Torque builtin.
+
     Tagged_Object::new_TaggedImpl_1_usize(
         Factory::NewCopiedSubstringShared(Isolate::factory(isolate), string, start, length)
             .internal_op_deref_const_a21ff()
@@ -4865,7 +4960,9 @@ pub unsafe fn __RT_impl_Runtime_WasmSubstringShared(
     )
 }
 
+/// Returns the new string if the operation succeeds.  Otherwise traps.
 pub unsafe fn Runtime_WasmStringConst(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Returns the new string if the operation succeeds.  Otherwise traps.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmStringConst(args, isolate).base.ptr()
 }
@@ -4967,18 +5064,20 @@ pub unsafe fn __RT_impl_Runtime_WasmStringNewSegmentWtf8(
         if result.is_null() && !Isolate::has_exception(isolate) {
             return Tagged_Object::new_TaggedImpl_1_usize(FactoryBase::<Factory>::internal_wasm_null_b62c8(Isolate::factory(isolate) as *mut FactoryBase<Factory>).internal_op_deref_const_a21ff().base.base);
         }
+        // Fall through in case of a valid result, and in case of a pending
+        // exception because the requested string was too large.
     }
-    let mut result__ = DirectHandle::<String_>::new();
-    let isolate__ = isolate;
-    if !result.internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result_2 = DirectHandle::<String_>::new();
+    let isolate_2 = isolate;
+    if !result.internal_To_T_const_289_0bbc7(&raw mut result_2) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result_2.internal_op_deref_const_6bcd5().base.base)
 }
 
-// TODO(12868): Consider unifying with api.cc:String::Utf8Length.
+/// TODO(12868): Consider unifying with api.cc:String::Utf8Length.
 pub unsafe fn MeasureWtf8_u8(wtf16: base_Vector_d161b<u8>) -> u32 {
     let mut previous = Utf16::kNoPreviousCharacter;
     let mut length: u32 = 0;
@@ -5305,8 +5404,8 @@ pub unsafe fn local_EncodeWtf8_Lambda_Isolate_ptr_Utf8Variant_DirectHandle_Strin
         .base
 }
 
-// Used for storing the name of a string-constants imports module off the heap.
-// Defined here to be able to make use of the helper functions above.
+/// Used for storing the name of a string-constants imports module off the heap.
+/// Defined here to be able to make use of the helper functions above.
 pub unsafe fn ToUtf8Lossy(isolate: *mut Isolate, string: DirectHandle<String_>, out: *mut string) {
     let utf8_length = MeasureWtf8(isolate, string);
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -5596,7 +5695,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringToUtf8Array(
                 },
             )
             .base
-            .GetHeapObjectAssumeWeak(),
+            .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -5686,6 +5785,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringEncodeWtf16(
     }
     let dst = WasmTrustedInstanceData::memory_base(trusted_instance_data.op_arrow(), memory).add(offset) as *mut u16;
     String_::WriteToFlat_u16(string, dst, start, length);
+    // Unused.
     Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base)
 }
 
@@ -5935,12 +6035,12 @@ pub unsafe fn __RT_impl_Runtime_WasmStringFromCodePoint(
         (if shared != 0 {
             FactoryBase::<Factory>::internal_NewRawSharedTwoByteString_u32_b88fb(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                size_of::<[i8; 2]>() as u32,
+                rt::len(&raw const char_buffer) as u32,
             )
         } else {
             FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                size_of::<[i8; 2]>() as u32,
+                rt::len(&raw const char_buffer) as u32,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             )
@@ -5951,7 +6051,7 @@ pub unsafe fn __RT_impl_Runtime_WasmStringFromCodePoint(
     CopyChars_u16_u16(
         SeqTwoByteString::GetChars(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
         &raw mut char_buffer as *const u16,
-        size_of::<[i8; 2]>(),
+        rt::len(&raw const char_buffer),
     );
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
@@ -6013,11 +6113,17 @@ pub unsafe fn __RT_impl_Runtime_WasmStringAdd_NoMapCheck_Shared(
     }
 }
 
+/// For cont.new: this initializes the continuation with a new stack and with the
+/// given function reference, such that calling "resume" on it will call the
+/// function on the new stack.
 pub unsafe fn Runtime_WasmAllocateContinuation(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // For cont.new: this initializes the continuation with a new stack and with the
+    // given function reference, such that calling "resume" on it will call the
+    // function on the new stack.
     let args = RuntimeArgumentsWithoutHandles::new(args_length, args_object);
     __RT_impl_Runtime_WasmAllocateContinuation(args, isolate).base.ptr()
 }
@@ -6093,7 +6199,7 @@ pub unsafe fn __RT_impl_Runtime_WasmAllocateContinuation(
     StackMemory::set_func_ref(stack.op_arrow(), func_ref.internal_op_deref_const_6bcd5());
     StackMemory::set_current_continuation(stack.op_arrow(), cont.internal_op_deref_const_6bcd5());
     StackMemory::set_stack_obj(stack.op_arrow(), stack_obj.internal_op_deref_const_6bcd5());
-    vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1088_e9251(Isolate::wasm_stacks(isolate), &raw mut stack);
+    vector_unique_ptr_StackMemory::__Cr_emplace_back_T_1091_e9251(Isolate::wasm_stacks(isolate), &raw mut stack);
     Tagged_Object::new_TaggedImpl_1_usize(cont.internal_op_deref_const_6bcd5().base.base)
 }
 
@@ -6111,5 +6217,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTypeAssertionFailed(
     args: RuntimeArgumentsWithoutHandles,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
+    // The "FuzzerSecurityIssueHigh" is needed to label crashes of this as
+    // security issues in ClusterFuzz.
     rt::fatal!(V8_Fatal, c"[FuzzerSecurityIssueHigh] Wasm type assertion violation")
 }

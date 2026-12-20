@@ -94,6 +94,7 @@ use crate::third_party::inspector_protocol::crdtp::span::{SpanEquals, SpanLessTh
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, StatusOr, error};
 
 impl DeserializerState {
+    /// Creates a state from the raw bytes received from the peer.
     pub unsafe fn ctor(this: *mut Self, bytes: *mut vector_JsType) {
         (*this).storage_ = shared_ptr::<vector_JsType, *const vector_JsType>::new_vector_u8_0(rt::new_at(
             rt::operator_new(size_of::<vector_JsType>()) as *mut vector_JsType,
@@ -107,6 +108,7 @@ impl DeserializerState {
         (*this).field_path_ = vector_span_const_i8::new();
     }
 
+    /// Creates the state from the part of another message.
     pub unsafe fn ctor_shared_ptr_const_vector_u8(
         this: *mut Self,
         mut storage: shared_ptr<vector_JsType, *const vector_JsType>,
@@ -119,16 +121,20 @@ impl DeserializerState {
         (*this).field_path_ = vector_span_const_i8::new();
     }
 
+    /// Registers |error|, unless the tokenizer's status is already an error.
     pub unsafe fn RegisterError(this: *mut Self, error: Error) {
         if CBORTokenizer::Status(&raw const (*this).tokenizer_).ok() {
             (*this).status_ = Status::new_Error(error, CBORTokenizer::Status(&raw const (*this).tokenizer_).pos);
         }
     }
 
+    /// Registers |name| as a segment of the field path.
     pub unsafe fn RegisterFieldPath(this: *mut Self, name: __Cr_span_af3c9<i8, *const i8>) {
         vector_span_const_i8::__Cr_push_back_T_7444b(&raw mut (*this).field_path_, name);
     }
 
+    /// Produces an error message considering |tokenizer.Status()|,
+    /// status_, and field_path_.
     pub unsafe fn ErrorMessage(ret: *mut string, this: *const Self, message_name: __Cr_span_af3c9<i8, *const i8>) {
         string::ctor_0(ret, c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(ret);
@@ -406,10 +412,10 @@ impl IncomingDeferredMessage {
         DeferredMessage::dtor(this as *mut DeferredMessage);
     }
 
-    // Creates the state from the part of another message.
-    // Note storage is opaque and is mostly to retain ownership.
-    // It may be null in case caller owns the memory and will dispose
-    // of the message synchronously.
+    /// Creates the state from the part of another message.
+    /// Note storage is opaque and is mostly to retain ownership.
+    /// It may be null in case caller owns the memory and will dispose
+    /// of the message synchronously.
     #[inline]
     pub unsafe fn new(
         mut storage: shared_ptr<vector_JsType, *const vector_JsType>,
@@ -436,7 +442,7 @@ impl IncomingDeferredMessage {
 
     #[inline]
     pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             out,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
             (*this).span_.begin(),
@@ -510,7 +516,6 @@ impl OutgoingDeferredMessage {
 }
 
 impl DeferredMessage {
-    // static
     pub unsafe fn FromSerializable(mut serializeable: unique_ptr_Serializable) -> unique_ptr_DeferredMessage {
         let _serializeable = rt::guard(&raw mut serializeable);
         unique_ptr_DeferredMessage::__Cr_new_T_192_5224d::<OutgoingDeferredMessage>(
@@ -518,7 +523,6 @@ impl DeferredMessage {
         )
     }
 
-    // static
     pub unsafe fn FromSpan(mut bytes: __Cr_span_af3c9<u8, *const u8>) -> unique_ptr_DeferredMessage {
         unique_ptr_DeferredMessage::__Cr_new_T_192_5224d::<IncomingDeferredMessage>(
             &mut rt::scoped(make_unique_5151(&mut std::ptr::null_mut::<rt::c_void>(), &raw mut bytes)).0,
@@ -2277,7 +2281,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_i32> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_i32::__Cr_emplace_back_1088_b65bd(value);
+            vector_i32::__Cr_emplace_back_1091_b65bd(value);
             if !ProtocolTypeTraits_i32::Deserialize(state, vector_i32::back(value)) {
                 return false;
             }
@@ -2313,7 +2317,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_LocationRange> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_LocationRange::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_LocationRange::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_LocationRange>::Deserialize_unique_ptr_LocationRange_ptr(
                 state,
                 vector_unique_ptr_LocationRange::back(value),
@@ -2342,7 +2346,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_Scope> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_Scope::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_Scope::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_Scope>::Deserialize(
                 state,
                 vector_unique_ptr_Scope::back(value),
@@ -2386,7 +2390,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ScriptPosition> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_ScriptPosition::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_ScriptPosition::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ScriptPosition>::Deserialize_unique_ptr_ScriptPosition_ptr(state, vector_unique_ptr_ScriptPosition::back(value)) {
                 return false;
             }
@@ -2409,7 +2413,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_002f> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_002f::__Cr_emplace_back_1088_3f12b(value);
+            vector_002f::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileNode>::Deserialize_unique_ptr_SamplingHeapProfileNode_ptr(state, vector_002f::back(value)) {
                 return false;
             }
@@ -2442,7 +2446,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_c41a> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_c41a::__Cr_emplace_back_1088_3f12b(value);
+            vector_c41a::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_SamplingHeapProfileSample>::Deserialize_unique_ptr_SamplingHeapProfileSample_ptr(state, vector_c41a::back(value)) {
                 return false;
             }
@@ -2478,7 +2482,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_CoverageRange> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_CoverageRange::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_CoverageRange::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_CoverageRange>::Deserialize_unique_ptr_CoverageRange_ptr(
                 state,
                 vector_unique_ptr_CoverageRange::back(value),
@@ -2525,7 +2529,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_FunctionCoverage> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_FunctionCoverage>::Deserialize_unique_ptr_FunctionCoverage_ptr(state, vector_unique_ptr_FunctionCoverage::back(value)) {
                 return false;
             }
@@ -2569,7 +2573,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_PositionTickInfo> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PositionTickInfo>::Deserialize_unique_ptr_PositionTickInfo_ptr(state, vector_unique_ptr_PositionTickInfo::back(value)) {
                 return false;
             }
@@ -2613,7 +2617,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_ProfileNode> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_ProfileNode::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_ProfileNode::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_ProfileNode>::Deserialize_unique_ptr_ProfileNode_ptr(
                 state,
                 vector_unique_ptr_ProfileNode::back(value),
@@ -2660,7 +2664,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_CallArgument> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_CallArgument::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_CallArgument::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_CallArgument>::Deserialize_unique_ptr_CallArgument_ptr(
                 state,
                 vector_unique_ptr_CallArgument::back(value),
@@ -2689,7 +2693,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<__Cr_vector_unique_ptr_CallFrame_bff3d> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_1088_3f12b(value);
+            __Cr_vector_unique_ptr_CallFrame_bff3d::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<__Cr_unique_ptr_CallFrame_2b440>::Deserialize_unique_ptr_CallFrame_ptr(state, __Cr_vector_unique_ptr_CallFrame_bff3d::back(value)) {
                 return false;
             }
@@ -2731,7 +2735,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_EntryPreview> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_EntryPreview::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_EntryPreview::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_EntryPreview>::Deserialize_unique_ptr_EntryPreview_ptr(
                 state,
                 vector_unique_ptr_EntryPreview::back(value),
@@ -2778,7 +2782,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_unique_ptr_PropertyPreview> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_unique_ptr_PropertyPreview::__Cr_emplace_back_1088_3f12b(value);
+            vector_unique_ptr_PropertyPreview::__Cr_emplace_back_1091_3f12b(value);
             if !v8_crdtp_ProtocolTypeTraits_3c3e5::<unique_ptr_PropertyPreview>::Deserialize_unique_ptr_PropertyPreview_ptr(state, vector_unique_ptr_PropertyPreview::back(value)) {
                 return false;
             }
@@ -2819,7 +2823,7 @@ impl v8_crdtp_ProtocolTypeTraits_cf943<vector_String16> {
         }
         CBORTokenizer::Next(tokenizer);
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
-            vector_String16::__Cr_emplace_back_1088_b2484(value);
+            vector_String16::__Cr_emplace_back_1091_b2484(value);
             if !ProtocolTypeTraits_String16::Deserialize(state, vector_String16::back(value)) {
                 return false;
             }
@@ -3515,8 +3519,8 @@ impl DeserializableProtocolObject<PropertyPreview> {
 }
 
 impl DeserializableProtocolObject<SearchMatch> {
-    // Short-hand for legacy clients. This would swallow any errors, consider
-    // using ReadFrom.
+    /// Short-hand for legacy clients. This would swallow any errors, consider
+    /// using ReadFrom.
     #[inline]
     pub unsafe fn v8_crdtp_FromBinary_u8_ptr_usize_c5c3c(
         bytes: *const u8,

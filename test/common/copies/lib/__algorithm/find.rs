@@ -16,7 +16,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
 use crate::test_::common::copies::lib::__algorithm::find_if::__find_if_const_string_ptr_d895;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __find_generic_const_string_ptr_6678(
     __first: *const string,
@@ -49,7 +49,7 @@ pub unsafe fn __find_const_string_ptr_30fa(
     __find_generic_const_string_ptr_6678(__first, __last, __value, __proj)
 }
 
-// public API
+/// public API
 #[inline]
 pub unsafe fn find_583e(
     __first: __wrap_iter<*const string>,

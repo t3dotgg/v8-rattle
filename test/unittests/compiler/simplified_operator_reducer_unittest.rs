@@ -387,6 +387,9 @@ pub static kNaNs: rt::Const<[f64; 4]> = rt::Const::new([
 pub static kCheckForMinusZeroModes: rt::Const<[CheckForMinusZeroMode; 2]> =
     rt::Const::new([check_for_minus_zero_mode::kDontCheckForMinusZero, check_for_minus_zero_mode::kCheckForMinusZero]);
 
+// -----------------------------------------------------------------------------
+// BooleanNot
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_BooleanNotWithBooleanNot_Test {
@@ -430,6 +433,8 @@ impl SimplifiedOperatorReducerTest_BooleanNotWithBooleanNot_Test {
         SimplifiedOperatorReducerTest::ctor(this as *mut SimplifiedOperatorReducerTest, 1);
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_BooleanNotWithBooleanNot_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // BooleanNot
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -946,6 +951,9 @@ impl SimplifiedOperatorReducerTest_BooleanNotWithTrueConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeTaggedToBit
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeBitToTaggedWithChangeTaggedToBit_Test {
@@ -990,6 +998,8 @@ impl SimplifiedOperatorReducerTest_ChangeBitToTaggedWithChangeTaggedToBit_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeBitToTaggedWithChangeTaggedToBit_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeTaggedToBit
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1507,6 +1517,9 @@ impl SimplifiedOperatorReducerTest_ChangeBitToTaggedWithOneConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeTaggedToBit
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeTaggedToBitWithFalseConstant_Test {
@@ -1551,6 +1564,8 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToBitWithFalseConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeTaggedToBitWithFalseConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeTaggedToBit
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2076,6 +2091,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToBitWithChangeBitToTagged_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeFloat64ToTagged
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
@@ -2120,6 +2138,8 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeFloat64ToTagged
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2525,6 +2545,9 @@ impl SimplifiedOperatorReducerTest_ChangeFloat64ToTaggedWithChangeTaggedToFloat6
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeInt32ToTagged
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
@@ -2569,6 +2592,8 @@ impl SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeInt32ToTagged
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2756,6 +2781,9 @@ impl SimplifiedOperatorReducerTest_ChangeInt32ToTaggedWithConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeTaggedToFloat64
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithChangeFloat64ToTagged_Test {
@@ -2802,6 +2830,8 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithChangeFloat64ToTagge
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeTaggedToFloat64
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3846,6 +3876,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToFloat64WithNaNConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeTaggedToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_Test {
@@ -3890,6 +3923,8 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeFloat64ToTagged_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeTaggedToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4275,6 +4310,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToInt32WithChangeInt32ToTagged_Te
     }
 }
 
+// -----------------------------------------------------------------------------
+// ChangeTaggedToUint32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged_Test {
@@ -4319,6 +4357,8 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeFloat64ToTagged_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ChangeTaggedToUint32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4704,6 +4744,9 @@ impl SimplifiedOperatorReducerTest_ChangeTaggedToUint32WithChangeUint32ToTagged_
     }
 }
 
+// -----------------------------------------------------------------------------
+// TruncateNumberOrOddballToWord32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_TruncateTaggedToWord3WithChangeFloat64ToTagged_Test {
@@ -4750,6 +4793,8 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord3WithChangeFloat64ToTagge
                 .0
                 .0
                 .slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // TruncateNumberOrOddballToWord32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5171,6 +5216,9 @@ impl SimplifiedOperatorReducerTest_TruncateTaggedToWord32WithConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedFloat64ToInt32
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
@@ -5215,6 +5263,8 @@ impl SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedFloat64ToInt32
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -5404,6 +5454,9 @@ impl SimplifiedOperatorReducerTest_CheckedFloat64ToInt32WithConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// CheckHeapObject
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_CheckHeapObjectWithChangeBitToTagged_Test {
@@ -5448,6 +5501,8 @@ impl SimplifiedOperatorReducerTest_CheckHeapObjectWithChangeBitToTagged_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_CheckHeapObjectWithChangeBitToTagged_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckHeapObject
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6039,6 +6094,9 @@ impl SimplifiedOperatorReducerTest_CheckHeapObjectWithCheckHeapObject_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// CheckSmi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_CheckSmiWithChangeInt31ToTaggedSigned_Test {
@@ -6083,6 +6141,8 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithChangeInt31ToTaggedSigned_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_CheckSmiWithChangeInt31ToTaggedSigned_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckSmi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6474,23 +6534,17 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithCheckSmi_Test {
         let param0 = GraphTest::Parameter(this as *mut GraphTest, 0);
         let mut effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
-        let value: *mut Node = {
-            let mut t_1 = rt::room!(FeedbackSource);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                GraphTest::graph(this as *mut GraphTest),
-                SimplifiedOperatorBuilder::CheckSmi(
-                    SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
-                    {
-                        t_1 = FeedbackSource::new();
-                        &raw const t_1
-                    },
-                ),
-                param0,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            GraphTest::graph(this as *mut GraphTest),
+            SimplifiedOperatorBuilder::CheckSmi(
+                SimplifiedOperatorReducerTest::simplified(this as *mut SimplifiedOperatorReducerTest),
+                &FeedbackSource::new(),
+            ),
+            param0,
+            effect,
+            control,
+        );
+        let value = effect;
         let reduction = SimplifiedOperatorReducerTest::Reduce(
             this as *mut SimplifiedOperatorReducerTest,
             TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
@@ -6512,13 +6566,13 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithCheckSmi_Test {
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::ctor(t_2.p());
-                    let a_3 = t_2.live() as *const Message;
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
                     AssertHelper::ctor_string_view(
-                        t_4.p(),
+                        t_3.p(),
                         TestPartResult::kFatalFailure,
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
@@ -6528,16 +6582,16 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithCheckSmi_Test {
                         452,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
-                                t_5.p(),
+                                t_4.p(),
                                 &raw const gtest_are_.assertion_result,
                                 c"reduction.Changed()".as_ptr(),
                                 c"false".as_ptr(),
                                 c"true".as_ptr(),
                             );
-                            t_5.live()
+                            t_4.live()
                         }),
                     );
-                    AssertHelper::op_assign(t_4.live(), a_3);
+                    AssertHelper::op_assign(t_3.live(), a_2);
                 }
                 return;
             }
@@ -6554,18 +6608,18 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithCheckSmi_Test {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_6, Message);
-                    rt::temp!(t_8, AssertHelper);
-                    Message::ctor(t_6.p());
-                    let a_7 = t_6.live() as *const Message;
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
                     AssertHelper::ctor(
-                        t_8.p(),
+                        t_7.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/compiler/simplified-operator-reducer-unittest.cc".as_ptr(),
                         453,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_8.live(), a_7);
+                    AssertHelper::op_assign(t_7.live(), a_6);
                 }
             }
         }
@@ -6628,6 +6682,9 @@ impl SimplifiedOperatorReducerTest_CheckSmiWithCheckSmi_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// NumberAbs
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
@@ -6672,6 +6729,8 @@ impl SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // NumberAbs
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6853,6 +6912,9 @@ impl SimplifiedOperatorReducerTest_NumberAbsWithNumberConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// ObjectIsSmi
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_ObjectIsSmiWithChangeBitToTagged_Test {
@@ -6897,6 +6959,8 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithChangeBitToTagged_Test {
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_ObjectIsSmiWithChangeBitToTagged_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // ObjectIsSmi
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -7698,6 +7762,9 @@ impl SimplifiedOperatorReducerTest_ObjectIsSmiWithNumberConstant_Test {
     }
 }
 
+// -----------------------------------------------------------------------------
+// CheckedInt32Add
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Test {
@@ -7742,6 +7809,8 @@ impl SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Tes
         *(this as *mut *const rt::Table) =
             &raw const SimplifiedOperatorReducerTest_CheckedInt32AddConsecutivelyWithConstants_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // CheckedInt32Add
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

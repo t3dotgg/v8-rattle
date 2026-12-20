@@ -44,7 +44,6 @@ impl ProfilerStats {
         }
     }
 
-    // static
     pub unsafe fn ReasonToString(reason: ProfilerStats_Reason) -> *const i8 {
         match reason {
             Self::kTickBufferFull => return c"kTickBufferFull".as_ptr(),
@@ -61,7 +60,7 @@ impl ProfilerStats {
     }
 }
 
-// Stats are used to diagnose the reasons for dropped or unnattributed frames.
+/// Stats are used to diagnose the reasons for dropped or unnattributed frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerStats {
@@ -70,8 +69,10 @@ pub struct ProfilerStats {
 
 pub type ProfilerStats_Reason = u32;
 impl ProfilerStats {
+    /// Reasons we fail to record a TickSample.
     pub const kTickBufferFull: ProfilerStats_Reason = 0;
     pub const kIsolateNotLocked: ProfilerStats_Reason = 1;
+    /// These all generate a TickSample.
     pub const kSimulatorFillRegistersFailed: ProfilerStats_Reason = 2;
     pub const kNoFrameRegion: ProfilerStats_Reason = 3;
     pub const kInCallOrApply: ProfilerStats_Reason = 4;

@@ -8,19 +8,19 @@ use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, 
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
 use crate::src::common::globals::kMaxRegularHeapObjectSize;
 
-// The MarkingProgressTracker allows for keeping track of the bytes processed of
-// a single object. It splits marking of large arrays into chunks so that the
-// work can be shared across multiple concurrent markers. The tracker must be
-// enabled before it's used.
-//
-// Only large objects use the tracker which is stored in their page metadata.
-// These objects are scanned in increments and concurrently and will be kept
-// black while being scanned. Even if the mutator writes to them they will be
-// kept black and a white to grey transition is performed in the value via
-// regular write barrier.
-//
-// The tracker starts as disabled. After enabling (through `Enable()`), it can
-// never be disabled again.
+/// The MarkingProgressTracker allows for keeping track of the bytes processed of
+/// a single object. It splits marking of large arrays into chunks so that the
+/// work can be shared across multiple concurrent markers. The tracker must be
+/// enabled before it's used.
+///
+/// Only large objects use the tracker which is stored in their page metadata.
+/// These objects are scanned in increments and concurrently and will be kept
+/// black while being scanned. Even if the mutator writes to them they will be
+/// kept black and a white to grey transition is performed in the value via
+/// regular write barrier.
+///
+/// The tracker starts as disabled. After enabling (through `Enable()`), it can
+/// never be disabled again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingProgressTracker {

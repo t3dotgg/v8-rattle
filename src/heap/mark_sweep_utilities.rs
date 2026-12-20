@@ -25,6 +25,7 @@ impl ExternalStringTableCleanerVisitor {
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
+        // Visit all HeapObject pointers in [start, end).
         let marking_state = Heap::non_atomic_marking_state((*this).heap_);
         let the_hole =
             Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new((*this).heap_).the_hole_value().base.base.base);
@@ -42,6 +43,7 @@ impl ExternalStringTableCleanerVisitor {
                 {
                     break 'next;
                 }
+                // The original external string may have been internalized.
                 // Set the entry to the_hole_value (as deleted). The resource is disposed by
                 // the ExternalStringResourceWrapper destructor.
                 p.store(the_hole);

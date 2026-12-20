@@ -28,6 +28,7 @@ use crate::tools::wasm::module_inspector::{
     InstructionStatistics_Entry, InstructionStatistics_WriteTo_Lambda_148, InstructionStatistics_WriteTo_Lambda_205,
 };
 
+/// x <= y && y <= z
 #[inline]
 pub unsafe fn __sort3_a88e(
     __x: *mut InstructionStatistics_Entry,
@@ -35,25 +36,32 @@ pub unsafe fn __sort3_a88e(
     __z: *mut InstructionStatistics_Entry,
     __c: *mut InstructionStatistics_WriteTo_Lambda_148,
 ) -> bool {
+    // if x <= y
     if !InstructionStatistics_WriteTo_Lambda_148::call(__c, *__y, *__x) {
+        // if y <= z
         if !InstructionStatistics_WriteTo_Lambda_148::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z); // x <= z && y < z
+        // if x > y
         if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if InstructionStatistics_WriteTo_Lambda_148::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<InstructionStatistics_Entry>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -65,45 +73,52 @@ pub unsafe fn __sort3_9c22(
     __z: *mut pair<i32, i32>,
     __c: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> bool {
+    // if x <= y
     if !InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x),
     ) {
+        // if y <= z
         if !InstructionStatistics_WriteTo_Lambda_205::call(
             __c,
             pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
             pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
         ) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z); // x <= z && y < z
+        // if x > y
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __c,
             pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
             pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__x),
         ) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
     ) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if InstructionStatistics_WriteTo_Lambda_205::call(
         __c,
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__z),
         pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__y),
     ) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<i32, i32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -115,25 +130,32 @@ pub unsafe fn __sort3_82ae(
     __z: *mut pair<u32, u32>,
     __c: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(rt::same_bytes(*__y), rt::same_bytes(*__x)) {
+        // if y <= z
         if !rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(rt::same_bytes(*__y), rt::same_bytes(*__x)) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(rt::same_bytes(*__z), rt::same_bytes(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<u32, u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -298,8 +320,8 @@ pub unsafe fn __sort5_283f(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_9afe(
     __first: __wrap_iter<*mut *mut TestInfo>,
     __last: __wrap_iter<*mut *mut TestInfo>,
@@ -457,11 +479,11 @@ pub unsafe fn __insertion_sort_89f9(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
-// The implementation below has no bounds check (unguarded) for the inner loop.
-// Assumes that there is an element in the position (__first - 1) and that each
-// element in the input range is greater or equal to the element at __first - 1.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
+/// The implementation below has no bounds check (unguarded) for the inner loop.
+/// Assumes that there is an element in the position (__first - 1) and that each
+/// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_6f2a(
     __first: *mut InstructionStatistics_Entry,
     __last: *mut InstructionStatistics_Entry,
@@ -487,7 +509,7 @@ pub unsafe fn __insertion_sort_unguarded_6f2a(
                 if !InstructionStatistics_WriteTo_Lambda_148::call(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -531,7 +553,7 @@ pub unsafe fn __insertion_sort_unguarded_2795(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<i32, i32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -570,7 +592,7 @@ pub unsafe fn __insertion_sort_unguarded_9d31(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<u32, u32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -876,17 +898,17 @@ pub unsafe fn __insertion_sort_incomplete_43b7(
     true
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the right of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the right of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_18f7(
     mut __first: *mut pair<i32, i32>,
     mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> pair_pair_i32_i32_ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -978,7 +1000,7 @@ pub unsafe fn __partition_with_equals_on_right_ddaa(
     mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> pair_pair_u32_u32_ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -1053,7 +1075,7 @@ pub unsafe fn __partition_with_equals_on_right_4ef8(
     mut __last: *mut InstructionStatistics_Entry,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
 ) -> pair<*mut InstructionStatistics_Entry, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -1071,8 +1093,7 @@ pub unsafe fn __partition_with_equals_on_right_4ef8(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const InstructionStatistics_Entry;
-                InstructionStatistics_WriteTo_Lambda_148::call(__comp, *p_1, pivot)
+                InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -1118,14 +1139,14 @@ pub unsafe fn __partition_with_equals_on_right_4ef8(
     __Cr_make_pair_T_T_525_9be21::<*mut InstructionStatistics_Entry, bool>(pivot_pos, already_partitioned)
 }
 
-// Similar to the above function.  Elements equivalent to the pivot are put to
-// the left of the pivot.  Returns the iterator to the pivot element.
+/// Similar to the above function.  Elements equivalent to the pivot are put to
+/// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_355e(
     mut __first: *mut pair<i32, i32>,
     mut __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) -> *mut pair<i32, i32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<i32, i32>>(__first);
     if InstructionStatistics_WriteTo_Lambda_205::call(
@@ -1213,7 +1234,7 @@ pub unsafe fn __partition_with_equals_on_left_e71d(
     mut __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> *mut pair<u32, u32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<u32, u32>>(__first);
     if rt::known(*__comp)(rt::same_bytes(pivot), rt::same_bytes(*__last.sub(1))) {
@@ -1277,7 +1298,7 @@ pub unsafe fn __partition_with_equals_on_left_3f9e(
     mut __last: *mut InstructionStatistics_Entry,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
 ) -> *mut InstructionStatistics_Entry {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<InstructionStatistics_Entry>(__first);
     if InstructionStatistics_WriteTo_Lambda_148::call(__comp, pivot, *__last.sub(1)) {
@@ -1333,13 +1354,13 @@ pub unsafe fn __partition_with_equals_on_left_3f9e(
     __first
 }
 
-// The main sorting function.  Implements introsort combined with other ideas:
-//  - option of using block quick sort for partitioning,
-//  - guarded and unguarded insertion sort for small lengths,
-//  - Tuckey's ninther technique for computing the pivot,
-//  - check on whether partition was not required.
-// The implementation is partly based on Orson Peters' pattern-defeating
-// quicksort, published at: <https://github.com/orlp/pdqsort>.
+/// The main sorting function.  Implements introsort combined with other ideas:
+///  - option of using block quick sort for partitioning,
+///  - guarded and unguarded insertion sort for small lengths,
+///  - Tuckey's ninther technique for computing the pivot,
+///  - check on whether partition was not required.
+/// The implementation is partly based on Orson Peters' pattern-defeating
+/// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_9829(
     mut __first: *mut InstructionStatistics_Entry,
     mut __last: *mut InstructionStatistics_Entry,
@@ -1347,7 +1368,9 @@ pub unsafe fn __introsort_9829(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1486,7 +1509,9 @@ pub unsafe fn __introsort_07d7(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1628,7 +1653,9 @@ pub unsafe fn __introsort_023b(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -1764,6 +1791,7 @@ pub unsafe fn __sort_dispatch_5483(
     __last: *mut pair<i32, i32>,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_205,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -1780,6 +1808,7 @@ pub unsafe fn __sort_dispatch_436d(
     __last: *mut pair<u32, u32>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -1796,6 +1825,7 @@ pub unsafe fn __sort_dispatch_97f4(
     __last: *mut InstructionStatistics_Entry,
     __comp: *mut InstructionStatistics_WriteTo_Lambda_148,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }

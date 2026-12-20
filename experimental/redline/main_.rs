@@ -24,6 +24,13 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 use crate::lib::string_view::basic_string_view;
 
+// redline: a coverage-guided JavaScript fuzzer for d8.
+//
+//   redline <command> [--flags] [args]
+//
+// Run "redline help" for the list of commands and "redline help <command>"
+// for the flags of one command.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"redline".as_ptr());
 
 pub static kGlobalFlagsHelp: rt::Const<[i8; 625]> = rt::Const::new(rt::chars(b"global flags:\n  --log-level=verbose|info|warning|error   (default info)\n  --verbose                                 same as --log-level=verbose\n\ntarget flags (commands that run d8):\n  --d8=PATH                   the instrumented d8 (or $REDLINE_D8)\n  --d8-args=\"--a --b\"         replace the default d8 flags\n  --d8-extra-args=\"--c\"       append to the d8 flags\n  --d8-env=K=V,K2=V2          extra environment variables for d8\n  --timeout-ms=N              per-execution timeout (default 1000)\n  --max-execs-before-respawn=N  respawn d8 after N executions (1000)\n  --no-capture-output         do not capture d8 stdout/stderr\n"));
@@ -184,7 +191,7 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
         {
             rt::local!(range_1, vector_string);
             Flags::UnusedFlags(range_1, flags);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for unused in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
                 Log(
                     log_level::kWarning,

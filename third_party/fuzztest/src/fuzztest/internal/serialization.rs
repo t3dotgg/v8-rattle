@@ -271,7 +271,7 @@ pub unsafe fn ParseImpl(
             ) {
                 return false;
             }
-            if !ParseImpl(vector_IRObject::__Cr_emplace_back_1088_430f3(v), str_, recursion_depth.wrapping_add(1)) {
+            if !ParseImpl(vector_IRObject::__Cr_emplace_back_1091_430f3(v), str_, recursion_depth.wrapping_add(1)) {
                 return false;
             }
             if !op_eq_i8_char_traits_i8_1(
@@ -348,6 +348,9 @@ pub unsafe fn ParseImpl(
         }
     }
 }
+
+// NOTE: Binary format assumes the same endianness between producers and
+// consumers - we assume little-endianness for now.
 
 pub type BinaryFormatHeader = i8;
 pub mod binary_format_header {
@@ -510,7 +513,7 @@ pub unsafe fn BinaryParse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursio
             vector_IRObject::__Cr_reserve_usize_583e9(v, vec_size);
             let mut i: usize = 0;
             while i < vec_size {
-                if !BinaryParse(vector_IRObject::__Cr_emplace_back_1088_430f3(v), buf, recursion_depth.wrapping_add(1))
+                if !BinaryParse(vector_IRObject::__Cr_emplace_back_1091_430f3(v), buf, recursion_depth.wrapping_add(1))
                 {
                     return false;
                 }
@@ -530,11 +533,14 @@ pub unsafe fn IsInBinaryFormat(str_: basic_string_view<i8, char_traits_i8>) -> b
         && rt::memcmp(str_.data() as *const rt::c_void, (*kBinaryHeader.p()).data() as *const rt::c_void, 11usize) == 0
 }
 
+/// Serializes `obj` as a string. This is used to persist the object on
+/// files for reproducing bugs later.
 pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_format: bool) {
     if binary_format {
         let mut offset: usize = 11;
         // Determine the output size before writing to the output to avoid
         // reallocation.
+        // buf=
         IRObject::visit_BinaryOutputVisitor(
             obj,
             &mut BinaryOutputVisitor { buf: std::ptr::null_mut::<i8>(), offset: &raw mut offset },
@@ -561,7 +567,8 @@ pub unsafe fn SerializeIRObject(ret: *mut string, obj: *const IRObject, binary_f
     core::mem::forget(_out_2);
 }
 
-// TODO(lszekeres): Return StatusOr<IRObject>.
+/// Parses `str` and returns an IRObject, or std::nullopt if the parsing failed.
+/// TODO(lszekeres): Return StatusOr<IRObject>.
 pub unsafe fn ParseIRObject(
     ret: *mut __Cr_optional_695cf<IRObject, __optional_move_base_IRObject_0>,
     mut str_: basic_string_view<i8, char_traits_i8>,
@@ -571,7 +578,7 @@ pub unsafe fn ParseIRObject(
     if IsInBinaryFormat(str_) {
         let mut buf = BinaryParseBuf { str_: str_.data(), size: str_.size() };
         BinaryParseBuf::Advance(&raw mut buf, 11);
-        if !BinaryParse(&raw mut object, &raw mut buf, 0) || !buf.empty() {
+        if !BinaryParse(&raw mut object, &raw mut buf, /* recursion_depth= */ 0) || !buf.empty() {
             *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
@@ -580,13 +587,32 @@ pub unsafe fn ParseIRObject(
             *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
-        if !ParseImpl(&raw mut object, &raw mut str_, 0) || !ReadToken(&raw mut str_).empty() {
+        if !ParseImpl(&raw mut object, &raw mut str_, /* recursion_depth= */ 0) || !ReadToken(&raw mut str_).empty() {
             *ret = __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
     }
     __Cr_optional_695cf::<IRObject, __optional_move_base_IRObject_0>::ctor_IRObject_0(ret, &raw mut object);
 }
+
+// Simple intermediate representation object and ParseInput/SerializeInput
+// functions for it.
+//
+// The serialization format follows the Text format for Protocol Buffers of the
+// `IRObject` message, with the following message definition:
+//
+// message IRObject {
+//   oneof value {
+//     uint64 i = 1;
+//     double d = 2;
+//     bytes s = 3;
+//   }
+//   repeated IRObject sub = 4;
+// }
+//
+// The protobuf definition does not allow putting `sub` in the oneof because it
+// is repeated, but the C++ type enforces the invariant that only one field is
+// set.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -642,17 +668,17 @@ impl IRObject {
         Self { value_: variant_monostate_usize_0d8c::new_usize_0_0_0_usize_1_0(v as usize) }
     }
 
-    // Conversion functions to map IRObject to/from corpus values.
-    // Corpus types have restrictions.
-    // They must be one of:
-    //  - A scalar (integer, floating, string).
-    //  - A dynamic container (eg std::vector), where the inner type is also
-    //    supported.
-    //  - A tuple-like, where the inner types are supported.
-    //  - A std::variant, where the inner types are supported.
-    //  - A monostate object.
-    //  - A protobuf message object.
-    //  - An IRObject itself.
+    /// Conversion functions to map IRObject to/from corpus values.
+    /// Corpus types have restrictions.
+    /// They must be one of:
+    ///  - A scalar (integer, floating, string).
+    ///  - A dynamic container (eg std::vector), where the inner type is also
+    ///    supported.
+    ///  - A tuple-like, where the inner types are supported.
+    ///  - A std::variant, where the inner types are supported.
+    ///  - A monostate object.
+    ///  - A protobuf message object.
+    ///  - An IRObject itself.
     #[inline]
     pub unsafe fn no_adl_FromCorpus_T_186_4cc5f(ret: *mut Self, value: usize) {
         *ret = Self::no_adl_new_T_79_537bf(value);
@@ -686,16 +712,16 @@ impl IRObject {
         variant_monostate_usize_0d8c::__Cr_ctor_variant_monostate_usize_0d8c_ref_5afe6(&raw mut (*this).value_, v);
     }
 
-    // Returns true if it has subs, false otherwise.
+    /// Returns true if it has subs, false otherwise.
     #[inline]
     pub unsafe fn HasSubs(this: *const Self) -> bool {
         holds_alternative_variant_monostate_usize_0d8c_ref::<4>(&raw const (*this).value_)
     }
 
-    // Accessors for scalars to simplify their use, and hide conversions when
-    // needed.
-    // Returns optional<T>, except when T is std::string it returns
-    // std::optional<absl::string_view> to avoid a copy.
+    /// Accessors for scalars to simplify their use, and hide conversions when
+    /// needed.
+    /// Returns optional<T>, except when T is std::string it returns
+    /// std::optional<absl::string_view> to avoid a copy.
     #[inline]
     pub unsafe fn GetScalar_bool(this: *const Self) -> __Cr_optional_15d95<bool> {
         let i = get_if_usize_monostate_ab4b(&raw const (*this).value_);
@@ -810,8 +836,8 @@ impl IRObject {
         }
     }
 
-    // Sets this node have the Scalar type T, and returns a mutable reference to
-    // the value.
+    /// Sets this node have the Scalar type T, and returns a mutable reference to
+    /// the value.
     #[inline]
     pub unsafe fn MutableScalar_f64(this: *mut Self) -> *mut f64 {
         if !holds_alternative_variant_monostate_usize_0d8c_ref::<2>(&raw const (*this).value_) {
@@ -836,7 +862,7 @@ impl IRObject {
         get_usize_monostate_3a78(&raw mut (*this).value_)
     }
 
-    // If this node contains subs, return it as a Span. Otherwise, nullopt.
+    /// If this node contains subs, return it as a Span. Otherwise, nullopt.
     #[inline]
     pub unsafe fn Subs(this: *const Self) -> __Cr_optional_15d95<Span<Self, *const Self>> {
         let i = get_if_vector_IRObject_648c(&raw const (*this).value_);
@@ -853,9 +879,9 @@ impl IRObject {
         __Cr_optional_15d95::<Span<Self, *const Self>>::__Cr_new_nullopt_t_7c9c5(nullopt)
     }
 
-    // Set this node to contain subs, and return a reference to the vector of
-    // them.
-    // Overwrites any existing data.
+    /// Set this node to contain subs, and return a reference to the vector of
+    /// them.
+    /// Overwrites any existing data.
     #[inline]
     pub unsafe fn MutableSubs(this: *mut Self) -> *mut vector_IRObject {
         if !holds_alternative_variant_monostate_usize_0d8c_ref::<4>(&raw const (*this).value_) {

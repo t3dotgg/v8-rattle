@@ -90,6 +90,9 @@ impl FunctionTester {
         Self::CompileGraph(this, graph);
     }
 
+    /// Assumes JSTrampolineDescriptor call interface.
+    /// TODO(ishell): deduce param count from Code object and make sure it works
+    /// for kDontAdaptArgumentsSentinel.
     pub unsafe fn ctor_DirectHandle_Code(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -276,8 +279,8 @@ impl FunctionTester {
         Self::Optimize(this, f, zone, (*this).flags_)
     }
 
-    // Compile the given machine graph instead of the source of the function
-    // and replace the JSFunction's code with the result.
+    /// Compile the given machine graph instead of the source of the function
+    /// and replace the JSFunction's code with the result.
     pub unsafe fn CompileGraph(this: *mut Self, graph: *mut TFGraph) -> Handle<JSFunction> {
         let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
             JSFunction::shared((*this).function.internal_op_arrow_const_e867b().op_arrow()),
@@ -317,6 +320,9 @@ impl FunctionTester {
         (*this).function
     }
 
+    /// Takes a JSFunction and runs it through the test version of the optimizing
+    /// pipeline, allocating the temporary compilation artifacts in a given Zone.
+    /// For possible {flags} values, look at OptimizedCompilationInfo::Flag.
     pub unsafe fn Optimize(
         this: *mut Self,
         target_function: Handle<JSFunction>,

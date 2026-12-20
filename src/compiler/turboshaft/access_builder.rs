@@ -21,8 +21,8 @@ use crate::src::objects::oddball::Oddball;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String_};
 use crate::src::objects::union::internal_Union_e13b5;
 
-// TODO(nicohartmann): Rename this to `FieldAccess` and rely on proper
-// namespaces.
+/// TODO(nicohartmann): Rename this to `FieldAccess` and rely on proper
+/// namespaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldAccessTS<Class, T> {
@@ -44,15 +44,20 @@ impl<Class: Copy, T: Copy> FieldAccessTS<Class, T> {
     pub unsafe fn new(base: *const FieldAccess) -> Self { Self { base: *base, _of: std::marker::PhantomData } }
 }
 
-// TODO(nicohartmann): Rename this to `ElementAccess` and rely on proper
-// namespaces.
+/// TODO(nicohartmann): Rename this to `ElementAccess` and rely on proper
+/// namespaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementAccessTS<Class, T> {
+    /// specifies if the base pointer is tagged.
     pub base_is_tagged: BaseTaggedness,
+    /// size of the header, without tag.
     pub header_size: i32,
+    /// type of the element.
     pub type_: Type,
+    /// machine type of the element.
     pub machine_type: MachineType,
+    /// write barrier hint.
     pub write_barrier_kind: WriteBarrierKind,
     pub is_array_buffer_load: bool,
     pub _of: std::marker::PhantomData<(Class, T)>,
@@ -80,8 +85,8 @@ impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
     }
 }
 
-// TODO(nicohartmann): Rename this to `AccessBuilder` and rely on proper
-// namespaces.
+/// TODO(nicohartmann): Rename this to `AccessBuilder` and rely on proper
+/// namespaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessBuilderTS {

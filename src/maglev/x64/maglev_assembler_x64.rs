@@ -292,6 +292,7 @@ impl MapCompare {
         }
     }
 
+    /// For counting the temporaries needed by the above operations:
     #[inline]
     pub unsafe fn TemporaryCount(map_count: usize) -> i32 { if map_count == 1 { 0 } else { 1 } }
 }
@@ -1027,6 +1028,8 @@ impl MaglevAssembler {
         Assembler::bind(this as *mut Assembler, BasicBlock::label(block));
     }
 
+    /// Returns the condition code satisfied if tagging is successful. Only use
+    /// this when SmiValuesAre31Bits(); otherwise use SmiTag(dst, src).
     #[inline]
     pub unsafe fn TrySmiTagInt32(this: *mut Self, dst: Register, src: Register) -> Condition {
         rt::check!(!SmiValuesAre32Bits(), V8_Fatal, c"!SmiValuesAre32Bits()");
@@ -1035,6 +1038,8 @@ impl MaglevAssembler {
         kNoOverflow
     }
 
+    /// Try to smi-tag {obj}. Result is thrown away. Only use this when
+    /// SmiValuesAre31Bits().
     #[inline]
     pub unsafe fn CheckInt32IsSmi(this: *mut Self, obj: Register, fail: *mut Label, mut scratch: Register) {
         rt::check!(!SmiValuesAre32Bits(), V8_Fatal, c"!SmiValuesAre32Bits()");
@@ -1046,6 +1051,8 @@ impl MaglevAssembler {
         Self::JumpIf(this, kOverflow, fail, Label::kFar);
     }
 
+    /// Add/Subtract a constant (not smi tagged) to a smi. Jump to {fail} if the
+    /// result doesn't fit.
     #[inline]
     pub unsafe fn SmiAddConstant_Register(
         this: *mut Self,
@@ -1447,6 +1454,10 @@ impl MaglevAssembler {
             );
             return;
         }
+        // Embed the compressed object as a relocatable immediate, like
+        // {MacroAssembler::Move(Register, Handle<HeapObject>, RelocInfo::Mode)} does
+        // for the register form. Maglev code is never isolate-independent, so no
+        // root-relative load is needed.
         let index = AssemblerBase::AddEmbeddedObject(this as *mut AssemblerBase, constant);
         MacroAssembler::StoreTaggedField_Immediate(
             this as *mut MacroAssembler,
@@ -2157,6 +2168,7 @@ impl MaglevAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
+        // Only allowed for comparisons against RORoots.
         MacroAssembler::CompareRange(this as *mut MacroAssembler, heap_object, lower_limit, higher_limit);
         Self::JumpIf(this, kUnsignedGreaterThan, target, distance);
     }
@@ -2169,6 +2181,7 @@ impl MaglevAssembler {
         higher_limit: u32,
         reason: AbortReason,
     ) {
+        // Only allowed for comparisons against RORoots.
         MacroAssembler::CompareRange(this as *mut MacroAssembler, heap_object, lower_limit, higher_limit);
     }
 
@@ -2264,6 +2277,8 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn Jump(this: *mut Self, target: *mut Label, distance: Label_Distance) {
+        // Any eager deopts should go through JumpIf to enable us to support the
+        // `--deopt-every-n-times` stress mode. See EmitEagerDeoptStress.
         Assembler::jmp_Label_ptr(this as *mut Assembler, target, distance);
     }
 
@@ -2392,6 +2407,10 @@ impl MaglevAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
+        // TODO(leszeks): Right now this only accepts Zone-allocated target labels.
+        // This works because all callsites are jumping to either a deopt, deferred
+        // code, or a basic block. If we ever need to jump to an on-stack label, we
+        // have to add support for it here change the caller to pass a ZoneLabelRef.
         let mut is_undefined = ZoneLabelRef::UnsafeFromLabelPointer(target);
         let mut is_not_undefined = ZoneLabelRef::new_MaglevAssembler_ptr(this);
         SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, value, value);
@@ -2503,6 +2522,10 @@ impl MaglevAssembler {
         target: *mut Label,
         distance: Label_Distance,
     ) {
+        // TODO(leszeks): Right now this only accepts Zone-allocated target labels.
+        // This works because all callsites are jumping to either a deopt, deferred
+        // code, or a basic block. If we ever need to jump to an on-stack label, we
+        // have to add support for it here change the caller to pass a ZoneLabelRef.
         let mut is_hole = ZoneLabelRef::UnsafeFromLabelPointer(target);
         let mut is_not_hole = ZoneLabelRef::new_MaglevAssembler_ptr(this);
         SharedMacroAssemblerBase::Ucomisd_XMMRegister_XMMRegister(this as *mut SharedMacroAssemblerBase, value, value);
@@ -3015,6 +3038,7 @@ impl MaglevAssembler {
         MacroAssembler::Cvtqsi2sd_Register(this as *mut MacroAssembler, result, src);
     }
 
+    /// TODO(victorgomes): Import baseline Pop(T...) methods.
     #[inline]
     pub unsafe fn Pop(this: *mut Self, dst: Register) {
         MacroAssembler::Pop_Register(this as *mut MacroAssembler, dst);
@@ -3161,6 +3185,8 @@ pub unsafe fn AllocateRaw_i32(
     mut alloc_type: AllocationType,
     alignment: AllocationAlignment,
 ) {
+    // TODO(victorgomes): Call the runtime for large object allocation.
+    // TODO(victorgomes): Support double alignment.
     if FlagValues::single_generation.to_bool() {
         alloc_type = allocation_type::kOld;
     }
@@ -3168,6 +3194,7 @@ pub unsafe fn AllocateRaw_i32(
     let limit = SpaceAllocationLimitAddress(alloc_type);
     let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
     let new_top = kScratchRegister;
+    // Check if there is enough space.
     MaglevAssembler::Move_Register_Operand(
         masm,
         object,
@@ -3179,6 +3206,7 @@ pub unsafe fn AllocateRaw_i32(
         new_top,
         MacroAssembler::ExternalReferenceAsOperand(masm as *mut MacroAssembler, limit),
     );
+    // Otherwise call runtime.
     MaglevAssembler::JumpToDeferredIf_fn_ref_5b0e(
         masm,
         kUnsignedGreaterThanEqual,
@@ -3189,6 +3217,7 @@ pub unsafe fn AllocateRaw_i32(
         &raw mut size_in_bytes,
         &raw mut done,
     );
+    // Store new top and tag object.
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         MacroAssembler::ExternalReferenceAsOperand(masm as *mut MacroAssembler, top),
@@ -3207,6 +3236,8 @@ pub unsafe fn AllocateRaw_Register(
     mut alloc_type: AllocationType,
     alignment: AllocationAlignment,
 ) {
+    // TODO(victorgomes): Call the runtime for large object allocation.
+    // TODO(victorgomes): Support double alignment.
     if FlagValues::single_generation.to_bool() {
         alloc_type = allocation_type::kOld;
     }
@@ -3214,6 +3245,7 @@ pub unsafe fn AllocateRaw_Register(
     let limit = SpaceAllocationLimitAddress(alloc_type);
     let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
     let new_top = kScratchRegister;
+    // Check if there is enough space.
     MaglevAssembler::Move_Register_Operand(
         masm,
         object,
@@ -3225,6 +3257,7 @@ pub unsafe fn AllocateRaw_Register(
         new_top,
         MacroAssembler::ExternalReferenceAsOperand(masm as *mut MacroAssembler, limit),
     );
+    // Otherwise call runtime.
     MaglevAssembler::JumpToDeferredIf_fn_ref_2ee0(
         masm,
         kUnsignedGreaterThanEqual,
@@ -3235,6 +3268,7 @@ pub unsafe fn AllocateRaw_Register(
         &raw mut size_in_bytes,
         &raw mut done,
     );
+    // Store new top and tag object.
     Assembler::movq_Operand_Register(
         masm as *mut Assembler,
         MacroAssembler::ExternalReferenceAsOperand(masm as *mut MacroAssembler, top),
@@ -3309,6 +3343,7 @@ impl MaglevAssembler {
         });
     }
 
+    /// Warning: Input {char_code} will be scratched.
     pub unsafe fn StringFromCharCode(
         this: *mut Self,
         mut register_snapshot: RegisterSnapshot,
@@ -3391,6 +3426,8 @@ impl MaglevAssembler_StringFromCharCode_Lambda {
         // we now ensure that results registers don't alias with inputs/temps.
         // Confirm, and drop this check.
         if char_code.base.op_eq(result.base) {
+            // This is guaranteed to be true since we've already checked
+            // char_code != scratch.
             MaglevAssembler::Move_Register(masm, scratch, char_code);
             char_code = scratch;
         }
@@ -3406,6 +3443,9 @@ impl MaglevAssembler_StringFromCharCode_Lambda {
 }
 
 impl MaglevAssembler {
+    /// Warning: Input registers {string} and {index} will be scratched.
+    /// {result} is allowed to alias with one the other 3 input registers.
+    /// {result} is an int32.
     pub unsafe fn StringCharCodeOrCodePointAt(
         this: *mut Self,
         mut mode: BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
@@ -3474,6 +3514,8 @@ impl MaglevAssembler {
             deferred_runtime_call,
             Label::kFar,
         );
+        // TODO(victorgomes): Add fast path for external strings.
+
         Self::CompareInt32AndJumpIf(
             this,
             map,
@@ -3491,6 +3533,7 @@ impl MaglevAssembler {
             Label::kNear,
         );
         // No need to check for thin strings, they're the last string map.
+        // Fallthrough to thin string.
         // Is a thin string.
         Self::LoadTaggedField_Register(this, string, string, offset_of!(ThinString, actual_) as i32);
         Assembler::jmp_Label_ptr(this as *mut Assembler, &raw mut loop_, Label::kNear);
@@ -3508,7 +3551,7 @@ impl MaglevAssembler {
         );
         Assembler::j_Label_ptr(this as *mut Assembler, not_equal, deferred_runtime_call, Label::kFar);
         Self::LoadTaggedField_Register(this, string, string, offset_of!(ConsString, first_) as i32);
-        Assembler::jmp_Label_ptr(this as *mut Assembler, &raw mut loop_, Label::kNear);
+        Assembler::jmp_Label_ptr(this as *mut Assembler, &raw mut loop_, Label::kNear); // Try again with first string.
         Assembler::bind(this as *mut Assembler, &raw mut seq_string);
         let mut two_byte_string = Label::new();
         if kTwoByteStringMapBit == 0 {
@@ -3600,6 +3643,7 @@ impl MaglevAssembler {
             Assembler::shll_Register(this as *mut Assembler, result, Immediate::new(10));
             Assembler::addl_Register_Register(this as *mut Assembler, result, second_code_point);
         }
+        // Fallthrough.
         Assembler::bind(this as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
         if FlagValues::debug_code.to_bool() {
             // We make sure that the user of this macro is not relying in string and
@@ -3805,6 +3849,8 @@ impl MaglevAssembler_TruncateDoubleToInt32_Lambda {
             src,
         );
         MaglevAssembler::CallBuiltin(masm, builtin::DoubleToI);
+        // DoubleToI sets the result on the stack, pop the result off the stack.
+        // Avoid using `pop` to not mix implicit and explicit rsp updates.
         Assembler::movl_Register_Operand(masm as *mut Assembler, dst, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rsp, 0);
@@ -3980,8 +4026,8 @@ impl MaglevAssembler {
         // TODO(leszeks): Consider eliding this frame if we don't make any calls
         // that could clobber these registers.
         Self::Push_Register(this, kContextRegister);
-        Self::Push_Register(this, kJSFunctionRegister);
-        Self::Push_Register(this, kJavaScriptCallArgCountRegister);
+        Self::Push_Register(this, kJSFunctionRegister); // Callee's JS function.
+        Self::Push_Register(this, kJavaScriptCallArgCountRegister); // Actual argument count.
         // Initialize stack slots.
         if Graph::tagged_stack_slots(graph) > 0 {
             // TODO(leszeks): Consider filling with xmm + movdqa instead.
@@ -4003,6 +4049,8 @@ impl MaglevAssembler {
                     Assembler::pushq_Register(this as *mut Assembler, rax);
                 }
                 Self::Move(this, rbx, tagged_slots / kLoopUnrollSize);
+                // We enter the loop unconditionally, so make sure we need to loop at
+                // least once.
                 let mut loop_ = Label::new();
                 Assembler::bind(this as *mut Assembler, &raw mut loop_);
                 for _ in 0..kLoopUnrollSize {

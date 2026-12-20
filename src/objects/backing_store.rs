@@ -86,14 +86,19 @@ pub static next_backing_store_id_: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atom
         _of: std::marker::PhantomData,
     });
 
-// Allocation results are reported to UMA
-//
-// See wasm_memory_allocation_result in counters-definitions.h
+/// Allocation results are reported to UMA
+///
+/// See wasm_memory_allocation_result in counters-definitions.h
 pub type AllocationStatus = i32;
 pub mod allocation_status {
+    /// Succeeded on the first try
     pub const kSuccess: i32 = 0;
+    /// Succeeded after garbage collection
     pub const kSuccessAfterRetry: i32 = 1;
+    /// Failed because Wasm is at its address
+    /// space limit
     pub const kAddressSpaceLimitReachedFailure: i32 = 2;
+    /// Failed for an unknown reason
     pub const kOtherFailure: i32 = 3;
 }
 
@@ -114,6 +119,7 @@ pub unsafe fn RecordStatus(isolate: *mut Isolate, status: AllocationStatus) {
 }
 
 impl BackingStore {
+    /// Return the size of the reservation needed for a wasm backing store.
     pub unsafe fn GetWasmReservationSize(
         has_guard_regions: StrongAlias<HasGuardRegionsTag, bool>,
         byte_capacity: usize,
@@ -131,8 +137,8 @@ impl BackingStore {
     }
 }
 
-// The backing store for a Wasm shared memory remembers all the isolates
-// with which it has been shared, and serializes concurrent grow operations.
+/// The backing store for a Wasm shared memory remembers all the isolates
+/// with which it has been shared, and serializes concurrent grow operations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedWasmMemoryData {
@@ -184,6 +190,12 @@ impl BackingStore {
         (*this).flags_ = atomic_EnumSet_Flag_u16::__Cr_new_8e648();
         let is_wasm_memory = wasm_memory != wasm_memory_flag::kNotWasm;
         let is_wasm_memory64 = wasm_memory == wasm_memory_flag::kWasmMemory64;
+        // TODO(v8:11111): RAB / GSAB - Wasm integration.
+        // TODO(1445003): Demote to a DCHECK once we found the issue.
+        // Wasm memory should never be empty (== zero capacity). Otherwise
+        // {JSArrayBuffer::Attach} would replace it by the {EmptyBackingStore} and we
+        // loose information.
+        // This is particularly important for shared Wasm memory.
         rt::check!(!is_wasm_memory || byte_capacity != 0, V8_Fatal, c"is_wasm_memory implies byte_capacity != 0");
         let mut flags = EnumSet::<BackingStore_Flag, u16>::base_new_6b22a();
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const shared) {
@@ -350,7 +362,9 @@ impl BackingStore_dtor_Lambda {
 }
 
 impl BackingStore {
-    // Allocate a backing store using the array buffer allocator from the embedder.
+    /// Allocate an array buffer backing store using the default method,
+    /// which currently is the embedder-provided array buffer allocator.
+    /// Allocate a backing store using the array buffer allocator from the embedder.
     pub unsafe fn Allocate(
         isolate: *mut Isolate,
         byte_length: usize,
@@ -389,15 +403,16 @@ impl BackingStore {
                 Histogram::AddSample(Counters::array_buffer_new_size_failures(counters), mb_length);
                 return __Cr_unique_ptr_BackingStore_43bf7::new_157();
             }
+            // Check to catch use of a non-sandbox-compatible ArrayBufferAllocator.
             rt::check!(Sandbox::Contains_void_ptr(IsolateGroup::sandbox(Isolate::isolate_group(isolate)), buffer_start), V8_Fatal, c"When the V8 Sandbox is enabled, ArrayBuffer backing stores must be allocated inside the sandbox address space. Please use an appropriate ArrayBuffer::Allocator to allocate these buffers, or disable the sandbox.");
         }
         let result = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             result,
-            buffer_start,
-            byte_length,
-            byte_length,
-            byte_length,
+            /* start */ buffer_start,
+            /* length */ byte_length,
+            /* max length */ byte_length,
+            /* capacity */ byte_length,
             shared,
             StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
             StrongAlias::<ImmutableFlagTag, bool>::base_new_T_68e01(false),
@@ -457,6 +472,11 @@ impl BackingStore {
         }
     }
 
+    /// Tries to allocate `maximum_pages` of memory and commit `initial_pages`.
+    ///
+    /// If {isolate} is not null, initial failure to allocate the backing store may
+    /// trigger GC, after which the allocation is retried. If {isolate} is null, no
+    /// GC will be triggered.
     pub unsafe fn TryAllocateAndPartiallyCommitMemory(
         mut isolate: *mut Isolate,
         byte_length: usize,
@@ -585,7 +605,7 @@ impl BackingStore {
 #[derive(Clone, Copy)]
 pub struct BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_328 {
     pub isolate: *mut *mut Isolate,
-    // Collect garbage and retry.
+    /// Collect garbage and retry.
     pub did_retry: *mut bool,
 }
 
@@ -678,8 +698,9 @@ impl BackingStore_TryAllocateAndPartiallyCommitMemory_Lambda_386 {
 }
 
 impl BackingStore {
-    // Allocate a backing store for a Wasm memory. Always use the page allocator
-    // and add guard regions.
+    /// Allocate the backing store for a Wasm memory.
+    /// Allocate a backing store for a Wasm memory. Always use the page allocator
+    /// and add guard regions.
     pub unsafe fn AllocateWasmMemory(
         isolate: *mut Isolate,
         initial_pages: usize,
@@ -687,6 +708,7 @@ impl BackingStore {
         wasm_memory: WasmMemoryFlag,
         shared: StrongAlias<SharedFlagTag, bool>,
     ) -> __Cr_unique_ptr_BackingStore_43bf7 {
+        // Wasm pages must be a multiple of the allocation page size.
         let is_wasm_memory64 = wasm_memory == wasm_memory_flag::kWasmMemory64;
         let has_guard_regions = StrongAlias::<HasGuardRegionsTag, bool>::base_new_T_68e01(
             IsTrapHandlerEnabled()
@@ -697,6 +719,8 @@ impl BackingStore {
             BackingStore_AllocateWasmMemory_Lambda { isolate, initial_pages, wasm_memory, shared, has_guard_regions };
         let mut backing_store = BackingStore_AllocateWasmMemory_Lambda::call(&raw const TryAllocate, maximum_pages);
         let _backing_store = rt::guard(&raw mut backing_store);
+        // With guard regions we always reserved a fixed
+        // number of pages.
         if !backing_store.to_bool()
             && !*StrongAlias::<HasGuardRegionsTag, bool>::to_bool_ref(&raw const has_guard_regions)
             && maximum_pages.wrapping_sub(initial_pages) >= 4
@@ -781,6 +805,8 @@ impl BackingStore_AllocateWasmMemory_Lambda {
 }
 
 impl BackingStore {
+    /// Allocate a new, larger, backing store for this Wasm memory and copy the
+    /// contents of this backing store into it.
     pub unsafe fn CopyWasmMemory(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -803,6 +829,8 @@ impl BackingStore {
             return __Cr_unique_ptr_BackingStore_43bf7::new_157();
         }
         if __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base) > 0 {
+            // If the allocation was successful, then the new buffer must be at least
+            // as big as the old one.
             rt::memcpy(
                 Self::buffer_start(new_backing_store.op_arrow()),
                 (*this).buffer_start_,
@@ -812,8 +840,9 @@ impl BackingStore {
         __Cr_unique_ptr_BackingStore_43bf7::new(&raw mut new_backing_store)
     }
 
-    // Try to grow the size of a wasm memory in place, without realloc + copy.
-    // Returns the previous number of pages on success.
+    /// Attempt to grow this backing store in place.
+    /// Try to grow the size of a wasm memory in place, without realloc + copy.
+    /// Returns the previous number of pages on success.
     pub unsafe fn GrowWasmMemoryInPlace(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -821,6 +850,30 @@ impl BackingStore {
         mut max_pages: usize,
         mode: GrowMode,
     ) -> __Cr_optional_15d95<usize> {
+        // This function grows wasm memory by
+        // * changing the permissions of additional {delta_pages} pages to kReadWrite;
+        // * increment {byte_length_};
+        //
+        // Concurrent grows of shared Wasm memory are serialized via {grow_mutex_} in
+        // {SharedWasmMemoryData}. Without serialization, a racing grow could set
+        // {kReadWrite} permissions on pages beyond {byte_length_} and then fail if
+        // another grow succeeded in between and caused it to exceed {max_pages},
+        // leaving out-of-bounds pages accessible to Wasm trap-handler loads/stores
+        // and potentially non-zeroed for subsequent grows.
+        //
+        // The result of this function is the {byte_length_} before growing in pages.
+        // The result of this function appears like the result of an RMW-update on
+        // {byte_length_}, i.e. two concurrent calls to this function will result in
+        // different return values if {delta_pages} != 0.
+        //
+        // Invariants:
+        // * Permissions are always set incrementally, i.e. for any page {b} with
+        //   kReadWrite permission, all pages between the first page {a} and page {b}
+        //   also have kReadWrite permission.
+        // * {byte_length_} is always lower or equal than the amount of memory with
+        //   permissions set to kReadWrite;
+        //     * This is guaranteed by incrementing {byte_length_} after changing the
+        //       permissions.
         max_pages = max_pages.min((*this).byte_capacity_ / kWasmPageSize);
         let mut mutex_guard = optional_MutexGuard::__Cr_new_5e35f();
         let _mutex_guard = rt::guard(&raw mut mutex_guard);
@@ -864,17 +917,44 @@ impl BackingStore {
         __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(current_pages)
     }
 
+    /// Send asynchronous updates to attached memory objects in other isolates
+    /// after the backing store has been grown. Memory objects in this
+    /// isolate are updated synchronously.
     pub unsafe fn BroadcastSharedWasmMemoryGrow(this: *const Self, isolate: *mut Isolate) {
         GlobalBackingStoreRegistry::BroadcastSharedWasmMemoryGrow(isolate, this);
     }
 
+    /// Remove all memory objects in the given isolate that refer to this
+    /// backing store.
     pub unsafe fn RemoveSharedWasmMemoryObjects(isolate: *mut Isolate) { GlobalBackingStoreRegistry::Purge(isolate); }
 
+    /// Update all shared memory objects in this isolate (after a grow operation).
     pub unsafe fn UpdateSharedWasmMemoryObjects(isolate: *mut Isolate) {
         GlobalBackingStoreRegistry::UpdateSharedWasmMemoryObjects(isolate);
     }
 
+    /// The IsResizableByJs flag is set for backing stores for a resizable
+    /// ArrayBuffer or a WebAssembly.Memory that exposes its buffer as resizable
+    /// ArrayBuffer.
+    ///
+    /// For backing stores of ArrayBuffers that are not Wasm memories, the flag
+    /// never changes. It always matches whether ArrayBuffers backed by it are
+    /// resizable.
+    ///
+    /// For unshared Wasm memories, this flag may change. WebAssembly.Memory
+    /// instances are born with their buffers exposed as fixed-length ArrayBuffers
+    /// (for backwards compat), but may transition to exposing their buffers as
+    /// resizable. It always matches whether the ArrayBuffer it backs is resizable,
+    /// since unshared ArrayBuffers never alias the same BackingStore.
+    ///
+    /// For shared Wasm memories, this field never changes, but may differ from the
+    /// value of the is_resizable_by_js field of SharedArrayBuffers it backs.
+    /// WebAssembly.Memory can create multiple SharedArrayBuffers backed by the
+    /// same BackingStore, some of which are exposed as growable, and some of which
+    /// as fixed-length.
     pub unsafe fn MakeWasmMemoryResizableByJS(this: *mut Self, resizable: StrongAlias<ResizableFlagTag, bool>) {
+        // Shared memory does not update this flag, because different ABs may share
+        // the backing store but with different resizability.
         if *StrongAlias::<ResizableFlagTag, bool>::to_bool_ref(&raw const resizable) {
             Self::set_flag(this, Self::kIsResizableByJs);
         } else {
@@ -882,7 +962,7 @@ impl BackingStore {
         }
     }
 
-    // Commit already reserved memory (for RAB backing stores (not shared)).
+    /// Commit already reserved memory (for RAB backing stores (not shared)).
     pub unsafe fn ResizeInPlace(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -894,6 +974,8 @@ impl BackingStore {
             RoundUpToPageSize(new_byte_length, page_size, JSArrayBuffer::kMaxByteLength, &raw mut new_committed_pages);
         rt::check!(round_return_value, V8_Fatal, c"round_return_value");
         let new_committed_length = new_committed_pages.wrapping_mul(page_size);
+        // Validate the new length against the out-of-sandbox capacity to prevent
+        // an in-sandbox corruption from bypassing bounds checks.
         let _cmp = CmpLEImpl_usize_usize(new_byte_length, (*this).max_byte_length_);
         rt::check!(_cmp, V8_Fatal, c"new_byte_length <= max_byte_length_");
         if new_byte_length < __atomic_base_usize_0::to_usize(&raw const (*this).byte_length_.base.base) {
@@ -959,7 +1041,7 @@ impl BackingStore {
         Self::kSuccess
     }
 
-    // Commit already reserved memory (for GSAB backing stores (shared)).
+    /// Commit already reserved memory (for GSAB backing stores (shared)).
     pub unsafe fn GrowInPlace(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -971,6 +1053,8 @@ impl BackingStore {
             RoundUpToPageSize(new_byte_length, page_size, JSArrayBuffer::kMaxByteLength, &raw mut new_committed_pages);
         rt::check!(round_return_value, V8_Fatal, c"round_return_value");
         let new_committed_length = new_committed_pages.wrapping_mul(page_size);
+        // Validate the new length against the out-of-sandbox capacity to prevent
+        // an in-sandbox corruption from bypassing bounds checks.
         let _cmp = CmpLEImpl_usize_usize(new_byte_length, (*this).max_byte_length_);
         rt::check!(_cmp, V8_Fatal, c"new_byte_length <= max_byte_length_");
         // See comment in GrowWasmMemoryInPlace.
@@ -1019,6 +1103,7 @@ impl BackingStore {
         Self::kSuccess
     }
 
+    /// Create a backing store that wraps existing allocated memory.
     pub unsafe fn WrapAllocation(
         allocation_base: *mut rt::c_void,
         allocation_length: usize,
@@ -1034,10 +1119,10 @@ impl BackingStore {
         let result = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             result,
-            allocation_base,
-            allocation_length,
-            allocation_length,
-            allocation_length,
+            /* start */ allocation_base,
+            /* length */ allocation_length,
+            /* max length */ allocation_length,
+            /* capacity */ allocation_length,
             shared,
             StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
             StrongAlias::<ImmutableFlagTag, bool>::base_new_T_68e01(false),
@@ -1057,14 +1142,15 @@ impl BackingStore {
         __Cr_unique_ptr_BackingStore_43bf7::new_165(result)
     }
 
+    /// Create an empty backing store.
     pub unsafe fn EmptyBackingStore(shared: StrongAlias<SharedFlagTag, bool>) -> __Cr_unique_ptr_BackingStore_43bf7 {
         let result = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             result,
-            std::ptr::null_mut::<rt::c_void>(),
-            0,
-            0,
-            0,
+            /* start */ std::ptr::null_mut::<rt::c_void>(),
+            /* length */ 0,
+            /* max length */ 0,
+            /* capacity */ 0,
             shared,
             StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
             StrongAlias::<ImmutableFlagTag, bool>::base_new_T_68e01(false),
@@ -1076,6 +1162,7 @@ impl BackingStore {
         __Cr_unique_ptr_BackingStore_43bf7::new_165(result)
     }
 
+    /// Accessors for type-specific data.
     pub unsafe fn get_v8_api_array_buffer_allocator(this: *mut Self) -> *mut ArrayBuffer_Allocator {
         rt::check!(!Self::is_wasm_memory(this), V8_Fatal, c"!is_wasm_memory()");
         let array_buffer_allocator: *mut ArrayBuffer_Allocator = if Self::holds_shared_ptr_to_allocator(this) {
@@ -1099,7 +1186,7 @@ impl BackingStore {
     }
 }
 
-// Implementation details of GlobalBackingStoreRegistry.
+/// Implementation details of GlobalBackingStoreRegistry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalBackingStoreRegistryImpl {
@@ -1131,6 +1218,7 @@ pub unsafe fn GetGlobalBackingStoreRegistryImpl() -> *mut GlobalBackingStoreRegi
 }
 
 impl GlobalBackingStoreRegistry {
+    /// Unregister a backing store in the global registry.
     pub unsafe fn Unregister(backing_store: *mut BackingStore) {
         if !BackingStore::globally_registered(backing_store) {
             return;
@@ -1151,6 +1239,7 @@ impl GlobalBackingStoreRegistry {
         BackingStore::clear_flag(backing_store, BackingStore::kGloballyRegistered);
     }
 
+    /// Purge any shared wasm memory lists that refer to this isolate.
     pub unsafe fn Purge(isolate: *mut Isolate) {
         // We need to keep a reference to all backing stores that are inspected
         // in the purging loop below. Otherwise, we might get a deadlock
@@ -1169,11 +1258,12 @@ impl GlobalBackingStoreRegistry {
                 let entry = begin_1.op_deref();
                 let mut backing_store = weak_ptr::<BackingStore>::lock(&raw const (*entry).second);
                 let _backing_store = rt::guard(&raw mut backing_store);
-                __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_emplace_back_T_1088_abcdb(
+                __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_emplace_back_T_1091_abcdb(
                     &raw mut prevent_destruction_under_lock,
                     &raw mut backing_store,
                 );
                 if !backing_store.__Cr_to_bool_const_8afed() {
+                    // skip entries where weak ptr is null
                     break 'next;
                 }
                 rt::check!(
@@ -1183,6 +1273,7 @@ impl GlobalBackingStoreRegistry {
                 );
                 if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&BackingStore::is_shared(backing_store.op_arrow()))
                 {
+                    // skip non-shared memory
                     break 'next;
                 }
                 let shared_data = BackingStore::get_shared_wasm_memory_data(backing_store.op_arrow());
@@ -1202,6 +1293,9 @@ impl GlobalBackingStoreRegistry {
         }
     }
 
+    /// Adds the given memory object to the backing store's weak list
+    /// of memory objects and registers the backing store if not yet registered
+    /// (under the registry lock).
     pub unsafe fn AddSharedWasmMemoryObject(
         isolate: *mut Isolate,
         mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
@@ -1259,6 +1353,7 @@ impl GlobalBackingStoreRegistry {
         }
     }
 
+    /// Broadcast updates to all attached memory objects.
     pub unsafe fn BroadcastSharedWasmMemoryGrow(isolate: *mut Isolate, backing_store: *const BackingStore) {
         {
             let impl_ = GetGlobalBackingStoreRegistryImpl();
@@ -1279,6 +1374,7 @@ impl GlobalBackingStoreRegistry {
         Self::UpdateSharedWasmMemoryObjects(isolate);
     }
 
+    /// Update all shared memory objects in the given isolate.
     pub unsafe fn UpdateSharedWasmMemoryObjects(isolate: *mut Isolate) {
         // We call here from the stack guard at loop back edges, where we don't want
         // GC to get in the way of loop-related compiler optimizations.
@@ -1313,6 +1409,10 @@ impl GlobalBackingStoreRegistry {
                     shared_ab.op_arrow(),
                 ))
             {
+                // Clear the JSArrayBuffer such that we allocate a fresh one on the next
+                // access. Check that the stored backing store is correct, because that
+                // will be used to create the new JSArrayBuffer.
+                // Only refresh array buffers whose associated Wasm memory actually grew.
                 if JSArrayBuffer::byte_length(shared_ab.op_arrow())
                     < BackingStore::byte_length(
                         CppGCManaged_Ptr::<BackingStore>::op_arrow(
@@ -1334,7 +1434,7 @@ impl GlobalBackingStoreRegistry {
     }
 }
 
-// Whether this is Wasm memory, and if 32 or 64 bit.
+/// Whether this is Wasm memory, and if 32 or 64 bit.
 pub type WasmMemoryFlag = u8;
 pub mod wasm_memory_flag {
     pub const kNotWasm: u8 = 0;
@@ -1342,31 +1442,31 @@ pub mod wasm_memory_flag {
     pub const kWasmMemory64: u8 = 2;
 }
 
-// Whether a grow operation specifies a delta or a target size.
+/// Whether a grow operation specifies a delta or a target size.
 pub type GrowMode = u8;
 pub mod grow_mode {
     pub const kGrowBy: u8 = 0;
     pub const kGrowTo: u8 = 1;
 }
 
-// The {BackingStore} data structure stores all the low-level details about the
-// backing store of an array buffer or Wasm memory, including its base address
-// and length, whether it is shared, provided by the embedder, has guard
-// regions, etc. Instances of this classes *own* the underlying memory
-// when they are created through one of the {Allocate()} methods below,
-// and the destructor frees the memory (and page allocation if necessary).
+/// The {BackingStore} data structure stores all the low-level details about the
+/// backing store of an array buffer or Wasm memory, including its base address
+/// and length, whether it is shared, provided by the embedder, has guard
+/// regions, etc. Instances of this classes *own* the underlying memory
+/// when they are created through one of the {Allocate()} methods below,
+/// and the destructor frees the memory (and page allocation if necessary).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackingStore {
     pub buffer_start_: *mut rt::c_void,
     pub byte_length_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Max byte length of the corresponding JSArrayBuffer(s).
+    /// Max byte length of the corresponding JSArrayBuffer(s).
     pub max_byte_length_: usize,
-    // Amount of the memory allocated
+    /// Amount of the memory allocated
     pub byte_capacity_: usize,
-    // Unique ID of this backing store. Currently only used by DevTools, to
-    // identify stores used by several ArrayBuffers or WebAssembly memories
-    // (reported by the inspector as [[ArrayBufferData]] internal property)
+    /// Unique ID of this backing store. Currently only used by DevTools, to
+    /// identify stores used by several ArrayBuffers or WebAssembly memories
+    /// (reported by the inspector as [[ArrayBufferData]] internal property)
     pub id_: u32,
     pub page_allocator_: weak_ptr<PageAllocator>,
     pub type_specific_data_: BackingStore_TypeSpecificData,
@@ -1376,11 +1476,11 @@ pub struct BackingStore {
 impl BackingStore {
     pub const kTypeID: ManagedTypeId = managed_type_id::kBackingStore;
 
-    // Accessors.
-    // Internally, we treat nullptr as the empty buffer value. However,
-    // externally, we should use the EmptyBackingStoreBuffer() constant for that
-    // purpose as the buffer pointer should always point into the sandbox. As
-    // such, this is the place where we convert between these two.
+    /// Accessors.
+    /// Internally, we treat nullptr as the empty buffer value. However,
+    /// externally, we should use the EmptyBackingStoreBuffer() constant for that
+    /// purpose as the buffer pointer should always point into the sandbox. As
+    /// such, this is the place where we convert between these two.
     #[inline]
     pub unsafe fn buffer_start(this: *const Self) -> *mut rt::c_void {
         if !(*this).buffer_start_.is_null() { (*this).buffer_start_ } else { EmptyBackingStoreBuffer() }
@@ -1394,9 +1494,9 @@ impl BackingStore {
         )
     }
 
-    // Returns the address of the atomic byte length. Used by WebAssembly shared
-    // memories to observe dynamic growth directly from JIT code without writing
-    // to trusted space.
+    /// Returns the address of the atomic byte length. Used by WebAssembly shared
+    /// memories to observe dynamic growth directly from JIT code without writing
+    /// to trusted space.
     #[inline]
     pub unsafe fn byte_length_address(
         this: *const Self,
@@ -1466,8 +1566,8 @@ impl BackingStore {
     pub const kFailure: BackingStore_ResizeOrGrowResult = 1;
     pub const kRace: BackingStore_ResizeOrGrowResult = 2;
 
-    // Returns the size of the external memory owned by this backing store.
-    // It is used for triggering GCs based on the external memory pressure.
+    /// Returns the size of the external memory owned by this backing store.
+    /// It is used for triggering GCs based on the external memory pressure.
     #[inline]
     pub unsafe fn PerIsolateAccountingLength(this: *mut Self) -> usize {
         // TODO(titzer): SharedArrayBuffers and shared WasmMemorys cause problems
@@ -1531,7 +1631,9 @@ impl BackingStore {
             &raw mut old_flags,
             old_flags.base_op_or_Flag_const_1aac5(flag),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated `old_flags`.
+        }
     }
 
     #[inline]
@@ -1545,7 +1647,9 @@ impl BackingStore {
             &raw mut old_flags,
             old_flags.op_sub(flag),
             memory_order_relaxed,
-        ) {}
+        ) {
+            // Retry with updated `old_flags`.
+        }
     }
 
     #[inline]
@@ -1569,30 +1673,30 @@ impl BackingStore {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackingStore_TypeSpecificData {
-    // Holds a shared_ptr to the ArrayBuffer::Allocator instance, if requested
-    // so by the embedder through setting
-    // Isolate::CreateParams::array_buffer_allocator_shared.
+    /// Holds a shared_ptr to the ArrayBuffer::Allocator instance, if requested
+    /// so by the embedder through setting
+    /// Isolate::CreateParams::array_buffer_allocator_shared.
     pub v8_api_array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
 }
 
 impl BackingStore_TypeSpecificData {
-    // If this backing store was allocated through the ArrayBufferAllocator API,
-    // this is a direct pointer to the API object for freeing the backing
-    // store.
+    /// If this backing store was allocated through the ArrayBufferAllocator API,
+    /// this is a direct pointer to the API object for freeing the backing
+    /// store.
     #[inline(always)]
     pub unsafe fn v8_api_array_buffer_allocator(&self) -> *mut *mut ArrayBuffer_Allocator {
         &raw const *self as *mut *mut ArrayBuffer_Allocator
     }
 
-    // For shared Wasm memories, this is a list of all the attached memory
-    // objects, which is needed to grow shared backing stores.
+    /// For shared Wasm memories, this is a list of all the attached memory
+    /// objects, which is needed to grow shared backing stores.
     #[inline(always)]
     pub unsafe fn shared_wasm_memory_data(&self) -> *mut *mut SharedWasmMemoryData {
         &raw const *self as *mut *mut SharedWasmMemoryData
     }
 
-    // Custom deleter for the backing stores that wrap memory blocks that are
-    // allocated with a custom allocator.
+    /// Custom deleter for the backing stores that wrap memory blocks that are
+    /// allocated with a custom allocator.
     #[inline(always)]
     pub unsafe fn deleter(&self) -> *mut BackingStore_TypeSpecificData_DeleterInfo {
         &raw const *self as *mut BackingStore_TypeSpecificData_DeleterInfo
@@ -1613,8 +1717,8 @@ impl BackingStore_TypeSpecificData {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Custom deleter for the backing stores that wrap memory blocks that are
-// allocated with a custom allocator.
+/// Custom deleter for the backing stores that wrap memory blocks that are
+/// allocated with a custom allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackingStore_TypeSpecificData_DeleterInfo {
@@ -1622,8 +1726,8 @@ pub struct BackingStore_TypeSpecificData_DeleterInfo {
     pub data: *mut rt::c_void,
 }
 
-// A global, per-process mapping from buffer addresses to backing stores
-// of wasm memory objects.
+/// A global, per-process mapping from buffer addresses to backing stores
+/// of wasm memory objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalBackingStoreRegistry {

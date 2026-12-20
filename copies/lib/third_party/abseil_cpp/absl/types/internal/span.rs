@@ -18,7 +18,7 @@
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_SourceLocation_1;
 
-// Wrappers for access to container data pointers.
+/// Wrappers for access to container data pointers.
 #[inline]
 pub unsafe fn GetDataImpl_e531(c: *const InlinedVector_SourceLocation_1, p2: i8) -> *const SourceLocation {
     InlinedVector_SourceLocation_1::absl_data_const_377fc(c)

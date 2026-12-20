@@ -23,8 +23,8 @@ use crate::lib::initializer_list::{initializer_list, initializer_list_string_vie
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
-// The coarse hint of a typed parameter, for the code that reads
-// BuiltinFunction::args.
+/// The coarse hint of a typed parameter, for the code that reads
+/// BuiltinFunction::args.
 pub unsafe fn CoarseType(spec_: *const ArgSpec) -> JsType {
     match (*spec_).kind {
         arg_kind::kAny => return js_type::kUnknown,
@@ -40,6 +40,7 @@ pub unsafe fn CoarseType(spec_: *const ArgSpec) -> JsType {
 }
 
 impl Environment {
+    /// Keeps a parameter list alive as long as the environment.
     pub unsafe fn KeepParams(this: *mut Self, params: *mut vector_ArgSpec) -> __Cr_span_af3c9<ArgSpec, *const ArgSpec> {
         __Cr_deque_04573::<vector_ArgSpec>::push_back_vector_ArgSpec_ref(&raw mut (*this).owned_params_, params);
         __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_T_465_12c53(
@@ -47,6 +48,8 @@ impl Environment {
         )
     }
 
+    /// The named string lists and options bags of typed parameters (ArgSpec
+    /// kinds kEnum and kOptions), or nullptr for an unknown name.
     pub unsafe fn Enum(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> *const EnumList {
         for e in rt::each(
             vector_EnumList::begin_const(&raw const (*this).enums_).__i_,
@@ -71,6 +74,11 @@ impl Environment {
         std::ptr::null::<OptionsBag>()
     }
 
+    /// The signature that the model knows for a discovered callable, or
+    /// nullptr. `member` empty: the API itself (`new Path(...)` or
+    /// `Path(...)`). Otherwise a static of `path`, or a prototype method if
+    /// `prototype` is true. The DiscoveredApi generator uses it instead of the
+    /// arity that the target reports.
     pub unsafe fn DiscoveredSignature(
         this: *const Self,
         path: basic_string_view<i8, char_traits_i8>,
@@ -119,7 +127,12 @@ impl Environment {
         std::ptr::null::<BuiltinFunction>()
     }
 
+    /// Adds the typed part of the model (environment_typed.cc): parameter
+    /// lists, enums, options bags and the types that the coarse tables lack.
+    /// NOLINT(readability/fn_size)
     pub unsafe fn AddTypedModel(this: *mut Self) {
+        // --- helpers --------------------------------------------------------------
+
         // A typed signature. The arity and the coarse hints follow from the
         // parameter list.
         let mut sig = Environment_AddTypedModel_Lambda_120 { this_: this };
@@ -139,6 +152,8 @@ impl Environment {
         let bag = Environment_AddTypedModel_Lambda_248 { this_: this };
         // A signature for a discovered path outside the static model.
         let discovered = Environment_AddTypedModel_Lambda_253 { this_: this, sig: &raw mut sig };
+        // --- enumerations and string formats --------------------------------------
+
         {
             let mut t_2 = rt::room!([basic_string_view<i8, char_traits_i8>; 10]);
             rt::temp!(t_1, vector_string_view);
@@ -2077,6 +2092,8 @@ impl Environment {
                 },
             );
         }
+        // --- options bags ---------------------------------------------------------
+
         // Fuzzilli: jsTemporalRoundTo, jsTemporalToStringSettings and the other
         // settings objects (JavaScriptEnvironment.swift, the OptionsBag section).
         {
@@ -3633,6 +3650,9 @@ impl Environment {
                 0,
             );
         }
+        // --- DataView (gap report section (d), row 1)
+        // -------------------------------
+
         // Fuzzilli: jsDataViews and jsDataViewConstructor. A new view starts at
         // byte 0 to 4 of a buffer of 16 bytes or more, so offsets 0 to 4 fit
         // every access.
@@ -3796,6 +3816,9 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_132.live());
             }
         }
+        // --- ArrayBuffer and SharedArrayBuffer
+        // --------------------------------------
+
         // Fuzzilli: jsArrayBuffers, jsSharedArrayBuffers. resize and grow need a
         // resizable buffer: the ResizableBuffer generators call them.
         {
@@ -4127,6 +4150,9 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_162.live());
         }
+        // --- Atomics (row 10)
+        // -------------------------------------------------------
+
         // Fuzzilli: jsAtomicsObject. The array is a new Int32Array or a visible
         // typed array, so that most calls are valid.
         {
@@ -4287,6 +4313,8 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_175.live());
             }
         }
+        // --- Map, Set and the weak collections (row 6) -----------------------------
+
         // Fuzzilli: jsMaps, jsSets, jsWeakMaps, jsWeakSets, jsWeakRefs and
         // jsFinalizationRegistrys.
         {
@@ -5257,6 +5285,8 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_268.live());
         }
+        // --- Iterator helpers (row 4) ----------------------------------------------
+
         // Fuzzilli: jsIterator and jsIteratorConstructor. Iterator itself is
         // abstract: CodeGen makes iterators with Iterator.from or values().
         {
@@ -5843,6 +5873,8 @@ impl Environment {
                 t_322.live()
             });
         }
+        // --- DisposableStack and AsyncDisposableStack (row 8) ----------------------
+
         // Fuzzilli: jsDisposableStacks and jsAsyncDisposableStacks. use() needs a
         // disposable or null: a null or undefined value is always valid.
         {
@@ -6166,6 +6198,9 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_350.live());
         }
+        // --- Date (row 5)
+        // -----------------------------------------------------------
+
         // Fuzzilli: jsDate and jsDateConstructor.
         {
             let mut list = vector_BuiltinFunction::new();
@@ -6734,6 +6769,9 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_377.live());
             }
         }
+        // --- Promise statics (row 9)
+        // ------------------------------------------------
+
         // Fuzzilli: jsPromiseConstructor. The combinators take an iterable of
         // promises, thenables and values. Promise.reject() is left out: d8 counts
         // a rejection that nothing handles as a failure, so the call only wastes
@@ -7053,6 +7091,8 @@ impl Environment {
                 t_413.live()
             });
         }
+        // --- JSON, BigInt, Proxy and the typed array constructors -----------------
+
         // Fuzzilli: jsJSONObject, jsBigIntConstructor, jsProxyConstructor and
         // jsTypedArrayConstructor. The JSON texts are valid, so parse() succeeds.
         {
@@ -7463,6 +7503,8 @@ impl Environment {
                 }
             }
         }
+        // --- Uint8Array base64 and hex (row 7) -------------------------------------
+
         // Fuzzilli: jsTypedArrayConstructor("Uint8Array") and the extra methods
         // of jsTypedArrays("Uint8Array"). Only Uint8Array has them, so the
         // methods are signatures for discovered paths, not methods of the coarse
@@ -7687,6 +7729,8 @@ impl Environment {
                 },
             );
         }
+        // --- String: Annex B and the other methods (section (d), String row) ------
+
         // Fuzzilli: jsString. The Annex B methods wrap the string in HTML tags.
         {
             let mut list = vector_BuiltinFunction::new();
@@ -7920,6 +7964,9 @@ impl Environment {
                 &mut rt::scoped(vector_string_view::new()).0,
             );
         }
+        // --- Temporal (row 3)
+        // -------------------------------------------------------
+
         // Fuzzilli: jsTemporalObject, jsTemporalNow and the 8 Temporal types with
         // their constructors. The arguments stay in range: a constructor gets
         // valid fields, from() gets a valid string or property bag.
@@ -11979,6 +12026,9 @@ impl Environment {
             );
             Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_745.live());
         }
+        // --- Intl.Locale (row 13)
+        // ---------------------------------------------------
+
         // Fuzzilli: jsIntlLocale and jsIntlLocaleConstructor.
         {
             let mut list = vector_BuiltinFunction::new();
@@ -12189,6 +12239,8 @@ impl Environment {
                 Environment_AddTypedModel_Lambda_184::call(&raw const declare, t_763.live());
             }
         }
+        // --- d8 shell APIs (gap item 18): signatures for discovered paths ---------
+
         // d8-test.cc checks these arguments. Fuzzilli: V8CommonProfile.swift,
         // V8InterceptorObjectGenerator and V8AccessCheckedObjectGenerator.
         {
@@ -12411,6 +12463,8 @@ impl Environment {
                 }
             }
         }
+        // --- WebAssembly JS API objects (section (d), row 14) ---------------------
+
         // Fuzzilli: jsWebAssembly and its descriptors. The descriptors need some
         // keys, and the values follow the descriptor.
         {

@@ -106,16 +106,25 @@ use crate::src::utils::memcopy::MemMove;
 use crate::src::utils::utils::{is_int8, is_uint16_i32, is_uint8_i32};
 
 impl CpuFeatures {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn SupportsOptimizer() -> bool { true }
 }
 
 impl Assembler {
+    // -----------------------------------------------------------------------------
+    // Implementation of Assembler
+
     #[inline]
     pub unsafe fn emit_rex_64_Register_Register(this: *mut Self, reg: Register, rm_reg: Register) {
         Self::emit(this, (0x48 | (reg.high_bit() << 2) | rm_reg.high_bit()) as u8);
     }
 
+    /// Emits a REX prefix that encodes a 64-bit operand size and
+    /// the top bit of both register codes.
+    /// High bit of reg goes to REX.R, high bit of rm_reg goes to REX.B.
+    /// REX.W is set.
     #[inline]
     pub unsafe fn emit_rex_64_XMMRegister_Register(this: *mut Self, reg: XMMRegister, rm_reg: Register) {
         Self::emit(this, (0x48 | ((reg.base.code() & 8) as i32 >> 1) | (rm_reg.base.code() as i32 >> 3)) as u8);
@@ -131,6 +140,11 @@ impl Assembler {
         Self::emit(this, (0x48 | ((reg.base.code() & 8) as i32 >> 1) | (rm_reg.base.code() as i32 >> 3)) as u8);
     }
 
+    /// Emits a REX prefix that encodes a 64-bit operand size and
+    /// the top bit of the destination, index, and base register codes.
+    /// The high bit of reg is used for REX.R, the high bit of op's base
+    /// register is used for REX.B, and the high bit of op's index register
+    /// is used for REX.X.  REX.W is set.
     #[inline]
     pub unsafe fn emit_rex_64_Register_Operand(this: *mut Self, reg: Register, op: Operand) {
         Self::emit(this, 0x48 | ((reg.high_bit() as u8) << 2) | op.rex());
@@ -141,27 +155,45 @@ impl Assembler {
         Self::emit(this, 0x48 | ((reg.base.code() & 8) as i32 >> 1) as u8 | op.rex());
     }
 
+    /// Emits a REX prefix that encodes a 64-bit operand size and
+    /// the top bit of the register code.
+    /// The high bit of register is used for REX.B.
+    /// REX.W is set and REX.R and REX.X are clear.
     #[inline]
     pub unsafe fn emit_rex_64_Register(this: *mut Self, rm_reg: Register) {
         Self::emit(this, (0x48 | rm_reg.high_bit()) as u8);
     }
 
+    /// Emits a REX prefix that encodes a 64-bit operand size and
+    /// the top bit of the index and base register codes.
+    /// The high bit of op's base register is used for REX.B, and the high
+    /// bit of op's index register is used for REX.X.
+    /// REX.W is set and REX.R clear.
     #[inline]
     pub unsafe fn emit_rex_64_Operand(this: *mut Self, op: Operand) { Self::emit(this, 0x48 | op.rex()); }
 
+    /// High bit of reg goes to REX.R, high bit of rm_reg goes to REX.B.
+    /// REX.W is clear.
     #[inline]
     pub unsafe fn emit_rex_32_Register(this: *mut Self, reg: Register, rm_reg: Register) {
         Self::emit(this, (0x40 | (reg.high_bit() << 2) | rm_reg.high_bit()) as u8);
     }
 
+    /// The high bit of reg is used for REX.R, the high bit of op's base
+    /// register is used for REX.B, and the high bit of op's index register
+    /// is used for REX.X.  REX.W is cleared.
     #[inline]
     pub unsafe fn emit_rex_32_Operand(this: *mut Self, reg: Register, op: Operand) {
         Self::emit(this, 0x40 | ((reg.high_bit() as u8) << 2) | op.rex());
     }
 
+    /// High bit of rm_reg goes to REX.B.
+    /// REX.W, REX.R and REX.X are clear.
     #[inline]
     pub unsafe fn emit_rex_32(this: *mut Self, rm_reg: Register) { Self::emit(this, (0x40 | rm_reg.high_bit()) as u8); }
 
+    /// High bit of reg goes to REX.R, high bit of rm_reg goes to REX.B.
+    /// REX.W is cleared.  If no REX bits are set, no byte is emitted.
     #[inline]
     pub unsafe fn emit_optional_rex_32_Register_Register(this: *mut Self, reg: Register, rm_reg: Register) {
         let rex_bits = ((reg.high_bit() << 2) | rm_reg.high_bit()) as u8;
@@ -170,6 +202,10 @@ impl Assembler {
         }
     }
 
+    /// The high bit of reg is used for REX.R, the high bit of op's base
+    /// register is used for REX.B, and the high bit of op's index register
+    /// is used for REX.X.  REX.W is cleared.  If no REX bits are set, nothing
+    /// is emitted.
     #[inline]
     pub unsafe fn emit_optional_rex_32_Register_Operand(this: *mut Self, reg: Register, op: Operand) {
         let rex_bits = ((reg.high_bit() as u8) << 2) | op.rex();
@@ -178,6 +214,8 @@ impl Assembler {
         }
     }
 
+    /// As for emit_optional_rex_32(Register, Operand), except that
+    /// the register is an XMM register.
     #[inline]
     pub unsafe fn emit_optional_rex_32_XMMRegister_Operand(this: *mut Self, reg: XMMRegister, op: Operand) {
         let rex_bits = ((reg.base.code() & 8) as i32 >> 1) as u8 | op.rex();
@@ -186,6 +224,8 @@ impl Assembler {
         }
     }
 
+    /// As for emit_optional_rex_32(Register, Register), except that
+    /// the registers are XMM registers.
     #[inline]
     pub unsafe fn emit_optional_rex_32_XMMRegister_XMMRegister(this: *mut Self, reg: XMMRegister, base: XMMRegister) {
         let rex_bits = (((reg.base.code() & 8) as i32 >> 1) | ((base.base.code() & 8) as i32 >> 3)) as u8;
@@ -194,6 +234,8 @@ impl Assembler {
         }
     }
 
+    /// As for emit_optional_rex_32(Register, Register), except that
+    /// one of the registers is an XMM registers.
     #[inline]
     pub unsafe fn emit_optional_rex_32_XMMRegister_Register(this: *mut Self, reg: XMMRegister, base: Register) {
         let rex_bits = (((reg.base.code() & 8) as i32 >> 1) | ((base.base.code() & 8) as i32 >> 3)) as u8;
@@ -202,6 +244,8 @@ impl Assembler {
         }
     }
 
+    /// As for emit_optional_rex_32(Register, Register), except that
+    /// one of the registers is an XMM registers.
     #[inline]
     pub unsafe fn emit_optional_rex_32_Register_XMMRegister(this: *mut Self, reg: Register, base: XMMRegister) {
         let rex_bits = (((reg.base.code() & 8) as i32 >> 1) | ((base.base.code() & 8) as i32 >> 3)) as u8;
@@ -210,6 +254,8 @@ impl Assembler {
         }
     }
 
+    /// Optionally do as emit_rex_32(Register) if the register number has
+    /// the high bit set.
     #[inline]
     pub unsafe fn emit_optional_rex_32_Register(this: *mut Self, rm_reg: Register) {
         if rm_reg.high_bit() != 0 {
@@ -224,6 +270,8 @@ impl Assembler {
         }
     }
 
+    /// Optionally do as emit_rex_32(Operand) if the operand register
+    /// numbers have a high bit set.
     #[inline]
     pub unsafe fn emit_optional_rex_32(this: *mut Self, op: Operand) {
         if op.rex() != 0 {
@@ -231,6 +279,14 @@ impl Assembler {
         }
     }
 
+    /// Prefix helpers for instructions with a byte-register operand. A REX (or
+    /// REX2) prefix is required to address sil/dil/bpl/spl and r8b-r15b instead
+    /// of ah/ch/dh/bh, so it is always emitted unless every byte operand is one of
+    /// al, cl, dl and bl, in which case it is only emitted if the other operands
+    /// need it. Extended registers are never byte registers, so they always get
+    /// REX2.
+    /// {byte_reg} is the only operand: no REX/REX2 prefix is emitted for al, bl,
+    /// cl, dl (the 0F escape still is, for map 1).
     #[inline]
     pub unsafe fn emit_rex2_or_optional_rex_8(this: *mut Self, byte_reg: Register, m: Assembler_Rex2MapID) {
         if !byte_reg.is_byte_register() {
@@ -257,6 +313,9 @@ impl Assembler {
         }
     }
 
+    /// Both registers are byte operands and the only operands: no REX/REX2 prefix
+    /// is emitted if both are one of al, bl, cl, dl (the 0F escape still is, for
+    /// map 1).
     #[inline]
     pub unsafe fn emit_rex2_or_optional_rex_8_Register(
         this: *mut Self,
@@ -273,6 +332,8 @@ impl Assembler {
         }
     }
 
+    /// Only {byte_rm_reg} is a byte operand ({reg} is a full-width register), as
+    /// in movzx/movsx from a byte register.
     #[inline]
     pub unsafe fn emit_rex2_or_optional_rex_8_rm(
         this: *mut Self,
@@ -288,7 +349,7 @@ impl Assembler {
         }
     }
 
-    // byte 1 of 3-byte VEX
+    /// byte 1 of 3-byte VEX
     #[inline]
     pub unsafe fn emit_vex3_byte1_XMMRegister(
         this: *mut Self,
@@ -300,14 +361,14 @@ impl Assembler {
         Self::emit(this, rxb | m as u8);
     }
 
-    // byte 1 of 3-byte VEX
+    /// byte 1 of 3-byte VEX
     #[inline]
     pub unsafe fn emit_vex3_byte1(this: *mut Self, reg: XMMRegister, rm: Operand, m: Assembler_LeadingOpcode) {
         let rxb = !(((reg.high_bit() as u8) << 2) | rm.rex()) << 5;
         Self::emit(this, rxb | m as u8);
     }
 
-    // byte 1 of 2-byte VEX
+    /// byte 1 of 2-byte VEX
     #[inline]
     pub unsafe fn emit_vex2_byte1(
         this: *mut Self,
@@ -316,11 +377,12 @@ impl Assembler {
         l: Assembler_VectorLength,
         pp: Assembler_SIMDPrefix,
     ) {
+        // The 2-byte VEX prefix encodes can only address xmm0-15.
         let rv = (!((reg.high_bit() << 4) | v.base.code() as i32) as u8) << 3;
         Self::emit(this, (rv as Assembler_SIMDPrefix | l | pp) as u8);
     }
 
-    // byte 2 of 3-byte VEX
+    /// byte 2 of 3-byte VEX
     #[inline]
     pub unsafe fn emit_vex3_byte2(
         this: *mut Self,
@@ -407,7 +469,9 @@ impl Assembler {
         Self::emit_vex_prefix_XMMRegister_XMMRegister_Operand_VectorLength_SI(this, ireg, ivreg, rm, l, pp, mm, w);
     }
 
-    // Vector-form EVEX prefix, shared by AVX10.1 and APX.
+    /// Emit the vector-form EVEX prefix (reuses emit_evex_byte0() above). Shared
+    /// by any EVEX-encoded feature (AVX10, APX).
+    /// Vector-form EVEX prefix, shared by AVX10.1 and APX.
     #[inline]
     pub unsafe fn emit_evex_byte1_XMMRegister(
         this: *mut Self,
@@ -459,7 +523,7 @@ impl Assembler {
         );
     }
 
-    // TODO(fanchen): support b(broadcast).
+    /// TODO(fanchen): support b(broadcast).
     #[inline]
     pub unsafe fn emit_evex_byte3(
         this: *mut Self,
@@ -510,6 +574,14 @@ impl Assembler {
         Self::emit_evex_byte3(this, l, vreg, aaa, z);
     }
 
+    /// Read/Modify the code target in the relative branch/call instruction at pc.
+    /// On the x64 architecture, we use relative jumps with a 32-bit displacement
+    /// to jump to other InstructionStream objects in the InstructionStream space
+    /// in the heap. Jumps to C functions are done indirectly through a 64-bit
+    /// register holding the absolute address of the target. These functions
+    /// convert between absolute Addresses of InstructionStream objects and the
+    /// relative displacements stored in the code. The isolate argument is unused
+    /// (and may be nullptr) when skipping flushing.
     #[inline]
     pub unsafe fn target_address_at(pc: usize, constant_pool: usize) -> usize {
         (base_ReadUnalignedValue_usize_28_77a81::<i32>(pc) as usize).wrapping_add(pc).wrapping_add(4)
@@ -543,6 +615,7 @@ impl Assembler {
         offset as i32
     }
 
+    /// This sets the internal reference at the pc.
     #[inline]
     pub unsafe fn deserialization_set_target_internal_reference_at(
         pc: usize,
@@ -569,12 +642,16 @@ impl Assembler {
         ))
     }
 
+    /// During code generation builtin targets in PC-relative call/jump
+    /// instructions are temporarily encoded as builtin ID until the generated
+    /// code is moved into the code space.
     #[inline]
     pub unsafe fn target_builtin_at(pc: usize) -> Builtin {
         let builtin_id = base_ReadUnalignedValue_usize_28_77a81::<i32>(pc);
         builtin_id
     }
 
+    /// Read/modify the uint32 constant used at pc.
     #[inline]
     pub unsafe fn uint32_constant_at(pc: usize, constant_pool: usize) -> u32 {
         base_ReadUnalignedValue_usize_28_77a81::<u32>(pc)
@@ -600,7 +677,14 @@ impl Assembler {
 }
 
 impl WritableRelocInfo {
-    // The modes possibly affected by apply must be in kApplyMask.
+    // -----------------------------------------------------------------------------
+    // Implementation of RelocInfo
+
+    /// Apply a relocation by delta bytes. When the code object is moved, PC
+    /// relative addresses have to be updated as well as absolute addresses
+    /// inside the code (internal references).
+    /// Do not forget to flush the icache afterwards!
+    /// The modes possibly affected by apply must be in kApplyMask.
     #[inline(always)]
     pub unsafe fn apply(this: *mut Self, delta: isize) {
         if RelocInfo::IsCodeTarget((*this).base.rmode_)
@@ -624,17 +708,36 @@ impl WritableRelocInfo {
 }
 
 impl RelocInfo {
+    /// this relocation applies to;
+    /// can only be called if IsCodeTarget(rmode_)
     #[inline(always)]
     pub unsafe fn target_address(this: *mut Self) -> usize {
         Assembler::target_address_at((*this).pc_, (*this).constant_pool_)
     }
 
+    /// Read the address of the word containing the target_address in an
+    /// instruction stream.  What this means exactly is architecture-independent.
+    /// The only architecture-independent user of this function is the serializer.
+    /// The serializer uses it to find out how many raw bytes of instruction to
+    /// output before the next target.  Architecture-independent code shouldn't
+    /// dereference the pointer it gets back from this.
     #[inline(always)]
     pub unsafe fn target_address_address(this: *mut Self) -> usize { (*this).pc_ }
 
+    /// Returns the address of the constant pool entry where the target address
+    /// is held.  This should only be called if IsInConstantPool returns true.
     #[inline(always)]
     pub unsafe fn constant_pool_entry_address(this: *mut Self) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
 
+    /// This indicates how much space a target takes up when deserializing a code
+    /// stream.  For most architectures this is just the size of a pointer.  For
+    /// an instruction like movw/movt where the target bits are mixed into the
+    /// instruction bits the size of the target will be zero, indicating that the
+    /// serializer should not step forwards in memory after a target is resolved
+    /// and written.  In this case the target_address_address function above
+    /// should return the end of the instructions to be patched, allowing the
+    /// deserializer to deserialize the instructions as raw bytes and put them in
+    /// place, ready to be patched with the target.
     #[inline(always)]
     pub unsafe fn target_address_size(this: *mut Self) -> i32 {
         if Self::IsCodedSpecially(this) {
@@ -646,6 +749,7 @@ impl RelocInfo {
         }
     }
 
+    /// Cage base value is used for decompressing compressed embedded references.
     #[inline(always)]
     pub unsafe fn target_object(this: *mut Self) -> Tagged_HeapObject {
         if Self::IsCompressedEmbeddedObject((*this).rmode_) {
@@ -679,6 +783,8 @@ impl RelocInfo {
         }
     }
 
+    /// Read the reference in the instruction this relocation
+    /// applies to; can only be called if rmode_ is EXTERNAL_REFERENCE.
     #[inline(always)]
     pub unsafe fn target_external_reference(this: *mut Self) -> usize {
         base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).pc_)
@@ -722,11 +828,15 @@ impl WritableRelocInfo {
 }
 
 impl RelocInfo {
+    /// Read the reference in the instruction this relocation
+    /// applies to; can only be called if rmode_ is INTERNAL_REFERENCE.
     #[inline(always)]
     pub unsafe fn target_internal_reference(this: *mut Self) -> usize {
         base_ReadUnalignedValue_usize_28_77a81::<usize>((*this).pc_)
     }
 
+    /// Return the JSDispatchHandle this relocation applies to;
+    /// can only be called if rmode_ is JS_DISPATCH_HANDLE.
     #[inline(always)]
     pub unsafe fn js_dispatch_handle(this: *mut Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
         base_ReadUnalignedValue_usize_28_b9eef::<StrongAlias<JSDispatchHandleAliasTag, u32>>((*this).pc_)
@@ -734,9 +844,13 @@ impl RelocInfo {
 }
 
 impl WritableRelocInfo {
+    /// Use this overload only when an InstructionStream host is not available.
     #[inline(always)]
     pub unsafe fn set_target_object(this: *mut Self, target: Tagged_HeapObject, icache_flush_mode: ICacheFlushMode) {
         if RelocInfo::IsCompressedEmbeddedObject((*this).base.rmode_) {
+            // We must not compress pointers to objects outside of the main pointer
+            // compression cage as we wouldn't be able to decompress them with the
+            // correct cage base.
             let tagged = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(target.base.ptr());
             WritableJitAllocation::WriteUnalignedValue::<u32>((*this).jit_allocation_, (*this).base.pc_, tagged);
         } else {
@@ -753,18 +867,23 @@ impl WritableRelocInfo {
 }
 
 impl RelocInfo {
+    /// Decodes builtin ID encoded as a PC-relative offset. This encoding is used
+    /// during code generation of call/jump with NEAR_BUILTIN_ENTRY.
     #[inline(always)]
     pub unsafe fn target_builtin_at(this: *mut Self, origin: *mut Assembler) -> Builtin {
         Assembler::target_builtin_at((*this).pc_)
     }
 }
 
+// -----------------------------------------------------------------------------
+// Implementation of CpuFeatures
+
 #[inline]
 pub unsafe fn xgetbv(xcr: u32) -> usize { rt::xgetbv(xcr) as usize }
 
 pub unsafe fn OSHasAVXSupport() -> bool {
     // Check whether OS claims to support AVX.
-    let feature_mask = xgetbv(0);
+    let feature_mask = xgetbv(0); // XCR_XFEATURE_ENABLED_MASK
     (feature_mask & 6) == 6
 }
 
@@ -800,6 +919,7 @@ pub unsafe fn CpuFeaturesFromCompiler() -> EnumSet<u32, u32> {
 }
 
 impl CpuFeatures {
+    /// Platform-dependent implementation.
     pub unsafe fn ProbeImpl(cross_compile: bool) {
         // Only use statically determined features for cross compile (snapshot).
         if cross_compile {
@@ -808,7 +928,9 @@ impl CpuFeatures {
         }
         rt::local!(cpu, CPU);
         CPU::ctor(cpu);
+        // SSE2 support is mandatory.
         rt::check!(CPU::has_sse2(cpu), V8_Fatal, c"cpu.has_sse2()");
+        // CMOV support is mandatory.
         rt::check!(CPU::has_cmov(cpu), V8_Fatal, c"cpu.has_cmov()");
         if CPU::has_sse42(cpu) {
             Self::SetSupported(SSE4_2);
@@ -919,10 +1041,19 @@ impl CpuFeatures {
 }
 
 impl RelocInfo {
+    // -----------------------------------------------------------------------------
+    // Implementation of RelocInfo
+
     pub unsafe fn wasm_call_tag(this: *const Self) -> u32 { base_ReadUnalignedValue_usize_28_77a81::<u32>((*this).pc_) }
 }
 
 impl Operand {
+    // -----------------------------------------------------------------------------
+    // Implementation of Operand
+
+    /// Offset from existing memory operand.
+    /// Offset is added to existing displacement as 32-bit signed values and
+    /// this must not overflow.
     pub unsafe fn ctor(this: *mut Self, operand: Self, offset: i32) {
         (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
         // Operand encodes REX ModR/M [SIB] [Disp].
@@ -933,7 +1064,7 @@ impl Operand {
         let base_reg = (if has_sib { (*Self::memory(&raw const operand)).buf[1] } else { modrm } & 7) as i32;
         // Mode 0 with rbp/r13 as ModR/M or SIB base register always has a 32-bit
         // displacement.
-        let is_baseless = mode == 0 && base_reg == 5;
+        let is_baseless = mode == 0 && base_reg == 5; // No base or RIP base.
         let mut disp_value: i32 = 0;
         if mode == 0x80 || is_baseless {
             // Mode 2 or mode 0 with rbp/r13 as base: Word displacement.
@@ -945,6 +1076,7 @@ impl Operand {
             disp_value = *(&raw const (*Self::memory(&raw const operand)).buf as *const u8).offset(disp_offset as isize)
                 as i8 as i32;
         }
+        // Write new operand with same registers, but with modified displacement.
         disp_value = disp_value.wrapping_add(offset);
         (*this).memory_.rex = (*Self::memory(&raw const operand)).rex;
         if !is_int8(disp_value as isize) || is_baseless {
@@ -957,12 +1089,12 @@ impl Operand {
             );
         } else if disp_value != 0 || base_reg == 5 {
             // Need 8 bits of displacement.
-            (*this).memory_.buf[0] = (modrm & 0x3F) | 0x40;
+            (*this).memory_.buf[0] = (modrm & 0x3F) | 0x40; // Mode 1.
             (*this).memory_.len = disp_offset.wrapping_add(1) as usize;
             *(&raw mut (*this).memory_.buf as *mut u8).offset(disp_offset as isize) = disp_value as u8;
         } else {
             // Need no displacement.
-            (*this).memory_.buf[0] = modrm & 0x3F;
+            (*this).memory_.buf[0] = modrm & 0x3F; // Mode 0.
             (*this).memory_.len = disp_offset as usize;
         }
         if has_sib {
@@ -970,6 +1102,8 @@ impl Operand {
         }
     }
 
+    /// Checks whether either base or index register is the given register.
+    /// Does not check the "reg" part of the Operand.
     pub unsafe fn AddressUsesRegister(this: *const Self, reg: Register) -> bool {
         let code = reg.base.code() as i32;
         // Start with only low three bits of base register. Initial decoding
@@ -1009,7 +1143,9 @@ impl Assembler {
 }
 
 impl ConstPool {
-    // Partial Constant Pool.
+    /// Adds a shared entry to entries_. Returns true if this is not the first time
+    /// we add this entry, false otherwise.
+    /// Partial Constant Pool.
     pub unsafe fn AddSharedEntry(this: *mut Self, data: usize, offset: i32) -> bool {
         let existing = multimap_usize_i32::find(&raw mut (*this).entries_, &raw const data);
         if __Cr_op_eq_T_T_414b9::<usize, i32, __tree_node___value_type_usize_i32_void_ptr>(
@@ -1022,6 +1158,7 @@ impl ConstPool {
             );
             return false;
         }
+        // Make sure this is called with strictly ascending offsets.
         multimap_usize_i32::insert_pair_usize_i32_0(
             &raw mut (*this).entries_,
             __Cr_make_pair_T_T_525_9be21::<usize, i32>(data, offset.wrapping_add(Self::kMoveRipRelativeDispOffset)),
@@ -1029,6 +1166,7 @@ impl ConstPool {
         true
     }
 
+    /// Returns true when partial constant pool is valid for this entry.
     pub unsafe fn TryRecordEntry(this: *mut Self, data: isize, mode: RelocInfo_Mode) -> bool {
         if !(*v8_flags.p()).partial_constant_pool.to_bool() {
             return false;
@@ -1046,11 +1184,13 @@ impl ConstPool {
         Self::AddSharedEntry(this, raw_data, offset)
     }
 
+    /// Check if the instruction is a rip-relative move.
     pub unsafe fn IsMoveRipRelative(this: *mut Self, instr: usize) -> bool {
         (base_ReadUnalignedValue_usize_28_77a81::<u32>(instr) & Self::kMoveRipRelativeMask)
             == Self::kMoveRipRelativeInstr
     }
 
+    /// Discard any pending pool entries.
     pub unsafe fn Clear(this: *mut Self) { multimap_usize_i32::__Cr_clear_ae8ed(&raw mut (*this).entries_); }
 
     pub unsafe fn PatchEntries(this: *mut Self) {
@@ -1075,6 +1215,9 @@ impl ConstPool {
             if first_entry_of_range.first
                 != (*__map_iterator::<__tree_iterator_e025>::__Cr_op_arrow_const_f7497(&raw const iter)).first
             {
+                // Make sure that this iterator is both the (exclusive) end of the
+                // previous value's equal range, and the start of this value's equal
+                // range.
                 pair::<usize, i32>::op_assign_const_usize_i32_0(
                     &raw mut first_entry_of_range,
                     __map_iterator::<__tree_iterator_e025>::__Cr_op_deref_const_c8ca7(&raw const iter),
@@ -1091,6 +1234,8 @@ impl ConstPool {
                 (*this).assm_,
                 (*__map_iterator::<__tree_iterator_e025>::__Cr_op_arrow_const_f7497(&raw const iter)).second,
             );
+            // Check if the instruction is actually a rip-relative move.
+            // The displacement of the rip-relative move should be 0 before patching.
             base_WriteUnalignedValue_usize_T_53_e5471::<i32>(disp_addr, disp32);
         }
         Self::Clear(this);
@@ -1098,6 +1243,7 @@ impl ConstPool {
 }
 
 impl Assembler {
+    /// Patch entries for partial constant pool.
     pub unsafe fn PatchConstPool(this: *mut Self) {
         // There is nothing to do if there are no pending entries.
         if ConstPool::IsEmpty(&raw const (*this).constpool_) {
@@ -1106,6 +1252,7 @@ impl Assembler {
         ConstPool::PatchEntries(&raw mut (*this).constpool_);
     }
 
+    /// Check if use partial constant pool for this rmode.
     pub unsafe fn UseConstPoolFor(rmode: RelocInfo_Mode) -> bool {
         if !(*v8_flags.p()).partial_constant_pool.to_bool() {
             return false;
@@ -1113,6 +1260,16 @@ impl Assembler {
         rmode == RelocInfo::NO_INFO || rmode == RelocInfo::EXTERNAL_REFERENCE || rmode == RelocInfo::OFF_HEAP_TARGET
     }
 
+    // -----------------------------------------------------------------------------
+    // Implementation of Assembler.
+
+    /// Create an assembler. Instructions and relocation information are emitted
+    /// into a buffer, with the instructions starting from the beginning and the
+    /// relocation information starting from the end of the buffer. See CodeDesc
+    /// for a detailed comment on the layout (globals.h).
+    ///
+    /// If the provided buffer is nullptr, the assembler allocates and grows its
+    /// own buffer. Otherwise it takes ownership of the provided buffer.
     pub unsafe fn ctor(this: *mut Self, options: *const AssemblerOptions, mut buffer: unique_ptr_AssemblerBuffer) {
         let _buffer = rt::guard(&raw mut buffer);
         AssemblerBase::ctor(this as *mut AssemblerBase, options, unique_ptr_AssemblerBuffer::new(&raw mut buffer));
@@ -1140,6 +1297,7 @@ impl Assembler {
         }
     }
 
+    /// Convenience wrapper for allocating with an Isolate.
     pub unsafe fn GetCode(this: *mut Self, isolate: *mut Isolate, desc: *mut CodeDesc) {
         Self::GetCode_LocalIsolate_ptr_CodeDesc_ptr(this, Isolate::main_thread_local_isolate(isolate), desc);
     }
@@ -1162,7 +1320,13 @@ impl Assembler {
         Self::PatchConstPool(this);
         let code_comments_size = Self::WriteCodeComments(this);
         let builtin_jump_table_info_size = Self::WriteBuiltinJumpTableInfos(this);
+        // At this point overflow() may be true, but the gap ensures
+        // that we are still not overlapping instructions and relocation info.
         AssemblerBase::AllocateAndInstallRequestedHeapNumbers(this as *mut AssemblerBase, isolate);
+        // Set up code descriptor.
+        // TODO(jgruber): Reconsider how these offsets and sizes are maintained up to
+        // this point to make CodeDesc initialization less fiddly.
+
         let instruction_size = AssemblerBase::pc_offset(this as *const AssemblerBase);
         let builtin_jump_table_info_offset = instruction_size.wrapping_sub(builtin_jump_table_info_size);
         let code_comments_offset = builtin_jump_table_info_offset.wrapping_sub(code_comments_size);
@@ -1190,6 +1354,10 @@ impl Assembler {
         );
     }
 }
+
+// Set up code descriptor.
+// TODO(jgruber): Reconsider how these offsets and sizes are maintained up to
+// this point to make CodeDesc initialization less fiddly.
 
 pub const Assembler_GetCode_kConstantPoolSize: i32 = 0;
 
@@ -1220,12 +1388,30 @@ impl Assembler {
         }
     }
 
+    /// Insert the smallest number of nop instructions
+    /// possible to align the pc offset to a multiple
+    /// of m, where m must be a power of 2.
     pub unsafe fn Align(this: *mut Self, m: i32) {
         let delta = m.wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase) & m.wrapping_sub(1))
             & m.wrapping_sub(1);
         Self::Nop(this, delta);
     }
 
+    /// Intel CPUs with the Skylake microarchitecture suffer from a performance
+    /// regression by the JCC erratum. To mitigate the performance impact, we align
+    /// jcc instructions so that they will not cross or end at 32-byte boundaries.
+    /// {inst_size} is the total size of the instructions which we will avoid to
+    /// cross or end at the boundaries. For example, aaaabbbb is a fused jcc
+    /// instructions, e.g., cmpq+jmp. In the fused case we have:
+    /// ...aaaabbbbbb
+    ///    ^         ^
+    ///    |         pc_offset + inst_size
+    ///    pc_offset
+    /// And in the non-fused case:
+    /// ...bbbb
+    ///    ^   ^
+    ///    |   pc_offset + inst_size
+    ///    pc_offset
     pub unsafe fn AlignForJCCErratum(this: *mut Self, inst_size: i32) {
         // Code alignment can break jump optimization info, so we early return in this
         // case. This is because jump optimization will do the code generation twice:
@@ -1259,8 +1445,9 @@ impl Assembler {
         }
     }
 
+    /// Aligns code to something that's optimal for a jump target for the platform.
     pub unsafe fn CodeTargetAlign(this: *mut Self) {
-        Self::Align(this, 16);
+        Self::Align(this, 16); // Preferred alignment of jump targets on x64.
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
             *map_i32_i32::__Cr_op_index_i32_ref_9c362(
@@ -1271,7 +1458,7 @@ impl Assembler {
     }
 
     pub unsafe fn LoopHeaderAlign(this: *mut Self) {
-        Self::Align(this, 64);
+        Self::Align(this, 64); // Preferred alignment of loop header on x64.
         let jump_opt = AssemblerBase::jump_optimization_info(this as *mut AssemblerBase);
         if !jump_opt.is_null() && JumpOptimizationInfo::is_collecting(jump_opt) {
             *map_i32_i32::__Cr_op_index_i32_ref_9c362(
@@ -1300,6 +1487,8 @@ impl Assembler {
         *a == 0xEB || *a == 0xE9
     }
 
+    /// labels
+    /// void print(Label* L);
     pub unsafe fn bind_to(this: *mut Self, L: *mut Label, pos: i32) {
         if (*L).is_linked() {
             let mut current = (*L).pos();
@@ -1372,10 +1561,27 @@ impl Assembler {
         Label::bind_to(L, pos);
     }
 
+    // Label operations & relative jumps (PPUM Appendix D)
+    //
+    // Takes a branch opcode (cc) and a label (L) and generates
+    // either a backward branch or a forward branch and links it
+    // to the label fixup chain. Usage:
+    //
+    // Label L;    // unbound label
+    // j(cc, &L);  // forward branch to unbound label
+    // bind(&L);   // bind label to the current pc
+    // j(cc, &L);  // backward branch to bound label
+    // bind(&L);   // illegal: a label may be bound only once
+    //
+    // Note: The same Label can be used for forward and backward branches
+    // but it may be bound only once.
+
+    /// binds an unbound label L to the current code position
     pub unsafe fn bind(this: *mut Self, L: *mut Label) {
         Self::bind_to(this, L, AssemblerBase::pc_offset(this as *const AssemblerBase));
     }
 
+    /// record the position of jmp/jcc instruction
     pub unsafe fn record_farjmp_position(this: *mut Self, L: *mut Label, pos: i32) {
         let pos_vector = map_Label_ptr_vector_i32::op_index_Label_ptr_ref(
             &raw mut (*AssemblerBase::jump_optimization_info(this as *mut AssemblerBase)).label_farjmp_maps,
@@ -1432,8 +1638,10 @@ impl Assembler {
         false
     }
 
+    /// InstructionStream emission.
     #[inline(never)]
     pub unsafe fn GrowBuffer(this: *mut Self) {
+        // Compute new buffer size.
         let this_1 = (*this).base.buffer_.op_arrow() as *const AssemblerBuffer;
         let old_size: i32 = ((**(this_1 as *const *const AssemblerBuffer_vtable)).size)(this_1);
         let new_size = AssemblerBase::ComputeNewBufferSize(
@@ -1492,6 +1700,9 @@ impl Assembler {
         }
     }
 
+    /// Emit the ModR/M byte, and optionally the SIB byte and
+    /// 1- or 4-byte offset for a memory operand.
+    /// Also used to encode a three-bit opcode extension into the ModR/M byte.
     pub unsafe fn emit_operand(this: *mut Self, code: i32, adr: Operand) {
         // Redirect to {emit_label_operand} if {adr} contains a label.
         if adr.is_label_operand() {
@@ -1504,6 +1715,7 @@ impl Assembler {
             return;
         }
         let length = (*Operand::memory(&raw const adr)).len;
+        // Compute the opcode extension to be encoded in the ModR/M byte.
         let opcode_extension = (code << 3) as u8;
         // Use an optimized routine for copying the 1-6 bytes into the assembler
         // buffer. We execute up to two read and write instructions, while also
@@ -1537,6 +1749,8 @@ impl Assembler {
         (*this).base.pc_ = (*this).base.pc_.add(length);
     }
 
+    /// Emit a RIP-relative operand.
+    /// Also used to encode a three-bit opcode extension into the ModR/M byte.
     #[inline(never)]
     pub unsafe fn emit_label_operand(this: *mut Self, code: i32, label: *mut Label, addend: i32) {
         let v_1 = (*this).base.pc_;
@@ -1563,6 +1777,8 @@ impl Assembler {
         }
     }
 
+    // Assembler Instruction implementations.
+
     pub unsafe fn arithmetic_op(this: *mut Self, opcode: u8, reg: Register, op: Operand, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, reg, op, size, Self::kRex2Map0);
@@ -1570,6 +1786,7 @@ impl Assembler {
         Self::emit_operand_Register(this, reg, op);
     }
 
+    /// Operate on operands/registers with pointer size, 32-bit or 64-bit size.
     pub unsafe fn arithmetic_op_Register(this: *mut Self, opcode: u8, reg: Register, rm_reg: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Register(this, reg, rm_reg, size, Self::kRex2Map0);
@@ -1600,6 +1817,10 @@ impl Assembler {
         Self::emit_operand_Register(this, reg, op);
     }
 
+    /// Emit machine code for one of the operations ADD, ADC, SUB, SBC,
+    /// AND, OR, XOR, or CMP.  The encodings of these operations are all
+    /// similar, differing just in the opcode or in the reg field of the
+    /// ModR/M byte.
     pub unsafe fn arithmetic_op_8_Register(this: *mut Self, opcode: u8, reg: Register, rm_reg: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Register(this, reg, rm_reg, Self::kRex2Map0);
@@ -1607,6 +1828,7 @@ impl Assembler {
         Self::emit_modrm_Register(this, reg, rm_reg);
     }
 
+    /// Operate on operands/registers with pointer size, 32-bit or 64-bit size.
     pub unsafe fn immediate_arithmetic_op_Register(
         this: *mut Self,
         subcode: u8,
@@ -1644,9 +1866,10 @@ impl Assembler {
         }
     }
 
+    /// Operate on a word in memory or register.
     pub unsafe fn immediate_arithmetic_op_16_Register(this: *mut Self, subcode: u8, dst: Register, src: Immediate) {
         EnsureSpace::new(this);
-        Self::emit(this, 0x66);
+        Self::emit(this, 0x66); // Operand size override prefix.
         Self::emit_optional_rex2_or_rex_32_Register(this, dst, Self::kRex2Map0);
         if is_int8(src.value_ as isize) {
             Self::emit(this, 0x83);
@@ -1664,7 +1887,7 @@ impl Assembler {
 
     pub unsafe fn immediate_arithmetic_op_16(this: *mut Self, subcode: u8, dst: Operand, src: Immediate) {
         EnsureSpace::new(this);
-        Self::emit(this, 0x66);
+        Self::emit(this, 0x66); // Operand size override prefix.
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
         if is_int8(src.value_ as isize) {
             Self::emit(this, 0x83);
@@ -1685,6 +1908,7 @@ impl Assembler {
         Self::emit(this, src.value_ as u8);
     }
 
+    /// Operate on a byte in memory or register.
     pub unsafe fn immediate_arithmetic_op_8_Register(this: *mut Self, subcode: u8, dst: Register, src: Immediate) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8(this, dst, Self::kRex2Map0);
@@ -1718,6 +1942,7 @@ impl Assembler {
         }
     }
 
+    /// Emit machine code for a shift operation.
     pub unsafe fn shift_Immediate(this: *mut Self, dst: Operand, shift_amount: Immediate, subcode: i32, size: i32) {
         EnsureSpace::new(this);
         if shift_amount.value_ == 1 {
@@ -1732,6 +1957,7 @@ impl Assembler {
         }
     }
 
+    /// Shift dst by cl % 64 bits.
     pub unsafe fn shift_Register_i32_i32(this: *mut Self, dst: Register, subcode: i32, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, size, Self::kRex2Map0);
@@ -1746,6 +1972,7 @@ impl Assembler {
         Self::emit_operand(this, subcode, dst);
     }
 
+    /// Bit operations.
     pub unsafe fn bswapl(this: *mut Self, dst: Register) {
         EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, dst, Self::kRex2Map1);
@@ -1758,6 +1985,8 @@ impl Assembler {
         Self::emit(this, 0xC8i32.wrapping_add(dst.low_bits()) as u8);
     }
 
+    /// Uses the low 6 bits in src to select a bit in dst, setting the carry flag
+    /// according to its value.  Does not write to dst.
     pub unsafe fn btq(this: *mut Self, dst: Operand, src: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Operand(this, src, dst, Self::kRex2Map1);
@@ -1765,6 +1994,8 @@ impl Assembler {
         Self::emit_operand_Register(this, src, dst);
     }
 
+    /// Uses the low 6 bits in src to select a bit in dst, setting the carry flag
+    /// according to its value.  Does not write to dst.
     pub unsafe fn btq_Register(this: *mut Self, dst: Register, src: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
@@ -1772,6 +2003,8 @@ impl Assembler {
         Self::emit_modrm_Register(this, src, dst);
     }
 
+    /// Uses the low 5 bits in src to select a bit in dst, setting the carry flag
+    /// according to its value.  Does not write to dst.
     pub unsafe fn btl(this: *mut Self, dst: Register, src: Register) {
         EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register_Register(this, src, dst, Self::kRex2Map1);
@@ -1878,6 +2111,8 @@ impl Assembler {
         Self::emit(this, mask);
     }
 
+    /// Calls
+    /// Call near relative 32-bit displacement, relative to next instruction.
     pub unsafe fn call_Label_ptr(this: *mut Self, L: *mut Label) {
         EnsureSpace::new(this);
         // 1110 1000 #32-bit disp.
@@ -1940,6 +2175,7 @@ impl Assembler {
         Self::emitl(this, disp as u32);
     }
 
+    /// Call near absolute indirect, address in register
     pub unsafe fn call_Register(this: *mut Self, adr: Register) {
         EnsureSpace::new(this);
         // Opcode: FF /2 r64.
@@ -1948,6 +2184,7 @@ impl Assembler {
         Self::emit_modrm(this, 2, adr);
     }
 
+    /// Call near indirect
     pub unsafe fn call(this: *mut Self, op: Operand) {
         EnsureSpace::new(this);
         // Opcode: FF /2 m64.
@@ -1956,6 +2193,7 @@ impl Assembler {
         Self::emit_operand(this, 2, op);
     }
 
+    /// Miscellaneous
     pub unsafe fn clc(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF8);
@@ -1966,11 +2204,13 @@ impl Assembler {
         Self::emit(this, 0xFC);
     }
 
+    /// Sign-extends eax into edx:eax.
     pub unsafe fn cdq(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0x99);
     }
 
+    /// Conditional moves.
     pub unsafe fn cmovq_Register(this: *mut Self, cc: Condition, dst: Register, src: Register) {
         EnsureSpace::new(this);
         // Opcode: REX.W 0f 40 + cc /r.
@@ -2009,6 +2249,7 @@ impl Assembler {
         Self::emit(this, imm8.value_ as u8);
     }
 
+    /// Lock prefix.
     pub unsafe fn lock(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF0);
@@ -2058,6 +2299,9 @@ impl Assembler {
         Self::emit_operand_Register(this, src, dst);
     }
 
+    /// Compare {al,ax,eax,rax} with src.  If equal, set ZF and write dst into
+    /// src. Otherwise clear ZF and write src into {al,ax,eax,rax}.  This
+    /// operation is only atomic if prefixed by the lock instruction.
     pub unsafe fn emit_cmpxchg(this: *mut Self, dst: Operand, src: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register_Operand(this, src, dst, size, Self::kRex2Map1);
@@ -2087,6 +2331,8 @@ impl Assembler {
         Self::emit_operand(this, 3, dst);
     }
 
+    /// Pkey support.
+    /// Registers rcx and rdx must be zero, rax is the input/output value.
     pub unsafe fn rdpkru(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0x0F);
@@ -2107,6 +2353,7 @@ impl Assembler {
         Self::emit(this, 0xA2);
     }
 
+    /// Sign-extends rax into rdx:rax.
     pub unsafe fn cqo(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64(this, Self::kRex2Map0);
@@ -2148,6 +2395,9 @@ impl Assembler {
 
     pub unsafe fn endbr64(this: *mut Self) {}
 
+    /// Divide rdx:rax by src.  Quotient in rax, remainder in rdx when size is 64.
+    /// Divide edx:eax by lower 32 bits of src.  Quotient in eax, remainder in edx
+    /// when size is 32.
     pub unsafe fn emit_idiv(this: *mut Self, src: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, src, size, Self::kRex2Map0);
@@ -2162,6 +2412,8 @@ impl Assembler {
         Self::emit_modrm(this, 6, src);
     }
 
+    /// Signed multiply instructions.
+    /// rdx:rax = rax * src when size is 64 or edx:eax = eax * src when size is 32.
     pub unsafe fn emit_imul_Register_i32(this: *mut Self, src: Register, size: i32) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, src, size, Self::kRex2Map0);
@@ -2249,12 +2501,16 @@ impl Assembler {
         Self::emit(this, 0xCC);
     }
 
+    /// Conditional jumps
     pub unsafe fn j_Label_ptr(this: *mut Self, cc: Condition, L: *mut Label, distance: Label_Distance) {
         EnsureSpace::new(this);
         if (*L).is_bound() {
             let short_size: i32 = 2;
             let long_size: i32 = 6;
             let offs = (*L).pos().wrapping_sub(AssemblerBase::pc_offset(this as *const AssemblerBase));
+            // Determine whether we can use 1-byte offsets for backwards branches,
+            // which have a max range of 128 bytes.
+
             // We also need to check predictable_code_size() flag here, because on x64,
             // when the full code generator recompiles code for debugging, some places
             // need to be padded out to a certain size. The debugger is keeping track of
@@ -2321,6 +2577,8 @@ impl Assembler {
                     Label::kFar,
                 );
             } else {
+                // If this fires a near label is reused for a far jump, missing an
+                // optimization opportunity.
                 Self::emit(this, 0x0F);
                 Self::emit(this, (0x80 | cc) as u8);
                 let current = AssemblerBase::pc_offset(this as *const AssemblerBase);
@@ -2348,6 +2606,8 @@ impl Assembler {
         Self::emitl(this, code_target_index as u32);
     }
 
+    /// Unconditional jump relative to the current address. Low-level routine,
+    /// use with caution!
     pub unsafe fn jmp_rel(this: *mut Self, offset: i32) {
         EnsureSpace::new(this);
         // The offset is encoded relative to the next instruction.
@@ -2366,6 +2626,10 @@ impl Assembler {
         }
     }
 
+    /// Jumps
+    /// Jump short or near relative.
+    /// Use a 32-bit signed displacement.
+    /// Unconditional jump to L
     pub unsafe fn jmp_Label_ptr(this: *mut Self, L: *mut Label, distance: Label_Distance) {
         let long_size = size_of::<i32>() as i32;
         if (*L).is_bound() {
@@ -2419,6 +2683,9 @@ impl Assembler {
                     Label::kFar,
                 );
             } else {
+                // 1110 1001 #32-bit disp.
+                // If this fires a near label is reused for a far jump, missing an
+                // optimization opportunity.
                 Self::emit(this, 0xE9);
                 let current = AssemblerBase::pc_offset(this as *const AssemblerBase);
                 Self::emitl(this, current as u32);
@@ -2436,6 +2703,9 @@ impl Assembler {
         Self::emitl(this, code_target_index as u32);
     }
 
+    /// Jump near absolute indirect (r64)
+    /// With notrack, add an optional prefix to disable CET IBT enforcement for
+    /// this jump.
     pub unsafe fn jmp_Register(this: *mut Self, target: Register, notrack: bool) {
         EnsureSpace::new(this);
         // Opcode FF/4 r64.
@@ -2459,9 +2729,10 @@ impl Assembler {
         Self::emit_operand_Register(this, dst, src);
     }
 
+    /// Instruction to load from an immediate 64-bit pointer into RAX.
     pub unsafe fn load_rax_usize(this: *mut Self, value: usize, mode: RelocInfo_Mode) {
         EnsureSpace::new(this);
-        Self::emit(this, 0x48);
+        Self::emit(this, 0x48); // REX.W
         Self::emit(this, 0xA1);
         Self::emit_Immediate64(this, Immediate64::new_usize(value, mode));
     }
@@ -2475,6 +2746,7 @@ impl Assembler {
         Self::emit(this, 0xC9);
     }
 
+    /// Moves
     pub unsafe fn movb_Register_Operand(this: *mut Self, dst: Register, src: Operand) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_optional_rex_8_Operand(this, dst, src, Self::kRex2Map0);
@@ -2504,6 +2776,8 @@ impl Assembler {
         Self::emit(this, imm.value_ as u8);
     }
 
+    /// Move the low 16 bits of a 64-bit register value to a 16-bit
+    /// memory location.
     pub unsafe fn movw_Register(this: *mut Self, dst: Register, src: Operand) {
         EnsureSpace::new(this);
         Self::emit(this, 0x66);
@@ -2585,6 +2859,7 @@ impl Assembler {
         }
     }
 
+    /// Loads a 64-bit immediate into a register without using the constant pool.
     pub unsafe fn movq_imm64(this: *mut Self, dst: Register, value: isize) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, kInt64Size, Self::kRex2Map0);
@@ -2592,6 +2867,13 @@ impl Assembler {
         Self::emitq(this, value as usize);
     }
 
+    /// Load a heap number into a register.
+    /// The heap number will not be allocated and embedded into the code right
+    /// away. Instead, we emit the load of a dummy object. Later, when calling
+    /// Assembler::GetCode, the heap number will be allocated and the code will be
+    /// patched by replacing the dummy with the actual object. The RelocInfo for
+    /// the embedded object gets already recorded correctly when emitting the dummy
+    /// move.
     pub unsafe fn movq_heap_number(this: *mut Self, dst: Register, value: f64) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_Register(this, dst, kInt64Size, Self::kRex2Map0);
@@ -2604,8 +2886,10 @@ impl Assembler {
         Self::emit_Immediate64(this, Immediate64::new_usize(kNullAddress, RelocInfo::FULL_EMBEDDED_OBJECT));
     }
 
-    // Loads the ip-relative location of the src label into the target location
-    // (as a 32-bit offset sign extended to 64-bit).
+    /// Move the offset of the label location relative to the current
+    /// position (after the move) to the destination.
+    /// Loads the ip-relative location of the src label into the target location
+    /// (as a 32-bit offset sign extended to 64-bit).
     pub unsafe fn movl(this: *mut Self, dst: Operand, src: *mut Label) {
         EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Operand(this, dst, Self::kRex2Map0);
@@ -2737,6 +3021,7 @@ impl Assembler {
         Self::emit_modrm_Register(this, dst, src);
     }
 
+    /// Repeated moves.
     pub unsafe fn repmovsb(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF3);
@@ -2745,7 +3030,7 @@ impl Assembler {
 
     pub unsafe fn repmovsw(this: *mut Self) {
         EnsureSpace::new(this);
-        Self::emit(this, 0x66);
+        Self::emit(this, 0x66); // Operand size override.
         Self::emit(this, 0xF3);
         Self::emit(this, 0xA4);
     }
@@ -2757,12 +3042,14 @@ impl Assembler {
         Self::emit(this, 0xA5);
     }
 
+    /// Repeated store of doublewords (fill (E)CX bytes at ES:[(E)DI] with EAX).
     pub unsafe fn repstosl(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit(this, 0xAB);
     }
 
+    /// Repeated store of quadwords (fill RCX quadwords at [RDI] with RAX).
     pub unsafe fn repstosq(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF3);
@@ -2770,6 +3057,7 @@ impl Assembler {
         Self::emit(this, 0xAB);
     }
 
+    /// Multiply eax by src, put the result in edx:eax.
     pub unsafe fn mull_Register(this: *mut Self, src: Register) {
         EnsureSpace::new(this);
         Self::emit_optional_rex2_or_rex_32_Register(this, src, Self::kRex2Map0);
@@ -2784,6 +3072,7 @@ impl Assembler {
         Self::emit_operand(this, 4, src);
     }
 
+    /// Multiply rax by src, put the result in rdx:rax.
     pub unsafe fn mulq_Register(this: *mut Self, src: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register(this, src, Self::kRex2Map0);
@@ -2876,8 +3165,26 @@ impl Assembler {
     }
 
     pub unsafe fn Nop(this: *mut Self, mut n: i32) {
+        // The recommended muti-byte sequences of NOP instructions from the Intel 64
+        // and IA-32 Architectures Software Developer's Manual.
+        //
+        // Len Assembly                                    Byte Sequence
+        // 2   66 NOP                                      66 90H
+        // 3   NOP DWORD ptr [EAX]                         0F 1F 00H
+        // 4   NOP DWORD ptr [EAX + 00H]                   0F 1F 40 00H
+        // 5   NOP DWORD ptr [EAX + EAX*1 + 00H]           0F 1F 44 00 00H
+        // 6   66 NOP DWORD ptr [EAX + EAX*1 + 00H]        66 0F 1F 44 00 00H
+        // 7   NOP DWORD ptr [EAX + 00000000H]             0F 1F 80 00 00 00 00H
+        // 8   NOP DWORD ptr [EAX + EAX*1 + 00000000H]     0F 1F 84 00 00 00 00 00H
+        // 9   66 NOP DWORD ptr [EAX + EAX*1 + 00000000H]  66 0F 1F 84 00 00 00 00 00H
+
+        // length 1 (@1) / 2 (@0)
+        // length 3 (@2)
+        // length 4 (@5)
+        // length 5 (@10) / 6 (@9)
+        // length 7 (@15)
         let kNopSequences = b"f\x90\x0f\x1f\0\x0f\x1f@\0f\x0f\x1fD\0\0\x0f\x1f\x80\0\0\0\0f\x0f\x1f\x84\0\0\0\0\0\0"
-            .as_ptr() as *const i8;
+            .as_ptr() as *const i8; // length 8 (@23) / 9 (@22)
         loop {
             EnsureSpace::new(this);
             let nop_bytes = n.min(9);
@@ -2967,7 +3274,7 @@ impl Assembler {
         EnsureSpace::new(this);
         if is_int8(value.value_ as isize) {
             Self::emit(this, 0x6A);
-            Self::emit(this, value.value_ as u8);
+            Self::emit(this, value.value_ as u8); // Emit low byte of value.
         } else {
             Self::emit(this, 0x68);
             Self::emitl(this, value.value_ as u32);
@@ -2980,6 +3287,7 @@ impl Assembler {
         Self::emitl(this, imm32 as u32);
     }
 
+    /// Stack
     pub unsafe fn pushfq(this: *mut Self) {
         EnsureSpace::new(this);
         Self::emit(this, 0x9C);
@@ -3017,6 +3325,7 @@ impl Assembler {
         Self::emit_modrm(this, 0, reg);
     }
 
+    /// Shifts dst:src left by cl bits, affecting only dst.
     pub unsafe fn shld(this: *mut Self, dst: Register, src: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
@@ -3024,6 +3333,7 @@ impl Assembler {
         Self::emit_modrm_Register(this, src, dst);
     }
 
+    /// Shifts src:dst right by cl bits, affecting only dst.
     pub unsafe fn shrd(this: *mut Self, dst: Register, src: Register) {
         EnsureSpace::new(this);
         Self::emit_rex2_or_rex_64_Register_Register(this, src, dst, Self::kRex2Map1);
@@ -3049,6 +3359,7 @@ impl Assembler {
     pub unsafe fn emit_xchg_Register(this: *mut Self, mut dst: Register, mut src: Register, size: i32) {
         EnsureSpace::new(this);
         if src.base.op_eq(rax.base) || dst.base.op_eq(rax.base) {
+            // Single-byte encoding
             let other = *if src.base.op_eq(rax.base) { &raw mut dst } else { &raw mut src };
             Self::emit_rex2_or_rex_Register(this, other, size, Self::kRex2Map0);
             Self::emit(this, (0x90 | other.low_bits()) as u8);
@@ -3068,7 +3379,7 @@ impl Assembler {
 
     pub unsafe fn store_rax_usize(this: *mut Self, dst: usize, mode: RelocInfo_Mode) {
         EnsureSpace::new(this);
-        Self::emit(this, 0x48);
+        Self::emit(this, 0x48); // REX.W
         Self::emit(this, 0xA3);
         Self::emit_Immediate64(this, Immediate64::new_usize(dst, mode));
     }
@@ -3079,7 +3390,7 @@ impl Assembler {
 
     pub unsafe fn sub_sp_32(this: *mut Self, imm: u32) {
         Self::emit_rex2_or_rex_64(this, Self::kRex2Map0);
-        Self::emit(this, 0x81);
+        Self::emit(this, 0x81); // using a literal 32-bit immediate.
         Self::emit_modrm(this, 5, rsp);
         Self::emitl(this, imm);
     }
@@ -3186,7 +3497,7 @@ impl Assembler {
         }
         Self::emit_rex2_or_rex_Register_Operand(this, rax, op, size, Self::kRex2Map0);
         Self::emit(this, if byte_operand { 0xF6i32 } else { 0xF7i32 } as u8);
-        Self::emit_operand_Register(this, rax, op);
+        Self::emit_operand_Register(this, rax, op); // Operation code 0
         if byte_operand {
             Self::emit(this, mask.value_ as u8);
         } else if half_word {
@@ -3213,6 +3524,9 @@ impl Assembler {
         Self::emit_operand_Register(this, reg, op);
     }
 
+    // FPU instructions.
+
+    /// Floating-point operations
     pub unsafe fn fld(this: *mut Self, i: i32) {
         EnsureSpace::new(this);
         Self::emit_farith(this, 0xD9, 0xC0, i);
@@ -3517,6 +3831,8 @@ impl Assembler {
     }
 
     pub unsafe fn sahf(this: *mut Self) {
+        // TODO(X64): Test for presence. Not all 64-bit intel CPU's have sahf
+        // in 64-bit mode. Test CpuID.
         EnsureSpace::new(this);
         Self::emit(this, 0x9E);
     }
@@ -3525,6 +3841,8 @@ impl Assembler {
         Self::emit(this, b1 as u8);
         Self::emit(this, b2.wrapping_add(i) as u8);
     }
+
+    // SSE 2 operations.
 
     pub unsafe fn movd_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
         EnsureSpace::new(this);
@@ -3554,6 +3872,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_Register(this: *mut Self, dst: XMMRegister, src: Register) {
+        // Mixing AVX and non-AVX is expensive, catch those cases
         EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, dst, src);
@@ -3563,6 +3882,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
+        // Mixing AVX and non-AVX is expensive, catch those cases
         EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Operand(this, dst, src);
@@ -3572,6 +3892,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_Register_XMMRegister(this: *mut Self, dst: Register, src: XMMRegister) {
+        // Mixing AVX and non-AVX is expensive, catch those cases
         EnsureSpace::new(this);
         Self::emit(this, 0x66);
         Self::emit_rex_64_XMMRegister_Register(this, src, dst);
@@ -3581,6 +3902,7 @@ impl Assembler {
     }
 
     pub unsafe fn movq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
+        // Mixing AVX and non-AVX is expensive, catch those cases
         EnsureSpace::new(this);
         Self::emit(this, 0xF3);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
@@ -3714,6 +4036,7 @@ impl Assembler {
         Self::emit(this, imm8);
     }
 
+    /// SSE 4.1 instruction
     pub unsafe fn insertps_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
         Self::sse4_instr_XMMRegister(this, dst, src, 0x66, 0x0F, 0x3A, 0x21);
         Self::emit(this, imm8);
@@ -3726,28 +4049,32 @@ impl Assembler {
 
     pub unsafe fn movsd(this: *mut Self, dst: Operand, src: XMMRegister) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF2);
+        Self::emit(this, 0xF2); // double
         Self::emit_optional_rex_32_XMMRegister_Operand(this, src, dst);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x11);
+        Self::emit(this, 0x11); // store
         Self::emit_sse_operand_XMMRegister_Operand(this, src, dst);
     }
 
+    /// Don't use this unless it's important to keep the
+    /// top half of the destination register unchanged.
+    /// Use movapd when moving double values and movq for integer
+    /// values in xmm registers.
     pub unsafe fn movsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF2);
+        Self::emit(this, 0xF2); // double
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x10);
+        Self::emit(this, 0x10); // load
         Self::emit_sse_operand_XMMRegister(this, dst, src);
     }
 
     pub unsafe fn movsd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF2);
+        Self::emit(this, 0xF2); // double
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x10);
+        Self::emit(this, 0x10); // load
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
@@ -3829,30 +4156,34 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// Don't use this unless it's important to keep the
+    /// top half of the destination register unchanged.
+    /// Use movaps when moving float values and movd for integer
+    /// values in xmm registers.
     pub unsafe fn movss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF3);
+        Self::emit(this, 0xF3); // single
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x10);
+        Self::emit(this, 0x10); // load
         Self::emit_sse_operand_XMMRegister(this, dst, src);
     }
 
     pub unsafe fn movss_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF3);
+        Self::emit(this, 0xF3); // single
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x10);
+        Self::emit(this, 0x10); // load
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
     pub unsafe fn movss(this: *mut Self, src: Operand, dst: XMMRegister) {
         EnsureSpace::new(this);
-        Self::emit(this, 0xF3);
+        Self::emit(this, 0xF3); // single
         Self::emit_optional_rex_32_XMMRegister_Operand(this, dst, src);
         Self::emit(this, 0x0F);
-        Self::emit(this, 0x11);
+        Self::emit(this, 0x11); // store
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
@@ -4135,7 +4466,7 @@ impl Assembler {
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC2);
         Self::emit_sse_operand_XMMRegister(this, dst, src);
-        Self::emit(this, 0);
+        Self::emit(this, 0); // EQ == 0
     }
 
     pub unsafe fn cmpeqsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
@@ -4145,7 +4476,7 @@ impl Assembler {
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC2);
         Self::emit_sse_operand_XMMRegister(this, dst, src);
-        Self::emit(this, 0);
+        Self::emit(this, 0); // EQ == 0
     }
 
     pub unsafe fn cmpltsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
@@ -4155,7 +4486,7 @@ impl Assembler {
         Self::emit(this, 0x0F);
         Self::emit(this, 0xC2);
         Self::emit_sse_operand_XMMRegister(this, dst, src);
-        Self::emit(this, 1);
+        Self::emit(this, 1); // LT == 1
     }
 
     pub unsafe fn roundss_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
@@ -4236,6 +4567,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// AVX instruction
     pub unsafe fn vmovddup_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
@@ -5317,6 +5649,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister(this, dst.base, src2.base);
     }
 
+    /// F16C Instructions.
     pub unsafe fn vcvtph2ps(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix_XMMRegister_XMMRegister_XMMRegister_VectorLengt(
@@ -5464,6 +5797,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src2);
     }
 
+    /// Most BMI instructions are similar.
     pub unsafe fn bmi1q_Register(this: *mut Self, op: u8, reg: Register, vreg: Register, rm: Register) {
         EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, reg, vreg, rm, Self::kLZ, Self::kNoPrefix, Self::k0F38, Self::kW1);
@@ -5631,7 +5965,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxq_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
-        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0); // VEX.vvvv unused
         EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
@@ -5640,7 +5974,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxq(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
-        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0); // VEX.vvvv unused
         EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW1);
         Self::emit(this, 0xF0);
@@ -5649,7 +5983,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxl_Register(this: *mut Self, dst: Register, src: Register, imm8: u8) {
-        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0); // VEX.vvvv unused
         EnsureSpace::new(this);
         Self::emit_vex_prefix_Register(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
@@ -5658,7 +5992,7 @@ impl Assembler {
     }
 
     pub unsafe fn rorxl(this: *mut Self, dst: Register, src: Operand, imm8: u8) {
-        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0);
+        let vreg = RegisterBase::<Register>::internal_from_code_i8_468cf(0); // VEX.vvvv unused
         EnsureSpace::new(this);
         Self::emit_vex_prefix(this, dst, vreg, src, Self::kLZ, Self::kF2, Self::k0F3A, Self::kW0);
         Self::emit(this, 0xF0);
@@ -5696,6 +6030,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, src, dst);
     }
 
+    /// SSE instructions
     pub unsafe fn sse_instr_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister, escape: u8, opcode: u8) {
         EnsureSpace::new(this);
         Self::emit_optional_rex_32_XMMRegister_XMMRegister(this, dst, src);
@@ -5712,6 +6047,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// SSE instructions with prefix and SSE2 instructions
     pub unsafe fn sse2_instr_XMMRegister(
         this: *mut Self,
         dst: XMMRegister,
@@ -5737,6 +6073,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// SSSE3
     pub unsafe fn ssse3_instr_XMMRegister(
         this: *mut Self,
         dst: XMMRegister,
@@ -5829,6 +6166,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// SSE4
     pub unsafe fn sse4_instr_Register_XMMRegister_u8_u8_u8_u8_i8(
         this: *mut Self,
         dst: Register,
@@ -5869,6 +6207,7 @@ impl Assembler {
         Self::emit(this, imm8 as u8);
     }
 
+    /// SSE4.2
     pub unsafe fn sse4_2_instr_XMMRegister(
         this: *mut Self,
         dst: XMMRegister,
@@ -5905,6 +6244,7 @@ impl Assembler {
         Self::emit_sse_operand_XMMRegister_Operand(this, dst, src);
     }
 
+    /// SSE3
     pub unsafe fn lddqu(this: *mut Self, dst: XMMRegister, src: Operand) {
         EnsureSpace::new(this);
         Self::emit(this, 0xF2);
@@ -6020,6 +6360,7 @@ impl Assembler {
         Self::emit_operand_Register(this, reg, adr);
     }
 
+    /// The first argument is the reg field, the second argument is the r/m field.
     pub unsafe fn emit_sse_operand_XMMRegister(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         Self::emit(this, (0xC0 | (dst.low_bits() << 3) | src.low_bits()) as u8);
     }
@@ -6086,7 +6427,7 @@ impl Assembler {
         EnsureSpace::new(this);
         Self::emit_evex_prefix(this, dst, src1, src2, Self::kL128, pp, m, w, mask, z);
         Self::emit(this, op);
-        let cd8_scale = Self::TupleTypeToN(tuple_type, w, 16);
+        let cd8_scale = Self::TupleTypeToN(tuple_type, w, /* vlen= */ 16);
         Self::emit_sse_operand_XMMRegister_Operand_u8(this, dst, src2, cd8_scale);
     }
 
@@ -6126,10 +6467,11 @@ impl Assembler {
         EnsureSpace::new(this);
         Self::emit_evex_prefix(this, dst.base, src1.base, src2, Self::kL256, pp, m, w, mask, z);
         Self::emit(this, op);
-        let cd8_scale = Self::TupleTypeToN(tuple_type, w, 32);
+        let cd8_scale = Self::TupleTypeToN(tuple_type, w, /* vlen= */ 32);
         Self::emit_sse_operand_XMMRegister_Operand_u8(this, dst.base, src2, cd8_scale);
     }
 
+    /// vpsraq — imm8 (opcode 0x72 /4; dst goes in EVEX.vvvv)
     pub unsafe fn vpsraq_XMMRegister_XMMRegister_u8(this: *mut Self, dst: XMMRegister, src: XMMRegister, imm8: u8) {
         // Opcode 0x72 /4: reg field carries the /4 extension (xmm4); the shift dst is
         // encoded in EVEX.vvvv, the source in ModR/M.rm.
@@ -6184,6 +6526,8 @@ impl Assembler {
         Self::emit(this, imm8);
     }
 
+    /// Writes a single word of data in the code stream.
+    /// Used for inline tables, e.g., jump-tables.
     pub unsafe fn db(this: *mut Self, data: u8) {
         EnsureSpace::new(this);
         Self::emit(this, data);
@@ -6215,7 +6559,7 @@ impl Assembler {
             );
         } else {
             Self::RecordRelocInfo(this, RelocInfo::INTERNAL_REFERENCE, 0);
-            Self::emitl(this, 0);
+            Self::emitl(this, 0); // Zero for the first 32bit marks it as 64bit absolute address.
             if (*label).is_linked() {
                 Self::emitl(this, (*label).pos() as u32);
                 Label::link_to(
@@ -6245,6 +6589,9 @@ impl Assembler {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"V8_JUMP_TABLE_INFO_BOOL".as_ptr()))
     }
 
+    // Relocation information implementations.
+
+    /// record reloc info for current pc_
     pub unsafe fn RecordRelocInfo(this: *mut Self, rmode: RelocInfo_Mode, data: isize) {
         if !AssemblerBase::ShouldRecordRelocInfo(this as *const AssemblerBase, rmode) {
             return;
@@ -6257,6 +6604,9 @@ impl Assembler {
 pub static RelocInfo_kApplyMask: rt::Const<i32> = rt::Const::new(37058);
 
 impl RelocInfo {
+    /// Is the pointer this relocation info refers to coded like a plain pointer
+    /// or is it strange in some way (e.g. relative or patched into a series of
+    /// instructions).
     pub unsafe fn IsCodedSpecially(this: *mut Self) -> bool {
         // The deserializer needs to know whether a pointer is specially coded.  Being
         // specially coded on x64 means that it is a relative 32 bit address, as used
@@ -6264,12 +6614,15 @@ impl RelocInfo {
         (1i32.wrapping_shl((*this).rmode_ as u32) & *RelocInfo_kApplyMask.p()) != 0
     }
 
+    /// If true, the pointer this relocation info refers to is an entry in the
+    /// constant pool, otherwise the pointer is embedded in the instruction stream.
     pub unsafe fn IsInConstantPool(this: *mut Self) -> bool { false }
 }
 
 impl Assembler {
     pub unsafe fn poppq(this: *mut Self, dst: Register) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
+    /// APX instructions
     pub unsafe fn pushpq(this: *mut Self, src: Register) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     pub unsafe fn push2q(this: *mut Self, src1: Register, src2: Register) { rt::fatal!(V8_Fatal, c"unreachable code") }
@@ -6280,6 +6633,7 @@ impl Assembler {
 
     pub unsafe fn pop2pq(this: *mut Self, dst1: Register, dst2: Register) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
+    /// Emit machine code for conditional instructions in APX
     pub unsafe fn ccmp_ctest_op_Register(
         this: *mut Self,
         op: u8,
@@ -6356,6 +6710,7 @@ impl Assembler {
 
     pub unsafe fn jmpabs(this: *mut Self, target: Immediate64) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
+    /// CMOVcc
     pub unsafe fn emit_cmov_Register(
         this: *mut Self,
         cc: Condition,
@@ -6371,6 +6726,7 @@ impl Assembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// CFCMOVcc
     pub unsafe fn emit_cfcmov_Condition_Register_Register_i32(
         this: *mut Self,
         cc: Condition,
@@ -6417,6 +6773,10 @@ impl Assembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Emit NDD version machine code for one of the operations ADD, SUB, AND, OR
+    /// XOR and IMUL. The encodings of these operations are all similar, differing
+    /// just in the opcode or in the reg field of the ModR/M byte.
+    /// Operate on operands/registers with pointer size, 32-bit or 64-bit size.
     pub unsafe fn ndd_arithmetic_op_Register(
         this: *mut Self,
         opcode: u8,
@@ -6432,6 +6792,7 @@ impl Assembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Operate on operands/registers with pointer size, 32-bit or 64-bit size.
     pub unsafe fn ndd_immediate_arithmetic_op_Register(
         this: *mut Self,
         subcode: u8,
@@ -6462,6 +6823,7 @@ impl Assembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// APX NDD neg
     pub unsafe fn negl_Register_Register(this: *mut Self, dst: Register, src: Register) {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -6478,6 +6840,7 @@ impl Assembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Emit NDD version machine code for a shift operation.
     pub unsafe fn shift_Register_Register_Immediate_i32_i32(
         this: *mut Self,
         dst: Register,
@@ -6550,12 +6913,14 @@ pub const less: Condition = 12;
 pub const greater_equal: Condition = 13;
 pub const less_equal: Condition = 14;
 pub const greater: Condition = 15;
+/// aliases
 pub const carry: Condition = below;
 pub const not_carry: Condition = above_equal;
 pub const zero: Condition = equal;
 pub const not_zero: Condition = not_equal;
 pub const sign: Condition = negative;
 pub const not_sign: Condition = positive;
+/// Unified cross-platform condition names/aliases.
 pub const kEqual: Condition = equal;
 pub const kNotEqual: Condition = not_equal;
 pub const kLessThan: Condition = less;
@@ -6571,7 +6936,7 @@ pub const kNoOverflow: Condition = no_overflow;
 pub const kZero: Condition = equal;
 pub const kNotZero: Condition = not_equal;
 
-// Returns the equivalent of !cc.
+/// Returns the equivalent of !cc.
 #[inline]
 pub unsafe fn NegateCondition(cc: Condition) -> Condition { cc ^ 1 }
 
@@ -6588,6 +6953,9 @@ pub mod oszc_bit {
     pub const kSF: u8 = 2;
     pub const kOF: u8 = 3;
 }
+
+// -----------------------------------------------------------------------------
+// Machine instruction Immediates
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6635,6 +7003,9 @@ impl Immediate64 {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Machine instruction Operands
+
 pub type ScaleFactor = i8;
 pub const times_1: ScaleFactor = 0;
 pub const times_2: ScaleFactor = 1;
@@ -6660,12 +7031,14 @@ impl Operand {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Operand_LabelOperand {
-    // The first two fields are shared in {LabelOperand} and {MemoryOperand},
-    // but cannot be pulled out of the union, because otherwise the compiler
-    // introduces additional padding between them and the union, increasing the
-    // size unnecessarily.
+    /// The first two fields are shared in {LabelOperand} and {MemoryOperand},
+    /// but cannot be pulled out of the union, because otherwise the compiler
+    /// introduces additional padding between them and the union, increasing the
+    /// size unnecessarily.
     pub is_label_operand: bool,
+    /// REX prefix, always zero for label operands.
     pub rex: u8,
+    /// Used for rip + offset + addend operands.
     pub addend: i8,
     pub label: *mut Label,
 }
@@ -6674,19 +7047,20 @@ pub struct Operand_LabelOperand {
 #[derive(Clone, Copy)]
 pub struct Operand_MemoryOperand {
     pub is_label_operand: bool,
-    // REX prefix.
-    // |0|0|0|0|0|0|X3|B3| without APX_F;
-    // |0|0|X4|B4|0|0|X3|B3| if APX_F is enabled.
+    /// REX prefix.
+    /// |0|0|0|0|0|0|X3|B3| without APX_F;
+    /// |0|0|X4|B4|0|0|X3|B3| if APX_F is enabled.
     pub rex: u8,
-    // Register (1 byte) + SIB (0 or 1 byte) + displacement (0, 1, or 4 byte).
+    /// Register (1 byte) + SIB (0 or 1 byte) + displacement (0, 1, or 4 byte).
     pub buf: [u8; 6],
-    // Number of bytes of buf in use.
-    // We must keep {len} and {buf} together for the compiler to elide the
-    // stack canary protection code.
+    /// Number of bytes of buf in use.
+    /// We must keep {len} and {buf} together for the compiler to elide the
+    /// stack canary protection code.
     pub len: usize,
 }
 
 impl Operand {
+    /// [base + disp/r]
     #[inline(always)]
     pub unsafe fn ctor_Register_i32(this: *mut Self, base: Register, disp: i32) {
         (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
@@ -6707,6 +7081,7 @@ impl Operand {
         }
     }
 
+    /// [base + index*scale + disp/r]
     #[inline(always)]
     pub unsafe fn ctor_Register_Register_ScaleFactor_i32(
         this: *mut Self,
@@ -6730,14 +7105,22 @@ impl Operand {
         }
     }
 
+    /// [index*scale + disp/r]
     #[inline(always)]
     pub unsafe fn ctor_Register_ScaleFactor_i32(this: *mut Self, index: Register, scale: ScaleFactor, disp: i32) {
         (*this).memory_ = Operand_MemoryOperand { is_label_operand: false, rex: 0, buf: [0, 0, 0, 0, 0, 0], len: 1 };
+        // The encoding generated by this constructor is longer than the
+        // {register, displacement} constructor above. Hence only use this if the
+        // scale factor is >1.
+        // We could dynamically check this and do what the other constructor does,
+        // but that adds unnecessary checks to a very commonly used constructor in
+        // the Assembler, which should be as fast as possible.
         Self::set_modrm(this, 0, rsp);
         Self::set_sib(this, scale, index, rbp);
         Self::set_disp32(this, disp);
     }
 
+    /// [rip + disp/r]
     #[inline(always)]
     pub unsafe fn new(label: *mut Label, addend: i32) -> Self {
         let mut this = Self {
@@ -6758,7 +7141,12 @@ impl Operand {
     }
 
     #[inline(always)]
-    pub unsafe fn rex(self) -> u8 { self.memory_.rex }
+    pub unsafe fn rex(self) -> u8 {
+        // Since both fields are in the common initial sequence of {label_} and
+        // {memory_}, the access is valid regardless of the active union member.
+        // Label operands always have a REX prefix of zero.
+        self.memory_.rex
+    }
 
     #[inline(always)]
     pub unsafe fn memory(this: *const Self) -> *const Operand_MemoryOperand { &raw const (*this).memory_ }
@@ -6766,29 +7154,30 @@ impl Operand {
     #[inline(always)]
     pub unsafe fn label(this: *const Self) -> *const Operand_LabelOperand { (*this).label_() }
 
-    // Rewrite this memory operand's displacement into the EVEX compressed
-    // displacement form (disp8*N) when possible. {*this} should carry a raw
-    // (unscaled) displacement.
-    //
-    // In an EVEX-encoded instruction the 8-bit displacement is always multiplied
-    // by a scale factor N that is determined based on the vector length, the
-    // value of EVEX.b bit and the input element size of the instruction. Here N
-    // is passed in as {cd8_scale} (a power of two, in bytes).
-    //
-    // The compressed displacement (disp8*N) encoding can only represent a
-    // displacement that is a multiple of N and whose quotient disp/N fits in an
-    // int8. Displacements that don't qualify must use the 4-byte disp32 form,
-    // which EVEX does not scale.
-    //
-    // This returns an equivalent operand with either:
-    //   - mod=01 and the disp8 byte set to disp/N (compressing a disp32, or
-    //     re-scaling an already-present raw disp8), or
-    //   - mod=10 with an unscaled disp32 (when the value is too large or not a
-    //     multiple of N).
-    // Operands with no scalable displacement (no-displacement, register-direct,
-    // or RIP-relative) are returned unchanged.
+    /// Rewrite this memory operand's displacement into the EVEX compressed
+    /// displacement form (disp8*N) when possible. {*this} should carry a raw
+    /// (unscaled) displacement.
+    ///
+    /// In an EVEX-encoded instruction the 8-bit displacement is always multiplied
+    /// by a scale factor N that is determined based on the vector length, the
+    /// value of EVEX.b bit and the input element size of the instruction. Here N
+    /// is passed in as {cd8_scale} (a power of two, in bytes).
+    ///
+    /// The compressed displacement (disp8*N) encoding can only represent a
+    /// displacement that is a multiple of N and whose quotient disp/N fits in an
+    /// int8. Displacements that don't qualify must use the 4-byte disp32 form,
+    /// which EVEX does not scale.
+    ///
+    /// This returns an equivalent operand with either:
+    ///   - mod=01 and the disp8 byte set to disp/N (compressing a disp32, or
+    ///     re-scaling an already-present raw disp8), or
+    ///   - mod=10 with an unscaled disp32 (when the value is too large or not a
+    ///     multiple of N).
+    /// Operands with no scalable displacement (no-displacement, register-direct,
+    /// or RIP-relative) are returned unchanged.
     #[inline]
     pub unsafe fn to_evex_cd8(this: *const Self, cd8_scale: u8) -> Self {
+        // N is 0 ("no scaling") or a power of two.
         // N == 0: no compressed-displacement scaling requested.
         if cd8_scale == 0 {
             return *this;
@@ -6861,6 +7250,8 @@ impl Operand {
 
     #[inline(always)]
     pub unsafe fn set_sib(this: *mut Self, scale: ScaleFactor, index: Register, base: Register) {
+        // Use SIB with no index register only for base rsp or r12(plus r20 or r28
+        // if APX_F is enabled). Otherwise we would skip the SIB byte entirely.
         (*this).memory_.buf[1] = (((scale as i32) << 6) | (index.low_bits() << 3) | base.low_bits()) as u8;
         (*this).memory_.rex |= ((index.high_bit() << 1) | base.high_bit()) as u8;
         (*this).memory_.len = 2;
@@ -6887,17 +7278,39 @@ pub struct Operand256 {
 }
 
 impl Operand256 {
+    /// [base + index*scale + disp/r]
     #[inline(always)]
     pub unsafe fn ctor(this: *mut Self, base: Register, index: Register, scale: ScaleFactor, disp: i32) {
         Operand::ctor_Register_Register_ScaleFactor_i32(this as *mut Operand, base, index, scale, disp);
     }
 }
 
+// Partial Constant Pool
+// Different from complete constant pool (like arm does), partial constant pool
+// only takes effects for shareable constants in order to reduce code size.
+// Partial constant pool does not emit constant pool entries at the end of each
+// code object. Instead, it keeps the first shareable constant inlined in the
+// instructions and uses rip-relative memory loadings for the same constants in
+// subsequent instructions. These rip-relative memory loadings will target at
+// the position of the first inlined constant. For example:
+//
+//  REX.W movq r10,0x7f9f75a32c20   ; 10 bytes
+//  …
+//  REX.W movq r10,0x7f9f75a32c20   ; 10 bytes
+//  …
+//
+// turns into
+//
+//  REX.W movq r10,0x7f9f75a32c20   ; 10 bytes
+//  …
+//  REX.W movq r10,[rip+0xffffff96] ; 7 bytes
+//  …
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstPool {
     pub assm_: *mut Assembler,
-    // Values, pc offsets of entries.
+    /// Values, pc offsets of entries.
     pub entries_: multimap_usize_i32,
 }
 
@@ -6914,21 +7327,24 @@ impl ConstPool {
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool { multimap_usize_i32::empty(&raw const (*this).entries_) }
 
-    // Number of bytes taken up by the displacement of rip-relative addressing.
+    /// Number of bytes taken up by the displacement of rip-relative addressing.
+    /// 32-bit displacement.
     pub const kRipRelativeDispSize: i32 = 4;
 
-    // Distance between the address of the displacement in the rip-relative move
-    // instruction and the head address of the instruction.
+    /// Distance between the address of the displacement in the rip-relative move
+    /// instruction and the head address of the instruction.
+    /// REX Opcode ModRM Displacement
     pub const kMoveRipRelativeDispOffset: i32 = 3;
 
-    // Distance between the address of the imm64 in the 'movq reg, imm64'
-    // instruction and the head address of the instruction.
+    /// Distance between the address of the imm64 in the 'movq reg, imm64'
+    /// instruction and the head address of the instruction.
+    /// REX Opcode imm64
     pub const kMoveImm64Offset: i32 = 2;
 
-    // A mask for rip-relative move instruction.
+    /// A mask for rip-relative move instruction.
     pub const kMoveRipRelativeMask: u32 = 0x00C7FFFB;
 
-    // The bits for a rip-relative move instruction after mask.
+    /// The bits for a rip-relative move instruction after mask.
     pub const kMoveRipRelativeInstr: u32 = 0x00058B48;
 }
 
@@ -6936,11 +7352,11 @@ impl ConstPool {
 #[derive(Clone, Copy)]
 pub struct Assembler {
     pub base: AssemblerBase,
-    // code generation
+    /// code generation
     pub reloc_info_writer: RelocInfoWriter,
-    // Internal reference positions, required for (potential) patching in
-    // GrowBuffer(); contains only those internal references whose labels
-    // are already bound.
+    /// Internal reference positions, required for (potential) patching in
+    /// GrowBuffer(); contains only those internal references whose labels
+    /// are already bound.
     pub internal_reference_positions_: __Cr_deque_04573<i32>,
     pub constpool_: ConstPool,
     pub builtin_jump_table_info_writer_: JumpTableInfoWriter,
@@ -6977,18 +7393,18 @@ pub static Assembler_VTABLE: rt::Const<(rt::VTable<Assembler_vtable>,)> = rt::Co
 },));
 
 impl Assembler {
-    // We check before assembling an instruction that there is sufficient
-    // space to write an instruction and its relocation information.
-    // The relocation writer's position must be kGap bytes above the end of
-    // the generated instructions. This leaves enough space for the
-    // longest possible x64 instruction, 15 bytes, and the longest possible
-    // relocation information encoding, RelocInfoWriter::kMaxLength == 16.
-    // (There is a 15 byte limit on x64 instruction length that rules out some
-    // otherwise valid instructions.)
-    // This allows for a single, fast space check per instruction.
+    /// We check before assembling an instruction that there is sufficient
+    /// space to write an instruction and its relocation information.
+    /// The relocation writer's position must be kGap bytes above the end of
+    /// the generated instructions. This leaves enough space for the
+    /// longest possible x64 instruction, 15 bytes, and the longest possible
+    /// relocation information encoding, RelocInfoWriter::kMaxLength == 16.
+    /// (There is a 15 byte limit on x64 instruction length that rules out some
+    /// otherwise valid instructions.)
+    /// This allows for a single, fast space check per instruction.
     pub const kGap: i32 = 32;
 
-    // For compatibility with assemblers that require a zone.
+    /// For compatibility with assemblers that require a zone.
     #[inline]
     pub unsafe fn ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
         this: *mut Self,
@@ -7009,7 +7425,7 @@ impl Assembler {
         AssemblerBase::dtor(this as *mut AssemblerBase);
     }
 
-    // GetCode emits any pending (non-emitted) code and fills the descriptor desc.
+    /// GetCode emits any pending (non-emitted) code and fills the descriptor desc.
     pub const kNoHandlerTable: i32 = 0;
 }
 
@@ -7017,11 +7433,11 @@ pub static Assembler_kNoSafepointTable: rt::Const<*mut SafepointTableBuilderBase
     rt::Const::new(std::ptr::null_mut::<SafepointTableBuilderBase>());
 
 impl Assembler {
-    // Distance between the address of the code target in the call instruction
-    // and the return address pushed on the stack.
+    /// Distance between the address of the code target in the call instruction
+    /// and the return address pushed on the stack.
     pub const kCallTargetAddressOffset: i32 = 4;
 
-    // Convenience wrapper for code without safepoint or handler tables.
+    /// Convenience wrapper for code without safepoint or handler tables.
     #[inline]
     pub unsafe fn GetCode_LocalIsolate_ptr_CodeDesc_ptr(
         this: *mut Self,
@@ -7037,11 +7453,12 @@ impl Assembler {
         );
     }
 
-    // Number of bytes taken up by the branch target in the code.
+    /// Number of bytes taken up by the branch target in the code.
+    /// 32-bit displacement.
     pub const kSpecialTargetSize: i32 = 4;
 }
 
-// VEX prefix encodings.
+/// VEX prefix encodings.
 pub type Assembler_SIMDPrefix = u32;
 impl Assembler {
     pub const kNoPrefix: Assembler_SIMDPrefix = 0;
@@ -7070,7 +7487,9 @@ impl Assembler {
     pub const k0F: Assembler_LeadingOpcode = 1;
     pub const k0F38: Assembler_LeadingOpcode = 2;
     pub const k0F3A: Assembler_LeadingOpcode = 3;
+    /// EVEX only (FP16).
     pub const kMap5: Assembler_LeadingOpcode = 5;
+    /// EVEX only (FP16).
     pub const kMap6: Assembler_LeadingOpcode = 6;
 }
 
@@ -7105,7 +7524,7 @@ impl Assembler {
     pub const kNoValue: Assembler_TupleType = 13;
 }
 
-// REX2 prefix encodings.
+/// REX2 prefix encodings.
 pub type Assembler_Rex2MapID = u32;
 impl Assembler {
     pub const kRex2Map0: Assembler_Rex2MapID = 0;
@@ -7880,8 +8299,8 @@ impl Assembler {
     #[inline]
     pub unsafe fn SwitchTargetAlign(this: *mut Self) { Self::CodeTargetAlign(this); }
 
-    // Loads a 64-bit immediate into a register, potentially using the constant
-    // pool.
+    /// Loads a 64-bit immediate into a register, potentially using the constant
+    /// pool.
     #[inline]
     pub unsafe fn movq(this: *mut Self, dst: Register, value: isize) {
         Self::movq_Register_Immediate64(this, dst, Immediate64::new(value));
@@ -7897,7 +8316,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_8_Register(this, 7, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpb_Register_Immediate(this: *mut Self, dst: Register, src: Immediate) {
         // /* cmp */ 4 + /* jcc */ 6
@@ -7911,7 +8330,7 @@ impl Assembler {
         Self::arithmetic_op_8_Register(this, 0x3A, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpb_Register_Register(this: *mut Self, dst: Register, src: Register) {
         // /* cmp */ 3 + /* jcc */ 6
@@ -7925,7 +8344,7 @@ impl Assembler {
         Self::arithmetic_op_8(this, 0x3A, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpb_Register_Operand(this: *mut Self, dst: Register, src: Operand) {
         // /* cmp */ 8 + /* jcc */ 6
@@ -7937,7 +8356,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn cmpb(this: *mut Self, dst: Operand, src: Register) { Self::arithmetic_op_8(this, 0x38, src, dst); }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpb(this: *mut Self, dst: Operand, src: Register) {
         // /* cmp */ 8 + /* jcc */ 6
@@ -7951,7 +8370,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_8(this, 7, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpb_Immediate(this: *mut Self, dst: Operand, src: Immediate) {
         // cmp can not be fused when comparing MEM-IMM, so we would not align this
@@ -7964,7 +8383,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_16(this, 7, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpw_Immediate(this: *mut Self, dst: Operand, src: Immediate) {
         // cmp can not be fused when comparing MEM-IMM, so we would not align this
@@ -7977,7 +8396,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_16_Register(this, 7, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpw_Register_Immediate(this: *mut Self, dst: Register, src: Immediate) {
         // /* cmp */ 6 + /* jcc */ 6
@@ -7991,7 +8410,7 @@ impl Assembler {
         Self::arithmetic_op_16(this, 0x3B, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpw_Register_Operand(this: *mut Self, dst: Register, src: Operand) {
         // /* cmp */ 9 + /* jcc */ 6
@@ -8005,7 +8424,7 @@ impl Assembler {
         Self::arithmetic_op_16_Register(this, 0x3B, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpw_Register_Register(this: *mut Self, dst: Register, src: Register) {
         // /* cmp */ 4 + /* jcc */ 6
@@ -8017,7 +8436,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn cmpw(this: *mut Self, dst: Operand, src: Register) { Self::arithmetic_op_16(this, 0x39, src, dst); }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_cmpw(this: *mut Self, dst: Operand, src: Register) {
         // /* cmp */ 9 + /* jcc */ 6
@@ -8029,7 +8448,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn testb_Register_Operand(this: *mut Self, reg: Register, op: Operand) { Self::testb(this, op, reg); }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testb_Register_Operand(this: *mut Self, reg: Register, op: Operand) {
         Self::aligned_testb(this, op, reg);
@@ -8038,7 +8457,7 @@ impl Assembler {
     #[inline]
     pub unsafe fn testw_Register_Operand(this: *mut Self, reg: Register, op: Operand) { Self::testw(this, op, reg); }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testw_Register_Operand(this: *mut Self, reg: Register, op: Operand) {
         Self::aligned_testw(this, op, reg);
@@ -8260,7 +8679,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_8_Register(this, 5, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testb_Register_Register(this: *mut Self, dst: Register, src: Register) {
         // /* test */ 3 + /* jcc */ 6
@@ -8269,7 +8688,7 @@ impl Assembler {
         Self::testb_Register_Register(this, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testb_Register_Immediate(this: *mut Self, reg: Register, mask: Immediate) {
         // /* test */ 4 + /* jcc */ 6
@@ -8278,7 +8697,7 @@ impl Assembler {
         Self::testb_Register_Immediate(this, reg, mask);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testb_Immediate(this: *mut Self, op: Operand, mask: Immediate) {
         // test can not be fused when comparing MEM-IMM, so we would not align this
@@ -8286,7 +8705,7 @@ impl Assembler {
         Self::testb_Immediate(this, op, mask);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testb(this: *mut Self, op: Operand, reg: Register) {
         // /* test */ 8 + /* jcc */ 6
@@ -8295,7 +8714,7 @@ impl Assembler {
         Self::testb(this, op, reg);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testw_Register_Register(this: *mut Self, dst: Register, src: Register) {
         // /* test */ 4 + /* jcc */ 6
@@ -8304,7 +8723,7 @@ impl Assembler {
         Self::testw_Register_Register(this, dst, src);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testw_Register_Immediate(this: *mut Self, reg: Register, mask: Immediate) {
         // /* test */ 6 + /* jcc */ 6
@@ -8313,7 +8732,7 @@ impl Assembler {
         Self::testw_Register_Immediate(this, reg, mask);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testw_Immediate(this: *mut Self, op: Operand, mask: Immediate) {
         // test can not be fused when comparing MEM-IMM, so we would not align this
@@ -8321,7 +8740,7 @@ impl Assembler {
         Self::testw_Immediate(this, op, mask);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_testw(this: *mut Self, op: Operand, reg: Register) {
         // /* test */ 9 + /* jcc */ 6
@@ -8342,12 +8761,12 @@ impl Assembler {
         Self::emit(this, imm8);
     }
 
-    // Explicitly emit a near call / near jump. The displacement is relative to
-    // the next instructions (which starts at
-    // {pc_offset() + kIntraSegmentJmpInstrSize}).
+    /// Explicitly emit a near call / near jump. The displacement is relative to
+    /// the next instructions (which starts at
+    /// {pc_offset() + kIntraSegmentJmpInstrSize}).
     pub const kIntraSegmentJmpInstrSize: i32 = 5;
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_jmp(this: *mut Self, L: *mut Label, distance: Label_Distance) {
         let kInstLength: i32 = if distance == Label::kFar { 6 } else { 2 };
@@ -8355,7 +8774,7 @@ impl Assembler {
         Self::jmp_Label_ptr(this, L, distance);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn aligned_j(this: *mut Self, cc: Condition, L: *mut Label, distance: Label_Distance) {
         let kInstLength: i32 = if distance == Label::kFar { 6 } else { 2 };
@@ -8363,11 +8782,11 @@ impl Assembler {
         Self::j_Label_ptr(this, cc, L, distance);
     }
 
-    // Compressed-displacement (disp8*N) scale factor N in bytes, per Intel SDM
-    // Vol.2 §2.6.5, Tables 2-34..2-36. {vlen} is the vector length in bytes
-    // (16 for xmm/128-bit, 32 for ymm/256-bit). Broadcast (EVEX.b) is not yet
-    // supported. Most tuple types scale with the vector length; the rest are
-    // constant or depend on the element size selected by EVEX.W.
+    /// Compressed-displacement (disp8*N) scale factor N in bytes, per Intel SDM
+    /// Vol.2 §2.6.5, Tables 2-34..2-36. {vlen} is the vector length in bytes
+    /// (16 for xmm/128-bit, 32 for ymm/256-bit). Broadcast (EVEX.b) is not yet
+    /// supported. Most tuple types scale with the vector length; the rest are
+    /// constant or depend on the element size selected by EVEX.W.
     #[inline]
     pub unsafe fn TupleTypeToN(tuple_type: Assembler_TupleType, w: Assembler_VexW, vlen: i32) -> u8 {
         // Element size for W-dependent tuples: 4 bytes (W0) or 8 bytes (W1).
@@ -13859,13 +14278,13 @@ impl Assembler {
         mode: RoundingMode,
     ) {
         Self::vinstr_XMMRegister(this, 0x0a, dst, src1, src2, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundss(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) {
         Self::vinstr(this, 0x0a, dst, src1, src2, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
@@ -13877,37 +14296,37 @@ impl Assembler {
         mode: RoundingMode,
     ) {
         Self::vinstr_XMMRegister(this, 0x0b, dst, src1, src2, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundsd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: Operand, mode: RoundingMode) {
         Self::vinstr(this, 0x0b, dst, src1, src2, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundps(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
         Self::vinstr_XMMRegister(this, 8, dst, xmm0, src, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundps_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister, mode: RoundingMode) {
         Self::vinstr_YMMRegister_6be9(this, 8, dst, ymm0, src, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundpd(this: *mut Self, dst: XMMRegister, src: XMMRegister, mode: RoundingMode) {
         Self::vinstr_XMMRegister(this, 9, dst, xmm0, src, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
     pub unsafe fn vroundpd_YMMRegister(this: *mut Self, dst: YMMRegister, src: YMMRegister, mode: RoundingMode) {
         Self::vinstr_YMMRegister_6be9(this, 9, dst, ymm0, src, Self::k66, Self::k0F3A, Self::kWIG, AVX);
-        Self::emit(this, mode as u8 | 8);
+        Self::emit(this, mode as u8 | 8); // Mask precision exception.
     }
 
     #[inline]
@@ -14044,13 +14463,13 @@ impl Assembler {
     #[inline]
     pub unsafe fn vcmpeqss(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         Self::vss_XMMRegister(this, 0xC2, dst, dst, src);
-        Self::emit(this, 0);
+        Self::emit(this, 0); // EQ == 0
     }
 
     #[inline]
     pub unsafe fn vcmpeqsd(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         Self::vsd_XMMRegister_XMMRegister(this, 0xC2, dst, dst, src);
-        Self::emit(this, 0);
+        Self::emit(this, 0); // EQ == 0
     }
 
     #[inline]
@@ -14845,7 +15264,7 @@ impl Assembler {
         Self::vinstr_YMMRegister_07b2(this, 0x79, dst, xmm0, src, Self::k66, Self::k0F38, Self::kW0, AVX2);
     }
 
-    // AVX-VNNI instruction
+    /// AVX-VNNI instruction
     #[inline]
     pub unsafe fn vpdpbusd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
         Self::vinstr_XMMRegister(this, 0x50, dst, src1, src2, Self::k66, Self::k0F38, Self::kW0, AVX_VNNI);
@@ -14856,7 +15275,7 @@ impl Assembler {
         Self::vinstr_YMMRegister_6be9(this, 0x50, dst, src1, src2, Self::k66, Self::k0F38, Self::kW0, AVX_VNNI);
     }
 
-    // AVX-VNNI-INT8 instruction
+    /// AVX-VNNI-INT8 instruction
     #[inline]
     pub unsafe fn vpdpbssd(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
         Self::vinstr_XMMRegister(this, 0x50, dst, src1, src2, Self::kF2, Self::k0F38, Self::kW0, AVX_VNNI_INT8);
@@ -14867,8 +15286,8 @@ impl Assembler {
         Self::vinstr_YMMRegister_6be9(this, 0x50, dst, src1, src2, Self::kF2, Self::k0F38, Self::kW0, AVX_VNNI_INT8);
     }
 
-    // AVX10.1 instructions
-    // Packed FP16 addition, without masking, broadcast, or embedded rounding.
+    /// AVX10.1 instructions
+    /// Packed FP16 addition, without masking, broadcast, or embedded rounding.
     #[inline]
     pub unsafe fn vaddph(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
         Self::vinstr_evex(
@@ -15006,8 +15425,8 @@ impl Assembler {
         Self::emit(this, mode as u8 | 8);
     }
 
-    // Packed FP16 FMA, without masking, broadcast, or embedded rounding.
-    // The destination is also the first multiplicand: (+/- dst * src1) + src2.
+    /// Packed FP16 FMA, without masking, broadcast, or embedded rounding.
+    /// The destination is also the first multiplicand: (+/- dst * src1) + src2.
     #[inline]
     pub unsafe fn vfmadd213ph_XMMRegister(this: *mut Self, dst: XMMRegister, src1: XMMRegister, src2: XMMRegister) {
         Self::vinstr_evex(
@@ -15112,8 +15531,8 @@ impl Assembler {
         );
     }
 
-    // vpsraq — variable count (xmm/m128). The count is always a 128-bit memory
-    // operand regardless of destination width, so the tuple type is Mem128.
+    /// vpsraq — variable count (xmm/m128). The count is always a 128-bit memory
+    /// operand regardless of destination width, so the tuple type is Mem128.
     #[inline]
     pub unsafe fn vpsraq_XMMRegister_XMMRegister_XMMRegister(
         this: *mut Self,
@@ -15136,7 +15555,7 @@ impl Assembler {
         );
     }
 
-    // vpabsq — unary (src1 unused)
+    /// vpabsq — unary (src1 unused)
     #[inline]
     pub unsafe fn vpabsq(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         Self::vinstr_evex(
@@ -15154,7 +15573,7 @@ impl Assembler {
         );
     }
 
-    // vpopcntb — unary (W0, src1 unused)
+    /// vpopcntb — unary (W0, src1 unused)
     #[inline]
     pub unsafe fn vpopcntb(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
         Self::vinstr_evex(
@@ -15172,7 +15591,7 @@ impl Assembler {
         );
     }
 
-    // vpternlogd/q — bitwise ternary logic.
+    /// vpternlogd/q — bitwise ternary logic.
     #[inline]
     pub unsafe fn vpternlogd(
         this: *mut Self,
@@ -15213,7 +15632,7 @@ impl Assembler {
         Self::emit(this, imm8);
     }
 
-    // BMI instruction
+    /// BMI instruction
     #[inline]
     pub unsafe fn andnq_Register(this: *mut Self, dst: Register, src1: Register, src2: Register) {
         Self::bmi1q_Register(this, 0xf2, dst, src1, src2);
@@ -15442,19 +15861,19 @@ impl Assembler {
         Self::bmi2l(this, Self::kF2, 0xf7, dst, src2, src1);
     }
 
-    // Check the code size generated from label to here.
+    /// Check the code size generated from label to here.
     #[inline]
     pub unsafe fn SizeOfCodeGeneratedSince(this: *mut Self, label: *mut Label) -> i32 {
         AssemblerBase::pc_offset(this as *const AssemblerBase).wrapping_sub((*label).pos())
     }
 
-    // Check if there is less than kGap bytes available in the buffer.
-    // If this is the case, we need to grow the buffer before emitting
-    // an instruction or relocation information.
+    /// Check if there is less than kGap bytes available in the buffer.
+    /// If this is the case, we need to grow the buffer before emitting
+    /// an instruction or relocation information.
     #[inline]
     pub unsafe fn buffer_overflow(this: *const Self) -> bool { Self::available_space(this) < Self::kGap }
 
-    // Get the number of bytes available in the buffer.
+    /// Get the number of bytes available in the buffer.
     #[inline]
     pub unsafe fn available_space(this: *const Self) -> i32 {
         rt::ptr_diff(RelocInfoWriter::pos(&raw const (*this).reloc_info_writer), (*this).base.pc_) as i32
@@ -15516,11 +15935,15 @@ impl Assembler {
         Self::emitq(this, x.value_ as usize);
     }
 
-    // Emit a REX prefix that only sets REX.W to choose a 64-bit operand size.
+    /// Emit a REX prefix that only sets REX.W to choose a 64-bit operand size.
     #[inline]
     pub unsafe fn emit_rex_64(this: *mut Self) { Self::emit(this, 0x48); }
 
-    // Emits the EVEX escape byte 0x62.
+    // Legacy extended EVEX prefix (APX): the 4-byte EVEX encoding (starting with
+    // 0x62) repurposed for scalar integer instructions to support new data
+    // destination (NDD) and no-flags-update (NF) semantics.
+
+    /// Emits the EVEX escape byte 0x62.
     #[inline]
     pub unsafe fn emit_evex_byte0(this: *mut Self) { Self::emit(this, 0x62); }
 
@@ -15567,9 +15990,9 @@ impl Assembler {
         }
     }
 
-    // Emits the 0x0F escape byte if the opcode lives in legacy map 1. Only a
-    // legacy REX prefix needs this: a REX2 prefix carries the map in its M0 bit
-    // and must be the last byte before the opcode.
+    /// Emits the 0x0F escape byte if the opcode lives in legacy map 1. Only a
+    /// legacy REX prefix needs this: a REX2 prefix carries the map in its M0 bit
+    /// and must be the last byte before the opcode.
     #[inline]
     pub unsafe fn emit_legacy_map_escape(this: *mut Self, m: Assembler_Rex2MapID) {
         if m == Self::kRex2Map1 {
@@ -15577,24 +16000,24 @@ impl Assembler {
         }
     }
 
-    // emit_rex2_or_rex[_64|_32](operands..., m) emits everything between the
-    // legacy prefixes and the opcode of an instruction whose opcode lives in
-    // legacy map {m} -- kRex2Map0 for a one-byte opcode, kRex2Map1 for a
-    // 0x0F-escaped one:
-    //   - a single REX2 prefix, if any operand references r16-r31. REX2 encodes
-    //     the map itself, so it replaces the 0x0F escape byte.
-    //   - otherwise the legacy REX prefix, followed by the 0x0F escape byte if
-    //     {m} is kRex2Map1.
-    // The caller emits only the opcode, so the prefix and the escape byte cannot
-    // get out of sync. Any legacy prefix (0x66/0xF2/0xF3/segment override) must
-    // already have been emitted; REX and REX2 both come last.
-    //
-    // REX2 has a single map bit, so instructions in the 0x0F38 and 0x0F3A maps
-    // cannot use these helpers at all -- they need a VEX or EVEX encoding to
-    // reach the extended GPRs.
-    //
-    // Unlike the emit_rex_* helpers these do not accept an XMMRegister yet: the
-    // underlying emit_rex2_* emitters only take a GPR in the reg field.
+    /// emit_rex2_or_rex[_64|_32](operands..., m) emits everything between the
+    /// legacy prefixes and the opcode of an instruction whose opcode lives in
+    /// legacy map {m} -- kRex2Map0 for a one-byte opcode, kRex2Map1 for a
+    /// 0x0F-escaped one:
+    ///   - a single REX2 prefix, if any operand references r16-r31. REX2 encodes
+    ///     the map itself, so it replaces the 0x0F escape byte.
+    ///   - otherwise the legacy REX prefix, followed by the 0x0F escape byte if
+    ///     {m} is kRex2Map1.
+    /// The caller emits only the opcode, so the prefix and the escape byte cannot
+    /// get out of sync. Any legacy prefix (0x66/0xF2/0xF3/segment override) must
+    /// already have been emitted; REX and REX2 both come last.
+    ///
+    /// REX2 has a single map bit, so instructions in the 0x0F38 and 0x0F3A maps
+    /// cannot use these helpers at all -- they need a VEX or EVEX encoding to
+    /// reach the extended GPRs.
+    ///
+    /// Unlike the emit_rex_* helpers these do not accept an XMMRegister yet: the
+    /// underlying emit_rex2_* emitters only take a GPR in the reg field.
     #[inline]
     pub unsafe fn emit_rex2_or_rex(this: *mut Self, size: i32, m: Assembler_Rex2MapID) {
         // Without operands there is no EGPR to encode, so REX2 is never needed.
@@ -15706,9 +16129,9 @@ impl Assembler {
         Self::emit_legacy_map_escape(this, m);
     }
 
-    // As emit_rex2_or_rex_32, but the REX prefix is omitted entirely when it
-    // would be all-zero. Only the REX fallback is optional: a REX2 prefix is
-    // always emitted when an operand needs one.
+    /// As emit_rex2_or_rex_32, but the REX prefix is omitted entirely when it
+    /// would be all-zero. Only the REX fallback is optional: a REX2 prefix is
+    /// always emitted when an operand needs one.
     #[inline]
     pub unsafe fn emit_optional_rex2_or_rex_32_Operand(this: *mut Self, p1: Operand, m: Assembler_Rex2MapID) {
         Self::emit_optional_rex_32(this, p1);
@@ -15743,36 +16166,36 @@ impl Assembler {
         Self::emit_legacy_map_escape(this, m);
     }
 
-    // Emit vex prefix
+    /// Emit vex prefix
     #[inline]
     pub unsafe fn emit_vex2_byte0(this: *mut Self) { Self::emit(this, 0xc5); }
 
     #[inline]
     pub unsafe fn emit_vex3_byte0(this: *mut Self) { Self::emit(this, 0xc4); }
 
-    // Emit the ModR/M byte, and optionally the SIB byte and
-    // 1- or 4-byte offset for a memory operand.  Also encodes
-    // the second operand of the operation, a register or operation
-    // subcode, into the reg field of the ModR/M byte.
+    /// Emit the ModR/M byte, and optionally the SIB byte and
+    /// 1- or 4-byte offset for a memory operand.  Also encodes
+    /// the second operand of the operation, a register or operation
+    /// subcode, into the reg field of the ModR/M byte.
     #[inline]
     pub unsafe fn emit_operand_Register(this: *mut Self, reg: Register, adr: Operand) {
         Self::emit_operand(this, reg.low_bits(), adr);
     }
 
-    // Emit a ModR/M byte with registers coded in the reg and rm_reg fields.
+    /// Emit a ModR/M byte with registers coded in the reg and rm_reg fields.
     #[inline]
     pub unsafe fn emit_modrm_Register(this: *mut Self, reg: Register, rm_reg: Register) {
         Self::emit(this, (0xC0 | (reg.low_bits() << 3) | rm_reg.low_bits()) as u8);
     }
 
-    // Emit a ModR/M byte with an operation subcode in the reg field and
-    // a register in the rm_reg field.
+    /// Emit a ModR/M byte with an operation subcode in the reg field and
+    /// a register in the rm_reg field.
     #[inline]
     pub unsafe fn emit_modrm(this: *mut Self, code: i32, rm_reg: Register) {
         Self::emit(this, (0xC0 | (code << 3) | rm_reg.low_bits()) as u8);
     }
 
-    // Arithmetics
+    /// Arithmetics
     #[inline]
     pub unsafe fn emit_add_Register_Register_i32(this: *mut Self, dst: Register, src: Register, size: i32) {
         Self::arithmetic_op_Register(this, 3, dst, src, size);
@@ -15838,7 +16261,7 @@ impl Assembler {
         Self::arithmetic_op_Register(this, 0x3B, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_cmp_Register_Register_i32(this: *mut Self, dst: Register, src: Register, size: i32) {
         // /* cmp */ 3 + /* jcc */ 6
@@ -15852,7 +16275,7 @@ impl Assembler {
         Self::arithmetic_op(this, 0x3B, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_cmp_Register_Operand_i32(this: *mut Self, dst: Register, src: Operand, size: i32) {
         // /* cmp */ 8 + /* jcc */ 6
@@ -15866,7 +16289,7 @@ impl Assembler {
         Self::arithmetic_op(this, 0x39, src, dst, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_cmp(this: *mut Self, dst: Operand, src: Register, size: i32) {
         // /* cmp */ 8 + /* jcc */ 6
@@ -15880,7 +16303,7 @@ impl Assembler {
         Self::immediate_arithmetic_op_Register(this, 7, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_cmp_Register_Immediate_i32(this: *mut Self, dst: Register, src: Immediate, size: i32) {
         // /* cmpl */ 7 + /* jcc */ 6
@@ -15895,7 +16318,7 @@ impl Assembler {
         Self::immediate_arithmetic_op(this, 7, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_cmp_Immediate(this: *mut Self, dst: Operand, src: Immediate, size: i32) {
         // cmp can not be fused when comparing MEM-IMM, so we would not align this
@@ -15968,7 +16391,7 @@ impl Assembler {
         Self::immediate_arithmetic_op(this, 5, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_test_Register_Register_i32(this: *mut Self, dst: Register, src: Register, size: i32) {
         // /* test */ 3 + /* jcc */ 6
@@ -15977,7 +16400,7 @@ impl Assembler {
         Self::emit_test_Register_Register_i32(this, dst, src, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_test_Register_Immediate_i32(this: *mut Self, reg: Register, mask: Immediate, size: i32) {
         // /* testl */ 7 + /* jcc */ 6
@@ -15987,7 +16410,7 @@ impl Assembler {
         Self::emit_test_Register_Immediate_i32(this, reg, mask, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_test(this: *mut Self, op: Operand, reg: Register, size: i32) {
         // /* test */ 8 + /* jcc */ 6
@@ -15996,7 +16419,7 @@ impl Assembler {
         Self::emit_test(this, op, reg, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_test_Immediate(this: *mut Self, op: Operand, mask: Immediate, size: i32) {
         // test can not be fused when comparing MEM-IMM, so we would not align this
@@ -16009,7 +16432,7 @@ impl Assembler {
         Self::emit_test(this, op, reg, size);
     }
 
-    // Used for JCC erratum performance mitigation.
+    /// Used for JCC erratum performance mitigation.
     #[inline]
     pub unsafe fn emit_aligned_test_Register_Operand_i32(this: *mut Self, reg: Register, op: Operand, size: i32) {
         Self::emit_aligned_test(this, op, reg, size);
@@ -16047,10 +16470,10 @@ impl Assembler {
     }
 }
 
-// Helper class that ensures that there is enough space for generating
-// instructions and relocation information.  The constructor makes
-// sure that there is enough space and (in debug mode) the destructor
-// checks that we did not generate too much.
+/// Helper class that ensures that there is enough space for generating
+/// instructions and relocation information.  The constructor makes
+/// sure that there is enough space and (in debug mode) the destructor
+/// checks that we did not generate too much.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnsureSpace {

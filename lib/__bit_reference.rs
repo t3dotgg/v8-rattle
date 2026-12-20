@@ -17,26 +17,31 @@ use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::bitset::{__Cr___bitset_675f5, __Cr___bitset_eb375};
 use crate::opaque::{__iterator_pair, __single_iterator};
 
-// Creates a mask of type `_StorageType` with a specified number of leading zeros (__clz) and sets all remaining
-// bits to one.
+// The `__x_mask` functions are designed to work exclusively with any unsigned `_StorageType`s, including small
+// integral types such as unsigned char/short, `uint8_t`, and `uint16_t`. To prevent undefined behavior or
+// ambiguities due to integral promotions for the small integral types, all intermediate bitwise operations are
+// explicitly cast back to the unsigned `_StorageType`.
+
+/// Creates a mask of type `_StorageType` with a specified number of leading zeros (__clz) and sets all remaining
+/// bits to one.
 #[inline]
 pub unsafe fn __trailing_mask_usize(__clz: u32) -> usize { (!0usize).wrapping_shr(__clz) }
 
-// Creates a mask of type `_StorageType` with a specified number of trailing zeros (__ctz) and sets all remaining
-// bits to one.
+/// Creates a mask of type `_StorageType` with a specified number of trailing zeros (__ctz) and sets all remaining
+/// bits to one.
 #[inline]
 pub unsafe fn __leading_mask_usize(__ctz: u32) -> usize { (!0usize).wrapping_shl(__ctz) }
 
-// Creates a mask of type `_StorageType` with a specified number of leading zeros (__clz), a specified number of
-// trailing zeros (__ctz), and sets all bits in between to one.
+/// Creates a mask of type `_StorageType` with a specified number of leading zeros (__clz), a specified number of
+/// trailing zeros (__ctz), and sets all bits in between to one.
 #[inline]
 pub unsafe fn __middle_mask_usize(__clz: u32, __ctz: u32) -> usize {
     __leading_mask_usize(__ctz) & __trailing_mask_usize(__clz)
 }
 
-// This function is designed to operate correctly even for smaller integral types like `uint8_t`, `uint16_t`,
-// or `unsigned short`.
-// See https://github.com/llvm/llvm-project/pull/122410.
+/// This function is designed to operate correctly even for smaller integral types like `uint8_t`, `uint16_t`,
+/// or `unsigned short`.
+/// See https://github.com/llvm/llvm-project/pull/122410.
 #[inline]
 pub unsafe fn __fill_masked_range_usize_ptr(__word: *mut usize, __clz: u32, __ctz: u32, __fill_val: bool) {
     rt::check!((__ctz.wrapping_add(__clz) as usize) < size_of::<usize>() * 8, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"__bit_reference:112: libc++ Hardening assertion __ctz + __clz < sizeof(_StorageType) * 8 failed: __fill_masked_range called with invalid range\n".as_ptr()));
@@ -311,6 +316,7 @@ impl __specialized_algorithm___copy_e852 {
                     __result.__seg_.offset(dn.wrapping_add(__result.__ctz_ as isize) / bits_per_word as isize);
                 __result.__ctz_ = (dn.wrapping_add(__result.__ctz_ as isize) % bits_per_word as isize) as u32;
                 __first.__seg_ = __first.__seg_.add(1);
+                // __first.__ctz_ = 0;
             }
             // __first.__ctz_ == 0;
             // do middle words
@@ -367,6 +373,7 @@ impl __specialized_algorithm___copy_e852 {
                     __result.__ctz_ = dn as u32;
                 }
                 __first.__seg_ = __first.__seg_.add(1);
+                // __first.__ctz_ = 0;
             }
             // __first.__ctz_ == 0;
             // do middle words

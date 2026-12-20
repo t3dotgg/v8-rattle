@@ -169,36 +169,36 @@ pub static ANNOTATION_USE_PARENT_TYPE_CHECKER: rt::Const<*const i8> = rt::Const:
 pub static ANNOTATION_CPP_OBJECT_LAYOUT_DEFINITION: rt::Const<*const i8> =
     rt::Const::new(c"@cppObjectLayoutDefinition".as_ptr());
 
-// The C++ scope where the hand-written counterpart of a `bitfield struct`'s
-// `base::BitField<...>` typedefs lives, e.g. "JSPromise" or "Map::Bits1".
-// When present, Torque emits drift-detection static_asserts into the per-file
-// <name>-tq.cc.
+/// The C++ scope where the hand-written counterpart of a `bitfield struct`'s
+/// `base::BitField<...>` typedefs lives, e.g. "JSPromise" or "Map::Bits1".
+/// When present, Torque emits drift-detection static_asserts into the per-file
+/// <name>-tq.cc.
 pub static ANNOTATION_CPP_SCOPE: rt::Const<*const i8> = rt::Const::new(c"@cppScope".as_ptr());
 
 pub static ANNOTATION_SAME_ENUM_VALUE_AS: rt::Const<*const i8> = rt::Const::new(c"@sameEnumValueAs".as_ptr());
 
-// Generate C++ accessors with relaxed store semantics.
-// Weak<T> and Tagged<MaybeObject> fields always use relaxed store.
+/// Generate C++ accessors with relaxed store semantics.
+/// Weak<T> and Tagged<MaybeObject> fields always use relaxed store.
 pub static ANNOTATION_CPP_RELAXED_STORE: rt::Const<*const i8> = rt::Const::new(c"@cppRelaxedStore".as_ptr());
 
-// Generate C++ accessors with relaxed load semantics.
+/// Generate C++ accessors with relaxed load semantics.
 pub static ANNOTATION_CPP_RELAXED_LOAD: rt::Const<*const i8> = rt::Const::new(c"@cppRelaxedLoad".as_ptr());
 
-// Generate C++ accessors with release store semantics.
+/// Generate C++ accessors with release store semantics.
 pub static ANNOTATION_CPP_RELEASE_STORE: rt::Const<*const i8> = rt::Const::new(c"@cppReleaseStore".as_ptr());
 
-// Generate C++ accessors with acquire load semantics.
+/// Generate C++ accessors with acquire load semantics.
 pub static ANNOTATION_CPP_ACQUIRE_LOAD: rt::Const<*const i8> = rt::Const::new(c"@cppAcquireLoad".as_ptr());
 
-// Generate BodyDescriptor using IterateCustomWeakPointers.
+/// Generate BodyDescriptor using IterateCustomWeakPointers.
 pub static ANNOTATION_CUSTOM_WEAK_MARKING: rt::Const<*const i8> = rt::Const::new(c"@customWeakMarking".as_ptr());
 
-// Do not generate an interface descriptor for this builtin.
+/// Do not generate an interface descriptor for this builtin.
 pub static ANNOTATION_CUSTOM_INTERFACE_DESCRIPTOR: rt::Const<*const i8> =
     rt::Const::new(c"@customInterfaceDescriptor".as_ptr());
 
-// Automatically generates a call to IncrementUseCounter at the start of a
-// builtin.
+/// Automatically generates a call to IncrementUseCounter at the start of a
+/// builtin.
 pub static ANNOTATION_INCREMENT_USE_COUNTER: rt::Const<*const i8> = rt::Const::new(c"@incrementUseCounter".as_ptr());
 
 pub static ANNOTATION_SUPPORTS_TSA: rt::Const<*const i8> = rt::Const::new(c"@supportsTSA".as_ptr());

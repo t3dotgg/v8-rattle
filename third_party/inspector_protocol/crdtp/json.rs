@@ -20,7 +20,11 @@ use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandle
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status, error};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize};
 
-// Prints |value| to |out| with 4 hex digits, most significant chunk first.
+// =============================================================================
+// json::NewJSONEncoder - for encoding streaming parser events as JSON
+// =============================================================================
+
+/// Prints |value| to |out| with 4 hex digits, most significant chunk first.
 pub unsafe fn PrintHex_string(value: u16, out: *mut string) {
     let mut ii: i32 = 3;
     while ii >= 0 {
@@ -45,13 +49,16 @@ pub unsafe fn PrintHex_vector_u8(value: u16, out: *mut vector_JsType) {
     }
 }
 
-// In the writer below, we maintain a stack of State instances.
-// It is just enough to emit the appropriate delimiters and brackets
-// in JSON.
+/// In the writer below, we maintain a stack of State instances.
+/// It is just enough to emit the appropriate delimiters and brackets
+/// in JSON.
 pub type Container = i32;
 pub mod container {
+    /// Used for the top-level, initial state.
     pub const NONE: i32 = 0;
+    /// Inside a JSON object.
     pub const MAP: i32 = 1;
+    /// Inside a JSON array.
     pub const ARRAY: i32 = 2;
 }
 
@@ -121,20 +128,22 @@ pub unsafe fn Base64Encode_string(in_: *const __Cr_span_af3c9<u8, *const u8>, ou
         ii = ii.wrapping_add(3);
     }
     if ii.wrapping_add(2) <= (*in_).size() {
+        // Process two input bytes.
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
         string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
         string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize));
         string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize));
-        string::push_back(out, b'=' as i8);
+        string::push_back(out, b'=' as i8); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
+        // Process a single input byte.
         let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
         string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
         string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize));
-        string::push_back(out, b'=' as i8);
-        string::push_back(out, b'=' as i8);
+        string::push_back(out, b'=' as i8); // Emit padding.
+        string::push_back(out, b'=' as i8); // Emit padding.
     }
 }
 
@@ -167,6 +176,7 @@ pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>,
         ii = ii.wrapping_add(3);
     }
     if ii.wrapping_add(2) <= (*in_).size() {
+        // Process two input bytes.
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
         vector_JsType::__Cr_push_back_T_780bf(
@@ -181,10 +191,11 @@ pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>,
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(out, b'=');
+        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
+        // Process a single input byte.
         let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
         vector_JsType::__Cr_push_back_T_780bf(
             out,
@@ -194,12 +205,12 @@ pub unsafe fn Base64Encode_vector_u8(in_: *const __Cr_span_af3c9<u8, *const u8>,
             out,
             *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize) as u8,
         );
-        vector_JsType::__Cr_push_back_T_780bf(out, b'=');
-        vector_JsType::__Cr_push_back_T_780bf(out, b'=');
+        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
+        vector_JsType::__Cr_push_back_T_780bf(out, b'='); // Emit padding.
     }
 }
 
-// Implements a handler for JSON parser events to emit a JSON string.
+/// Implements a handler for JSON parser events to emit a JSON string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONEncoder<C> {
@@ -409,15 +420,19 @@ impl JSONEncoder<string> {
                     let mut codepoint: u32;
                     let mut num_bytes_left: i32;
                     if (c & 0xe0) == 0xc0 {
+                        // 2 byte utf8 sequence
                         num_bytes_left = 1;
                         codepoint = (c & 0x1f) as u32;
                     } else if (c & 0xf0) == 0xe0 {
+                        // 3 byte utf8 sequence
                         num_bytes_left = 2;
                         codepoint = (c & 0x0f) as u32;
                     } else if (c & 0xf8) == 0xf0 {
+                        // 4 byte utf8 sequence
                         codepoint = (c & 7) as u32;
                         num_bytes_left = 3;
                     } else {
+                        // invalid leading byte
                         break 'next;
                     }
                     // If we have enough bytes in our input, decode the remaining ones
@@ -797,15 +812,19 @@ impl JSONEncoder<vector_JsType> {
                     let mut codepoint: u32;
                     let mut num_bytes_left: i32;
                     if (c & 0xe0) == 0xc0 {
+                        // 2 byte utf8 sequence
                         num_bytes_left = 1;
                         codepoint = (c & 0x1f) as u32;
                     } else if (c & 0xf0) == 0xe0 {
+                        // 3 byte utf8 sequence
                         num_bytes_left = 2;
                         codepoint = (c & 0x0f) as u32;
                     } else if (c & 0xf8) == 0xf0 {
+                        // 4 byte utf8 sequence
                         codepoint = (c & 7) as u32;
                         num_bytes_left = 3;
                     } else {
+                        // invalid leading byte
                         break 'next;
                     }
                     // If we have enough bytes in our input, decode the remaining ones
@@ -1000,7 +1019,7 @@ impl JSONEncoder<vector_JsType> {
 
     #[inline]
     pub unsafe fn local_Emit_span_const_u8_ref_a0e27(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        vector_JsType::__Cr_insert_T_T_T_539_3e311(
+        vector_JsType::__Cr_insert_T_T_T_542_3e311(
             (*this).out_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
             bytes.begin(),
@@ -1045,6 +1064,16 @@ impl JSONEncoder<vector_JsType> {
     }
 }
 
+// =============================================================================
+// json::NewJSONEncoder - for encoding streaming parser events as JSON
+// =============================================================================
+
+/// Returns a handler object which will write ascii characters to |out|.
+/// |status->ok()| will be false iff the handler routine HandleError() is called.
+/// In that case, we'll stop emitting output.
+/// Except for calling the HandleError routine at any time, the client
+/// code must call the Handle* methods in an order in which they'd occur
+/// in valid JSON; otherwise we may crash (the code uses assert).
 pub unsafe fn NewJSONEncoder_vector_u8_ptr(out: *mut vector_JsType, status: *mut Status) -> unique_ptr_ParserHandler {
     let p_1 = rt::operator_new(size_of::<JSONEncoder<vector_JsType>>()) as *mut JSONEncoder<vector_JsType>;
     JSONEncoder::<vector_JsType>::ctor_vector_u8_ptr(p_1, out, status);
@@ -1056,6 +1085,10 @@ pub unsafe fn NewJSONEncoder(out: *mut string, status: *mut Status) -> unique_pt
     JSONEncoder::<string>::ctor(p_1, out, status);
     unique_ptr_ParserHandler::new_165(p_1 as *mut ParserHandler)
 }
+
+// =============================================================================
+// json::ParseJSON - for receiving streaming parser events for JSON.
+// =============================================================================
 
 pub const kStackLimit: i32 = 300;
 
@@ -1194,7 +1227,7 @@ impl JsonParser<u8> {
         if b'-' == c {
             start = start.add(1);
         }
-        if !Self::ReadInt(start, end, &raw mut start, false) {
+        if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
             return false;
         }
         if start == end {
@@ -1205,7 +1238,7 @@ impl JsonParser<u8> {
         c = *start;
         if b'.' == c {
             start = start.add(1);
-            if !Self::ReadInt(start, end, &raw mut start, true) {
+            if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
             if start == end {
@@ -1227,7 +1260,7 @@ impl JsonParser<u8> {
                     return false;
                 }
             }
-            if !Self::ReadInt(start, end, &raw mut start, true) {
+            if !Self::ReadInt(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
         }
@@ -1459,15 +1492,19 @@ impl JsonParser<u8> {
                 let mut codepoint: u32;
                 let mut num_bytes_left: i32;
                 if (c & 0xe0) == 0xc0 {
+                    // 2 byte utf8 sequence
                     num_bytes_left = 1;
                     codepoint = (c & 0x1f) as u32;
                 } else if (c & 0xf0) == 0xe0 {
+                    // 3 byte utf8 sequence
                     num_bytes_left = 2;
                     codepoint = (c & 0x0f) as u32;
                 } else if (c & 0xf8) == 0xf0 {
+                    // 4 byte utf8 sequence
                     codepoint = (c & 7) as u32;
                     num_bytes_left = 3;
                 } else {
+                    // invalid leading byte
                     return false;
                 }
                 // If we have enough bytes in our inpput, decode the remaining ones
@@ -1503,8 +1540,8 @@ impl JsonParser<u8> {
                     continue;
                 }
                 codepoint = codepoint.wrapping_sub(0x10000);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16);
+                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16); // high surrogate
+                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16); // low surrogate
                 continue;
             }
             if 92 != c {
@@ -1802,7 +1839,7 @@ impl JsonParser<u16> {
         if b'-' as u16 == c {
             start = start.add(1);
         }
-        if !Self::ReadInt_u16_ptr(start, end, &raw mut start, false) {
+        if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ false) {
             return false;
         }
         if start == end {
@@ -1813,7 +1850,7 @@ impl JsonParser<u16> {
         c = *start;
         if b'.' as u16 == c {
             start = start.add(1);
-            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, true) {
+            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
             if start == end {
@@ -1835,7 +1872,7 @@ impl JsonParser<u16> {
                     return false;
                 }
             }
-            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, true) {
+            if !Self::ReadInt_u16_ptr(start, end, &raw mut start, /* allow_leading_zeros= */ true) {
                 return false;
             }
         }
@@ -2079,15 +2116,19 @@ impl JsonParser<u16> {
                 let mut codepoint: u32;
                 let mut num_bytes_left: i32;
                 if (c & 0xe0) == 0xc0 {
+                    // 2 byte utf8 sequence
                     num_bytes_left = 1;
                     codepoint = (c & 0x1f) as u32;
                 } else if (c & 0xf0) == 0xe0 {
+                    // 3 byte utf8 sequence
                     num_bytes_left = 2;
                     codepoint = (c & 0x0f) as u32;
                 } else if (c & 0xf8) == 0xf0 {
+                    // 4 byte utf8 sequence
                     codepoint = (c & 7) as u32;
                     num_bytes_left = 3;
                 } else {
+                    // invalid leading byte
                     return false;
                 }
                 // If we have enough bytes in our inpput, decode the remaining ones
@@ -2123,8 +2164,8 @@ impl JsonParser<u16> {
                     continue;
                 }
                 codepoint = codepoint.wrapping_sub(0x10000);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16);
-                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16);
+                vector_u16::__Cr_push_back_T_780bf(output, (codepoint >> 10).wrapping_add(0xd800) as u16); // high surrogate
+                vector_u16::__Cr_push_back_T_780bf(output, (codepoint & 0x3ff).wrapping_add(0xdc00) as u16); // low surrogate
                 continue;
             }
             if 92 != c {
@@ -2326,6 +2367,10 @@ impl JsonParser<u16> {
     }
 }
 
+// =============================================================================
+// json::ParseJSON - for receiving streaming parser events for JSON
+// =============================================================================
+
 pub unsafe fn ParseJSON(chars: __Cr_span_af3c9<u8, *const u8>, handler: *mut ParserHandler) {
     let mut parser = JsonParser::<u8>::new(handler);
     JsonParser::<u8>::Parse(&raw mut parser, chars.data(), chars.size());
@@ -2336,9 +2381,9 @@ pub unsafe fn ParseJSON_span_const_u16(chars: __Cr_span_af3c9<u16, *const u16>, 
     JsonParser::<u16>::Parse_u16_ptr(&raw mut parser, chars.data(), chars.size());
 }
 
-// =============================================================================
-// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
-// =============================================================================
+/// =============================================================================
+/// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
+/// =============================================================================
 pub unsafe fn ConvertCBORToJSONTmpl_string(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut string) -> Status {
     let mut status = Status::new();
     let mut json_writer = NewJSONEncoder(json, &raw mut status);
@@ -2364,6 +2409,10 @@ pub unsafe fn ConvertCBORToJSON_vector_u8_ptr(
 ) -> Status {
     ConvertCBORToJSONTmpl_vector_u8(cbor, json)
 }
+
+// =============================================================================
+// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
+// =============================================================================
 
 pub unsafe fn ConvertCBORToJSON(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut string) -> Status {
     ConvertCBORToJSONTmpl_string(cbor, json)

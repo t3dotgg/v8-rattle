@@ -39,6 +39,12 @@ impl LocalHeap {
         }
     }
 
+    /// Execute the callback while the local heap is parked. All threads must
+    /// always park via these methods, not directly with `ParkedScope`.
+    /// The callback must be a callable object, expecting either no parameters or a
+    /// const ParkedScope&, which serves as a witness for parking. The first
+    /// variant checks if we are on the main thread or not. Use the other two
+    /// variants if this already known.
     #[inline(always)]
     pub unsafe fn internal_ExecuteWhileParked_Lambda_Lambda_87_9b603(
         this: *mut Self,

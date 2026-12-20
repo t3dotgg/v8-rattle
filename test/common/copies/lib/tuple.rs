@@ -217,6 +217,8 @@ impl tuple_df19 {
     }
 }
 
+// get
+
 #[inline]
 pub unsafe fn get_0_5477(__t: *mut tuple_b790) -> *mut unique_ptr___thread_struct {
     __Cr___tuple_leaf_ee905::<0, unique_ptr___thread_struct>::__Cr_get_de6a9(

@@ -11,9 +11,9 @@ use crate::src::base::bit_field::{
 };
 
 impl BitField_i32_61_3_usize {
-    // A type U mask of bit field.  To use all bits of a type U of x bits
-    // in a bitfield without compiler warnings we have to compute 2^x
-    // without using a shift count of x in the computation.
+    /// A type U mask of bit field.  To use all bits of a type U of x bits
+    /// in a bitfield without compiler warnings we have to compute 2^x
+    /// without using a shift count of x in the computation.
     pub const base_kShift_e74dd: i32 = 61;
 
     pub const base_kMask_495e4: usize = 16140901064495857664;
@@ -60,13 +60,13 @@ impl BitSetComputer_bool_1_31_u32 {
 
     pub const base_kMask_781d0: i32 = (1 << 1) - 1;
 
-    // Extract T data for a given item from data.
+    /// Extract T data for a given item from data.
     #[inline]
     pub unsafe fn base_decode_u32_i32_dd6d0(data: u32, item: i32) -> bool {
         (data.wrapping_shr(Self::base_shift_i32_330ae(item) as u32) & Self::base_kMask_781d0 as u32) != 0
     }
 
-    // Return the encoding for a store of value for item in previous.
+    /// Return the encoding for a store of value for item in previous.
     #[inline]
     pub unsafe fn encode_u32_i32_bool(previous: u32, item: i32, value: bool) -> u32 {
         let shift_value = Self::base_shift_i32_330ae(item);

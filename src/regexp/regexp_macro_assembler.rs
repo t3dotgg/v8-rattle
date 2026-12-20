@@ -91,13 +91,18 @@ impl RegExpMacroAssembler {
         (*this).backtrack_limit_ != JSRegExp::kNoBacktrackLimit
     }
 
+    /// The maximal number of pushes between stack checks. Users must supply
+    /// kCheckStackLimit flag to push operations (instead of kNoStackLimitCheck)
+    /// at least once for every stack_limit() pushes that are executed.
     pub unsafe fn stack_limit_slack_slot_count(this: *const Self) -> i32 { Stack::kStackLimitSlackSlotCount }
 
     pub unsafe fn CanReadUnaligned(this: *const Self) -> bool {
         kUnalignedReadSupported && (*v8_flags.p()).enable_regexp_unaligned_accesses.to_bool()
     }
 
-    // static
+    /// Compare two-byte strings case insensitively.
+    ///
+    /// Called from generated code.
     pub unsafe fn CaseInsensitiveCompareNonUnicode(
         byte_offset1: usize,
         byte_offset2: usize,
@@ -125,7 +130,6 @@ impl RegExpMacroAssembler {
         1
     }
 
-    // static
     pub unsafe fn CaseInsensitiveCompareUnicode(
         byte_offset1: usize,
         byte_offset2: usize,
@@ -203,7 +207,11 @@ pub unsafe fn Hash(ranges: *const ZoneList<CharacterRange>) -> u32 {
 }
 
 #[inline]
-pub unsafe fn MaskEndOfRangeMarker(c: u32) -> u32 { c & 0xffff }
+pub unsafe fn MaskEndOfRangeMarker(c: u32) -> u32 {
+    // CharacterRanges may use 0x10ffff as the end-of-range marker irrespective
+    // of whether the regexp IsUnicode or not; translate the marker value here.
+    c & 0xffff
+}
 
 pub unsafe fn RangeArrayLengthFor(ranges: *const ZoneList<CharacterRange>) -> u32 {
     let int_ranges_length = ZoneList::<CharacterRange>::length(ranges);
@@ -272,13 +280,14 @@ pub unsafe fn MakeRangeArray(
         );
         let to = MaskEndOfRangeMarker((*r).to());
         if i == ranges_length.wrapping_sub(1) && to == kMaxUInt16 as u32 {
+            // Avoid overflow by leaving the last range open-ended.
             break;
         }
         FixedIntegerArrayBase::<u16, ByteArray>::set(
             range_array.internal_op_arrow_const_e867b().op_arrow(),
             i.wrapping_mul(2).wrapping_add(1),
             to.wrapping_add(1) as u16,
-        );
+        ); // Exclusive.
     }
     range_array
 }
@@ -309,7 +318,16 @@ impl NativeRegExpMacroAssembler {
 }
 
 impl RegExpMacroAssembler {
-    // static
+    /// `raw_byte_array` is a ByteArray containing a set of character ranges,
+    /// where ranges are encoded as uint16_t elements:
+    ///
+    ///  [from0, to0, from1, to1, ..., fromN, toN], or
+    ///  [from0, to0, from1, to1, ..., fromN]  (open-ended last interval).
+    ///
+    /// fromN is inclusive, toN is exclusive. Returns zero if not in a range,
+    /// non-zero otherwise.
+    ///
+    /// Called from generated code.
     pub unsafe fn IsCharacterInRangeArray(current_char: u32, raw_byte_array: usize) -> u32 {
         // Use uint32_t to avoid complexity around bool return types (which may be
         // optimized to use only the least significant byte).
@@ -340,6 +358,9 @@ impl RegExpMacroAssembler {
                 RegExpMacroAssembler_IsCharacterInRangeArray_kTrue
             };
         }
+        // Binary search for the matching range. `ranges` is encoded as
+        // [from0, to0, from1, to1, ..., fromN, toN], or
+        // [from0, to0, from1, to1, ..., fromN] (open-ended last interval).
         let mut mid: i32 = 0;
         let mut lower: i32 = 0;
         let mut upper = ranges_len as i32;
@@ -371,13 +392,14 @@ impl RegExpMacroAssembler {
     }
 }
 
-// Use uint32_t to avoid complexity around bool return types (which may be
-// optimized to use only the least significant byte).
+/// Use uint32_t to avoid complexity around bool return types (which may be
+/// optimized to use only the least significant byte).
 pub const RegExpMacroAssembler_IsCharacterInRangeArray_kTrue: u32 = 1;
 
 pub const RegExpMacroAssembler_IsCharacterInRangeArray_kFalse: u32 = 0;
 
 impl RegExpMacroAssembler {
+    /// Check that we are not in the middle of a surrogate pair.
     pub unsafe fn CheckNotInSurrogatePair(this: *mut Self, cp_offset: i32, on_failure: *mut Label) {
         let mut ok = Label::new();
         // Check that current character is not a trail surrogate.
@@ -406,6 +428,7 @@ impl RegExpMacroAssembler {
         ((**(this as *const *const RegExpMacroAssembler_vtable)).Bind)(this, &raw mut ok);
     }
 
+    /// Step forward by 1 character/code point in the unanchored search loop.
     pub unsafe fn UnanchoredAdvance(this: *mut Self, unicode: bool, on_failure: *mut Label) {
         if unicode && Self::mode(this) == Self::UC16 {
             // 2-byte Unicode mode: Step forward by 1 code point dynamically.
@@ -812,6 +835,8 @@ impl RegExpMacroAssembler {
         ((**(this as *const *const RegExpMacroAssembler_vtable)).GoTo)(this, &raw mut loop_);
     }
 
+    /// Check whether a special character class has custom support for more
+    /// optimized code.
     pub unsafe fn CanOptimizeSpecialClassRanges(this: *const Self, character_set: StandardCharacterSet) -> bool {
         if character_set == standard_character_set::kNotWhitespace {
             // The emitted code for generic character classes is good enough.
@@ -825,6 +850,22 @@ impl RegExpMacroAssembler {
     }
 
     pub unsafe fn SkipUntilOneOfMasked3(this: *mut Self, args: *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args) {
+        // The base implementation for architectures that don't implement simd
+        // optimizations.
+        //
+        // See the definition of the kSkipUntilOneOfMasked3 peephole bytecode
+        // for more context. The initial bytecode sequence is:
+        //
+        // sequence offset name
+        // bc0   0  SkipUntilBitInTable
+        // bc1  24  Load4CurrentChars
+        // bc2  30  AndCheck4Chars
+        // bc3  40  AdvanceCpAndGoto
+        // bc4  48  Load4CurrentChars
+        // bc5  54  AndCheck4Chars
+        // bc6  64  AndCheck4Chars
+        // bc7  74  AndCheckNot4Chars
+
         let mut bc0_skip_until_bit_in_table = Label::new();
         let mut bc1_load_4_current_chars = Label::new();
         let mut bc3_advance_cp_and_goto = Label::new();
@@ -890,8 +931,9 @@ impl RegExpMacroAssembler {
 }
 
 impl NativeRegExpMacroAssembler {
-    // This method may only be called after an interrupt.
-    // static
+    /// Called from generated code.
+    /// This method may only be called after an interrupt.
+    /// static
     pub unsafe fn CheckStackGuardState(
         isolate: *mut Isolate,
         start_index: i32,
@@ -908,6 +950,12 @@ impl NativeRegExpMacroAssembler {
         let mut check = StackLimitCheck::new(isolate);
         let js_has_overflowed = StackLimitCheck::JsHasOverflowed(&raw const check, gap);
         if call_origin == RegExp::kFromJs {
+            // Direct calls from JavaScript can be interrupted in two ways:
+            // 1. A real stack overflow, in which case we let the caller throw the
+            //    exception.
+            // 2. The stack guard was used to interrupt execution for another purpose,
+            //    forcing the call through the runtime system.
+
             // Bug(v8:9540) Investigate why this method is called from JS although no
             // stackoverflow or interrupt is pending on ARM64. We return 0 in this case
             // to continue execution normally.
@@ -980,7 +1028,7 @@ impl NativeRegExpMacroAssembler {
         return_value
     }
 
-    // Returns a {Result} sentinel, or the number of successful matches.
+    /// Returns a {Result} sentinel, or the number of successful matches.
     pub unsafe fn Match(
         regexp_data: DirectHandle<IrRegExpData>,
         subject: DirectHandle<String_>,
@@ -990,6 +1038,10 @@ impl NativeRegExpMacroAssembler {
         previous_index: i32,
         isolate: *mut Isolate,
     ) -> i32 {
+        // No allocations before calling the regexp, but we can't use
+        // DisallowGarbageCollection, since regexps might be preempted, and another
+        // thread might do allocation anyway.
+
         let mut subject_ptr = subject.internal_op_deref_const_6bcd5();
         // Character offsets into string.
         let start_offset = previous_index;
@@ -1049,7 +1101,6 @@ impl NativeRegExpMacroAssembler {
         res
     }
 
-    // static
     pub unsafe fn ExecuteForTesting(
         input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start_offset: i32,
@@ -1075,7 +1126,7 @@ impl NativeRegExpMacroAssembler {
         )
     }
 
-    // Returns a {Result} sentinel, or the number of successful matches.
+    /// Returns a {Result} sentinel, or the number of successful matches.
     pub unsafe fn Execute(
         input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start_offset: i32,
@@ -1088,6 +1139,8 @@ impl NativeRegExpMacroAssembler {
         regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
     ) -> i32 {
         let code = IrRegExpData::code(regexp_data.op_arrow(), IsolateForSandbox::new_Isolate(isolate), is_one_byte);
+        // Ensure code is in sync with subject strings 1-byte/2-byte.
+        // Code should always be RegExp JIT code (no trampoline).
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Code::kind(code.op_arrow()), code_kind::REGEXP);
         rt::check!(_cmp, V8_Fatal, c"code->kind() == CodeKind::REGEXP");
         let call_origin = RegExp::kFromRuntime;
@@ -1115,7 +1168,7 @@ impl NativeRegExpMacroAssembler {
     }
 }
 
-// clang-format off
+/// clang-format off
 pub static RegExpMacroAssembler_word_character_map_: rt::Const<[u8; 256]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0,
@@ -1129,7 +1182,14 @@ pub static RegExpMacroAssembler_word_character_map_: rt::Const<[u8; 256]> = rt::
 ]);
 
 impl NativeRegExpMacroAssembler {
-    // static
+    // clang-format on
+
+    /// Called from RegExp if the backtrack stack limit is hit. Tries to expand
+    /// the stack. Returns the new stack-pointer if successful, or returns 0 if
+    /// unable to grow the stack.
+    /// This function must not trigger a garbage collection.
+    ///
+    /// Called from generated code.
     pub unsafe fn GrowStack(isolate: *mut Isolate) -> usize {
         let regexp_stack = Isolate::regexp_stack(isolate);
         let old_size = Stack::memory_size(regexp_stack);
@@ -1351,15 +1411,15 @@ pub static RegExpMacroAssembler_VTABLE: rt::Const<(rt::VTable<RegExpMacroAssembl
     },));
 
 impl RegExpMacroAssembler {
-    // The implementation must be able to handle at least:
+    /// The implementation must be able to handle at least:
     pub const kMaxRegisterCount: i32 = 1 << 16;
 
     pub const kMaxRegister: i32 = Self::kMaxRegisterCount - 1;
 
     pub const kMaxCaptures: i32 = (Self::kMaxRegister - 1) / 2;
 
-    // Note the minimum value is chosen s.t. a negated valid offset is also a
-    // valid offset.
+    /// Note the minimum value is chosen s.t. a negated valid offset is also a
+    /// valid offset.
     pub const kMaxCPOffset: i32 = (1 << 15) - 1;
 
     pub const kMinCPOffset: i32 = -Self::kMaxCPOffset;
@@ -1371,7 +1431,7 @@ impl RegExpMacroAssembler {
     pub const kTableMask: i32 = Self::kTableSize - 1;
 }
 
-// Type of input string to generate code for.
+/// Type of input string to generate code for.
 pub type RegExpMacroAssembler_Mode = u32;
 impl RegExpMacroAssembler {
     pub const LATIN1: RegExpMacroAssembler_Mode = 1;
@@ -1380,8 +1440,8 @@ impl RegExpMacroAssembler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // This function is called when code generation is aborted, so that
-    // the assembler could clean up internal data structures.
+    /// This function is called when code generation is aborted, so that
+    /// the assembler could clean up internal data structures.
     #[inline]
     pub unsafe fn AbortedCodeGeneration(this: *mut Self) {}
 
@@ -1503,12 +1563,12 @@ impl RegExpMacroAssembler {
         false
     }
 
-    // Dispatches on bits [shift, shift + log2(table_size)) of the current
-    // character: control continues at the code offset stored in the table at
-    // index (current_character >> shift) & (table_size - 1). table_size is a
-    // power of two. The caller later emits the table data in place via
-    // EmitTableSwitchTable, once every target label is bound. Only emitted
-    // when CanTableSwitchOnBits() is true.
+    /// Dispatches on bits [shift, shift + log2(table_size)) of the current
+    /// character: control continues at the code offset stored in the table at
+    /// index (current_character >> shift) & (table_size - 1). table_size is a
+    /// power of two. The caller later emits the table data in place via
+    /// EmitTableSwitchTable, once every target label is bound. Only emitted
+    /// when CanTableSwitchOnBits() is true.
     #[inline]
     pub unsafe fn CanTableSwitchOnBits(this: *mut Self) -> bool { false }
 
@@ -1522,16 +1582,16 @@ impl RegExpMacroAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Control-flow integrity:
-    // Define a jump target and bind a label.
+    /// Control-flow integrity:
+    /// Define a jump target and bind a label.
     #[inline]
     pub unsafe fn BindJumpTarget(this: *mut Self, label: *mut Label) {
         ((**(this as *const *const RegExpMacroAssembler_vtable)).Bind)(this, label);
     }
 
-    // Default value for bounds_check_limit.
-    // If set to this default sentinel, bounds_check_offset is computed based on
-    // `cp_offset` and `characters` using `CalculateBoundsCheckOffset()`.
+    /// Default value for bounds_check_limit.
+    /// If set to this default sentinel, bounds_check_offset is computed based on
+    /// `cp_offset` and `characters` using `CalculateBoundsCheckOffset()`.
     pub const kDefaultBoundsCheckOffset: i32 = i32::MIN;
 }
 
@@ -1555,40 +1615,40 @@ impl RegExpMacroAssembler {
     pub const kX64Implementation: RegExpMacroAssembler_IrregexpImplementation = 9;
     pub const kBytecodeImplementation: RegExpMacroAssembler_IrregexpImplementation = 10;
 
-    // Controls after how many backtracks irregexp should abort execution.  If it
-    // can fall back to the experimental engine (see `set_can_fallback`), it will
-    // return the appropriate error code, otherwise it will return the number of
-    // matches found so far (perhaps none).
+    /// Controls after how many backtracks irregexp should abort execution.  If it
+    /// can fall back to the experimental engine (see `set_can_fallback`), it will
+    /// return the appropriate error code, otherwise it will return the number of
+    /// matches found so far (perhaps none).
     #[inline]
     pub unsafe fn set_backtrack_limit(this: *mut Self, backtrack_limit: u32) {
         (*this).backtrack_limit_ = backtrack_limit;
     }
 
-    // Set whether or not irregexp can fall back to the experimental engine on
-    // excessive backtracking.  The number of backtracks considered excessive can
-    // be controlled with set_backtrack_limit.
+    /// Set whether or not irregexp can fall back to the experimental engine on
+    /// excessive backtracking.  The number of backtracks considered excessive can
+    /// be controlled with set_backtrack_limit.
     #[inline]
     pub unsafe fn set_can_fallback(this: *mut Self, val: bool) { (*this).can_fallback_ = val; }
 
-    // Whether any op touched the backtrack stack (a push, pop or stackpointer
-    // transfer) while emitting the body.  Set as the body emits and read back at
-    // GetCode time; a pattern that never backtracks skips the backtrack stack
-    // setup and the fail label push below.
+    /// Whether any op touched the backtrack stack (a push, pop or stackpointer
+    /// transfer) while emitting the body.  Set as the body emits and read back at
+    /// GetCode time; a pattern that never backtracks skips the backtrack stack
+    /// setup and the fail label push below.
     #[inline]
     pub unsafe fn backtrack_stack_used(this: *const Self) -> bool { (*this).backtrack_stack_used_ }
 
-    // The fail label: the bottom-of-stack backtrack target that exhausting all
-    // real backtracks pops to fail the match.  Set once by the compiler; drivers
-    // other than the compiler (the bytecode-to-native code generator, tests)
-    // leave it unset and emit their own as part of the body.
+    /// The fail label: the bottom-of-stack backtrack target that exhausting all
+    /// real backtracks pops to fail the match.  Set once by the compiler; drivers
+    /// other than the compiler (the bytecode-to-native code generator, tests)
+    /// leave it unset and emit their own as part of the body.
     #[inline]
     pub unsafe fn set_fail_label(this: *mut Self, label: *mut Label) { (*this).fail_label_ = label; }
 
-    // Whether GetCode pushes the fail label from the entry prologue instead of
-    // relying on the compiler's up-front PushBacktrack.  Deferring lets the
-    // prologue observe the final backtrack_stack_used() and omit it for patterns
-    // that never backtrack.  Overridden by the assemblers implementing the
-    // elision (x64, arm64).
+    /// Whether GetCode pushes the fail label from the entry prologue instead of
+    /// relying on the compiler's up-front PushBacktrack.  Deferring lets the
+    /// prologue observe the final backtrack_stack_used() and omit it for patterns
+    /// that never backtrack.  Overridden by the assemblers implementing the
+    /// elision (x64, arm64).
     #[inline]
     pub unsafe fn prologue_pushes_fail_label(this: *const Self) -> bool { false }
 }
@@ -1600,8 +1660,8 @@ impl RegExpMacroAssembler {
     pub const GLOBAL: RegExpMacroAssembler_GlobalMode = 2;
     pub const GLOBAL_UNICODE: RegExpMacroAssembler_GlobalMode = 3;
 
-    // Set whether the regular expression has the global flag.  Exiting due to
-    // a failure in a global regexp may still mean success overall.
+    /// Set whether the regular expression has the global flag.  Exiting due to
+    /// a failure in a global regexp may still mean success overall.
     #[inline]
     pub unsafe fn set_global_mode(this: *mut Self, mode: RegExpMacroAssembler_GlobalMode) {
         (*this).global_mode_ = mode;
@@ -1634,7 +1694,7 @@ impl RegExpMacroAssembler {
     #[inline]
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 
-    // Byte size of chars in the string to match (decided by the Mode argument).
+    /// Byte size of chars in the string to match (decided by the Mode argument).
     #[inline]
     pub unsafe fn char_size(this: *const Self) -> i32 { Self::mode(this) as i32 }
 
@@ -1653,7 +1713,7 @@ impl RegExpMacroAssembler {
     #[inline]
     pub unsafe fn fail_label(this: *const Self) -> *mut Label { (*this).fail_label_ }
 
-    // Which mode to generate code for (LATIN1 or UC16).
+    /// Which mode to generate code for (LATIN1 or UC16).
     #[inline]
     pub unsafe fn mode(this: *const Self) -> RegExpMacroAssembler_Mode { (*this).mode_ }
 }
@@ -1932,17 +1992,17 @@ pub static NativeRegExpMacroAssembler_VTABLE: rt::Const<(rt::VTable<NativeRegExp
         },
     },));
 
-// Result of calling generated native RegExp code.
-// RETRY: Something significant changed during execution, and the matching
-//        should be retried from scratch.
-// EXCEPTION: Something failed during execution. If no exception has been
-//            thrown, it's an internal out-of-memory, and the caller should
-//            throw the exception.
-// FAILURE: Matching failed.
-// SUCCESS: Matching succeeded, and the output array has been filled with
-//          capture positions.
-// FALLBACK_TO_EXPERIMENTAL: Execute the regexp on this subject using the
-//                           experimental engine instead.
+/// Result of calling generated native RegExp code.
+/// RETRY: Something significant changed during execution, and the matching
+///        should be retried from scratch.
+/// EXCEPTION: Something failed during execution. If no exception has been
+///            thrown, it's an internal out-of-memory, and the caller should
+///            throw the exception.
+/// FAILURE: Matching failed.
+/// SUCCESS: Matching succeeded, and the output array has been filled with
+///          capture positions.
+/// FALLBACK_TO_EXPERIMENTAL: Execute the regexp on this subject using the
+///                           experimental engine instead.
 pub type NativeRegExpMacroAssembler_Result_ = i32;
 impl NativeRegExpMacroAssembler {
     pub const FAILURE: NativeRegExpMacroAssembler_Result_ = RegExp::kInternalRegExpFailure;

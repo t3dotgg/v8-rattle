@@ -4,8 +4,8 @@
 //
 // From include/v8-json.h
 
-// *
-// A JSON Parser and Stringifier.
+/// *
+/// A JSON Parser and Stringifier.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSON {

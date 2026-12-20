@@ -36,12 +36,12 @@ use crate::lib::third_party::abseil_cpp::absl::base::internal::scheduling_mode::
 use crate::lib::third_party::abseil_cpp::absl::base::internal::spinlock_wait::{SpinLockWaitTransition, SpinLockWake};
 use crate::third_party::abseil_cpp::absl::status::statusor::BadStatusOrAccess_InitWhat_Lambda;
 
-// once_flag
-//
-// Objects of this type are used to distinguish calls to `call_once()` and
-// ensure the provided function is only invoked once across all threads. This
-// type is not copyable or movable. However, it has a `constexpr`
-// constructor, and is safe to use as a namespace-scoped global variable.
+/// once_flag
+///
+/// Objects of this type are used to distinguish calls to `call_once()` and
+/// ensure the provided function is only invoked once across all threads. This
+/// type is not copyable or movable. However, it has a `constexpr`
+/// constructor, and is safe to use as a namespace-scoped global variable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct once_flag {
@@ -55,8 +55,8 @@ impl once_flag {
     }
 }
 
-// Disables scheduling while on stack when scheduling mode is non-cooperative.
-// No effect for cooperative scheduling modes.
+/// Disables scheduling while on stack when scheduling mode is non-cooperative.
+/// No effect for cooperative scheduling modes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulingHelper {
@@ -87,16 +87,20 @@ impl SchedulingHelper {
     }
 }
 
-// Bit patterns for call_once state machine values.  Internal implementation
-// detail, not for use by clients.
-//
-// The bit patterns are arbitrarily chosen from unlikely values, to aid in
-// debugging.  However, kOnceInit must be 0, so that a zero-initialized
-// once_flag will be valid for immediate use.
+/// Bit patterns for call_once state machine values.  Internal implementation
+/// detail, not for use by clients.
+///
+/// The bit patterns are arbitrarily chosen from unlikely values, to aid in
+/// debugging.  However, kOnceInit must be 0, so that a zero-initialized
+/// once_flag will be valid for immediate use.
 pub type Enum = u32;
 pub const kOnceInit: Enum = 0;
 pub const kOnceRunning: Enum = 0x65C2937B;
 pub const kOnceWaiter: Enum = 0x05A308D2;
+/// A very small constant is chosen for kOnceDone so that it fit in a single
+/// compare with immediate instruction for most common ISAs.  This is verified
+/// for x86, POWER and ARM.
+/// Random Number
 pub const kOnceDone: Enum = 221;
 
 pub unsafe fn CallOnceImpl_Lambda(
@@ -129,7 +133,7 @@ pub unsafe fn CallOnceImpl_Lambda(
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
-    }
+    } // else *control is already kOnceDone
 }
 
 pub static CallOnceImpl_trans: rt::Const<[SpinLockWaitTransition; 3]> = rt::Const::new([
@@ -143,6 +147,30 @@ pub unsafe fn ControlWord(flag: *mut once_flag) -> *mut __Cr_atomic_d82f7<u32, _
     &raw mut (*flag).control_
 }
 
+/// call_once()
+///
+/// For all invocations using a given `once_flag`, invokes a given `fn` exactly
+/// once across all threads. The first call to `call_once()` with a particular
+/// `once_flag` argument (that does not throw an exception) will run the
+/// specified function with the provided `args`; other calls with the same
+/// `once_flag` argument will not run the function, but will wait
+/// for the provided function to finish running (if it is still running).
+///
+/// This mechanism provides a safe, simple, and fast mechanism for one-time
+/// initialization in a multi-threaded process.
+///
+/// Example:
+///
+/// class MyInitClass {
+///  public:
+///  ...
+///  mutable absl::once_flag once_;
+///
+///  MyInitClass* init() const {
+///    absl::call_once(once_, &MyInitClass::Init, this);
+///    return ptr_;
+///  }
+///
 pub unsafe fn call_once_Lambda(flag: *mut once_flag, fn_: *mut BadStatusOrAccess_InitWhat_Lambda) {
     let once = ControlWord(flag);
     let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(

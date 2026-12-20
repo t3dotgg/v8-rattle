@@ -271,12 +271,11 @@ pub unsafe fn PrintDouble(os: *mut ostream, val: f64) {
 impl HeapObject {
     pub unsafe fn Print(this: *mut Self) { Self::Print_Tagged_Object(Tagged_Object::new_HeapObject_ptr(this)); }
 
-    // static
     pub unsafe fn Print_Tagged_Object(obj: Tagged_Object) { Print(obj); }
 
-    // static
     pub unsafe fn Print_Tagged_Object_ostream_ref(obj: Tagged_Object, os: *mut ostream) { Print_ostream_ref(obj, os); }
 
+    /// Dispatched behavior.
     pub unsafe fn HeapObjectShortPrint(this: *mut Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(op_shl(os, &AsHex::Address(Self::ptr(this))), c" ".as_ptr());
         // ShortPrint of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
@@ -1526,12 +1525,12 @@ impl HeapObject {
     }
 }
 
-// ShortPrint of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
-// PropertyCell, ContextCell, etc.) recursively calls ShortPrint on nested
-// tagged fields. With in-sandbox memory corruption, an attacker can construct
-// arbitrarily deep chains or cycles of such objects to exhaust the native
-// stack during diagnostic printing. Limit the recursion depth to prevent
-// stack overflows.
+/// ShortPrint of various object types (e.g. JSPrimitiveWrapper, Tuple2, Cell,
+/// PropertyCell, ContextCell, etc.) recursively calls ShortPrint on nested
+/// tagged fields. With in-sandbox memory corruption, an attacker can construct
+/// arbitrarily deep chains or cycles of such objects to exhaust the native
+/// stack during diagnostic printing. Limit the recursion depth to prevent
+/// stack overflows.
 rt::thread_local! { pub static HeapObject_HeapObjectShortPrint_recursion_depth: i32; }
 
 impl HeapNumber {
@@ -1539,7 +1538,7 @@ impl HeapNumber {
 }
 
 impl Name {
-    // TODO(cbruni): remove once the new maptracer is in place.
+    /// TODO(cbruni): remove once the new maptracer is in place.
     pub unsafe fn NameShortPrint(this: *mut Self) {
         if Is_String_(&raw const (*this).base.base) {
             PrintF(
@@ -1581,7 +1580,7 @@ impl Name {
         }
     }
 
-    // TODO(cbruni): remove once the new maptracer is in place.
+    /// TODO(cbruni): remove once the new maptracer is in place.
     pub unsafe fn NameShortPrint_span_i8(this: *mut Self, str_: __Cr_span_af3c9<i8, *mut i8>) -> i32 {
         if Is_String_(&raw const (*this).base.base) {
             SNPrintF(
@@ -1660,6 +1659,7 @@ impl Map {
         DescriptorArray::PrintDescriptors(Self::instance_descriptors(this).op_arrow(), os);
     }
 
+    /// Dispatched behavior.
     pub unsafe fn MapPrint(this: *mut Self, os: *mut ostream) {
         let is_meta_map = IsMetaMap_HeapObject_ptr(this as *const HeapObject);
         let is_extended_map = Is_ExtendedMap(this as *const HeapObject);
@@ -1907,6 +1907,7 @@ impl Map {
 }
 
 impl DescriptorArray {
+    /// Print all the descriptors.
     pub unsafe fn PrintDescriptors(this: *mut Self, os: *mut ostream) {
         let mut range_1 = InternalIndex_Range::new(Self::number_of_descriptors(this) as usize);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -1985,6 +1986,9 @@ pub unsafe fn GetObjectFromRaw(object: *mut rt::c_void) -> Tagged_Object {
     Tagged_Object::new_usize(object_ptr)
 }
 
+///
+/// The following functions are used by our gdb macros.
+///
 pub unsafe fn _v8_internal_Get_Object(object: *mut rt::c_void) -> Tagged_Object { GetObjectFromRaw(object) }
 
 pub unsafe fn _As_AbstractCode_Tagged_HeapObject_ref(obj: *mut Tagged_HeapObject) -> *mut *mut AbstractCode {
@@ -7367,6 +7371,7 @@ pub unsafe extern "C" fn _v8_internal_Print_Object_c(p0: *mut rt::c_void) { _v8_
 
 pub unsafe fn _v8_internal_Print_Object(object: *mut rt::c_void) { Print(GetObjectFromRaw(object)); }
 
+/// Used by lldb_visualizers.py to create a representation of a V8 object.
 pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut string, object: *mut rt::c_void) {
     rt::local!(strm, stringstream);
     stringstream::ctor(strm);
@@ -7517,8 +7522,8 @@ pub unsafe fn _v8_internal_Print_StackTraceConcise() {
     );
 }
 
-// This class is easy to navigate in a GUI debugger and not intended for
-// use elsewhere.
+/// This class is easy to navigate in a GUI debugger and not intended for
+/// use elsewhere.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTraceDebugDetails {
@@ -7557,6 +7562,7 @@ impl StackTraceDebugDetails {
     }
 }
 
+/// Used by lldb_visualizers.py to create a representation of the V8 stack.
 pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDetails, isolate: *mut Isolate) {
     *ret = vector_StackTraceDebugDetails::new();
     let _stack = rt::guard(ret);

@@ -244,6 +244,7 @@ impl InstructionSelector {
         }
     }
 
+    /// Visit code for the entire graph with the included schedule.
     pub unsafe fn SelectInstructions(this: *mut Self) -> __Cr_optional_15d95<u8> {
         // Mark the inputs of all phis in loop headers as used.
         rt::local!(blocks, ZoneVector<*mut Block>);
@@ -352,6 +353,10 @@ impl InstructionSelector {
         }
     }
 
+    // ===========================================================================
+    // ============= Architecture-independent code emission methods. =============
+    // ===========================================================================
+
     pub unsafe fn Emit_u32_InstructionOperand_usize_InstructionOperand(
         this: *mut Self,
         opcode: u32,
@@ -404,7 +409,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 2] = [a, b];
-        let input_count: usize = size_of::<[i8; 2]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -429,7 +434,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 3] = [a, b, c];
-        let input_count: usize = size_of::<[i8; 3]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -455,7 +460,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 4] = [a, b, c, d];
-        let input_count: usize = size_of::<[i8; 4]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -482,7 +487,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 5] = [a, b, c, d, e];
-        let input_count: usize = size_of::<[i8; 5]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -510,7 +515,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 6] = [a, b, c, d, e, f];
-        let input_count: usize = size_of::<[i8; 6]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -540,7 +545,7 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let output_count = if output.IsInvalid() { 0i32 } else { 1i32 } as usize;
         let mut inputs: [InstructionOperand; 8] = [a, b, c, d, e, f, g, h];
-        let input_count: usize = size_of::<[i8; 8]>();
+        let input_count: usize = rt::len(&raw const inputs);
         Self::Emit_u32_usize_InstructionOperand_ptr_usize_Instruct(
             this,
             opcode,
@@ -588,10 +593,24 @@ impl InstructionSelector {
         instr
     }
 
+    /// Checks that node is in the current schedule block.
     pub unsafe fn InCurrentBlock(this: *const Self, node: OpIndex) -> bool {
         Self::block(this, Self::schedule(this), node) as *const Block == (*this).current_block_
     }
 
+    // ===========================================================================
+    // ============ Architecture-independent graph covering methods. =============
+    // ===========================================================================
+
+    /// Used in pattern matching during code generation.
+    /// Check if {node} can be covered while generating code for the current
+    /// instruction. A node can be covered if {user} holds its single use edge
+    /// (directly or via an implicitly covered intermediate input), no previously
+    /// selected instruction already requires {node}'s value in a register, the
+    /// two are in the same basic block, and there are no side-effects in-between.
+    /// The single-use, unused-register, and effect checks are crucial for
+    /// soundness, even for pure nodes (since covering a pure node can in turn
+    /// cover an effectful input).
     pub unsafe fn CanCover(this: *const Self, user: OpIndex, node: OpIndex) -> bool {
         // 1. Both {user} and {node} must be in the same basic block.
         if !Self::InCurrentBlock(this, node) {
@@ -648,6 +667,29 @@ impl InstructionSelector {
         true
     }
 
+    /// Used in pattern matching during code generation.
+    /// This function checks that {node} and {user} are in the same basic block,
+    /// and that {user} is the only user of {node} in this basic block.  This
+    /// check guarantees that there are no users of {node} scheduled between
+    /// {node} and {user}, and thus we can select a single instruction for both
+    /// nodes, if such an instruction exists. This check can be used for example
+    /// when selecting instructions for:
+    ///   n = Int32Add(a, b)
+    ///   c = Word32Compare(n, 0, cond)
+    ///   Branch(c, true_label, false_label)
+    /// Here we can generate a flag-setting add instruction, even if the add has
+    /// uses in other basic blocks, since the flag-setting add instruction will
+    /// still generate the result of the addition and not just set the flags.
+    /// However, if we had uses of the add in the same basic block, we could have:
+    ///   n = Int32Add(a, b)
+    ///   o = OtherOp(n, ...)
+    ///   c = Word32Compare(n, 0, cond)
+    ///   Branch(c, true_label, false_label)
+    /// where we cannot select the add and the compare together.  If we were to
+    /// select a flag-setting add instruction for Word32Compare and Int32Add while
+    /// visiting Word32Compare, we would then have to select an instruction for
+    /// OtherOp *afterwards*, which means we would attempt to use the result of
+    /// the add before we have defined it.
     pub unsafe fn IsOnlyUserOfNodeInSameBlock(this: *const Self, user: OpIndex, node: OpIndex) -> bool {
         let bb_user = Self::block(this, Self::schedule(this), user);
         let bb_node = Self::block(this, Self::schedule(this), node);
@@ -788,14 +830,19 @@ impl InstructionSelector {
         core::mem::forget(_virtual_registers);
     }
 
+    /// Checks if {node} was already defined, and therefore code was already
+    /// generated for it.
     pub unsafe fn IsDefined(this: *const Self, node: OpIndex) -> bool {
         BitVector::Contains(&raw const (*this).defined_, node.id() as i32)
     }
 
+    /// Inform the instruction selection that {node} was just defined.
     pub unsafe fn MarkAsDefined(this: *mut Self, node: OpIndex) {
         BitVector::Add(&raw mut (*this).defined_, node.id() as i32);
     }
 
+    /// Checks if {node} has any uses, and therefore code has to be generated for
+    /// it. Always returns {true} if the node has effect IsRequiredWhenUnused.
     pub unsafe fn IsUsed(this: *const Self, node: OpIndex) -> bool {
         if !ShouldSkipOptimizationStep() && ShouldSkipOperation((*this).base.Get(V_AnyOrNone::new_OpIndex(node))) {
             return false;
@@ -806,6 +853,8 @@ impl InstructionSelector {
         BitVector::Contains(&raw const (*this).used_, node.id() as i32)
     }
 
+    /// Checks if {node} has any uses, and therefore code has to be generated for
+    /// it. Ignores the IsRequiredWhenUnused effect.
     pub unsafe fn IsReallyUsed(this: *const Self, node: OpIndex) -> bool {
         if !ShouldSkipOptimizationStep() && ShouldSkipOperation((*this).base.Get(V_AnyOrNone::new_OpIndex(node))) {
             return false;
@@ -813,15 +862,20 @@ impl InstructionSelector {
         BitVector::Contains(&raw const (*this).used_, node.id() as i32)
     }
 
+    /// Inform the instruction selection that {node} has at least one use and we
+    /// will need to generate code for it.
     pub unsafe fn MarkAsUsed(this: *mut Self, node: OpIndex) {
         BitVector::Add(&raw mut (*this).used_, node.id() as i32);
     }
 
+    /// Gets the effect level of {node}.
     pub unsafe fn GetEffectLevel(this: *const Self, node: OpIndex) -> i32 {
         let id = node.id() as usize;
         *ZoneVector::<i32>::op_index_const(&raw const (*this).effect_level_, id)
     }
 
+    /// Gets the effect level of {node}, appropriately adjusted based on
+    /// continuation flags if the node is a branch.
     pub unsafe fn GetEffectLevel_FlagsContinuation_ptr(
         this: *const Self,
         node: OpIndex,
@@ -837,11 +891,14 @@ impl InstructionSelector {
         }
     }
 
+    /// Sets the effect level of {node}.
     pub unsafe fn SetEffectLevel(this: *mut Self, node: OpIndex, effect_level: i32) {
         let id = node.id() as usize;
         *ZoneVector::<i32>::op_index(&raw mut (*this).effect_level_, id) = effect_level;
     }
 
+    /// Check if we can generate loads and stores of ExternalConstants relative
+    /// to the roots register.
     pub unsafe fn CanAddressRelativeToRootsRegister(this: *const Self, reference: *const ExternalReference) -> bool {
         // There are two things to consider here:
         // 1. enable_roots_relative_addressing_: Can we address everything on the heap
@@ -858,6 +915,8 @@ impl InstructionSelector {
         this_root_relative_offset_is_constant
     }
 
+    /// Inform the register allocation of the representation of the unallocated
+    /// operand {op}.
     pub unsafe fn MarkAsRepresentation_InstructionOperand_ref(
         this: *mut Self,
         rep: MachineRepresentation,
@@ -867,6 +926,8 @@ impl InstructionSelector {
         InstructionSequence::MarkAsRepresentation(Self::sequence(this), rep, unalloc.virtual_register());
     }
 
+    /// Inform the register allocation of the representation of the value produced
+    /// by {node}.
     pub unsafe fn MarkAsRepresentation(this: *mut Self, rep: MachineRepresentation, node: OpIndex) {
         InstructionSequence::MarkAsRepresentation(Self::sequence(this), rep, Self::GetVirtualRegister(this, node));
     }
@@ -905,6 +966,11 @@ pub unsafe fn OperandForDeopt(
             | constant_op_kind::kCompressedHeapObject
             | constant_op_kind::kTrustedHeapObject => {
                 if !CanBeTaggedOrCompressedPointer(rep) {
+                    // If we have inconsistent static and dynamic types, e.g. if we
+                    // smi-check a string, we can get here with a heap object that
+                    // says it is a smi. In that case, we return an invalid instruction
+                    // operand, which will be interpreted as an optimized-out value.
+
                     // TODO(jarin) Ideally, we should turn the current instruction
                     // into an abort (we should never execute it).
                     return InstructionOperand::new();
@@ -1098,6 +1164,8 @@ pub unsafe fn AddOperandToStateValueDescriptor(
                 RegisterRepresentation::Word64().base,
             ) && type_.representation() == machine_representation::kWord32
             {
+                // 64 to 32-bit conversion is implicit in turboshaft.
+                // TODO(nicohartmann@): Fix this once we have explicit truncations.
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
             let instr_op =
@@ -1224,7 +1292,7 @@ pub unsafe fn AddOperandToStateValueDescriptor(
 pub const AddOperandToStateValueDescriptor_kInputCount: i32 = 1 + 1;
 
 impl InstructionSelector {
-    // Returns the number of instruction operands added to inputs.
+    /// Returns the number of instruction operands added to inputs.
     pub unsafe fn AddInputsToFrameStateDescriptor(
         this: *mut Self,
         descriptor: *mut FrameStateDescriptor,
@@ -1238,6 +1306,7 @@ impl InstructionSelector {
         let state = Operation::Cast::<FrameStateOp>(Graph::Get(Self::schedule(this), state_node));
         let mut it = FrameStateData::iterator((*state).data, FrameStateOp::state_values(state));
         let mut entries: usize = 0;
+        // initial_size is only used for debug.
         if !FrameStateDescriptor::outer_state(descriptor).is_null() {
             entries = entries.wrapping_add(Self::AddInputsToFrameStateDescriptor(
                 this,
@@ -1336,6 +1405,8 @@ impl InstructionSelector {
         entries
     }
 
+    /// [0-3] operand instructions with no output, uses labels for true and false
+    /// blocks of the continuation.
     pub unsafe fn EmitWithContinuation(this: *mut Self, opcode: u32, cont: *mut FlagsContinuation) -> *mut Instruction {
         Self::compiler_EmitWithContinuation_u32_usize_InstructionOperand_ptr_usize_Instruct_0803d(
             this,
@@ -1378,7 +1449,7 @@ impl InstructionSelector {
             opcode,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const inputs),
             &raw mut inputs as *mut InstructionOperand,
             cont,
         )
@@ -1398,7 +1469,7 @@ impl InstructionSelector {
             opcode,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            size_of::<[i8; 3]>(),
+            rt::len(&raw const inputs),
             &raw mut inputs as *mut InstructionOperand,
             cont,
         )
@@ -1542,7 +1613,7 @@ impl InstructionSelector {
         )
     }
 
-    // TODO(manoskouk): Consider adding LoadTrustedPointer.
+    /// TODO(manoskouk): Consider adding LoadTrustedPointer.
     pub unsafe fn IsTrappingLoad(this: *const Self, node: OpIndex) -> bool {
         if (*(*this).base.Get(V_AnyOrNone::new_OpIndex(node))).opcode == opcode::kSimd128LoadTransform {
             return true;
@@ -1599,9 +1670,9 @@ impl InstructionSelector {
     }
 }
 
-// An internal helper class for generating the operands to calls.
-// TODO(bmeurer): Get rid of the CallBuffer business and make
-// InstructionSelector::VisitCall platform independent instead.
+/// An internal helper class for generating the operands to calls.
+/// TODO(bmeurer): Get rid of the CallBuffer business and make
+/// InstructionSelector::VisitCall platform independent instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallBuffer {
@@ -1650,6 +1721,7 @@ impl CallBuffer {
 
     #[inline]
     pub unsafe fn frame_state_value_count(this: *const Self) -> usize {
+        // Include deopt id.
         if (*this).frame_state_descriptor.is_null() {
             0
         } else {
@@ -1659,8 +1731,13 @@ impl CallBuffer {
 }
 
 impl InstructionSelector {
-    // TODO(bmeurer): Get rid of the CallBuffer business and make
-    // InstructionSelector::VisitCall platform independent instead.
+    /// Initialize the call buffer with the InstructionOperands, nodes, etc,
+    /// corresponding
+    /// to the inputs and outputs of the call.
+    /// {call_code_immediate} to generate immediate operands to calls of code.
+    /// {call_address_immediate} to generate immediate operands to address calls.
+    /// TODO(bmeurer): Get rid of the CallBuffer business and make
+    /// InstructionSelector::VisitCall platform independent instead.
     pub unsafe fn InitializeCallBuffer(
         this: *mut Self,
         node: OpIndex,
@@ -1909,6 +1986,7 @@ impl InstructionSelector {
         // arg 1               : deoptimization id.
         // arg 2 - arg (n + 2) : value inputs to the frame state.
         let mut frame_state_entries: usize = 0;
+        // frame_state_entries is only used for debug.
         if !(*buffer).frame_state_descriptor.is_null() {
             let mut frame_state = frame_state_opt.value();
             // If it was a syntactic tail call we need to drop the current frame and
@@ -2175,6 +2253,11 @@ pub unsafe fn increment_effect_level_for_node(selector: *mut InstructionSelector
 }
 
 impl InstructionSelector {
+    // ===========================================================================
+    // ============= Architecture-specific graph covering methods. ===============
+    // ===========================================================================
+
+    /// Visit nodes in the given block and generate code.
     pub unsafe fn VisitBlock(this: *mut Self, block: *const Block) {
         (*this).current_block_ = block;
         let mut current_num_instructions = InstructionSelector_VisitBlock_Lambda_1461 { this_: this };
@@ -2482,6 +2565,9 @@ impl InstructionSelector {
         }
     }
 
+    /// ===========================================================================
+    /// ============= Vector instruction (SIMD) helper fns. =======================
+    /// ===========================================================================
     pub unsafe fn VisitI8x16RelaxedSwizzle(this: *mut Self, node: OpIndex) { Self::VisitI8x16Swizzle(this, node); }
 
     pub unsafe fn VisitStackPointerGreaterThan(this: *mut Self, node: OpIndex) {
@@ -2668,7 +2754,7 @@ impl InstructionSelector {
             code,
             1,
             &raw mut outputs as *mut InstructionOperand,
-            size_of::<[i8; 5]>(),
+            rt::len(&raw const inputs),
             &raw mut inputs as *mut InstructionOperand,
             1,
             &raw mut temps as *mut InstructionOperand,
@@ -2771,7 +2857,11 @@ impl InstructionSelector {
 
     pub unsafe fn VisitBitcastSmiToWord(this: *mut Self, node: OpIndex) { Self::EmitIdentity(this, node); }
 
+    // 64 bit targets do not implement the following instructions.
+
     pub unsafe fn VisitInt32PairAdd(this: *mut Self, p1: OpIndex) {
+        // 64 bit targets do not implement the following instructions.
+
         FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
     }
 
@@ -2932,6 +3022,8 @@ impl InstructionSelector {
         let index = (*parameter).parameter_index;
         let mut g = OperandGenerator::new(this);
         if (*this).param_instructions_start_ == -1 {
+            // ParameterOps are only present at the beginning of the entry block (and
+            // thus visited last during the reverse iteration in `VisitBlock`).
             (*this).param_instructions_start_ =
                 ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions_) as i32;
         }
@@ -3079,28 +3171,37 @@ impl InstructionSelector {
             )
         {
             Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
-        } else if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 }>(
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<DidntThrowOp>::turboshaft_opcode_2ed47 }>(
             value_op,
         ) {
-            if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(value_op)
-            {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            } else if !Operation::turboshaft_Is_const_1005_d8ecd::<
-                { OperationT::<AtomicWord32PairOp>::turboshaft_opcode_3b5c3 },
-            >(value_op)
-            {
-                if Operation::turboshaft_Is_const_1005_d8ecd::<
-                    { OperationT::<Simd128LoadPairDeinterleaveOp>::turboshaft_opcode_7db2d },
-                >(value_op)
-                {
-                    Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
-                } else {
-                    FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
-                }
-            }
+            // Nothing to do here?
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<CallOp>::turboshaft_opcode_d52f4 }>(
+            value_op,
+        ) {
+            // Call projections need to be behind the call's DidntThrow.
+            rt::fatal!(V8_Fatal, c"unreachable code");
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<
+            { OperationT::<AtomicWord32PairOp>::turboshaft_opcode_3b5c3 },
+        >(value_op)
+        {
+            // Nothing to do here.
+        } else if Operation::turboshaft_Is_const_1005_d8ecd::<
+            { OperationT::<Simd128LoadPairDeinterleaveOp>::turboshaft_opcode_7db2d },
+        >(value_op)
+        {
+            Self::MarkAsUsed(this, ProjectionOp::input(projection).base);
+        } else {
+            FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
         }
     }
 
+    /// When we want to do branch-if-overflow fusion, we need to be mindful of the
+    /// 1st projection of the OverflowBinop:
+    ///   - If it has no uses, all good, we can do the fusion.
+    ///   - If it has any uses, then they must all be already defined: doing the
+    ///     fusion will lead to emitting the 1st projection, and any non-defined
+    ///     operation is earlier in the graph by construction, which means that it
+    ///     won't be able to use the 1st projection that will now be defined later.
     pub unsafe fn CanDoBranchIfOverflowFusion(this: *mut Self, binop: OpIndex) -> bool {
         let graph = Self::turboshaft_graph(this) as *const Graph;
         // Getting the 1st projection. Projections are always emitted right after the
@@ -3136,6 +3237,10 @@ impl InstructionSelector {
             if Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<PhiOp>::turboshaft_opcode_bc690 }>(
                 (*this).base.Get(V_AnyOrNone::new_OpIndex(use_)),
             ) {
+                // If {projection0} is used by a Phi in the current block, then it has to
+                // be a loop phi, and {projection0} has to be its backedge value. This
+                // doesn't prevent scheduling {projection0} now, since anyways it
+                // necessarily needs to be scheduled after the Phi.
                 continue;
             }
             // {use} is not defined yet (and is not a special case), which means that
@@ -3336,6 +3441,7 @@ impl InstructionSelector {
                 opcode = EncodeCallDescriptorFlags(kArchCallWasmFunctionIndirect, flags);
             }
             CallDescriptor::kResumeWasmContinuation => {
+                // Should be called via Builtin::kWasmFXResume.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             CallDescriptor::kCallBuiltinPointer => {
@@ -3525,28 +3631,28 @@ impl InstructionSelector {
         Self::VisitWordCompareZero(this, branch_node, BranchOp::condition(branch).base, &raw mut cont);
     }
 
-    // When a DeoptimizeIf/DeoptimizeUnless/Branch depends on a BinopOverflow, the
-    // InstructionSelector can sometimes generate a fuse instruction covering both
-    // the BinopOverflow and the DeoptIf/Branch, and the final emitted code will
-    // look like:
-    //
-    //     r = BinopOverflow
-    //     jo branch_target/deopt_target
-    //
-    // When this fusing fails, the final code looks like:
-    //
-    //     r = BinopOverflow
-    //     o = sete  // sets overflow bit
-    //     cmp o, 0
-    //     jnz branch_target/deopt_target
-    //
-    // To be able to fuse tue BinopOverflow and the DeoptIf/Branch, the 1st
-    // projection (Projection[0], which contains the actual result) must already be
-    // scheduled (and a few other conditions must be satisfied, see
-    // InstructionSelectorXXX::VisitWordCompareZero).
-    // TryPrepareScheduleFirstProjection is thus called from
-    // VisitDeoptimizeIf/VisitBranch and detects if the 1st
-    // projection could be scheduled now, and, if so, defines it.
+    /// When a DeoptimizeIf/DeoptimizeUnless/Branch depends on a BinopOverflow, the
+    /// InstructionSelector can sometimes generate a fuse instruction covering both
+    /// the BinopOverflow and the DeoptIf/Branch, and the final emitted code will
+    /// look like:
+    ///
+    ///     r = BinopOverflow
+    ///     jo branch_target/deopt_target
+    ///
+    /// When this fusing fails, the final code looks like:
+    ///
+    ///     r = BinopOverflow
+    ///     o = sete  // sets overflow bit
+    ///     cmp o, 0
+    ///     jnz branch_target/deopt_target
+    ///
+    /// To be able to fuse tue BinopOverflow and the DeoptIf/Branch, the 1st
+    /// projection (Projection[0], which contains the actual result) must already be
+    /// scheduled (and a few other conditions must be satisfied, see
+    /// InstructionSelectorXXX::VisitWordCompareZero).
+    /// TryPrepareScheduleFirstProjection is thus called from
+    /// VisitDeoptimizeIf/VisitBranch and detects if the 1st
+    /// projection could be scheduled now, and, if so, defines it.
     pub unsafe fn TryPrepareScheduleFirstProjection(this: *mut Self, maybe_projection: OpIndex) {
         // The DeoptimizeIf/Branch condition is not a projection.
         let projection = (*this).base.turboshaft_TryCast_V_AnyOrNone_const_100_a00ff::<ProjectionOp, { OperationT::<ProjectionOp>::turboshaft_opcode_f33da }>(V_AnyOrNone::new_OpIndex(maybe_projection));
@@ -3649,6 +3755,9 @@ impl InstructionSelector {
 
     pub unsafe fn VisitTrapIf(this: *mut Self, node: OpIndex) {
         let trap_if = (*this).base.Cast::<TrapIfOp>(V_AnyOrNone::new_OpIndex(node));
+        // FrameStates are only used for wasm traps inlined in JS. In that case the
+        // trap node will be lowered (replaced) before instruction selection.
+        // Therefore any TrapIf node has only one input.
         let mut cont =
             FlagsContinuation::ForTrap(if (*trap_if).negated { kEqual } else { kNotEqual }, (*trap_if).trap_id);
         Self::VisitWordCompareZero(this, node, TrapIfOp::condition(trap_if).base, &raw mut cont);
@@ -3776,6 +3885,8 @@ impl InstructionSelector {
         );
     }
 
+    /// Visit the node for the control flow at the end of the block, generating
+    /// code if necessary.
     pub unsafe fn VisitControl(this: *mut Self, block: *const Block) {
         let op = Block::turboshaft_LastOperation_Graph_ref_const_70277(block, Self::schedule(this)) as *const Operation;
         let node = Graph::Index(Self::schedule(this), op);
@@ -3806,6 +3917,7 @@ impl InstructionSelector {
                 let fbranch = (*branch).if_false;
                 if tbranch == fbranch {
                     Self::VisitGoto(this, tbranch);
+                    // Cascade CCMP handled the branch.
                 } else {
                     Self::VisitBranch(this, node, tbranch, fbranch);
                 }
@@ -3879,6 +3991,7 @@ impl InstructionSelector {
         }
     }
 
+    /// Visit the node and generate code, if any.
     pub unsafe fn VisitNode(this: *mut Self, node: OpIndex) {
         TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
         let op = (*this).base.Get(V_AnyOrNone::new_OpIndex(node));
@@ -3891,8 +4004,11 @@ impl InstructionSelector {
             | opcode::kDeoptimize
             | opcode::kSwitch
             | opcode::kCheckException
-            | opcode::kWasmTrap => {}
+            | opcode::kWasmTrap => {
+                // Those are already handled in VisitControl.
+            }
             opcode::kParameter => {
+                // Parameters should always be scheduled to the first block.
                 let type_ = Linkage::GetParameterType(
                     Self::linkage(this),
                     (*Operation::Cast_const::<ParameterOp>(op)).parameter_index,
@@ -3968,6 +4084,7 @@ impl InstructionSelector {
                                 return;
                             }
                             _ => {
+                                // Invalid combination.
                                 rt::fatal!(V8_Fatal, c"unreachable code");
                             }
                         }
@@ -4347,6 +4464,7 @@ impl InstructionSelector {
                             Self::VisitFloat32Sqrt(this, node);
                             return;
                         }
+                        // Those operations are only supported on 64 bit.
                         float_unary_op_kind::kSilenceNaN
                         | float_unary_op_kind::kLog
                         | float_unary_op_kind::kLog2
@@ -4723,7 +4841,10 @@ impl InstructionSelector {
                 // or not.
             }
             opcode::kDidntThrow => {
-                if !Block::begin((*this).current_block_).op_eq(node) {
+                if Block::begin((*this).current_block_).op_eq(node) {
+                    // In this case, the Call has been generated at the `CheckException`
+                    // already.
+                } else {
                     Self::VisitCall(
                         this,
                         DidntThrowOp::throwing_operation(Operation::Cast_const::<DidntThrowOp>(op)),
@@ -4976,6 +5097,7 @@ impl InstructionSelector {
                 Self::VisitStackSlot(this, node);
             }
             opcode::kFrameState => {
+                // FrameState is covered as part of calls.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             opcode::kLoadRootRegister => {
@@ -4993,6 +5115,8 @@ impl InstructionSelector {
             }
             opcode::kSelect => {
                 let select = Operation::Cast_const::<SelectOp>(op);
+                // If there is a Select, then it should only be one that is supported by
+                // the machine, and it should be meant to be implementation with cmove.
                 Self::MarkAsRepresentation_RegisterRepresentation(this, (*select).rep, node);
                 Self::VisitSelect(this, node);
             }
@@ -6378,6 +6502,7 @@ impl InstructionSelector {
                 Self::MarkAsSimd128(this, projection1.value());
                 Self::VisitSimd128LoadPairDeinterleave(this, node);
             }
+            // SIMD256
             opcode::kSimd256Constant => {
                 let constant = Operation::Cast_const::<Simd256ConstantOp>(op);
                 Self::MarkAsSimd256(this, node);
@@ -7210,6 +7335,15 @@ impl InstructionSelector {
     }
 
     pub unsafe fn ZeroExtendsWord32ToWord64(this: *mut Self, node: OpIndex, recursion_depth: i32) -> bool {
+        // To compute whether a Node sets its upper 32 bits to zero, there are three
+        // cases.
+        // 1. Phi node, with a computed result already available in phi_states_:
+        //    Read the value from phi_states_.
+        // 2. Phi node, with no result available in phi_states_ yet:
+        //    Recursively check its inputs, and store the result in phi_states_.
+        // 3. Anything else:
+        //    Call the architecture-specific ZeroExtendsWord32ToWord64NoPhis.
+
         // Limit recursion depth to avoid the possibility of stack overflow on very
         // large functions.
         let kMaxRecursionDepth: i32 = 100;
@@ -7364,7 +7498,8 @@ impl InstructionSelector {
         desc
     }
 
-    // static
+    /// Swaps the two first input operands of the node, to help match shuffles
+    /// to specific architectural instructions.
     pub unsafe fn SwapShuffleInputs(this: *mut Self, view: *mut InstructionSelector_SimdShuffleView) {
         InstructionSelector_SimdShuffleView::SwapInputs(view);
     }
@@ -7413,6 +7548,11 @@ impl InstructionSelector {
     }
 }
 
+/// `supports_float_cmp` indicates whether the target architecture has a
+/// conditional compare that can consume floating-point comparisons (e.g.
+/// ARM64's fccmp). x64 has no float ccmp and must pass false, otherwise a
+/// matched float chain would reach the arch get_opcode with a Float rep and
+/// hit UNREACHABLE().
 pub unsafe fn GetFlagsCondition(
     node: OpIndex,
     selector: *mut InstructionSelector,
@@ -7466,22 +7606,29 @@ pub unsafe fn GetFlagsCondition(
     __Cr_optional_15d95::<u8>::__Cr_new_nullopt_t_f03a1(nullopt)
 }
 
-// Search through AND, OR and comparisons.
-// To make life a little easier, we currently don't handle combining two logic
-// operations. There are restrictions on what logical combinations can be
-// performed with ccmp, so this implementation builds a ccmp chain from the LHS
-// of the tree while combining one more compare from the RHS at each step. So,
-// currently, if we discover a pattern like this:
-//   logic(logic(cmp, cmp), logic(cmp, cmp))
-// The search will fail from the outermost logic operation, but it will succeed
-// for the two inner operations. This will result in, suboptimal, codegen:
-//   cmp
-//   ccmp
-//   cset x
-//   cmp
-//   ccmp
-//   cset y
-//   logic x, y
+/// Search through AND, OR and comparisons to find a chain of comparisons
+/// that can be combined into conditional compare instructions.
+/// `supports_test_pattern` indicates whether the target architecture can fold an
+/// `(x & mask) == 0` comparison into a TEST-style conditional compare (x64's
+/// ctest). ARM64 has no TEST in its ccmp chain and must pass false, otherwise a
+/// matched TEST node would reach the arch get_opcode with is_test=true and hit
+/// its DCHECK (debug) or silently emit a wrong cmp (release).
+/// Search through AND, OR and comparisons.
+/// To make life a little easier, we currently don't handle combining two logic
+/// operations. There are restrictions on what logical combinations can be
+/// performed with ccmp, so this implementation builds a ccmp chain from the LHS
+/// of the tree while combining one more compare from the RHS at each step. So,
+/// currently, if we discover a pattern like this:
+///   logic(logic(cmp, cmp), logic(cmp, cmp))
+/// The search will fail from the outermost logic operation, but it will succeed
+/// for the two inner operations. This will result in, suboptimal, codegen:
+///   cmp
+///   ccmp
+///   cset x
+///   cmp
+///   ccmp
+///   cset y
+///   logic x, y
 pub unsafe fn FindCompareChain(
     user: OpIndex,
     node: OpIndex,
@@ -7564,7 +7711,10 @@ pub unsafe fn FindCompareChain(
                 && InstructionSelector::CanCover(selector, node, ComparisonOp::left::<Any>(comparison).base)
             {
                 return __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_T_389_124fd(
-                    Zone::internal_New_T_102_41a51::<CompareChainNode>(zone, CompareChainNode::new(node, kEqual, true)),
+                    Zone::internal_New_T_102_41a51::<CompareChainNode>(
+                        zone,
+                        CompareChainNode::new(node, kEqual, /* is_test= */ true),
+                    ),
                 );
             }
             let mut maybe_negated = FindCompareChain(
@@ -7592,6 +7742,9 @@ pub unsafe fn FindCompareChain(
     __Cr_optional_15d95::<*mut CompareChainNode>::__Cr_new_nullopt_t_f4201(nullopt)
 }
 
+/// Extract the operands for a flag-setting node. For TEST nodes,
+/// the operands come from the inner BitwiseAnd; for CMP nodes,
+/// they come directly from the ComparisonOp.
 pub unsafe fn GetFlagSettingOperands(
     node: *const CompareChainNode,
     selector: *mut InstructionSelector,
@@ -7617,93 +7770,93 @@ pub unsafe fn GetFlagSettingOperands(
     }
 }
 
-// Overview -------------------------------------------------------------------
-//
-// A compare operation will generate a 'user condition', which is the
-// FlagCondition of the opcode. For this algorithm, we generate the default
-// flags from the LHS of the logic op, while the RHS is used to predicate the
-// new ccmp. Depending on the logical user, those conditions are either used
-// as-is or negated:
-// > For OR, the generated ccmp will negate the LHS condition for its predicate
-//   while the default flags are taken from the RHS.
-// > For AND, the generated ccmp will take the LHS condition for its predicate
-//   while the default flags are a negation of the RHS.
-//
-// The new ccmp will now generate a user condition of its own, and this is
-// always forwarded from the RHS.
-//
-// Chaining compares, including with OR, needs to be equivalent to combining
-// all the results with AND, and NOT.
-//
-// AND Example ----------------------------------------------------------------
-//
-//  cmpA      cmpB
-//   |         |
-// condA     condB
-//   |         |
-//   --- AND ---
-//
-// As the AND becomes the ccmp, it is predicated on condA and the cset is
-// predicated on condB. The user of the ccmp is always predicated on the
-// condition from the RHS of the logic operation. The default flags are
-// not(condB) so cset only produces one when both condA and condB are true:
-//   cmpA
-//   ccmpB not(condB), condA
-//   cset condB
-//
-// OR Example -----------------------------------------------------------------
-//
-//  cmpA      cmpB
-//   |         |
-// condA     condB
-//   |         |
-//   --- OR  ---
-//
-//                    cmpA          cmpB
-//   equivalent ->     |             |
-//                    not(condA)  not(condB)
-//                     |             |
-//                     ----- AND -----
-//                            |
-//                           NOT
-//
-// In this case, the input conditions to the AND (the ccmp) have been negated
-// so the user condition and default flags have been negated compared to the
-// previous example. The cset still uses condB because it is negated twice:
-//   cmpA
-//   ccmpB condB, not(condA)
-//   cset condB
-//
-// Combining AND and OR -------------------------------------------------------
-//
-//  cmpA      cmpB    cmpC
-//   |         |       |
-// condA     condB    condC
-//   |         |       |
-//   --- AND ---       |
-//        |            |
-//       OR -----------
-//
-//  equivalent -> cmpA      cmpB      cmpC
-//                 |         |         |
-//               condA     condB  not(condC)
-//                 |         |         |
-//                 --- AND ---         |
-//                      |              |
-//                     NOT             |
-//                      |              |
-//                     AND -------------
-//                      |
-//                     NOT
-//
-// For this example the 'user condition', coming out, of the first ccmp is
-// condB but it is negated as the input predicate for the next ccmp as that
-// one is performing an OR:
-//   cmpA
-//   ccmpB not(condB), condA
-//   ccmpC condC, not(condB)
-//   cset condC
-//
+/// Overview -------------------------------------------------------------------
+///
+/// A compare operation will generate a 'user condition', which is the
+/// FlagCondition of the opcode. For this algorithm, we generate the default
+/// flags from the LHS of the logic op, while the RHS is used to predicate the
+/// new ccmp. Depending on the logical user, those conditions are either used
+/// as-is or negated:
+/// > For OR, the generated ccmp will negate the LHS condition for its predicate
+///   while the default flags are taken from the RHS.
+/// > For AND, the generated ccmp will take the LHS condition for its predicate
+///   while the default flags are a negation of the RHS.
+///
+/// The new ccmp will now generate a user condition of its own, and this is
+/// always forwarded from the RHS.
+///
+/// Chaining compares, including with OR, needs to be equivalent to combining
+/// all the results with AND, and NOT.
+///
+/// AND Example ----------------------------------------------------------------
+///
+///  cmpA      cmpB
+///   |         |
+/// condA     condB
+///   |         |
+///   --- AND ---
+///
+/// As the AND becomes the ccmp, it is predicated on condA and the cset is
+/// predicated on condB. The user of the ccmp is always predicated on the
+/// condition from the RHS of the logic operation. The default flags are
+/// not(condB) so cset only produces one when both condA and condB are true:
+///   cmpA
+///   ccmpB not(condB), condA
+///   cset condB
+///
+/// OR Example -----------------------------------------------------------------
+///
+///  cmpA      cmpB
+///   |         |
+/// condA     condB
+///   |         |
+///   --- OR  ---
+///
+///                    cmpA          cmpB
+///   equivalent ->     |             |
+///                    not(condA)  not(condB)
+///                     |             |
+///                     ----- AND -----
+///                            |
+///                           NOT
+///
+/// In this case, the input conditions to the AND (the ccmp) have been negated
+/// so the user condition and default flags have been negated compared to the
+/// previous example. The cset still uses condB because it is negated twice:
+///   cmpA
+///   ccmpB condB, not(condA)
+///   cset condB
+///
+/// Combining AND and OR -------------------------------------------------------
+///
+///  cmpA      cmpB    cmpC
+///   |         |       |
+/// condA     condB    condC
+///   |         |       |
+///   --- AND ---       |
+///        |            |
+///       OR -----------
+///
+///  equivalent -> cmpA      cmpB      cmpC
+///                 |         |         |
+///               condA     condB  not(condC)
+///                 |         |         |
+///                 --- AND ---         |
+///                      |              |
+///                     NOT             |
+///                      |              |
+///                     AND -------------
+///                      |
+///                     NOT
+///
+/// For this example the 'user condition', coming out, of the first ccmp is
+/// condB but it is negated as the input predicate for the next ccmp as that
+/// one is performing an OR:
+///   cmpA
+///   ccmpB not(condB), condA
+///   ccmpC condC, not(condB)
+///   cset condC
+///
 pub unsafe fn CombineFlagSettingOps(
     logic_node: *mut CompareChainNode,
     selector: *mut InstructionSelector,
@@ -7719,6 +7872,7 @@ pub unsafe fn CombineFlagSettingOps(
     let mut lhs = CompareChainNode::lhs(logic_node) as *const CompareChainNode;
     let mut rhs = CompareChainNode::rhs(logic_node) as *const CompareChainNode;
     if !CompareSequence::HasCompare(sequence) {
+        // This is the beginning of the conditional compare chain.
         // Allow architecture to reorder the initial cmp/ccmp pair for better
         // immediate encoding (e.g., ARM64 ccmp has smaller immediate range).
         if adjust_initial_order.is_some() {
@@ -7770,6 +7924,10 @@ pub unsafe fn CombineFlagSettingOps(
     CompareChainNode::SetCondition(logic_node, user_condition);
 }
 
+/// Build a conditional compare chain from the given node.
+/// Finds the compare chain, validates it, runs CombineFlagSettingOps on all
+/// logic nodes, and computes the final condition. The caller is responsible
+/// for emitting the actual instructions via an arch-specific VisitCompareChain.
 pub unsafe fn TryBuildConditionalCompareChain(
     selector: *mut InstructionSelector,
     zone: *mut Zone,
@@ -7790,6 +7948,21 @@ pub unsafe fn TryBuildConditionalCompareChain(
     if !FlagsContinuation::IsBranch(cont) && !FlagsContinuation::IsTrap(cont) {
         return false;
     }
+    // Instead of:
+    //  cmp x0, y0
+    //  cset cc0
+    //  cmp x1, y1
+    //  cset cc1
+    //  and/orr
+    // Try to merge logical combinations of flags into:
+    //  cmp x0, y0
+    //  ccmp x1, y1 ..
+    //  cset ..
+    // So, for AND:
+    //  (cset cc1 (ccmp x1 y1 !cc1 cc0 (cmp x0, y0)))
+    // and for ORR:
+    //  (cset cc1 (ccmp x1 y1 cc1 !cc0 (cmp x0, y0))
+
     // Look for a potential chain.
     let mut logic_nodes = ZoneVector::<*mut CompareChainNode>::new(zone);
     let root = FindCompareChain(
@@ -7822,30 +7995,43 @@ pub unsafe fn TryBuildConditionalCompareChain(
     true
 }
 
-// The flags continuation is a way to combine a branch or a materialization
-// of a boolean value with an instruction that sets the flags register.
-// The whole instruction is treated as a unit by the register allocator, and
-// thus no spills or moves can be introduced between the flags-setting
-// instruction and the branch or set it should be combined with.
+/// The flags continuation is a way to combine a branch or a materialization
+/// of a boolean value with an instruction that sets the flags register.
+/// The whole instruction is treated as a unit by the register allocator, and
+/// thus no spills or moves can be introduced between the flags-setting
+/// instruction and the branch or set it should be combined with.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagsContinuation {
     pub mode_: FlagsMode,
     pub condition_: FlagsCondition,
+    /// Only valid if mode_ ==
+    /// kFlags_conditional_*
     pub final_condition_: FlagsCondition,
+    /// Only valid if mode_ ==
+    /// kFlags_conditional_*.
     pub num_conditional_compares_: u32,
-    // kFlags_conditional_*.
+    /// Only valid if mode_ == kFlags_conditional_*.
     pub compares_: __Cr_array_b7f31<FlagsContinuation_ConditionalCompare, 4>,
+    /// Only valid if mode_ == kFlags_deoptimize*
     pub reason_: DeoptimizeReason,
+    /// Only valid if mode_ == kFlags_deoptimize*
     pub node_id_: u32,
+    /// Only valid if mode_ == kFlags_deoptimize*
     pub feedback_: FeedbackSource,
+    /// Only valid if mode_ == kFlags_deoptimize*
+    /// or mode_ == kFlags_set.
     pub frame_state_or_result_: OpIndex,
-    // or mode_ == kFlags_set.
+    /// Only valid if mode_ == kFlags_branch*.
     pub true_block_: *mut Block,
+    /// Only valid if mode_ == kFlags_branch*.
     pub false_block_: *mut Block,
+    /// Only valid if mode_ == kFlags_trap or
+    /// mode_ == kFlags_conditional_trap.
     pub trap_id_: TrapId,
-    // mode_ == kFlags_conditional_trap.
+    /// Only valid if mode_ == kFlags_select.
     pub true_value_: OpIndex,
+    /// Only valid if mode_ == kFlags_select.
     pub false_value_: OpIndex,
     pub hint_: BranchHint,
 }
@@ -7868,8 +8054,8 @@ impl FlagsContinuation_ConditionalCompare {
 }
 
 impl FlagsContinuation {
-    // This limit covered almost all the opportunities when compiling the debug
-    // builtins.
+    /// This limit covered almost all the opportunities when compiling the debug
+    /// builtins.
     pub const kMaxCompareChainSize: usize = 4;
 
     #[inline]
@@ -7902,7 +8088,7 @@ impl FlagsContinuation {
         *v_1
     }
 
-    // Creates a new flags continuation for an eager deoptimization exit.
+    /// Creates a new flags continuation for an eager deoptimization exit.
     #[inline]
     pub unsafe fn ForDeoptimize(
         condition: FlagsCondition,
@@ -7935,22 +8121,20 @@ impl FlagsContinuation {
     ) -> Self {
         // Tests (e.g. test-instruction-scheduler.cc) may not pass a valid
         // frame_state as that doesn't matter for the test.
-        {
-            rt::local!(v_1, Self);
-            Self::ctor_FlagsMode_FlagsCondition_DeoptimizeReason_u32_F(
-                v_1,
-                kFlags_deoptimize,
-                condition,
-                reason,
-                node_id,
-                feedback,
-                frame_state.value_or_invalid().base,
-            );
-            *v_1
-        }
+        rt::local!(v_1, Self);
+        Self::ctor_FlagsMode_FlagsCondition_DeoptimizeReason_u32_F(
+            v_1,
+            kFlags_deoptimize,
+            condition,
+            reason,
+            node_id,
+            feedback,
+            frame_state.value_or_invalid().base,
+        );
+        *v_1
     }
 
-    // Creates a new flags continuation for a boolean value.
+    /// Creates a new flags continuation for a boolean value.
     #[inline]
     pub unsafe fn ForSet(condition: FlagsCondition, result: OpIndex) -> Self {
         rt::local!(v_1, Self);
@@ -7958,7 +8142,7 @@ impl FlagsContinuation {
         *v_1
     }
 
-    // Creates a new flags continuation for a wasm trap.
+    /// Creates a new flags continuation for a wasm trap.
     #[inline]
     pub unsafe fn ForTrap(condition: FlagsCondition, trap_id: TrapId) -> Self {
         rt::local!(v_1, Self);
@@ -8066,7 +8250,7 @@ impl FlagsContinuation {
         }
     }
 
-    // Encodes this flags continuation into the given opcode.
+    /// Encodes this flags continuation into the given opcode.
     #[inline]
     pub unsafe fn Encode(this: *mut Self, mut opcode: u32) -> u32 {
         opcode |= FlagsModeField::base_encode_T_ab1f7::<{ base_kShift_c9e3a }>((*this).mode_);
@@ -8117,6 +8301,8 @@ impl FlagsContinuation {
         (*this).true_value_ = OpIndex::new();
         (*this).false_value_ = OpIndex::new();
         (*this).hint_ = branch_hint::kNone;
+        // NOTE: Tests might use this constructor with an invalid frame_state, which
+        // is okay because it's never actually accessed.
     }
 
     #[inline]
@@ -8163,16 +8349,16 @@ impl FlagsContinuation {
     }
 }
 
-// This struct connects nodes of parameters which are going to be pushed on the
-// call stack with their parameter index in the call descriptor of the callee.
+/// This struct connects nodes of parameters which are going to be pushed on the
+/// call stack with their parameter index in the call descriptor of the callee.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PushParameter {
     pub node: OpIndex,
     pub location: LinkageLocation,
-    // For Wasm return values in registers that need pointer decompression, `op`
-    // holds the temporary operand at the return location so `EmitPrepareResults`
-    // can decompress it into `node`'s virtual register.
+    /// For Wasm return values in registers that need pointer decompression, `op`
+    /// holds the temporary operand at the return location so `EmitPrepareResults`
+    /// can decompress it into `node`'s virtual register.
     pub op: InstructionOperand,
     pub needs_decompression: bool,
 }
@@ -8208,11 +8394,12 @@ pub mod frame_state_input_kind {
     pub const kStackSlot: i32 = 1;
 }
 
-// Instruction selection generates an InstructionSequence for a given Schedule.
+/// Instruction selection generates an InstructionSequence for a given Schedule.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSelector {
     pub base: OperationMatcher,
+    // ===========================================================================
     pub zone_: *mut Zone,
     pub linkage_: *mut Linkage,
     pub sequence_: *mut InstructionSequence,
@@ -8242,21 +8429,21 @@ pub struct InstructionSelector {
     pub trace_turbo_: InstructionSelector_EnableTraceTurboJson,
     pub ensure_deterministic_nan_: InstructionSelector_EnsureDeterministicNan,
     pub tick_counter_: *mut TickCounter,
-    // The broker is only used for unparking the LocalHeap for diagnostic printing
-    // for failed StaticAsserts.
+    /// The broker is only used for unparking the LocalHeap for diagnostic printing
+    /// for failed StaticAsserts.
     pub broker_: *mut JSHeapBroker,
-    // Store the maximal unoptimized frame height and an maximal number of pushed
-    // arguments (for calls). Later used to apply an offset to stack checks.
+    /// Store the maximal unoptimized frame height and an maximal number of pushed
+    /// arguments (for calls). Later used to apply an offset to stack checks.
     pub max_unoptimized_frame_height_: *mut usize,
     pub max_pushed_argument_count_: *mut usize,
-    // Turboshaft-adapter only.
+    /// Turboshaft-adapter only.
     pub turboshaft_use_map_: __Cr_optional_695cf<UseMap, __optional_move_base_UseMap_0>,
     pub trapping_loads_to_remove_: __Cr_optional_695cf<BitVector, __optional_move_base_BitVector_0>,
     pub additional_trapping_instructions_: __Cr_optional_695cf<BitVector, __optional_move_base_BitVector_0>,
     pub node_count_: usize,
-    // Holds lazily-computed results for whether phi nodes guarantee their upper
-    // 32 bits to be zero. Indexed by node ID; nobody reads or writes the values
-    // for non-phi nodes.
+    /// Holds lazily-computed results for whether phi nodes guarantee their upper
+    /// 32 bits to be zero. Indexed by node ID; nobody reads or writes the values
+    /// for non-phi nodes.
     pub phi_states_: ZoneVector<u8>,
     pub params_to_decompress_: ZoneVector_pair_OpIndex_i32,
     pub param_instructions_start_: i32,
@@ -8312,17 +8499,21 @@ impl InstructionSelector {
     pub const kNoDeterministicNan: InstructionSelector_EnsureDeterministicNan = false;
     pub const kEnsureDeterministicNan: InstructionSelector_EnsureDeterministicNan = true;
 
+    // ===========================================================================
+    // ============== Architecture-independent CPU feature methods. ==============
+    // ===========================================================================
+
     #[inline]
     pub unsafe fn IsSupported(this: *const Self, f: CpuFeature) -> bool { (*this).features_.contains_CpuFeature(f) }
 
-    // Checks if {node} is currently live.
+    /// Checks if {node} is currently live.
     #[inline]
     pub unsafe fn IsLive(this: *const Self, node: OpIndex) -> bool {
         !Self::IsDefined(this, node) && Self::IsUsed(this, node)
     }
 
-    // Checks if {node} is currently live, ignoring the IsRequiredWhenUnused
-    // effect.
+    /// Checks if {node} is currently live, ignoring the IsRequiredWhenUnused
+    /// effect.
     #[inline]
     pub unsafe fn IsReallyLive(this: *const Self, node: OpIndex) -> bool {
         !Self::IsDefined(this, node) && Self::IsReallyUsed(this, node)
@@ -8349,8 +8540,8 @@ impl InstructionSelector {
         )
     }
 
-    // Records that this TrappingLoad node can be deleted if not used, even
-    // though it has a required_when_unused effect.
+    /// Records that this TrappingLoad node can be deleted if not used, even
+    /// though it has a required_when_unused effect.
     #[inline]
     pub unsafe fn SetTrappingLoadToRemove(this: *mut Self, node: OpIndex) {
         BitVector::Add(
@@ -8361,9 +8552,9 @@ impl InstructionSelector {
         );
     }
 
-    // Records that this node embeds a TrappingLoad as operand, and so it is
-    // itself a trapping instruction, for which we'll need to record the source
-    // position.
+    /// Records that this node embeds a TrappingLoad as operand, and so it is
+    /// itself a trapping instruction, for which we'll need to record the source
+    /// position.
     #[inline]
     pub unsafe fn MarkAsTrappingInstruction(this: *mut Self, node: OpIndex) {
         BitVector::Add(
@@ -8379,7 +8570,7 @@ impl InstructionSelector {
         Graph::PreviousIndex((*this).schedule_, Block::end(block))
     }
 
-    // TODO(nicohartmann): Maybe we should get rid of this.
+    /// TODO(nicohartmann): Maybe we should get rid of this.
     #[inline]
     pub unsafe fn turboshaft_graph(this: *const Self) -> *mut Graph { (*this).schedule_ }
 
@@ -8621,7 +8812,7 @@ impl InstructionSelector {
     }
 }
 
-// TODO(391750831): Inline this.
+/// TODO(391750831): Inline this.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSelector_SimdShuffleView {
@@ -8754,8 +8945,8 @@ impl InstructionSelector {
     pub const kCallTail: InstructionSelector_CallBufferFlag = 1 << 2;
     pub const kCallFixedTargetRegister: InstructionSelector_CallBufferFlag = 1 << 3;
 
-    // Canonicalize shuffles to make pattern matching simpler. Returns the shuffle
-    // indices, and a boolean indicating if the shuffle is a swizzle (one input).
+    /// Canonicalize shuffles to make pattern matching simpler. Returns the shuffle
+    /// indices, and a boolean indicating if the shuffle is a swizzle (one input).
     #[inline]
     pub unsafe fn CanonicalizeShuffle_16_16(
         this: *mut Self,
@@ -8782,6 +8973,8 @@ impl InstructionSelector {
             InstructionSelector_SimdShuffleView::DuplicateFirstInput(view);
         }
     }
+
+    // ===========================================================================
 
     #[inline]
     pub unsafe fn schedule(this: *const Self) -> *mut Graph { (*this).schedule_ }

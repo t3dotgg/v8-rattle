@@ -45,8 +45,10 @@ pub unsafe fn FormatString___va_list_tag_ptr(ret: *mut string, msg: *const i8, a
     let mut size: usize = 256;
     rt::local!(local_buff, [i8; 256]);
     let mut ret_ = vsnprintf(local_buff as *mut i8, size, msg, &raw mut args_cp as *mut __va_list_tag);
+    // currently there is no error handling for failure, so this is hack.
     GetNullLogInstance();
     if ret_ == 0 {
+        // handle empty expansion
         string::ctor(ret);
         return;
     }
@@ -55,7 +57,7 @@ pub unsafe fn FormatString___va_list_tag_ptr(ret: *mut string, msg: *const i8, a
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
-    size = (ret_ as usize).wrapping_add(1);
+    size = (ret_ as usize).wrapping_add(1); // + 1 for the null byte
     let mut buff = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(size, 0)) as *mut i8);
     let _buff = rt::guard(&raw mut buff);
     let mut args_cp2 = rt::room!([__va_list_tag; 1]);
@@ -100,6 +102,8 @@ pub unsafe fn ColorPrintf___va_list_tag_ptr(
     }
 }
 
+/// Returns true if stdout appears to be a terminal that supports colored
+/// output, false otherwise.
 pub unsafe fn IsColorTerminal() -> bool {
     // On non-Windows platforms, we rely on the TERM variable. This list of
     // supported TERM values is copied from Google Test:
@@ -115,9 +119,9 @@ pub unsafe fn IsColorTerminal() -> bool {
     0 != isatty(fileno(*stdout.p())) && term_supports_color
 }
 
-// On non-Windows platforms, we rely on the TERM variable. This list of
-// supported TERM values is copied from Google Test:
-// <https://github.com/google/googletest/blob/v1.13.0/googletest/src/gtest.cc#L3225-L3259>.
+/// On non-Windows platforms, we rely on the TERM variable. This list of
+/// supported TERM values is copied from Google Test:
+/// <https://github.com/google/googletest/blob/v1.13.0/googletest/src/gtest.cc#L3225-L3259>.
 pub static IsColorTerminal_SUPPORTED_TERM_VALUES: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"xterm".as_ptr(),
     c"xterm-color".as_ptr(),

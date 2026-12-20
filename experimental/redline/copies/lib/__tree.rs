@@ -276,10 +276,10 @@ impl __tree_9077 {
             allocator_traits::<allocator<__tree_node_1f21>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_1f21>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_7c7e(__Cr_unique_ptr_473f_6473f::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*__Cr_unique_ptr_473f_6473f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -325,10 +325,10 @@ impl __tree_8156 {
             allocator_traits::<allocator<__tree_node_baff>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_baff>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_3f03(unique_ptr_67ba::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_67ba::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -374,10 +374,10 @@ impl __tree_6f32 {
             allocator_traits::<allocator<__tree_node_2050>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_2050>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_ede0(unique_ptr_c19f::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_c19f::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -423,10 +423,10 @@ impl __tree_c2e5 {
             allocator_traits::<allocator<__tree_node_87f1>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_87f1>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_32ea(unique_ptr_b877::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_b877::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -467,6 +467,8 @@ impl __tree_b6eb {
         >(*match_))
     }
 
+    /// FIXME: Make this function const qualified. Unfortunately doing so
+    /// breaks existing code which uses non-const callable comparators.
     pub unsafe fn __Cr___find_equal_string_view_string_view_ref_1944_28593(
         this: *mut Self,
         __v: *const basic_string_view<i8, char_traits_i8>,
@@ -541,10 +543,10 @@ impl __tree_b6eb {
             allocator_traits::<allocator_ae49>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator_ae49>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_6b37(unique_ptr_4fde::op_deref(&raw const h), *na, __args, __args_2, __args_3);
         (*unique_ptr_4fde::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -577,10 +579,10 @@ impl __tree_bf3c {
             allocator_traits::<allocator<__tree_node_2f8d>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_2f8d>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_2c8e(__Cr_unique_ptr_a730_aa730::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*__Cr_unique_ptr_a730_aa730::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -613,10 +615,10 @@ impl __tree_string_less_allocator_string {
             allocator_traits::<allocator___tree_node_string_void_ptr>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator___tree_node_string_void_ptr>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_ae4a(unique_ptr_23fa::op_deref(&raw const h), *na, *__args);
         (*unique_ptr_23fa::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -642,7 +644,7 @@ impl __tree_8156___emplace_unique_6ea8_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_8156::__construct_node_cb9f((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_8156::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -679,7 +681,7 @@ impl __tree_3152___emplace_unique_e49c_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_9077::__construct_node_0afa((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_9077::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -716,7 +718,7 @@ impl __tree_6f32___emplace_unique_900a_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_6f32::__construct_node_a9ac((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_6f32::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -756,7 +758,7 @@ impl __tree_b6eb___emplace_unique_21c2_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_b6eb::__construct_node_8527((*this).this_, __args2, *__args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_b6eb::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -794,7 +796,7 @@ impl __tree_c2e5___emplace_unique_64b3_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_c2e5::__construct_node_465e((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_c2e5::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -831,7 +833,7 @@ impl __tree_bf3c___emplace_unique_1627_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_bf3c::__construct_node_70e5((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_bf3c::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -854,7 +856,7 @@ impl __tree_string_less_allocator_string___emplace_unique_string_view_ref_Lambda
         __args2: *mut basic_string_view<i8, char_traits_i8>,
     ) -> pair<__tree_iterator_string_d3f1, bool> {
         let mut h = __tree_string_less_allocator_string::__construct_node_string_view_ref((*this).this_, __args2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parts = __tree_string_less_allocator_string::__Cr___find_equal_string_ref_1944_8ac23(
             (*this).this_,
             __Cr___tree_node_c55ed::<string, string>::__get_value(unique_ptr_23fa::__Cr_op_arrow_const_1ffd7(
@@ -949,8 +951,9 @@ impl __tree_u32_less_u32_allocator_u32___insert_range_unique_bb9b_Lambda_1186 {
         if (*__tree_u32_less_u32_allocator_u32::__Cr_value_comp_675a7((*this).this_))
             .call_u32_ref(*__Cr___tree_node_51565::<u32, u32>::__get_value(*(*this).__max_node), *__key)
         {
+            // __key > __max_node
             let mut nd = __tree_u32_less_u32_allocator_u32::__Cr___construct_node_T_2042_24ff5((*this).this_, *__val);
-            let ___nd = rt::guard(&raw mut nd);
+            let _nd = rt::guard(&raw mut nd);
             __tree_u32_less_u32_allocator_u32::__insert_node_at(
                 (*this).this_,
                 __Cr___static_fancy_pointer_cast_T_245_164bf::<
@@ -977,7 +980,7 @@ impl __tree_u32_less_u32_allocator_u32___insert_range_unique_bb9b_Lambda_1186 {
             if (*child).is_null() {
                 let mut nd_2 =
                     __tree_u32_less_u32_allocator_u32::__Cr___construct_node_T_2042_24ff5((*this).this_, *__val);
-                let ___nd_2 = rt::guard(&raw mut nd_2);
+                let _nd_2 = rt::guard(&raw mut nd_2);
                 __tree_u32_less_u32_allocator_u32::__insert_node_at(
                     (*this).this_,
                     *parent,

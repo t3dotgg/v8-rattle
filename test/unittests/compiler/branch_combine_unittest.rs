@@ -1771,7 +1771,9 @@ impl BranchCombineTest_BranchCombineInt32CmpI_Test {
     }
 }
 
-// Materializes a boolean (1 or 0) from a comparison.
+// Now come the sophisticated tests for many input shape combinations.
+
+/// Materializes a boolean (1 or 0) from a comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CmpMaterializeBoolGen {
@@ -1837,7 +1839,7 @@ impl CmpMaterializeBoolGen {
     }
 }
 
-// Generates a branch and return one of two values from a comparison.
+/// Generates a branch and return one of two values from a comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CmpBranchGen {
@@ -1993,7 +1995,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_materialized_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(int32cmp_opcodes.p()) {
             let mut gen_ = CmpMaterializeBoolGen::new(*(int32cmp_opcodes.p() as *mut IrOpcode_Value).add(i), false);
             let mut tester = Int32BinopInputShapeTester::new(
                 WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
@@ -2114,7 +2116,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverted_materialized
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: usize = 0;
-        while i < size_of::<[i8; 5]>() {
+        while i < rt::len(int32cmp_opcodes.p()) {
             let mut gen_ = CmpMaterializeBoolGen::new(*(int32cmp_opcodes.p() as *mut IrOpcode_Value).add(i), true);
             let mut tester = Int32BinopInputShapeTester::new(
                 WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
@@ -2236,7 +2238,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_true_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 5]>() as i32 {
+        while i < rt::len(int32cmp_opcodes.p()) as i32 {
             let mut gen_ = CmpBranchGen::new(
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 false,
@@ -2363,7 +2365,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_branch_false_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 5]>() as i32 {
+        while i < rt::len(int32cmp_opcodes.p()) as i32 {
             let mut gen_ = CmpBranchGen::new(
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 false,
@@ -2490,7 +2492,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_true_T
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 5]>() as i32 {
+        while i < rt::len(int32cmp_opcodes.p()) as i32 {
             let mut gen_ = CmpBranchGen::new(
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 true,
@@ -2618,7 +2620,7 @@ impl BranchCombineTest_BranchCombineInt32CmpAllInputShapes_inverse_branch_false_
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i: i32 = 0;
-        while i < size_of::<[i8; 5]>() as i32 {
+        while i < rt::len(int32cmp_opcodes.p()) as i32 {
             let mut gen_ = CmpBranchGen::new(
                 *(int32cmp_opcodes.p() as *mut IrOpcode_Value).offset(i as isize),
                 true,
@@ -2756,7 +2758,7 @@ impl BranchCombineTest_BranchCombineFloat64Compares_Test {
             CompareWrapper::new(IrOpcode::kFloat64LessThanOrEqual),
         ];
         let mut c: usize = 0;
-        while c < size_of::<[i8; 3]>() {
+        while c < rt::len(&raw const cmps) {
             let cmp = *(&raw mut cmps as *mut CompareWrapper).add(c);
             for invert in 0..2i32 {
                 rt::local!(m, RawMachineAssemblerTester_i32);
@@ -2810,9 +2812,9 @@ impl BranchCombineTest_BranchCombineFloat64Compares_Test {
                     RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, ne_constant),
                 );
                 let mut i: usize = 0;
-                while i < size_of::<[i8; 6]>() {
+                while i < rt::len(&raw const inputs) {
                     let mut j: usize = 0;
-                    while j < size_of::<[i8; 6]>() {
+                    while j < rt::len(&raw const inputs) {
                         input_a = *(&raw mut inputs as *mut f64).add(i);
                         input_b = *(&raw mut inputs as *mut f64).add(j);
                         let expected: i32 = if invert != 0 {

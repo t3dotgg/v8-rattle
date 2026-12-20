@@ -12,7 +12,6 @@ use crate::include::v8_sandbox::ReadCppHeapPointerField;
 use crate::include::v8_traced_handle::BasicTracedReference;
 
 impl Object {
-    // static
     #[inline(always)]
     pub unsafe fn Unwrap_28416_void(
         isolate: *mut Isolate,

@@ -19,6 +19,7 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 pub static kNullValue: rt::Const<JsonValue> = rt::Const::new(rt::zeroed());
 
 impl JsonValue {
+    /// Object member lookup; returns a null value for missing keys.
     pub unsafe fn Get(this: *const Self, key: basic_string_view<i8, char_traits_i8>) -> *const Self {
         let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(&raw const (*this).object_);
         let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(&raw const (*this).object_);
@@ -48,6 +49,7 @@ impl JsonValue {
         false
     }
 
+    /// Typed getters with defaults (also used for missing keys).
     pub unsafe fn GetNumber(this: *const Self, key: basic_string_view<i8, char_traits_i8>, fallback: f64) -> f64 {
         let v = Self::Get(this, key);
         if Self::is_number(v) { Self::as_number(v) } else { fallback }
@@ -331,7 +333,7 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn ParseString(this: *mut Self, out: *mut string) -> bool {
-        (*this).pos_ = (*this).pos_.wrapping_add(1);
+        (*this).pos_ = (*this).pos_.wrapping_add(1); // opening quote
         loop {
             if (*this).pos_ >= (*this).text_.size() {
                 return Self::Fail(this, c"unterminated string".as_ptr());
@@ -414,7 +416,7 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn ParseArray(this: *mut Self, out: *mut JsonValue, depth: i32) -> bool {
-        (*this).pos_ = (*this).pos_.wrapping_add(1);
+        (*this).pos_ = (*this).pos_.wrapping_add(1); // [
         (*out).type_ = json_value_type::kArray;
         Self::SkipWhitespace(this);
         if (*this).pos_ < (*this).text_.size() && *(*this).text_.op_index((*this).pos_) as u8 == b']' {
@@ -423,7 +425,7 @@ impl JsonParser {
         }
         loop {
             Self::SkipWhitespace(this);
-            vector_JsonValue::__Cr_emplace_back_1088_bc168(&raw mut (*out).array_);
+            vector_JsonValue::__Cr_emplace_back_1091_bc168(&raw mut (*out).array_);
             if !Self::ParseValue(this, vector_JsonValue::back(&raw mut (*out).array_), depth.wrapping_add(1)) {
                 return false;
             }
@@ -445,7 +447,7 @@ impl JsonParser {
 
     #[inline]
     pub unsafe fn ParseObject(this: *mut Self, out: *mut JsonValue, depth: i32) -> bool {
-        (*this).pos_ = (*this).pos_.wrapping_add(1);
+        (*this).pos_ = (*this).pos_.wrapping_add(1); // {
         (*out).type_ = json_value_type::kObject;
         Self::SkipWhitespace(this);
         if (*this).pos_ < (*this).text_.size() && *(*this).text_.op_index((*this).pos_) as u8 == b'}' {
@@ -503,7 +505,7 @@ impl JsonParser {
 }
 
 impl JsonValue {
-    // static
+    /// Parses `text`; on error returns false and sets `error` ("line:col: msg").
     pub unsafe fn Parse(text: basic_string_view<i8, char_traits_i8>, out: *mut Self, error: *mut string) -> bool {
         {
             rt::temp!(t_1, Self);
@@ -516,6 +518,7 @@ impl JsonValue {
         JsonParser::Parse(parser, out, error)
     }
 
+    /// Serializes back to compact JSON (for round-trip tests and dumps).
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         match (*this).type_ {
             json_value_type::kNull => {
@@ -611,8 +614,8 @@ impl JsonValue {
     }
 }
 
-// A parsed JSON document (configuration files, saved state). Small and
-// strict: no comments, no trailing commas, numbers are doubles.
+/// A parsed JSON document (configuration files, saved state). Small and
+/// strict: no comments, no trailing commas, numbers are doubles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonValue {

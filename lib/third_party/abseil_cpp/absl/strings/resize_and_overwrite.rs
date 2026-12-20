@@ -29,7 +29,7 @@ use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::{Harde
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_join_internal::JoinAlgorithm_Lambda;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::internal::hardening::HardeningAssertGE_usize_usize;
 
-// A less-efficient fallback implementation that uses resize().
+/// A less-efficient fallback implementation that uses resize().
 pub unsafe fn strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_eff54(
     str_: *mut string,
     n: usize,
@@ -86,18 +86,18 @@ pub unsafe fn strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string
     strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_65fba(str_, n, op);
 }
 
-// Resizes `str` to contain at most `n` characters, using the user-provided
-// operation `op` to modify the possibly indeterminate contents. `op` must
-// return the finalized length of `str`.
-//
-// Invalidates all iterators, pointers, and references into `str`, regardless
-// of whether reallocation occurs.
-//
-// `op(value_type* buf, size_t buf_size)` is allowed to write `value_type{}` to
-// `buf[buf_size]`, which facilitiates interoperation with functions that write
-// a trailing NUL. Please note that this requirement is more strict than
-// `basic_string::resize_and_overwrite()`, which allows writing an abitrary
-// value to `buf[buf_size]`.
+/// Resizes `str` to contain at most `n` characters, using the user-provided
+/// operation `op` to modify the possibly indeterminate contents. `op` must
+/// return the finalized length of `str`.
+///
+/// Invalidates all iterators, pointers, and references into `str`, regardless
+/// of whether reallocation occurs.
+///
+/// `op(value_type* buf, size_t buf_size)` is allowed to write `value_type{}` to
+/// `buf[buf_size]`, which facilitiates interoperation with functions that write
+/// a trailing NUL. Please note that this requirement is more strict than
+/// `basic_string::resize_and_overwrite()`, which allows writing an abitrary
+/// value to `buf[buf_size]`.
 pub unsafe fn absl_StringResizeAndOverwrite_string_Lambda_string_ref_usize_Lambda_186_ea53e(
     str_: *mut string,
     n: usize,

@@ -6,8 +6,8 @@ pub const kNumberOfWideBytecodeHandlers: i32 = 162;
 
 pub const kIllegalBytecodeHandlerEncoding: u8 = 255;
 
-// Mapping from Bytecode to a dense form with all the illegal
-// wide Bytecodes removed. Used to index into the builtins table.
+/// Mapping from Bytecode to a dense form with all the illegal
+/// wide Bytecodes removed. Used to index into the builtins table.
 pub static kWideBytecodeToBuiltinsMapping: rt::Const<[u8; 217]> = rt::Const::new([
     255, 255, 255, 255, 255, 0, 1, 2, 3, 4, 5, 6, 255, 7, 255, 255, 255, 255, 255, 255, 8, 9, 10, 11, 12, 13, 14, 15,
     16, 17, 18, 19, 255, 255, 255, 255, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39,

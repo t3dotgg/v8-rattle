@@ -6,10 +6,10 @@ use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__mutex::unique_lock::unique_lock_mutex;
 use crate::third_party::google_benchmark_chrome::src::src::log::GetNullLogInstance;
 
-// NOTE: Wrappers for std::mutex and std::unique_lock are provided so that
-// we can annotate them with thread safety attributes and use the
-// -Wthread-safety warning with clang. The standard library types cannot be
-// used directly because they do not provide the required annotations.
+/// NOTE: Wrappers for std::mutex and std::unique_lock are provided so that
+/// we can annotate them with thread safety attributes and use the
+/// -Wthread-safety warning with clang. The standard library types cannot be
+/// used directly because they do not provide the required annotations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Mutex {
@@ -52,8 +52,9 @@ pub struct Barrier {
     pub lock_: Mutex,
     pub phase_condition_: condition_variable,
     pub running_threads_: i32,
-    // State for barrier management
+    /// State for barrier management
     pub phase_number_: i32,
+    /// Number of threads that have entered this barrier
     pub entered_: i32,
 }
 
@@ -72,7 +73,7 @@ impl Barrier {
         }
     }
 
-    // Called by each thread
+    /// Called by each thread
     #[inline]
     pub unsafe fn wait(this: *mut Self) -> bool {
         let mut ml = MutexLock::new(&raw mut (*this).lock_);
@@ -93,9 +94,9 @@ impl Barrier {
         }
     }
 
-    // Enter the barrier and wait until all other threads have also
-    // entered the barrier.  Returns iff this is the last thread to
-    // enter the barrier.
+    /// Enter the barrier and wait until all other threads have also
+    /// entered the barrier.  Returns iff this is the last thread to
+    /// enter the barrier.
     #[inline]
     pub unsafe fn createBarrier(this: *mut Self, ml: *mut MutexLock) -> bool {
         GetNullLogInstance();
@@ -108,6 +109,7 @@ impl Barrier {
             if (*this).phase_number_ > phase_number_cp {
                 return false;
             }
+            // else (running_threads_ == entered_) and we are the last thread.
         }
         // Last thread has reached the barrier
         (*this).phase_number_ = (*this).phase_number_.wrapping_add(1);
@@ -126,6 +128,7 @@ pub struct Barrier_createBarrier_Lambda {
 impl Barrier_createBarrier_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
+        // A thread has aborted in error
         (*(*this).this_).phase_number_ > (*this).phase_number_cp
             || (*(*this).this_).entered_ == (*(*this).this_).running_threads_
     }

@@ -47,7 +47,9 @@ pub static kDefaultSeed: rt::Const<HashSeed_Data> = rt::Const::new(HashSeed_Data
 pub static HashSeed_kDefaultData: rt::Const<*const HashSeed_Data> = rt::Const::new(kDefaultSeed.p());
 
 impl HashSeed {
-    // static
+    /// Generates a hash seed (from --hash-seed or the RNG) and writes it
+    /// together with derived secrets into the isolate's hash_seed in
+    /// its read-only roots.
     pub unsafe fn InitializeRoots(isolate: *mut Isolate) {
         let seed: usize = if (*v8_flags.p()).hash_seed.to_usize() == 0 {
             let rnd = RandomNumberGenerator::NextInt64(Isolate::random_number_generator(isolate));
@@ -66,12 +68,12 @@ impl HashSeed {
     }
 }
 
-// A lightweight view over the hash_seed ByteArray in read-only roots.
+/// A lightweight view over the hash_seed ByteArray in read-only roots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashSeed {
-    // Pointer into the Data overlaying the ByteArray data (either
-    // points to read-only roots or to kDefaultData).
+    /// Pointer into the Data overlaying the ByteArray data (either
+    /// points to read-only roots or to kDefaultData).
     pub data_: *const HashSeed_Data,
 }
 
@@ -79,19 +81,19 @@ impl HashSeed {
     pub const kSecretsCount: i32 = 3;
 }
 
-// The ReadOnlyRoots::hash_seed() byte array can be interpreted
-// as a HashSeed::Data struct.
-// Since this maps over either the read-only roots or over a static byte
-// array, and in both cases, must be allocated at 8-byte boundaries,
-// we don't use V8_OBJECT here.
+/// The ReadOnlyRoots::hash_seed() byte array can be interpreted
+/// as a HashSeed::Data struct.
+/// Since this maps over either the read-only roots or over a static byte
+/// array, and in both cases, must be allocated at 8-byte boundaries,
+/// we don't use V8_OBJECT here.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashSeed_Data {
-    // meta seed from --hash-seed, 0 = generate at startup
+    /// meta seed from --hash-seed, 0 = generate at startup
     pub seed: usize,
-    // When V8_USE_DEFAULT_HASHER_SECRET is enabled, these are just
-    // RAPIDHASH_DEFAULT_SECRET. Otherwise they are derived from the seed
-    // using rapidhash_make_secret().
+    /// When V8_USE_DEFAULT_HASHER_SECRET is enabled, these are just
+    /// RAPIDHASH_DEFAULT_SECRET. Otherwise they are derived from the seed
+    /// using rapidhash_make_secret().
     pub secrets: [usize; HashSeed::kSecretsCount as usize],
 }
 

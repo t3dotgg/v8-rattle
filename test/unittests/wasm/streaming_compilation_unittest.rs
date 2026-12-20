@@ -421,7 +421,7 @@ pub struct MockPlatform_MockTaskRunner_vtable {
 pub struct MockPlatform_MockTaskRunner {
     pub base: TaskRunner,
     pub tasks_lock_: Mutex,
-    // We do not execute tasks concurrently, so we only need one list of tasks.
+    /// We do not execute tasks concurrently, so we only need one list of tasks.
     pub tasks_: queue_unique_ptr_Task,
     pub non_nestable_tasks_: queue_unique_ptr_Task,
     pub delayed_tasks_: list_pair_unique_ptr_Task_TimeTicks,
@@ -543,13 +543,17 @@ impl MockPlatform_MockTaskRunner {
     #[inline]
     pub unsafe fn NonNestableDelayedTasksEnabled(this: *const Self) -> bool { true }
 
-    // The test must call this repeatedly if delayed tasks were posted, until
-    // all such tasks have been executed.
+    /// The test must call this repeatedly if delayed tasks were posted, until
+    /// all such tasks have been executed.
     #[inline]
-    pub unsafe fn ExecuteTasks(this: *mut Self) { Self::ExecuteTasksImpl(this, true); }
+    pub unsafe fn ExecuteTasks(this: *mut Self) {
+        Self::ExecuteTasksImpl(this, /* include_non_nestable */ true);
+    }
 
     #[inline]
-    pub unsafe fn ExecuteNestedTasks(this: *mut Self) { Self::ExecuteTasksImpl(this, false); }
+    pub unsafe fn ExecuteNestedTasks(this: *mut Self) {
+        Self::ExecuteTasksImpl(this, /* include_non_nestable */ false);
+    }
 
     #[inline]
     pub unsafe fn ExecuteTasksImpl(this: *mut Self, include_non_nestable: bool) {
@@ -811,7 +815,7 @@ pub struct StreamTester {
     pub zone_: Zone,
     pub state_: CompilationState,
     pub error_message_: string,
-    // This is always a global handle.
+    /// This is always a global handle.
     pub module_object_: Handle<WasmModuleObject>,
     pub stream_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
 }
@@ -877,20 +881,20 @@ impl StreamTester {
         shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).stream_)
     }
 
-    // Compiled module object, valid after successful compile.
+    /// Compiled module object, valid after successful compile.
     #[inline]
     pub unsafe fn module_object(this: *const Self) -> DirectHandle<WasmModuleObject> {
         rt::check!(!(*this).module_object_.base.is_null(), V8_Fatal, c"!module_object_.is_null()");
         DirectHandle::<WasmModuleObject>::internal_new_T_674_f08ef((*this).module_object_)
     }
 
-    // Compiled native module, valid after successful compile.
+    /// Compiled native module, valid after successful compile.
     #[inline]
     pub unsafe fn native_module(this: *const Self) -> CppGCManaged_Ptr<NativeModule> {
         WasmModuleObject::native_module(Self::module_object(this).op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 
-    // Run all compiler tasks, both foreground and background tasks.
+    /// Run all compiler tasks, both foreground and background tasks.
     #[inline]
     pub unsafe fn RunCompilerTasks(this: *mut Self) {
         MockPlatform::ExecuteTasks(V8::GetCurrentPlatform() as *mut MockPlatform);
@@ -1042,7 +1046,7 @@ impl WithMockPlatformMixin_WasmUninitializedTestBase {
 
 pub static kExportNames: rt::Const<[*const i8; 3]> = rt::Const::new([c"a".as_ptr(), c"b".as_ptr(), c"c".as_ptr()]);
 
-// Create a valid module with 3 functions.
+/// Create a valid module with 3 functions.
 pub unsafe fn GetValidModuleBytes(zone: *mut Zone) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
@@ -1072,8 +1076,8 @@ pub unsafe fn GetValidModuleBytes(zone: *mut Zone) -> ZoneBuffer {
     buffer
 }
 
-// Create the same valid module as above and serialize it to test streaming
-// with compiled module caching.
+/// Create the same valid module as above and serialize it to test streaming
+/// with compiled module caching.
 pub unsafe fn GetValidCompiledModuleBytes(
     isolate: *mut Isolate,
     zone: *mut Zone,
@@ -1212,6 +1216,8 @@ impl GetValidCompiledModuleBytes_Lambda {
     }
 }
 
+/// Test that all bytes arrive before doing any compilation. FinishStream is
+/// called immediately.
 pub unsafe fn RunStream_TestAllBytesArriveImmediatelyStreamFinishesFirst(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
@@ -1280,9 +1286,13 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveImmediatelyStreamFinishesFi
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -1429,9 +1439,13 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
     pub unsafe fn ctor(this: *mut Self) {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamFinishesFirst_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -1532,6 +1546,8 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveImmediatelyStreamF
     }
 }
 
+/// Test that all bytes arrive before doing any compilation. FinishStream is
+/// called after the compilation is done.
 pub unsafe fn RunStream_TestAllBytesArriveAOTCompilerFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -1596,9 +1612,13 @@ impl StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Te
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAllBytesArriveAOTCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called after the compilation is done.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called after the compilation is done.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -1742,9 +1762,13 @@ impl StreamingCompilationTest_SingleThreadedTestAllBytesArriveAOTCompilerFinishe
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called after the compilation is done.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called after the compilation is done.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -1863,6 +1887,8 @@ pub unsafe fn GetFunctionOffset(
     (*func).code.offset() as usize
 }
 
+/// Test that some functions come in the beginning, some come after some
+/// functions already got compiled.
 pub unsafe fn RunStream_TestCutAfterOneFunctionStreamFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -1931,9 +1957,13 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Te
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -2077,9 +2107,13 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -2181,6 +2215,9 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionStreamFinishe
     }
 }
 
+/// Test that some functions come in the beginning, some come after some
+/// functions already got compiled. Call FinishStream after the compilation is
+/// done.
 pub unsafe fn RunStream_TestCutAfterOneFunctionCompilerFinishesFirst(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
@@ -2253,9 +2290,15 @@ impl StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCutAfterOneFunctionCompilerFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled. Call FinishStream after the compilation is
+        // done.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled. Call FinishStream after the compilation is
+        // done.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -2401,9 +2444,15 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled. Call FinishStream after the compilation is
+        // done.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that some functions come in the beginning, some come after some
+        // functions already got compiled. Call FinishStream after the compilation is
+        // done.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -2504,7 +2553,7 @@ impl StreamingCompilationTest_SingleThreadedTestCutAfterOneFunctionCompilerFinis
     }
 }
 
-// Create a module with an invalid global section.
+/// Create a module with an invalid global section.
 pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
@@ -2541,6 +2590,7 @@ pub unsafe fn GetModuleWithInvalidSection(zone: *mut Zone) -> ZoneBuffer {
     buffer
 }
 
+/// Test an error in a section, found by the ModuleDecoder.
 pub unsafe fn RunStream_TestErrorInSectionStreamFinishesFirst(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -2604,9 +2654,11 @@ impl StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInSectionStreamFinishesFirst_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test an error in a section, found by the ModuleDecoder.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in a section, found by the ModuleDecoder.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -2748,9 +2800,11 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionStreamFinishesFirs
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test an error in a section, found by the ModuleDecoder.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in a section, found by the ModuleDecoder.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -4420,6 +4474,9 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInSectionSizeWithCuts_Test 
     }
 }
 
+/// Test an error in the code section, found by the ModuleDecoder. The error is a
+/// functions count in the code section which differs from the functions count in
+/// the function section.
 pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
@@ -4427,15 +4484,20 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByModuleDecoder(
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestErrorInCodeSectionDetectedByModuleDecoder_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestErrorInCodeSectionDetectedByModuleDecoder_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
@@ -4489,9 +4551,15 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByModuleDecoder_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test an error in the code section, found by the ModuleDecoder. The error is a
+        // functions count in the code section which differs from the functions count in
+        // the function section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the ModuleDecoder. The error is a
+        // functions count in the code section which differs from the functions count in
+        // the function section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -4638,9 +4706,15 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByModu
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test an error in the code section, found by the ModuleDecoder. The error is a
+        // functions count in the code section which differs from the functions count in
+        // the function section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the ModuleDecoder. The error is a
+        // functions count in the code section which differs from the functions count in
+        // the function section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -4778,7 +4852,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut
     StreamTester::OnBytesReceived(
         tester_valid,
         RunStream_TestSectionOrderErrorWithEmptyCodeSection_valid.p() as *const u8,
-        size_of::<[i8; 14]>(),
+        rt::len(RunStream_TestSectionOrderErrorWithEmptyCodeSection_valid.p()),
     );
     StreamTester::FinishStream(tester_valid);
     StreamTester::RunCompilerTasks(tester_valid);
@@ -4789,7 +4863,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithEmptyCodeSection(platform: *mut
     StreamTester::OnBytesReceived(
         tester_invalid,
         RunStream_TestSectionOrderErrorWithEmptyCodeSection_invalid.p() as *const u8,
-        size_of::<[i8; 14]>(),
+        rt::len(RunStream_TestSectionOrderErrorWithEmptyCodeSection_invalid.p()),
     );
     StreamTester::FinishStream(tester_invalid);
     StreamTester::RunCompilerTasks(tester_invalid);
@@ -5104,7 +5178,7 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithEmptyCodeSe
     }
 }
 
-// Valid: Export, then Code.
+/// Valid: Export, then Code.
 pub static RunStream_TestSectionOrderErrorWithEmptyCodeSection_valid: rt::Const<[u8; 14]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -5122,7 +5196,7 @@ pub static RunStream_TestSectionOrderErrorWithEmptyCodeSection_valid: rt::Const<
     0 & ((1 << 7) - 1),
 ]);
 
-// Invalid: Code, then Export.
+/// Invalid: Code, then Export.
 pub static RunStream_TestSectionOrderErrorWithEmptyCodeSection_invalid: rt::Const<[u8; 14]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -5152,7 +5226,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
     StreamTester::OnBytesReceived(
         tester_valid,
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_valid.p() as *const u8,
-        size_of::<[i8; 27]>(),
+        rt::len(RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_valid.p()),
     );
     StreamTester::FinishStream(tester_valid);
     StreamTester::RunCompilerTasks(tester_valid);
@@ -5163,7 +5237,7 @@ pub unsafe fn RunStream_TestSectionOrderErrorWithNonEmptyCodeSection(
     StreamTester::OnBytesReceived(
         tester_invalid,
         RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_invalid.p() as *const u8,
-        size_of::<[i8; 27]>(),
+        rt::len(RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_invalid.p()),
     );
     StreamTester::FinishStream(tester_invalid);
     StreamTester::RunCompilerTasks(tester_invalid);
@@ -5482,7 +5556,7 @@ impl StreamingCompilationTest_SingleThreadedTestSectionOrderErrorWithNonEmptyCod
     }
 }
 
-// Valid: Export, then Code.
+/// Valid: Export, then Code.
 pub static RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_valid: rt::Const<[u8; 27]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -5513,7 +5587,7 @@ pub static RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_valid: rt::Con
     kExprEnd as u8,
 ]);
 
-// Invalid: Code, then Export.
+/// Invalid: Code, then Export.
 pub static RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_invalid: rt::Const<[u8; 27]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -5544,6 +5618,9 @@ pub static RunStream_TestSectionOrderErrorWithNonEmptyCodeSection_invalid: rt::C
     0 & ((1 << 7) - 1),
 ]);
 
+/// Test an error in the code section, found by the StreamingDecoder. The error
+/// is an invalid function body size, so that there are not enough bytes in the
+/// code section for the function body.
 pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
@@ -5551,16 +5628,21 @@ pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder(
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(26i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (26i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseRejected(tester), V8_Fatal, c"tester.IsPromiseRejected()");
@@ -5616,9 +5698,15 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByStreamingDeco
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test an error in the code section, found by the StreamingDecoder. The error
+        // is an invalid function body size, so that there are not enough bytes in the
+        // code section for the function body.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the StreamingDecoder. The error
+        // is an invalid function body size, so that there are not enough bytes in the
+        // code section for the function body.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -5765,9 +5853,15 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStre
     pub unsafe fn ctor(this: *mut Self) {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) = &raw const StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByStreamingDecoder_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test an error in the code section, found by the StreamingDecoder. The error
+        // is an invalid function body size, so that there are not enough bytes in the
+        // code section for the function body.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the StreamingDecoder. The error
+        // is an invalid function body size, so that there are not enough bytes in the
+        // code section for the function body.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -5896,25 +5990,37 @@ pub static RunStream_TestErrorInCodeSectionDetectedByStreamingDecoder_bytes: rt:
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test an error in the code section, found by the Compiler. The error is an
+/// invalid return type.
 pub unsafe fn RunStream_TestErrorInCodeSectionDetectedByCompiler(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
-    let mut invalid_code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
+    let mut invalid_code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprI64Const as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestErrorInCodeSectionDetectedByCompiler_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestErrorInCodeSectionDetectedByCompiler_bytes.p()),
     );
     StreamTester::RunCompilerTasks(tester);
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
-    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, rt::len(&raw const invalid_code));
     StreamTester::RunCompilerTasks(tester);
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -5969,9 +6075,13 @@ impl StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestErrorInCodeSectionDetectedByCompiler_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test an error in the code section, found by the Compiler. The error is an
+        // invalid return type.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the Compiler. The error is an
+        // invalid return type.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6113,9 +6223,13 @@ impl StreamingCompilationTest_SingleThreadedTestErrorInCodeSectionDetectedByComp
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test an error in the code section, found by the Compiler. The error is an
+        // invalid return type.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test an error in the code section, found by the Compiler. The error is an
+        // invalid return type.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6244,6 +6358,7 @@ pub static RunStream_TestErrorInCodeSectionDetectedByCompiler_bytes: rt::Const<[
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort before any bytes arrive.
 pub unsafe fn RunStream_TestAbortImmediately(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -6299,9 +6414,11 @@ impl StreamingCompilationTest_AsyncTestAbortImmediately_Test {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortImmediately_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test Abort before any bytes arrive.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort before any bytes arrive.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6438,9 +6555,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort before any bytes arrive.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort before any bytes arrive.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6538,6 +6657,7 @@ impl StreamingCompilationTest_SingleThreadedTestAbortImmediately_Test {
     }
 }
 
+/// Test Abort within a section.
 pub unsafe fn RunStream_TestAbortWithinSection1(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -6545,7 +6665,7 @@ pub unsafe fn RunStream_TestAbortWithinSection1(platform: *mut MockPlatform, iso
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortWithinSection1_bytes.p() as *const u8,
-        size_of::<[i8; 11]>(),
+        rt::len(RunStream_TestAbortWithinSection1_bytes.p()),
     );
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
@@ -6599,9 +6719,11 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection1_Test {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection1_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test Abort within a section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort within a section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6740,9 +6862,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort within a section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort within a section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -6854,6 +6978,7 @@ pub static RunStream_TestAbortWithinSection1_bytes: rt::Const<[u8; 11]> = rt::Co
     1 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort within a section.
 pub unsafe fn RunStream_TestAbortWithinSection2(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -6861,7 +6986,7 @@ pub unsafe fn RunStream_TestAbortWithinSection2(platform: *mut MockPlatform, iso
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortWithinSection2_bytes.p() as *const u8,
-        size_of::<[i8; 19]>(),
+        rt::len(RunStream_TestAbortWithinSection2_bytes.p()),
     );
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
@@ -6915,9 +7040,11 @@ impl StreamingCompilationTest_AsyncTestAbortWithinSection2_Test {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortWithinSection2_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test Abort within a section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort within a section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7056,9 +7183,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortWithinSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort within a section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort within a section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7178,6 +7307,7 @@ pub static RunStream_TestAbortWithinSection2_bytes: rt::Const<[u8; 19]> = rt::Co
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort just before the code section.
 pub unsafe fn RunStream_TestAbortAfterSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -7185,7 +7315,7 @@ pub unsafe fn RunStream_TestAbortAfterSection(platform: *mut MockPlatform, isola
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterSection_bytes.p() as *const u8,
-        size_of::<[i8; 16]>(),
+        rt::len(RunStream_TestAbortAfterSection_bytes.p()),
     );
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
@@ -7239,9 +7369,11 @@ impl StreamingCompilationTest_AsyncTestAbortAfterSection_Test {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterSection_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test Abort just before the code section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort just before the code section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7378,9 +7510,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort just before the code section.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort just before the code section.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7497,6 +7631,8 @@ pub static RunStream_TestAbortAfterSection_bytes: rt::Const<[u8; 16]> = rt::Cons
     kI32Code,
 ]);
 
+/// Test Abort after the function count in the code section. The compiler tasks
+/// execute before the abort.
 pub unsafe fn RunStream_TestAbortAfterFunctionsCount1(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -7504,7 +7640,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionsCount1(platform: *mut MockPlatfor
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterFunctionsCount1_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterFunctionsCount1_bytes.p()),
     );
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
@@ -7559,9 +7695,13 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after the function count in the code section. The compiler tasks
+        // execute before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after the function count in the code section. The compiler tasks
+        // execute before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7700,9 +7840,13 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after the function count in the code section. The compiler tasks
+        // execute before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after the function count in the code section. The compiler tasks
+        // execute before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -7829,6 +7973,8 @@ pub static RunStream_TestAbortAfterFunctionsCount1_bytes: rt::Const<[u8; 25]> = 
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort after the function count in the code section. The compiler tasks
+/// do not execute before the abort.
 pub unsafe fn RunStream_TestAbortAfterFunctionsCount2(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -7836,7 +7982,7 @@ pub unsafe fn RunStream_TestAbortAfterFunctionsCount2(platform: *mut MockPlatfor
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterFunctionsCount2_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterFunctionsCount2_bytes.p()),
     );
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
@@ -7890,9 +8036,13 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after the function count in the code section. The compiler tasks
+        // do not execute before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after the function count in the code section. The compiler tasks
+        // do not execute before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8031,9 +8181,13 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionsCount2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after the function count in the code section. The compiler tasks
+        // do not execute before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after the function count in the code section. The compiler tasks
+        // do not execute before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8160,18 +8314,25 @@ pub static RunStream_TestAbortAfterFunctionsCount2_bytes: rt::Const<[u8; 25]> = 
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort after some functions got compiled. The compiler tasks execute
+/// before the abort.
 pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled1(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterFunctionGotCompiled1_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterFunctionGotCompiled1_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
@@ -8225,9 +8386,13 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8366,9 +8531,13 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_T
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8495,18 +8664,25 @@ pub static RunStream_TestAbortAfterFunctionGotCompiled1_bytes: rt::Const<[u8; 25
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort after some functions got compiled. The compiler tasks execute
+/// before the abort.
 pub unsafe fn RunStream_TestAbortAfterFunctionGotCompiled2(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterFunctionGotCompiled2_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterFunctionGotCompiled2_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
 }
@@ -8559,9 +8735,13 @@ impl StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8700,9 +8880,13 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_T
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterFunctionGotCompiled2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after some functions got compiled. The compiler tasks execute
+        // before the abort.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -8829,20 +9013,26 @@ pub static RunStream_TestAbortAfterFunctionGotCompiled2_bytes: rt::Const<[u8; 25
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort after all functions got compiled.
 pub unsafe fn RunStream_TestAbortAfterCodeSection1(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterCodeSection1_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterCodeSection1_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
@@ -8896,9 +9086,11 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after all functions got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after all functions got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -9037,9 +9229,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after all functions got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after all functions got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -9165,20 +9359,26 @@ pub static RunStream_TestAbortAfterCodeSection1_bytes: rt::Const<[u8; 25]> = rt:
     3 & ((1 << 7) - 1),
 ]);
 
+/// Test Abort after all functions got compiled.
 pub unsafe fn RunStream_TestAbortAfterCodeSection2(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterCodeSection2_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterCodeSection2_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
 }
@@ -9231,9 +9431,11 @@ impl StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after all functions got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after all functions got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -9372,9 +9574,11 @@ impl StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestAbortAfterCodeSection2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test Abort after all functions got compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test Abort after all functions got compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -9504,18 +9708,28 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError1(platform: *mut MockPlatf
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
-    let mut invalid_code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
+    let mut invalid_code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprI64Const as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterCompilationError1_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterCompilationError1_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, rt::len(&raw const invalid_code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
@@ -9843,18 +10057,28 @@ pub unsafe fn RunStream_TestAbortAfterCompilationError2(platform: *mut MockPlatf
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
-    let mut invalid_code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprI64Const as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
+    let mut invalid_code: [u8; 5] = [
+        /* !!! invalid body size !!! */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprI64Const as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestAbortAfterCompilationError2_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestAbortAfterCompilationError2_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut invalid_code as *const u8, rt::len(&raw const invalid_code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamingDecoder::Abort(rt::scoped(StreamTester::stream(tester)).0.op_arrow());
     StreamTester::RunCompilerTasks(tester);
 }
@@ -10181,7 +10405,11 @@ pub unsafe fn RunStream_TestOnlyModuleHeader(platform: *mut MockPlatform, isolat
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    StreamTester::OnBytesReceived(tester, RunStream_TestOnlyModuleHeader_bytes.p() as *const u8, size_of::<[i8; 8]>());
+    StreamTester::OnBytesReceived(
+        tester,
+        RunStream_TestOnlyModuleHeader_bytes.p() as *const u8,
+        rt::len(RunStream_TestOnlyModuleHeader_bytes.p()),
+    );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
@@ -10491,7 +10719,7 @@ pub unsafe fn RunStream_TestModuleWithZeroFunctions(platform: *mut MockPlatform,
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestModuleWithZeroFunctions_bytes.p() as *const u8,
-        size_of::<[i8; 17]>(),
+        rt::len(RunStream_TestModuleWithZeroFunctions_bytes.p()),
     );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -10811,17 +11039,22 @@ pub unsafe fn RunStream_TestModuleWithMultipleFunctions(platform: *mut MockPlatf
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestModuleWithMultipleFunctions_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestModuleWithMultipleFunctions_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
@@ -11149,21 +11382,26 @@ pub unsafe fn RunStream_TestModuleWithDataSection(platform: *mut MockPlatform, i
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    let mut code: [u8; 5] =
-        [(4i32 & ((1 << 7) - 1)) as u8, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        /* body */ kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestModuleWithDataSection_bytes.p() as *const u8,
-        size_of::<[i8; 25]>(),
+        rt::len(RunStream_TestModuleWithDataSection_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::RunCompilerTasks(tester);
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestModuleWithDataSection_data_section.p() as *const u8,
-        size_of::<[i8; 3]>(),
+        rt::len(RunStream_TestModuleWithDataSection_data_section.p()),
     );
     StreamTester::RunCompilerTasks(tester);
     StreamTester::FinishStream(tester);
@@ -11491,6 +11729,8 @@ pub static RunStream_TestModuleWithDataSection_bytes: rt::Const<[u8; 25]> = rt::
 pub static RunStream_TestModuleWithDataSection_data_section: rt::Const<[u8; 3]> =
     rt::Const::new([kDataSectionCode as u8, 1 & ((1 << 7) - 1), 0 & ((1 << 7) - 1)]);
 
+/// Test that all bytes arrive before doing any compilation. FinishStream is
+/// called immediately.
 pub unsafe fn RunStream_TestModuleWithImportedFunction(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -11579,9 +11819,13 @@ impl StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -11720,9 +11964,13 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that all bytes arrive before doing any compilation. FinishStream is
+        // called immediately.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -11824,8 +12072,8 @@ impl StreamingCompilationTest_SingleThreadedTestModuleWithImportedFunction_Test 
 pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(scope_wasm_tier_up0, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_wasm_tier_up0, &raw mut (*v8_flags.p()).wasm_tier_up, false);
-    let ___scope_wasm_tier_up0 = rt::guard(scope_wasm_tier_up0);
-    let threshold: i32 = 10;
+    let _scope_wasm_tier_up0 = rt::guard(scope_wasm_tier_up0);
+    let threshold: i32 = 10; // 10 bytes
     rt::local!(caching_threshold, FlagScope<i32>);
     FlagScope::<i32>::ctor(caching_threshold, &raw mut (*v8_flags.p()).wasm_caching_threshold, threshold);
     let _caching_threshold = rt::guard(caching_threshold);
@@ -11884,7 +12132,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
             0,
         ];
         let kStoreLength: u32 = 20;
-        let _cmp = CmpEQImpl_usize(kStoreLength, size_of::<[i8; 20]>());
+        let _cmp = CmpEQImpl_usize(kStoreLength, rt::len(&raw const store_mem));
         rt::check!(_cmp, V8_Fatal, c"kStoreLength == (sizeof(ArraySizeHelper(store_mem)))");
         // Produce a store {threshold} many times to reach the caching threshold.
         let kCodeLength: u32 = 20 * 10 + 1;
@@ -11976,6 +12224,7 @@ pub unsafe fn RunStream_TestIncrementalCaching(platform: *mut MockPlatform, isol
             V8_Fatal,
             c"module->GetCode(2) == nullptr || module->GetCode(2)->is_liftoff()"
         );
+        // No TurboFan compilation happened yet, and therefore no call to the cache.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, call_cache_counter);
         rt::check!(_cmp, V8_Fatal, c"0 == call_cache_counter");
         TriggerTierUp(
@@ -12404,7 +12653,7 @@ pub unsafe fn RunStream_TestModuleWithErrorAfterDataSection(platform: *mut MockP
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestModuleWithErrorAfterDataSection_bytes.p() as *const u8,
-        size_of::<[i8; 33]>(),
+        rt::len(RunStream_TestModuleWithErrorAfterDataSection_bytes.p()),
     );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -12737,6 +12986,7 @@ pub static RunStream_TestModuleWithErrorAfterDataSection_bytes: rt::Const<[u8; 3
     1 & ((1 << 7) - 1),
 ]);
 
+/// Test that cached bytes work.
 pub unsafe fn RunStream_TestDeserializationBypassesCompilation(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -12805,9 +13055,11 @@ impl StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationBypassesCompilation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that cached bytes work.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that cached bytes work.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -12949,9 +13201,11 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that cached bytes work.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that cached bytes work.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -13050,6 +13304,7 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationBypassesCompilati
     }
 }
 
+/// Test that bad cached bytes don't cause compilation of wire bytes to fail.
 pub unsafe fn RunStream_TestDeserializationFails(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -13120,9 +13375,11 @@ impl StreamingCompilationTest_AsyncTestDeserializationFails_Test {
         WithIsolateScopeMixin_2776::v8_ctor_b4956(this as *mut WithIsolateScopeMixin_2776);
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestDeserializationFails_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that bad cached bytes don't cause compilation of wire bytes to fail.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that bad cached bytes don't cause compilation of wire bytes to fail.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -13261,9 +13518,11 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that bad cached bytes don't cause compilation of wire bytes to fail.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that bad cached bytes don't cause compilation of wire bytes to fail.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -13361,6 +13620,7 @@ impl StreamingCompilationTest_SingleThreadedTestDeserializationFails_Test {
     }
 }
 
+/// Test that a non-empty function section with a missing code section fails.
 pub unsafe fn RunStream_TestFunctionSectionWithoutCodeSection(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -13368,7 +13628,7 @@ pub unsafe fn RunStream_TestFunctionSectionWithoutCodeSection(platform: *mut Moc
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestFunctionSectionWithoutCodeSection_bytes.p() as *const u8,
-        size_of::<[i8; 22]>(),
+        rt::len(RunStream_TestFunctionSectionWithoutCodeSection_bytes.p()),
     );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -13423,9 +13683,11 @@ impl StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestFunctionSectionWithoutCodeSection_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a non-empty function section with a missing code section fails.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that a non-empty function section with a missing code section fails.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -13567,9 +13829,11 @@ impl StreamingCompilationTest_SingleThreadedTestFunctionSectionWithoutCodeSectio
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Test that a non-empty function section with a missing code section fails.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that a non-empty function section with a missing code section fails.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -13723,15 +13987,21 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
             t_1.live()
         });
     }
-    let mut code: [u8; 5] = [4, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body */ 4,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestMoreFunctionsCanBeSerializedCallback_bytes.p() as *const u8,
-        size_of::<[i8; 40]>(),
+        rt::len(RunStream_TestMoreFunctionsCanBeSerializedCallback_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
@@ -13771,6 +14041,8 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallback(platform: *mut 
             }
         }
     }
+    // If Liftoff is enabled, then the callback should only be called after
+    // tiering up.
     rt::check!(
         !(*v8_flags.p()).liftoff.to_bool() || !callback_called,
         V8_Fatal,
@@ -14210,15 +14482,21 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     // continue running compiler tasks while waiting.
     let WaitForCaching =
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637 { caching_was_triggered, tester };
-    let mut code: [u8; 5] = [4, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body */ 4,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_bytes.p() as *const u8,
-        size_of::<[i8; 40]>(),
+        rt::len(RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
@@ -14267,6 +14545,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     }
     // Ensure that background compilation is being executed.
     StreamTester::RunCompilerTasks(tester);
+    // The caching callback should be called within the next second (be generous).
     rt::check!(
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637::call(
             &raw const WaitForCaching,
@@ -14275,6 +14554,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
         V8_Fatal,
         c"WaitForCaching(caching_expected_timeout_ms)"
     );
+    // There should be no other caching happening within the next 20ms.
     rt::check!(
         !RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637::call(
             &raw const WaitForCaching,
@@ -14319,6 +14599,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
     }
     // Ensure that background compilation is being executed.
     StreamTester::RunCompilerTasks(tester);
+    // The caching callback should be called within the next second (be generous).
     rt::check!(
         RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637::call(
             &raw const WaitForCaching,
@@ -14327,6 +14608,7 @@ pub unsafe fn RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout(
         V8_Fatal,
         c"WaitForCaching(caching_expected_timeout_ms)"
     );
+    // There should be no other caching happening within the next 20ms.
     rt::check!(
         !RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1637::call(
             &raw const WaitForCaching,
@@ -14658,6 +14940,7 @@ impl RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625 {
         let now = TimeTicks::Now();
         let ms_since_last_time =
             TimeDelta::InMilliseconds(&now.base.op_sub_TimeTicks(*(*this).last_time_callback_was_called));
+        // The timeout should have been respected.
         let _cmp = CmpLEImpl_i32_isize(10, ms_since_last_time);
         rt::check!(_cmp, V8_Fatal, c"kCachingTimeoutMs <= ms_since_last_time");
         *(*this).last_time_callback_was_called = now;
@@ -14769,7 +15052,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestHardCachingThreshold_bytes.p() as *const u8,
-        size_of::<[i8; 35]>(),
+        rt::len(RunStream_TestHardCachingThreshold_bytes.p()),
     );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -14820,6 +15103,7 @@ pub unsafe fn RunStream_TestHardCachingThreshold(platform: *mut MockPlatform, is
     }
     // Ensure that background compilation is being executed.
     StreamTester::RunCompilerTasks(tester);
+    // Caching should have been triggered now.
     rt::check!(
         __atomic_base_bool_0::to_bool(&raw const caching_was_triggered.base),
         V8_Fatal,
@@ -15166,6 +15450,11 @@ pub static RunStream_TestHardCachingThreshold_bytes: rt::Const<[u8; 35]> = rt::C
     kExprEnd as u8,
 ]);
 
+/// Regression test: if the hard caching threshold is reached while a delayed
+/// {TriggerCodeCachingAfterTimeoutTask} is pending, the task finds
+/// {bytes_since_last_chunk_} below the threshold and returns early. It must
+/// still reset {last_top_tier_compilation_timestamp_}, otherwise no further
+/// timeout task is ever posted for subsequent tier-up batches.
 pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     platform: *mut MockPlatform,
     isolate: *mut Isolate,
@@ -15215,14 +15504,20 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
     // tasks in between.
     let WaitForCaching =
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1840 { caching_was_triggered, tester };
-    let mut code: [u8; 5] = [4, (0i32 & ((1 << 7) - 1)) as u8, kExprLocalGet as u8, 0, kExprEnd as u8];
+    let mut code: [u8; 5] = [
+        /* body */ 4,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
+        kExprLocalGet as u8,
+        0,
+        kExprEnd as u8,
+    ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_RegressCachingTimeoutStuckAfterHardThreshold_bytes.p() as *const u8,
-        size_of::<[i8; 45]>(),
+        rt::len(RunStream_RegressCachingTimeoutStuckAfterHardThreshold_bytes.p()),
     );
     for _ in 0..4i32 {
-        StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 5]>());
+        StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     }
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
@@ -15343,6 +15638,9 @@ pub unsafe fn RunStream_RegressCachingTimeoutStuckAfterHardThreshold(
         V8_Fatal,
         c"WaitForCaching(10'000)"
     );
+    // Step 3: Wait for the pending delayed task to run. It finds
+    // {bytes_since_last_chunk_ == 0} and returns early without triggering
+    // another caching event.
     rt::check!(
         !RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1840::call(&raw const WaitForCaching, 3 * 50),
         V8_Fatal,
@@ -15415,9 +15713,19 @@ impl StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncRegressCachingTimeoutStuckAfterHardThreshold_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test: if the hard caching threshold is reached while a delayed
+        // {TriggerCodeCachingAfterTimeoutTask} is pending, the task finds
+        // {bytes_since_last_chunk_} below the threshold and returns early. It must
+        // still reset {last_top_tier_compilation_timestamp_}, otherwise no further
+        // timeout task is ever posted for subsequent tier-up batches.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Regression test: if the hard caching threshold is reached while a delayed
+        // {TriggerCodeCachingAfterTimeoutTask} is pending, the task finds
+        // {bytes_since_last_chunk_} below the threshold and returns early. It must
+        // still reset {last_top_tier_compilation_timestamp_}, otherwise no further
+        // timeout task is ever posted for subsequent tier-up batches.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -15563,9 +15871,19 @@ impl StreamingCompilationTest_SingleThreadedRegressCachingTimeoutStuckAfterHardT
                 .0
                 .0
                 .slots as *const rt::Table;
+        // Regression test: if the hard caching threshold is reached while a delayed
+        // {TriggerCodeCachingAfterTimeoutTask} is pending, the task finds
+        // {bytes_since_last_chunk_} below the threshold and returns early. It must
+        // still reset {last_top_tier_compilation_timestamp_}, otherwise no further
+        // timeout task is ever posted for subsequent tier-up batches.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Regression test: if the hard caching threshold is reached while a delayed
+        // {TriggerCodeCachingAfterTimeoutTask} is pending, the task finds
+        // {bytes_since_last_chunk_} below the threshold and returns early. It must
+        // still reset {last_top_tier_compilation_timestamp_}, otherwise no further
+        // timeout task is ever posted for subsequent tier-up batches.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -15748,6 +16066,8 @@ pub static RunStream_RegressCachingTimeoutStuckAfterHardThreshold_bytes: rt::Con
     4 & ((1 << 7) - 1),
 ]);
 
+/// Test that a compile error contains the name of the function, even if the name
+/// section is not present at the time the error is detected.
 pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform, isolate: *mut Isolate) {
     {
         let mut t_1 = rt::room!([bool; 2]);
@@ -15761,7 +16081,7 @@ pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform
             StreamTester::OnBytesReceived(
                 tester,
                 RunStream_TestCompileErrorFunctionName_bytes_module_with_code.p() as *const u8,
-                size_of::<[i8; 26]>(),
+                rt::len(RunStream_TestCompileErrorFunctionName_bytes_module_with_code.p()),
             );
             if late_names {
                 StreamTester::RunCompilerTasks(tester);
@@ -15769,7 +16089,7 @@ pub unsafe fn RunStream_TestCompileErrorFunctionName(platform: *mut MockPlatform
             StreamTester::OnBytesReceived(
                 tester,
                 RunStream_TestCompileErrorFunctionName_bytes_names.p() as *const u8,
-                size_of::<[i8; 13]>(),
+                rt::len(RunStream_TestCompileErrorFunctionName_bytes_names.p()),
             );
             StreamTester::FinishStream(tester);
             StreamTester::RunCompilerTasks(tester);
@@ -15828,9 +16148,13 @@ impl StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a compile error contains the name of the function, even if the name
+        // section is not present at the time the error is detected.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that a compile error contains the name of the function, even if the name
+        // section is not present at the time the error is detected.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -15969,9 +16293,13 @@ impl StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestCompileErrorFunctionName_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that a compile error contains the name of the function, even if the name
+        // section is not present at the time the error is detected.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that a compile error contains the name of the function, even if the name
+        // section is not present at the time the error is detected.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -16120,19 +16448,19 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
     let mut code: [u8; 6] = [
-        (1i32 & ((1 << 7) - 1)) as u8,
-        (4i32 & ((1 << 7) - 1)) as u8,
-        (0i32 & ((1 << 7) - 1)) as u8,
+        /* functions count */ (1i32 & ((1 << 7) - 1)) as u8,
+        /* body size */ (4i32 & ((1 << 7) - 1)) as u8,
+        /* locals count */ (0i32 & ((1 << 7) - 1)) as u8,
         kExprLocalGet as u8,
         0,
-        kExprEnd as u8,
+        /* body */ kExprEnd as u8,
     ];
     StreamTester::OnBytesReceived(
         tester,
         RunStream_TestSetModuleCodeSection_bytes.p() as *const u8,
-        size_of::<[i8; 22]>(),
+        rt::len(RunStream_TestSetModuleCodeSection_bytes.p()),
     );
-    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, size_of::<[i8; 6]>());
+    StreamTester::OnBytesReceived(tester, &raw mut code as *const u8, rt::len(&raw const code));
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
     let _cmp = CmpEQImpl_usize(
@@ -16141,7 +16469,7 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
         )))
         .code
         .offset(),
-        size_of::<[i8; 22]>(),
+        rt::len(RunStream_TestSetModuleCodeSection_bytes.p()),
     );
     rt::check!(_cmp, V8_Fatal, c"tester.native_module()->module()->code.offset() == (sizeof(ArraySizeHelper(bytes)))");
     let _cmp = CmpEQImpl_usize(
@@ -16150,7 +16478,7 @@ pub unsafe fn RunStream_TestSetModuleCodeSection(platform: *mut MockPlatform, is
         )))
         .code
         .length(),
-        size_of::<[i8; 6]>(),
+        rt::len(&raw const code),
     );
     rt::check!(_cmp, V8_Fatal, c"tester.native_module()->module()->code.length() == (sizeof(ArraySizeHelper(code)))");
     rt::check!(StreamTester::IsPromiseFulfilled(tester), V8_Fatal, c"tester.IsPromiseFulfilled()");
@@ -16469,6 +16797,7 @@ pub static RunStream_TestSetModuleCodeSection_bytes: rt::Const<[u8; 22]> = rt::C
     (size_of::<[i8; 6]>() & ((1 << 7) - 1)) as u8,
 ]);
 
+/// Test that profiler does not crash when module is only partly compiled.
 pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
@@ -16526,6 +16855,7 @@ pub unsafe fn RunStream_TestProfilingMidStreaming(platform: *mut MockPlatform, i
         rt::ptr_diff(ZoneBuffer::end(&raw const buffer), ZoneBuffer::begin(&raw const buffer)) as usize,
     );
     StreamTester::RunCompilerTasks(tester);
+    // Trigger code logging explicitly like the profiler would do.
     rt::check!(WasmCode::ShouldBeLogged(i_isolate), V8_Fatal, c"WasmCode::ShouldBeLogged(i_isolate)");
     WasmEngine::LogOutstandingCodesForIsolate(GetWasmEngine(), i_isolate);
     rt::check!(StreamTester::IsPromisePending(tester), V8_Fatal, c"tester.IsPromisePending()");
@@ -16586,9 +16916,11 @@ impl StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that profiler does not crash when module is only partly compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that profiler does not crash when module is only partly compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -16727,9 +17059,11 @@ impl StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedTestProfilingMidStreaming_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test that profiler does not crash when module is only partly compiled.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Test that profiler does not crash when module is only partly compiled.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -17139,7 +17473,11 @@ pub unsafe fn RunStream_Regress1334651(platform: *mut MockPlatform, isolate: *mu
     rt::local!(tester, StreamTester);
     StreamTester::ctor(tester, isolate);
     let _tester = rt::guard(tester);
-    StreamTester::OnBytesReceived(tester, RunStream_Regress1334651_bytes.p() as *const u8, size_of::<[i8; 14]>());
+    StreamTester::OnBytesReceived(
+        tester,
+        RunStream_Regress1334651_bytes.p() as *const u8,
+        rt::len(RunStream_Regress1334651_bytes.p()),
+    );
     StreamTester::FinishStream(tester);
     StreamTester::RunCompilerTasks(tester);
 }
@@ -17464,7 +17802,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::OnBytesReceived(
             tester,
             RunStream_StreamingErrorCrashKeyReused_truncated_header_2140.p() as *const u8,
-            size_of::<[i8; 4]>(),
+            rt::len(RunStream_StreamingErrorCrashKeyReused_truncated_header_2140.p()),
         );
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
@@ -17486,7 +17824,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
         StreamTester::OnBytesReceived(
             tester,
             RunStream_StreamingErrorCrashKeyReused_invalid_header.p() as *const u8,
-            size_of::<[i8; 8]>(),
+            rt::len(RunStream_StreamingErrorCrashKeyReused_invalid_header.p()),
         );
         StreamTester::FinishStream(tester);
         StreamTester::RunCompilerTasks(tester);
@@ -17533,7 +17871,7 @@ pub unsafe fn RunStream_StreamingErrorCrashKeyReused(platform: *mut MockPlatform
             StreamTester::OnBytesReceived(
                 tester,
                 RunStream_StreamingErrorCrashKeyReused_truncated_header_2178.p() as *const u8,
-                size_of::<[i8; 4]>(),
+                rt::len(RunStream_StreamingErrorCrashKeyReused_truncated_header_2178.p()),
             );
             StreamTester::FinishStream(tester);
             StreamTester::RunCompilerTasks(tester);
@@ -18013,6 +18351,10 @@ pub static RunStream_StreamingErrorCrashKeyReused_invalid_header: rt::Const<[u8;
 pub static RunStream_StreamingErrorCrashKeyReused_truncated_header_2178: rt::Const<[u8; 4]> =
     rt::Const::new([0, 1, 2, 3]);
 
+/// Regression test for crbug.com/580857997: finishing a stream (success,
+/// decoding/validation failure, baseline compilation failure, or
+/// deserialization) must schedule a non-nestable foreground task rather than
+/// completing synchronously inside an API interrupt.
 pub unsafe fn RunStream_FinishStreamInApiInterruptIsDeferred(platform: *mut MockPlatform, isolate: *mut Isolate) {
     rt::local!(no_cache, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(no_cache, &raw mut (*v8_flags.p()).wasm_native_module_cache, false);
@@ -18338,9 +18680,17 @@ impl StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test {
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_AsyncFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for crbug.com/580857997: finishing a stream (success,
+        // decoding/validation failure, baseline compilation failure, or
+        // deserialization) must schedule a non-nestable foreground task rather than
+        // completing synchronously inside an API interrupt.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Regression test for crbug.com/580857997: finishing a stream (success,
+        // decoding/validation failure, baseline compilation failure, or
+        // deserialization) must schedule a non-nestable foreground task rather than
+        // completing synchronously inside an API interrupt.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }
@@ -18479,9 +18829,17 @@ impl StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred
         *(this as *mut *const rt::Table) =
             &raw const StreamingCompilationTest_SingleThreadedFinishStreamInApiInterruptIsDeferred_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for crbug.com/580857997: finishing a stream (success,
+        // decoding/validation failure, baseline compilation failure, or
+        // deserialization) must schedule a non-nestable foreground task rather than
+        // completing synchronously inside an API interrupt.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // Regression test for crbug.com/580857997: finishing a stream (success,
+        // decoding/validation failure, baseline compilation failure, or
+        // deserialization) must schedule a non-nestable foreground task rather than
+        // completing synchronously inside an API interrupt.
         if (*v8_flags.p()).memory_balancer.to_bool() {
             return;
         }

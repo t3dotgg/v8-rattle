@@ -46,13 +46,13 @@ use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 
 impl AssertionResult {
-    // Used in the EXPECT_TRUE/FALSE(bool_expression).
-    //
-    // T must be contextually convertible to bool.
-    //
-    // The second parameter prevents this overload from being considered if
-    // the argument is implicitly convertible to AssertionResult. In that case
-    // we want AssertionResult's copy constructor to be used.
+    /// Used in the EXPECT_TRUE/FALSE(bool_expression).
+    ///
+    /// T must be contextually convertible to bool.
+    ///
+    /// The second parameter prevents this overload from being considered if
+    /// the argument is implicitly convertible to AssertionResult. In that case
+    /// we want AssertionResult's copy constructor to be used.
     #[inline]
     pub unsafe fn new___bit_reference_vector_bool_1_0(success: __bit_reference<vector_bool>) -> Self {
         Self { success_: success.to_bool(), message_: unique_ptr_string::new_157() }
@@ -102,8 +102,8 @@ impl AssertionResult {
         Self { success_: success.swiss_table_to_bool_const_ef0c3(), message_: unique_ptr_string::new_157() }
     }
 
-    // Similar to the mutable overload, but for cases where mutability is
-    // unnecessary or problematic (e.g., bitfields).
+    /// Similar to the mutable overload, but for cases where mutability is
+    /// unnecessary or problematic (e.g., bitfields).
     #[inline]
     pub unsafe fn new_a365(success: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>) -> Self {
         Self {

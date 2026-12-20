@@ -216,7 +216,7 @@ impl StreamTester {
     }
 }
 
-// Create a valid module such that the bytes depend on {n}.
+/// Create a valid module such that the bytes depend on {n}.
 pub unsafe fn GetValidModuleBytes(zone: *mut Zone, n: u8) -> ZoneBuffer {
     let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::kInitialSize);
     let sigs = rt::room!(TestSignatures);
@@ -268,7 +268,7 @@ pub unsafe fn SyncCompile(bytes: base_Vector_d161b<u8>) -> CppGCManaged_Ptr<Nati
     WasmModuleObject::native_module(module.op_arrow().internal_op_arrow_const_e867b().op_arrow())
 }
 
-// Shared prefix.
+/// Shared prefix.
 pub static kPrefix: rt::Const<[u8; 22]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -300,9 +300,9 @@ pub static kFunctionA: rt::Const<[u8; 5]> =
 pub static kFunctionB: rt::Const<[u8; 5]> =
     rt::Const::new([0 & ((1 << 7) - 1), kExprI32Const as u8, 1 & ((1 << 7) - 1), kExprDrop as u8, kExprEnd as u8]);
 
-pub const kPrefixSize: usize = size_of::<[i8; 22]>();
+pub const kPrefixSize: usize = rt::len(kPrefix.p());
 
-pub const kFunctionSize: usize = size_of::<[i8; 5]>();
+pub const kFunctionSize: usize = rt::len(kFunctionA.p());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -976,6 +976,8 @@ impl TestModuleSharingBetweenIsolates_ShareModuleThread {
                 0,
             ))
             .begin();
+            // Use the loaded value in a CHECK to prevent the compiler from just
+            // optimizing it away. Even {volatile} would require that.
             let _cmp = CmpNEImpl_i32_u8(0, *code_start);
             rt::check!(_cmp, V8_Fatal, c"0 != *code_start");
         }
@@ -999,7 +1001,7 @@ impl TestModuleSharingBetweenIsolates_Lambda {
     pub unsafe fn call(this: *const Self, mut module: shared_ptr<NativeModule, *mut NativeModule>) {
         let _module = rt::guard(&raw mut module);
         let _guard = rt::scoped(LockGuard::<Mutex>::new((*this).mutex));
-        vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1088_0c095((*this).modules, &raw mut module);
+        vector_shared_ptr_NativeModule::__Cr_emplace_back_T_1091_0c095((*this).modules, &raw mut module);
     }
 }
 

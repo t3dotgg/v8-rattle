@@ -34,8 +34,8 @@ impl NodeInfo {
     #[inline(always)]
     pub unsafe fn set_been_analyzed(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
 
-    // These bits are set of this node has to know what the preceding
-    // character was.
+    /// These bits are set of this node has to know what the preceding
+    /// character was.
     #[inline(always)]
     pub unsafe fn follows_word_interest(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
@@ -85,8 +85,8 @@ impl NodeInfo {
     #[inline]
     pub unsafe fn new() -> Self { Self { bits: 0 } }
 
-    // Sets the interests of this node to include the interests of the
-    // following node.
+    /// Sets the interests of this node to include the interests of the
+    /// following node.
     #[inline]
     pub unsafe fn AddFromFollowing(this: *mut Self, that: *mut Self) {
         (*this).set_follows_word_interest((*this).follows_word_interest() | (*that).follows_word_interest());
@@ -98,14 +98,14 @@ impl NodeInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EatsAtLeastInfo {
-    // Any successful match starting from the current node will consume at least
-    // this many characters. This does not necessarily mean that there is a
-    // possible match with exactly this many characters, but we generally try to
-    // get this number as high as possible to allow for early exit on failure.
+    /// Any successful match starting from the current node will consume at least
+    /// this many characters. This does not necessarily mean that there is a
+    /// possible match with exactly this many characters, but we generally try to
+    /// get this number as high as possible to allow for early exit on failure.
     pub from_possibly_start: u8,
-    // Like from_possibly_start, but with the additional assumption
-    // that start-of-string assertions (^) can't match. This value is greater than
-    // or equal to from_possibly_start.
+    /// Like from_possibly_start, but with the additional assumption
+    /// that start-of-string assertions (^) can't match. This value is greater than
+    /// or equal to from_possibly_start.
     pub from_not_start: u8,
 }
 
@@ -156,50 +156,143 @@ impl EmitResult {
     pub unsafe fn new(result: EmitResult_Result_) -> Self { Self { result_: result } }
 }
 
-// How much of the drain epilogue ChoiceNode::EmitFixedLengthLoop emits for a
-// fixed-length greedy loop.  The drain does two independent jobs: it retries
-// the continuation at each earlier iteration boundary, and it restores the
-// input position to the loop entry once fully unwound.
+// Terminology shared by the three drain-optimization enums below (DrainMode,
+// AtomicLoopKind, ParkedGrant).
 //
-// kRetryAtEntry and kRestoreOnly reach the loop-exit backtrack in the same
-// state a fully-unwound kFull drain would (position restored to the loop
-// entry), so they are valid regardless of the exit target; only kOmit needs a
-// grant.  See ChooseFixedLengthLoopDrainMode for which mode each loop kind
-// gets.
+// Greedy loop: a `*` or `+` quantifier that grabs as many characters as it can
+//   up front.  The position it stops at, after consuming that maximal run, is
+//   the loop's "greedy extent".
+//
+// Continuation: whatever the pattern requires after the greedy loop.
+//
+// Drain (drain epilogue): the machinery that runs when the continuation fails.
+//   The loop hands back one iteration at a time, retrying the continuation at
+//   each earlier iteration boundary, and finally restores the position to the
+//   loop entry.  One walk-back over a run of length n is O(n); the cost matters
+//   because the enclosing search loop repeats it at every start position, so a
+//   run the search keeps re-scanning turns the whole match O(n^2).  The
+//   optimizations here prove parts of the drain can never succeed and skip
+//   them.
+//
+// Loop-exit backtrack: the backtrack the loop takes once the drain is
+//   exhausted -- every retry has failed and it unwinds out of the loop.  Its
+//   destination, the "loop-exit backtrack target", is trace->backtrack() (a
+//   sibling alternative, or the outer backtrack handler).  It is distinct from
+//   the interior backtracks the drain itself takes to retry the continuation at
+//   an earlier position (those target the loop body, not trace->backtrack()).
+//   A match never backtracks, so the loop-exit backtrack is always a failure.
+//
+// Parked position: normally a failed attempt must rewind the input position to
+//   where it started.  "Parking" instead leaves it at the greedy extent -- but
+//   only when the loop-exit backtrack target does not care where the position
+//   is (it rescans forward from wherever it lands, or simply fails).  A
+//   ParkedGrant on the trace records that this is allowed.
+//
+// Implicit search loop: an unanchored, non-sticky pattern like /\s+$/ must be
+//   tried at every start position.  V8 implements this by wrapping the whole
+//   pattern in an outer loop that either matches here or advances one character
+//   and retries (a prepended `.*?`; see the search-loop LoopChoiceNode).  This
+//   loop is not written by the user, hence "implicit"; the parking below is
+//   what stops it re-scanning characters an inner loop already consumed.
+//
+// Prefix (only relevant inside that implicit search loop): the fixed run of
+//   characters the trace still must consume on its way to the trailing inner
+//   loop it is about to enter.  For example the body of the search loop for
+//   /\s+$/ is `\s+`, which compiles to `\s\s*`, so the mandatory leading `\s`
+//   is the prefix and `\s*` is the trailing loop.  A "uniform" prefix draws
+//   only from that trailing loop's own character source (its class or literal
+//   character), so restarting the match partway into the prefix cannot behave
+//   any differently.
+
+/// How much of the drain epilogue ChoiceNode::EmitFixedLengthLoop emits for a
+/// fixed-length greedy loop.  The drain does two independent jobs: it retries
+/// the continuation at each earlier iteration boundary, and it restores the
+/// input position to the loop entry once fully unwound.
+///
+/// kRetryAtEntry and kRestoreOnly reach the loop-exit backtrack in the same
+/// state a fully-unwound kFull drain would (position restored to the loop
+/// entry), so they are valid regardless of the exit target; only kOmit needs a
+/// grant.  See ChooseFixedLengthLoopDrainMode for which mode each loop kind
+/// gets.
 pub type DrainMode = u8;
 pub mod drain_mode {
+    /// Emit the standard char-by-char drain (retries and restore).
     pub const kFull: u8 = 0;
+    /// Interior retries are provably futile but the entry retry is not
+    /// (AtomicLoopKind::kBoundary): on continuation failure, restore straight
+    /// to the entry marker for a single retry there.
     pub const kRetryAtEntry: u8 = 1;
+    /// Every retry is futile, entry included (AtomicLoopKind::kDisjoint); only
+    /// the drain's restore job remains: on continuation failure, restore to
+    /// the entry marker and take the loop-exit backtrack.
     pub const kRestoreOnly: u8 = 2;
+    /// Every retry is futile and the loop-exit backtrack target tolerates the
+    /// parked position (see Trace::parked_grant): skip the marker and the entire
+    /// epilogue; continuation failure dispatches directly to the outer
+    /// backtrack handler.
     pub const kOmit: u8 = 3;
 }
 
-// Classification of `<fixed-length-loop><retreat-insensitive-continuation>`
-// shapes, used by Trace::Flush to skip the per-flush saved-position frame
-// and by ChoiceNode::Emit to reduce or omit the drain epilogue (see
-// DrainMode).  Computed and cached by LoopChoiceNode::atomic_loop_kind.
+/// Classification of `<fixed-length-loop><retreat-insensitive-continuation>`
+/// shapes, used by Trace::Flush to skip the per-flush saved-position frame
+/// and by ChoiceNode::Emit to reduce or omit the drain epilogue (see
+/// DrainMode).  Computed and cached by LoopChoiceNode::atomic_loop_kind.
 pub type AtomicLoopKind = u8;
 pub mod atomic_loop_kind {
     pub const kNone: u8 = 0;
+    /// Continuation is AT_END + ACCEPT; every retry futile.
     pub const kAtEnd: u8 = 1;
+    /// Continuation always succeeds at the greedy extent (a
+    /// nullable-to-ACCEPT chain, e.g. the trailing `;?` of /\w+;?/ or
+    /// the `\D*` continuation of the `\d*` loop in /(\d*)(\D*)/), so
+    /// the continuation never fails and the drain is 100% dead.
+    /// Strictly stronger than kAtEnd (which can fail off the end);
+    /// gated identically.
     pub const kTotal: u8 = 2;
+    /// Continuation starts with \b over a word-character body;
+    /// interior retries futile, the entry retry only with a word
+    /// character proven immediately before the entry.
     pub const kBoundary: u8 = 3;
+    /// Continuation's first character set is disjoint from the
+    /// body's; every retry futile.
     pub const kDisjoint: u8 = 4;
 }
 
-// What a drain-omitted atomic loop's (see AtomicLoopKind) loop-exit backtrack
-// target is known to tolerate.  Carried on the Trace; see Trace::parked_grant
-// for the full contract.
-//
-// The levels are ordered from weakest to strongest permission: each one keeps
-// the previous guarantee and proves one more thing, so a stronger grant lets
-// more of the drain be omitted.  A gate accepts any level at or above the one
-// it needs.
+/// What a drain-omitted atomic loop's (see AtomicLoopKind) loop-exit backtrack
+/// target is known to tolerate.  Carried on the Trace; see Trace::parked_grant
+/// for the full contract.
+///
+/// The levels are ordered from weakest to strongest permission: each one keeps
+/// the previous guarantee and proves one more thing, so a stronger grant lets
+/// more of the drain be omitted.  A gate accepts any level at or above the one
+/// it needs.
 pub type ParkedGrant = u8;
 pub mod parked_grant {
+    /// No permission: the exit target treats the current position as the failed
+    /// attempt's start, so the loop-exit backtrack must restore it.
     pub const kNone: u8 = 0;
+    /// The exit target tolerates any position -- it is the implicit search loop's
+    /// advance-and-retry alternative, which rescans forward or fails -- so the
+    /// loop may leave the position parked at the greedy extent.  Valid only with
+    /// no pending prefix advance (cp_offset == 0), i.e. a bare `*` trailing loop:
+    /// parking otherwise also skips restoring a mandatory prefix, and restart
+    /// positions inside that prefix are ones this grant cannot prove futile
+    /// (kParkedUniformPrefix can).
     pub const kParked: u8 = 1;
+    /// As kParked, but also valid with a mandatory prefix before the trailing loop
+    /// -- notably a `+` loop like /\s+$/, whose leading `\s` would otherwise force
+    /// the O(n^2) restore.  Sound because the prefix is uniform (see terminology):
+    /// a restart skipped inside the run re-runs it and fails at the same
+    /// character, and a restart on the run's terminator fails the prefix outright.
+    /// See LoopChoiceNode::ComputeSearchBodyParkedGrant.
     pub const kParkedUniformPrefix: u8 = 2;
+    /// As kParkedUniformPrefix, and the prefix's last character has actually been
+    /// consumed just before the loop entry (Trace::Flush materialized the pending
+    /// advance).  The character left of the entry is then a known body-source
+    /// character; when the body is word characters (AtomicLoopKind::kBoundary),
+    /// that lets a trailing `\b` prove its own entry retry futile too -- unlocking
+    /// kOmit for /\w+\b/-shaped loops.  See ChooseFixedLengthLoopDrainMode's
+    /// kBoundary case.
     pub const kParkedNonEmptyUniformPrefix: u8 = 3;
 }
 
@@ -237,14 +330,14 @@ pub struct Node {
     pub flags_: Flags<i32, i32>,
     pub on_work_list_: bool,
     pub info_: NodeInfo,
-    // Saved values for EatsAtLeast results, to avoid recomputation. Filled in
-    // during analysis (valid if info_.been_analyzed is true).
+    /// Saved values for EatsAtLeast results, to avoid recomputation. Filled in
+    /// during analysis (valid if info_.been_analyzed is true).
     pub eats_at_least_: EatsAtLeastInfo,
-    // This variable keeps track of how many times code has been generated for
-    // this node (in different traces).  We don't keep track of where the
-    // generated code is located unless the code is generated at the start of
-    // a trace, in which case it is generic and can be reused by flushing the
-    // deferred operations in the current trace and generating a goto.
+    /// This variable keeps track of how many times code has been generated for
+    /// this node (in different traces).  We don't keep track of where the
+    /// generated code is located unless the code is generated at the start of
+    /// a trace, in which case it is generic and can be reused by flushing the
+    /// deferred operations in the current trace and generating a goto.
     pub trace_count_: i32,
     pub bm_info_: [*mut BoyerMooreLookahead; 2],
     pub zone_: *mut Zone,
@@ -292,8 +385,7 @@ impl Node {
         (*this).eats_at_least_ = EatsAtLeastInfo::new();
         (*this).trace_count_ = 0;
         (*this).zone_ = zone;
-        let p_1 = &raw mut (*this).bm_info_[1];
-        *p_1 = std::ptr::null_mut::<BoyerMooreLookahead>();
+        (*this).bm_info_[1] = std::ptr::null_mut::<BoyerMooreLookahead>();
         (*this).bm_info_[0] = std::ptr::null_mut::<BoyerMooreLookahead>();
     }
 
@@ -304,18 +396,18 @@ impl Node {
     #[inline]
     pub unsafe fn FixedLengthLoopLength(this: *mut Self) -> i32 { Self::kNodeIsTooComplexForFixedLengthLoops }
 
-    // Only returns the successor for a text node of length 1 that matches any
-    // character and that has no guards on it.
+    /// Only returns the successor for a text node of length 1 that matches any
+    /// character and that has no guards on it.
     #[inline]
     pub unsafe fn GetSuccessorOfOmnivorousTextNode(this: *mut Self, compiler: *mut Compiler) -> *mut Self {
         std::ptr::null_mut::<Self>()
     }
 
-    // Collects information on the possible code units (mod 128) that can match if
-    // we look forward.  This is used for a Boyer-Moore-like string searching
-    // implementation.  TODO(erikcorry):  This should share more code with
-    // EatsAtLeast, GetQuickCheckDetails.  The budget argument is used to limit
-    // the number of nodes we are willing to look at in order to create this data.
+    /// Collects information on the possible code units (mod 128) that can match if
+    /// we look forward.  This is used for a Boyer-Moore-like string searching
+    /// implementation.  TODO(erikcorry):  This should share more code with
+    /// EatsAtLeast, GetQuickCheckDetails.  The budget argument is used to limit
+    /// the number of nodes we are willing to look at in order to create this data.
     pub const kRecursionBudget: i32 = 200;
 
     #[inline]
@@ -329,10 +421,10 @@ impl Node {
     ) {
     }
 
-    // We want to avoid recalculating the lookahead info, so we store it on the
-    // node.  Only info that is for this node is stored.  We can tell that the
-    // info is for this node when offset == 0, so the information is calculated
-    // relative to this node.
+    /// We want to avoid recalculating the lookahead info, so we store it on the
+    /// node.  Only info that is for this node is stored.  We can tell that the
+    /// info is for this node when offset == 0, so the information is calculated
+    /// relative to this node.
     #[inline]
     pub unsafe fn SaveBMInfo(this: *mut Self, bm: *mut BoyerMooreLookahead, not_at_start: bool, offset: i32) {
         if offset == 0 {
@@ -343,11 +435,11 @@ impl Node {
     #[inline]
     pub unsafe fn label(this: *mut Self) -> *mut Label { &raw mut (*this).label_ }
 
-    // If non-generic code is generated for a node (i.e. the node is not at the
-    // start of the trace) then it cannot be reused.  This variable sets a limit
-    // on how often we allow that to happen before we insist on starting a new
-    // trace and generating generic code for a node that can be reused by flushing
-    // the deferred actions in the current trace and generating a goto.
+    /// If non-generic code is generated for a node (i.e. the node is not at the
+    /// start of the trace) then it cannot be reused.  This variable sets a limit
+    /// on how often we allow that to happen before we insist on starting a new
+    /// trace and generating generic code for a node that can be reused by flushing
+    /// the deferred actions in the current trace and generating a goto.
     pub const kMaxCopiesCodeGenerated: i32 = 10;
 
     #[inline]
@@ -367,13 +459,13 @@ impl Node {
         (*this).eats_at_least_ = eats_at_least;
     }
 
-    // TODO(v8:10441): This is a hacky way to avoid exponential code size growth
-    // for very large choice nodes that can be generated by unicode property
-    // escapes. In order to avoid inlining (i.e. trace recursion), we pretend to
-    // have generated the maximum count of code copies already.
-    // We should instead fix this properly, e.g. by using the code size budget
-    // (flush_budget) or by generating property escape matches as calls to a C
-    // function.
+    /// TODO(v8:10441): This is a hacky way to avoid exponential code size growth
+    /// for very large choice nodes that can be generated by unicode property
+    /// escapes. In order to avoid inlining (i.e. trace recursion), we pretend to
+    /// have generated the maximum count of code copies already.
+    /// We should instead fix this properly, e.g. by using the code size budget
+    /// (flush_budget) or by generating property escape matches as calls to a C
+    /// function.
     #[inline]
     pub unsafe fn SetDoNotInline(this: *mut Self) { (*this).trace_count_ = Self::kMaxCopiesCodeGenerated; }
 
@@ -636,7 +728,7 @@ impl ActionNode {
     #[inline]
     pub unsafe fn action_type(this: *const Self) -> ActionNode_ActionType { (*this).action_type_ }
 
-    // TODO(erikcorry): We should allow some action nodes in fixed length loops.
+    /// TODO(erikcorry): We should allow some action nodes in fixed length loops.
     #[inline]
     pub unsafe fn FixedLengthLoopLength(this: *mut Self) -> i32 { Node::kNodeIsTooComplexForFixedLengthLoops }
 
@@ -663,8 +755,8 @@ impl ActionNode {
             || Self::action_type(this) == Self::CLEAR_CAPTURES
     }
 
-    // Register/capture updates only: no input consumed, no repositioning, no
-    // flag changes.
+    /// Register/capture updates only: no input consumed, no repositioning, no
+    /// flag changes.
     #[inline]
     pub unsafe fn IsRegisterOnlyAction(this: *const Self) -> bool {
         Self::action_type(this) == Self::EATS_AT_LEAST
@@ -739,7 +831,7 @@ pub struct ActionNode_Union_Struct_565 {
     pub register_from: i32,
     pub register_to: i32,
     pub value: i32,
-    // Only used for STORE_POSITION; null for implicit capture 0.
+    /// Only used for STORE_POSITION; null for implicit capture 0.
     pub capture: *const Capture,
 }
 
@@ -750,6 +842,7 @@ pub struct ActionNode_Union_Struct_572 {
     pub current_position_register: i32,
     pub clear_register_count: i32,
     pub clear_register_from: i32,
+    /// Only used for positive submatch.
     pub success_node: *mut ActionNode,
 }
 
@@ -880,10 +973,15 @@ impl TextNode {
 
 pub type TextNode_TextEmitPassType = u32;
 impl TextNode {
+    /// Check for characters that can never match.
     pub const NON_LATIN1_MATCH: TextNode_TextEmitPassType = 0;
+    /// Case-dependent single character check.
     pub const SIMPLE_CHARACTER_MATCH: TextNode_TextEmitPassType = 1;
+    /// Check characters that have no case equivs.
     pub const NON_LETTER_CHARACTER_MATCH: TextNode_TextEmitPassType = 2;
+    /// Case-independent single character check.
     pub const CASE_CHARACTER_MATCH: TextNode_TextEmitPassType = 3;
+    /// Character class.
     pub const CHARACTER_CLASS_MATCH: TextNode_TextEmitPassType = 4;
 }
 
@@ -1447,8 +1545,8 @@ impl Guard {
 #[derive(Clone, Copy)]
 pub struct GuardedAlternative {
     pub node_: *mut Node,
-    // TODO(pthier): There are currently no uses of multiple guards. Consider
-    // removing the ZoneList.
+    /// TODO(pthier): There are currently no uses of multiple guards. Consider
+    /// removing the ZoneList.
     pub guards_: *mut ZoneList<*mut Guard>,
 }
 
@@ -1470,8 +1568,8 @@ impl GuardedAlternative {
 pub struct ChoiceNode {
     pub base: Node,
     pub alternatives_: *mut ZoneList<GuardedAlternative>,
-    // If true, this node is never checked at the start of the input.
-    // Allows a new trace to start with at_start() set to false.
+    /// If true, this node is never checked at the start of the input.
+    /// Allows a new trace to start with at_start() set to false.
     pub not_at_start_: bool,
     pub being_calculated_: bool,
 }
@@ -1718,11 +1816,11 @@ impl NegativeLookaroundChoiceNode {
             .node()
     }
 
-    // For a negative lookahead we don't emit the quick check for the
-    // alternative that is expected to fail.  This is because quick check code
-    // starts by loading enough characters for the alternative that takes fewest
-    // characters, but on a negative lookahead the negative branch did not take
-    // part in that calculation (EatsAtLeast) so the assumptions don't hold.
+    /// For a negative lookahead we don't emit the quick check for the
+    /// alternative that is expected to fail.  This is because quick check code
+    /// starts by loading enough characters for the alternative that takes fewest
+    /// characters, but on a negative lookahead the negative branch did not take
+    /// part in that calculation (EatsAtLeast) so the assumptions don't hold.
     #[inline]
     pub unsafe fn try_to_emit_quick_check_for_alternative(this: *mut Self, is_first: bool) -> bool { !is_first }
 
@@ -1738,7 +1836,7 @@ pub struct LoopChoiceNode {
     pub continue_node_: *mut Node,
     pub body_can_be_zero_length_: bool,
     pub read_backward_: bool,
-    // Memo for atomic_loop_kind.
+    /// Memo for atomic_loop_kind.
     pub atomic_loop_kind_valid_: bool,
     pub atomic_loop_kind_: AtomicLoopKind,
 }
@@ -1842,9 +1940,9 @@ impl LoopChoiceNode {
     #[inline]
     pub unsafe fn AsLoopChoiceNode(this: *mut Self) -> *mut Self { this }
 
-    // The fixed match length of one body iteration, or
-    // kNodeIsTooComplexForFixedLengthLoops.  Meaningful when atomic_loop_kind()
-    // is not kNone (the body is then a fixed-length chain).
+    /// The fixed match length of one body iteration, or
+    /// kNodeIsTooComplexForFixedLengthLoops.  Meaningful when atomic_loop_kind()
+    /// is not kNone (the body is then a fixed-length chain).
     #[inline]
     pub unsafe fn FixedLengthBodyIterationLength(this: *mut Self) -> i32 {
         ChoiceNode::FixedLengthLoopLengthForAlternative(
@@ -1853,9 +1951,9 @@ impl LoopChoiceNode {
         )
     }
 
-    // AddAlternative is made private for loop nodes because alternatives
-    // should not be added freely, we need to keep track of which node
-    // goes back to the node itself.
+    /// AddAlternative is made private for loop nodes because alternatives
+    /// should not be added freely, we need to keep track of which node
+    /// goes back to the node itself.
     #[inline]
     pub unsafe fn AddAlternative(this: *mut Self, node: GuardedAlternative) {
         ChoiceNode::AddAlternative(this as *mut ChoiceNode, node);

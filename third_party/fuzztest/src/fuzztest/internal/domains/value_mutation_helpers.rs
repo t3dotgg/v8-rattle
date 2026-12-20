@@ -51,8 +51,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
     IntegerDictionary, TablesOfRecentCompares,
 };
 
-// Random bit flip: minimal mutation to a field, it will converge
-// the hamming distance of a value to its target in constant steps.
+/// Random bit flip: minimal mutation to a field, it will converge
+/// the hamming distance of a value to its target in constant steps.
 pub unsafe fn RandomBitFlip_i8(mut prng: BitGenRef, val: *mut i8, range: usize) {
     let mut u = *val as u8;
     u ^= 1i32.wrapping_shl(Uniform_void_BitGenRef_ref_u32_usize(&raw mut prng, 0, range) as u32) as u8;
@@ -83,15 +83,15 @@ pub unsafe fn RandomBitFlip_u16(mut prng: BitGenRef, val: *mut u16, range: usize
     *val = u;
 }
 
-// BitWidth of the value of val, specially handle uint12 and int128, because
-// they don't have overloads in absl::bit_width.
+/// BitWidth of the value of val, specially handle uint12 and int128, because
+/// they don't have overloads in absl::bit_width.
 pub unsafe fn BitWidth_i8(val: i8) -> usize { bit_width_u8(val as u8) as usize }
 
 pub unsafe fn BitWidth_i32(val: i32) -> usize { bit_width_u32(val as u32) as usize }
 
 pub unsafe fn BitWidth_u32(val: u32) -> usize { bit_width_u32(val) as usize }
 
-// Given a parameter pack of functions `f`, run exactly one of the functions.
+/// Given a parameter pack of functions `f`, run exactly one of the functions.
 pub unsafe fn RunOne_Lambda_Lambda_Lambda_Lambda_BitGenRef_Lambda_Lambda_Lambda_Lambda_59(
     mut prng: BitGenRef,
     mut f: ArbitraryImpl_f64_Mutate_Lambda_298,
@@ -750,14 +750,14 @@ pub unsafe fn SampleFromUniformRange_u16(mut prng: BitGenRef, min: u16, max: u16
     Uniform_u16_2120(IntervalClosedClosed, &raw mut prng, min, max)
 }
 
-// Randomly apply Randomwalk or Uniform distribution or dictionary to mutate
-// the val:
-//  RandomWalk: converge the absolute distance of a value to its target
-//  more efficiently.
-//  Uniform Distribution: go across some non-linear boundary that cannot
-//  be solved by bit flipping or randomwalk.
-//  Dictionary: if applicable, choose randomly from the dictionary. if
-//  dictionary fails to mutate, fall back to uniform.
+/// Randomly apply Randomwalk or Uniform distribution or dictionary to mutate
+/// the val:
+///  RandomWalk: converge the absolute distance of a value to its target
+///  more efficiently.
+///  Uniform Distribution: go across some non-linear boundary that cannot
+///  be solved by bit flipping or randomwalk.
+///  Dictionary: if applicable, choose randomly from the dictionary. if
+///  dictionary fails to mutate, fall back to uniform.
 pub unsafe fn RandomWalkOrUniformOrDict_5_i8_IntegerDictionary_i8(
     mut prng: BitGenRef,
     val: *mut i8,
@@ -1378,7 +1378,7 @@ impl RandomWalkOrUniformOrDict_Lambda_144<u16> {
     }
 }
 
-// REQUIRES: |target| < |val|
+/// REQUIRES: |target| < |val|
 pub unsafe fn ShrinkTowards_i8(mut prng: BitGenRef, val: i8, target: i8) -> i8 {
     if val < target {
         Uniform_i8_bf4f(IntervalOpenClosed, &raw mut prng, val, target)

@@ -23,18 +23,18 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifyStream {
-    // Abseil "stringify sink" concept (stringify_sink.h)
+    /// Abseil "stringify sink" concept (stringify_sink.h)
     pub sink_: StringifyStream_Sink,
 }
 
 impl StringifyStream {
-    // Constructor: adapts (but does not take ownership of) some underlying
-    // std::ostream instance.
+    /// Constructor: adapts (but does not take ownership of) some underlying
+    /// std::ostream instance.
     #[inline]
     pub unsafe fn new(os: *mut ostream) -> Self { Self { sink_: StringifyStream_Sink { os } } }
 }
 
-// Abseil "stringify sink" concept (stringify_sink.h)
+/// Abseil "stringify sink" concept (stringify_sink.h)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifyStream_Sink {

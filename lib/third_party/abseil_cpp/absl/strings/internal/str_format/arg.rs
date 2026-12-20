@@ -34,7 +34,18 @@ pub struct ArgConvertResult<const C: usize> {
     pub value: bool,
 }
 
-// Raw pointers.
+// If 'v' can be converted (in the printf sense) according to 'conv',
+// then convert it, appending to `sink` and return `true`.
+// Otherwise fail and return `false`.
+
+// AbslFormatConvert(v, conv, sink) is intended to be found by ADL on 'v'
+// as an extension mechanism. These FormatConvertImpl functions are the default
+// implementations.
+// The ADL search is augmented via the 'Sink*' parameter, which also
+// serves as a disambiguator to reject possible unintended 'AbslFormatConvert'
+// functions in the namespaces associated with 'v'.
+
+/// Raw pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VoidPtr {
@@ -57,7 +68,7 @@ pub unsafe fn str_format_internal_ArgumentToConv_418_dff85() -> FormatConversion
     ExtractCharSet_654848(ArgConvertResult::<0x9fe00> { value: false })
 }
 
-// A type-erased handle to a format argument.
+/// A type-erased handle to a format argument.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatArgImpl {

@@ -109,6 +109,9 @@ use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
 
+/// LdaZero
+///
+/// Load literal '0' into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaZeroAssembler {
@@ -122,6 +125,9 @@ impl rt::Destroy for LdaZeroAssembler {
 
 impl LdaZeroAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaZero
+        //
+        // Load literal '0' into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaZero, scale);
         let _assembler = rt::guard(assembler);
@@ -146,12 +152,18 @@ impl LdaZeroAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaZero
+        //
+        // Load literal '0' into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaSmi <imm>
+///
+/// Load an integer literal into the accumulator as a Smi.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaSmiAssembler {
@@ -165,6 +177,9 @@ impl rt::Destroy for LdaSmiAssembler {
 
 impl LdaSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaSmi <imm>
+        //
+        // Load an integer literal into the accumulator as a Smi.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -186,12 +201,18 @@ impl LdaSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaSmi <imm>
+        //
+        // Load an integer literal into the accumulator as a Smi.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaConstant <idx>
+///
+/// Load constant literal at |idx| in the constant pool into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaConstantAssembler {
@@ -205,6 +226,9 @@ impl rt::Destroy for LdaConstantAssembler {
 
 impl LdaConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaConstant <idx>
+        //
+        // Load constant literal at |idx| in the constant pool into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -226,12 +250,18 @@ impl LdaConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaConstant <idx>
+        //
+        // Load constant literal at |idx| in the constant pool into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaUndefined
+///
+/// Load Undefined into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaUndefinedAssembler {
@@ -245,6 +275,9 @@ impl rt::Destroy for LdaUndefinedAssembler {
 
 impl LdaUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaUndefined
+        //
+        // Load Undefined into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaUndefined, scale);
         let _assembler = rt::guard(assembler);
@@ -270,12 +303,18 @@ impl LdaUndefinedAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaUndefined
+        //
+        // Load Undefined into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaNull
+///
+/// Load Null into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaNullAssembler {
@@ -289,6 +328,9 @@ impl rt::Destroy for LdaNullAssembler {
 
 impl LdaNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaNull
+        //
+        // Load Null into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaNull, scale);
         let _assembler = rt::guard(assembler);
@@ -312,12 +354,18 @@ impl LdaNullAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaNull
+        //
+        // Load Null into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaTheHole
+///
+/// Load TheHole into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaTheHoleAssembler {
@@ -331,6 +379,9 @@ impl rt::Destroy for LdaTheHoleAssembler {
 
 impl LdaTheHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaTheHole
+        //
+        // Load TheHole into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaTheHole, scale);
         let _assembler = rt::guard(assembler);
@@ -356,12 +407,18 @@ impl LdaTheHoleAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaTheHole
+        //
+        // Load TheHole into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaTdzHole
+///
+/// Load TdzHole into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaTdzHoleAssembler {
@@ -375,6 +432,9 @@ impl rt::Destroy for LdaTdzHoleAssembler {
 
 impl LdaTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaTdzHole
+        //
+        // Load TdzHole into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaTdzHole, scale);
         let _assembler = rt::guard(assembler);
@@ -400,12 +460,18 @@ impl LdaTdzHoleAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaTdzHole
+        //
+        // Load TdzHole into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaTrue
+///
+/// Load True into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaTrueAssembler {
@@ -419,6 +485,9 @@ impl rt::Destroy for LdaTrueAssembler {
 
 impl LdaTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaTrue
+        //
+        // Load True into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaTrue, scale);
         let _assembler = rt::guard(assembler);
@@ -442,12 +511,18 @@ impl LdaTrueAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaTrue
+        //
+        // Load True into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaFalse
+///
+/// Load False into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaFalseAssembler {
@@ -461,6 +536,9 @@ impl rt::Destroy for LdaFalseAssembler {
 
 impl LdaFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaFalse
+        //
+        // Load False into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaFalse, scale);
         let _assembler = rt::guard(assembler);
@@ -484,12 +562,18 @@ impl LdaFalseAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaFalse
+        //
+        // Load False into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Ldar <src>
+///
+/// Load accumulator with value from register <src>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdarAssembler {
@@ -503,6 +587,9 @@ impl rt::Destroy for LdarAssembler {
 
 impl LdarAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Ldar <src>
+        //
+        // Load accumulator with value from register <src>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdar, scale);
         let _assembler = rt::guard(assembler);
@@ -524,12 +611,18 @@ impl LdarAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Ldar <src>
+        //
+        // Load accumulator with value from register <src>.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Star <dst>
+///
+/// Store accumulator to register <dst>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StarAssembler {
@@ -543,6 +636,9 @@ impl rt::Destroy for StarAssembler {
 
 impl StarAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Star <dst>
+        //
+        // Store accumulator to register <dst>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStar, scale);
         let _assembler = rt::guard(assembler);
@@ -564,12 +660,22 @@ impl StarAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Star <dst>
+        //
+        // Store accumulator to register <dst>.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Star0 - StarN
+///
+/// Store accumulator to one of a special batch of registers, without using a
+/// second byte to specify the destination.
+///
+/// Even though this handler is declared as Star0, multiple entries in
+/// the jump table point to this handler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Star0Assembler {
@@ -583,6 +689,13 @@ impl rt::Destroy for Star0Assembler {
 
 impl Star0Assembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Star0 - StarN
+        //
+        // Store accumulator to one of a special batch of registers, without using a
+        // second byte to specify the destination.
+        //
+        // Even though this handler is declared as Star0, multiple entries in
+        // the jump table point to this handler.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStar0, scale);
         let _assembler = rt::guard(assembler);
@@ -608,12 +721,22 @@ impl Star0Assembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Star0 - StarN
+        //
+        // Store accumulator to one of a special batch of registers, without using a
+        // second byte to specify the destination.
+        //
+        // Even though this handler is declared as Star0, multiple entries in
+        // the jump table point to this handler.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Mov <src> <dst>
+///
+/// Stores the value of register <src> to register <dst>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MovAssembler {
@@ -627,6 +750,9 @@ impl rt::Destroy for MovAssembler {
 
 impl MovAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Mov <src> <dst>
+        //
+        // Stores the value of register <src> to register <dst>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kMov, scale);
         let _assembler = rt::guard(assembler);
@@ -648,6 +774,9 @@ impl MovAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Mov <src> <dst>
+        //
+        // Stores the value of register <src> to register <dst>.
     }
 
     #[inline]
@@ -790,6 +919,10 @@ impl InterpreterLoadGlobalAssembler_LdaGlobal_Lambda_207 {
     }
 }
 
+/// LdaGlobal <name_index> <slot>
+///
+/// Load the global with name in constant pool entry <name_index> into the
+/// accumulator using FeedBackVector slot <slot> outside of a typeof.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaGlobalAssembler {
@@ -803,6 +936,10 @@ impl rt::Destroy for LdaGlobalAssembler {
 
 impl LdaGlobalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaGlobal <name_index> <slot>
+        //
+        // Load the global with name in constant pool entry <name_index> into the
+        // accumulator using FeedBackVector slot <slot> outside of a typeof.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaGlobal, scale);
         let _assembler = rt::guard(assembler);
@@ -827,6 +964,10 @@ impl LdaGlobalAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterLoadGlobalAssembler::ctor(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+        // LdaGlobal <name_index> <slot>
+        //
+        // Load the global with name in constant pool entry <name_index> into the
+        // accumulator using FeedBackVector slot <slot> outside of a typeof.
     }
 
     #[inline]
@@ -839,6 +980,10 @@ pub const LdaGlobalAssembler_GenerateImpl_kNameOperandIndex: i32 = 0;
 
 pub const LdaGlobalAssembler_GenerateImpl_kSlotOperandIndex: i32 = 1;
 
+/// LdaGlobalInsideTypeof <name_index> <slot>
+///
+/// Load the global with name in constant pool entry <name_index> into the
+/// accumulator using FeedBackVector slot <slot> inside of a typeof.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaGlobalInsideTypeofAssembler {
@@ -852,6 +997,10 @@ impl rt::Destroy for LdaGlobalInsideTypeofAssembler {
 
 impl LdaGlobalInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaGlobalInsideTypeof <name_index> <slot>
+        //
+        // Load the global with name in constant pool entry <name_index> into the
+        // accumulator using FeedBackVector slot <slot> inside of a typeof.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaGlobalInsideTypeof, scale);
         let _assembler = rt::guard(assembler);
@@ -876,6 +1025,10 @@ impl LdaGlobalInsideTypeofAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterLoadGlobalAssembler::ctor(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+        // LdaGlobalInsideTypeof <name_index> <slot>
+        //
+        // Load the global with name in constant pool entry <name_index> into the
+        // accumulator using FeedBackVector slot <slot> inside of a typeof.
     }
 
     #[inline]
@@ -888,6 +1041,10 @@ pub const LdaGlobalInsideTypeofAssembler_GenerateImpl_kNameOperandIndex: i32 = 0
 
 pub const LdaGlobalInsideTypeofAssembler_GenerateImpl_kSlotOperandIndex: i32 = 1;
 
+/// StaGlobal <name_index> <slot>
+///
+/// Store the value in the accumulator into the global with name in constant pool
+/// entry <name_index> using FeedBackVector slot <slot>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaGlobalAssembler {
@@ -901,6 +1058,10 @@ impl rt::Destroy for StaGlobalAssembler {
 
 impl StaGlobalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaGlobal <name_index> <slot>
+        //
+        // Store the value in the accumulator into the global with name in constant pool
+        // entry <name_index> using FeedBackVector slot <slot>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaGlobal, scale);
         let _assembler = rt::guard(assembler);
@@ -953,12 +1114,20 @@ impl StaGlobalAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaGlobal <name_index> <slot>
+        //
+        // Store the value in the accumulator into the global with name in constant pool
+        // entry <name_index> using FeedBackVector slot <slot>.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaContextSlotNoCell <context> <slot_index> <depth>
+///
+/// Load the object in |slot_index| of the context at |depth| in the context
+/// chain starting at |context| into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaContextSlotNoCellAssembler {
@@ -972,6 +1141,10 @@ impl rt::Destroy for LdaContextSlotNoCellAssembler {
 
 impl LdaContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaContextSlotNoCell <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaContextSlotNoCell, scale);
         let _assembler = rt::guard(assembler);
@@ -1011,12 +1184,20 @@ impl LdaContextSlotNoCellAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaContextSlotNoCell <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaContextSlot <context> <slot_index> <depth>
+///
+/// Load the object in |slot_index| of the context at |depth| in the context
+/// chain starting at |context| into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaContextSlotAssembler {
@@ -1030,6 +1211,10 @@ impl rt::Destroy for LdaContextSlotAssembler {
 
 impl LdaContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaContextSlot <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1069,12 +1254,20 @@ impl LdaContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaContextSlot <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaImmutableContextSlot <context> <slot_index> <depth>
+///
+/// Load the object in |slot_index| of the context at |depth| in the context
+/// chain starting at |context| into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaImmutableContextSlotAssembler {
@@ -1088,6 +1281,10 @@ impl rt::Destroy for LdaImmutableContextSlotAssembler {
 
 impl LdaImmutableContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaImmutableContextSlot <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaImmutableContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1127,12 +1324,19 @@ impl LdaImmutableContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaImmutableContextSlot <context> <slot_index> <depth>
+        //
+        // Load the object in |slot_index| of the context at |depth| in the context
+        // chain starting at |context| into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaCurrentContextSlotNoCell <slot_index>
+///
+/// Load the object in |slot_index| of the current context into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaCurrentContextSlotNoCellAssembler {
@@ -1148,6 +1352,9 @@ impl rt::Destroy for LdaCurrentContextSlotNoCellAssembler {
 
 impl LdaCurrentContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaCurrentContextSlotNoCell <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaCurrentContextSlotNoCell, scale);
         let _assembler = rt::guard(assembler);
@@ -1181,12 +1388,18 @@ impl LdaCurrentContextSlotNoCellAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaCurrentContextSlotNoCell <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaCurrentContextSlot <slot_index>
+///
+/// Load the object in |slot_index| of the current context into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaCurrentContextSlotAssembler {
@@ -1200,6 +1413,9 @@ impl rt::Destroy for LdaCurrentContextSlotAssembler {
 
 impl LdaCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaCurrentContextSlot <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaCurrentContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1233,12 +1449,18 @@ impl LdaCurrentContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaCurrentContextSlot <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaImmutableCurrentContextSlot <slot_index>
+///
+/// Load the object in |slot_index| of the current context into the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaImmutableCurrentContextSlotAssembler {
@@ -1254,6 +1476,9 @@ impl rt::Destroy for LdaImmutableCurrentContextSlotAssembler {
 
 impl LdaImmutableCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaImmutableCurrentContextSlot <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaImmutableCurrentContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1287,12 +1512,19 @@ impl LdaImmutableCurrentContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaImmutableCurrentContextSlot <slot_index>
+        //
+        // Load the object in |slot_index| of the current context into the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaContextSlotNoCell <context> <slot_index> <depth>
+///
+/// Stores the object in the accumulator into |slot_index| of the context at
+/// |depth| in the context chain starting at |context|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaContextSlotNoCellAssembler {
@@ -1306,6 +1538,10 @@ impl rt::Destroy for StaContextSlotNoCellAssembler {
 
 impl StaContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaContextSlotNoCell <context> <slot_index> <depth>
+        //
+        // Stores the object in the accumulator into |slot_index| of the context at
+        // |depth| in the context chain starting at |context|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaContextSlotNoCell, scale);
         let _assembler = rt::guard(assembler);
@@ -1346,12 +1582,20 @@ impl StaContextSlotNoCellAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaContextSlotNoCell <context> <slot_index> <depth>
+        //
+        // Stores the object in the accumulator into |slot_index| of the context at
+        // |depth| in the context chain starting at |context|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaCurrentContextSlotNoCell <slot_index>
+///
+/// Stores the object in the accumulator into |slot_index| of the current
+/// context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaCurrentContextSlotNoCellAssembler {
@@ -1367,6 +1611,10 @@ impl rt::Destroy for StaCurrentContextSlotNoCellAssembler {
 
 impl StaCurrentContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaCurrentContextSlotNoCell <slot_index>
+        //
+        // Stores the object in the accumulator into |slot_index| of the current
+        // context.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaCurrentContextSlotNoCell, scale);
         let _assembler = rt::guard(assembler);
@@ -1401,12 +1649,20 @@ impl StaCurrentContextSlotNoCellAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaCurrentContextSlotNoCell <slot_index>
+        //
+        // Stores the object in the accumulator into |slot_index| of the current
+        // context.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaContextSlot <context> <slot_index> <depth>
+///
+/// Stores the object in the accumulator into |slot_index| of the script context
+/// at |depth| in the context chain starting at |context|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaContextSlotAssembler {
@@ -1420,6 +1676,10 @@ impl rt::Destroy for StaContextSlotAssembler {
 
 impl StaContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaContextSlot <context> <slot_index> <depth>
+        //
+        // Stores the object in the accumulator into |slot_index| of the script context
+        // at |depth| in the context chain starting at |context|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1460,12 +1720,20 @@ impl StaContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaContextSlot <context> <slot_index> <depth>
+        //
+        // Stores the object in the accumulator into |slot_index| of the script context
+        // at |depth| in the context chain starting at |context|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaCurrentContextSlot <slot_index>
+///
+/// Stores the object in the accumulator into |slot_index| of the current
+/// context (which has to be a script context).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaCurrentContextSlotAssembler {
@@ -1479,6 +1747,10 @@ impl rt::Destroy for StaCurrentContextSlotAssembler {
 
 impl StaCurrentContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaCurrentContextSlot <slot_index>
+        //
+        // Stores the object in the accumulator into |slot_index| of the current
+        // context (which has to be a script context).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaCurrentContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1513,12 +1785,20 @@ impl StaCurrentContextSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaCurrentContextSlot <slot_index>
+        //
+        // Stores the object in the accumulator into |slot_index| of the current
+        // context (which has to be a script context).
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaLookupSlot <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupSlotAssembler {
@@ -1532,6 +1812,10 @@ impl rt::Destroy for LdaLookupSlotAssembler {
 
 impl LdaLookupSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1564,12 +1848,20 @@ impl LdaLookupSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaLookupSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaLookupSlotInsideTypeof <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically without causing a NoReferenceError.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupSlotInsideTypeofAssembler {
@@ -1583,6 +1875,10 @@ impl rt::Destroy for LdaLookupSlotInsideTypeofAssembler {
 
 impl LdaLookupSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupSlotInsideTypeof, scale);
         let _assembler = rt::guard(assembler);
@@ -1615,6 +1911,10 @@ impl LdaLookupSlotInsideTypeofAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaLookupSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
     }
 
     #[inline]
@@ -1678,6 +1978,7 @@ impl InterpreterLookupContextSlotAssembler {
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
         InterpreterAssembler::Dispatch(this as *mut InterpreterAssembler);
+        // Slow path when we have to call out to the runtime.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -1695,6 +1996,10 @@ impl InterpreterLookupContextSlotAssembler {
     }
 }
 
+/// LdaLookupContextSlot <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupContextSlotNoCellAssembler {
@@ -1710,6 +2015,10 @@ impl rt::Destroy for LdaLookupContextSlotNoCellAssembler {
 
 impl LdaLookupContextSlotNoCellAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupContextSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotNoCell, scale);
         let _assembler = rt::guard(assembler);
@@ -1738,6 +2047,10 @@ impl LdaLookupContextSlotNoCellAssembler {
             bytecode,
             scale,
         );
+        // LdaLookupContextSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
     }
 
     #[inline]
@@ -1746,6 +2059,10 @@ impl LdaLookupContextSlotNoCellAssembler {
     }
 }
 
+/// LdaLookupContextSlot <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupContextSlotAssembler {
@@ -1759,6 +2076,10 @@ impl rt::Destroy for LdaLookupContextSlotAssembler {
 
 impl LdaLookupContextSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupContextSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupContextSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -1787,6 +2108,10 @@ impl LdaLookupContextSlotAssembler {
             bytecode,
             scale,
         );
+        // LdaLookupContextSlot <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
     }
 
     #[inline]
@@ -1795,6 +2120,10 @@ impl LdaLookupContextSlotAssembler {
     }
 }
 
+/// LdaLookupContextSlotInsideTypeof <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically without causing a NoReferenceError.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupContextSlotNoCellInsideTypeofAssembler {
@@ -1810,6 +2139,10 @@ impl rt::Destroy for LdaLookupContextSlotNoCellInsideTypeofAssembler {
 
 impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupContextSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotNoCellInsideTypeof, scale);
         let _assembler = rt::guard(assembler);
@@ -1838,6 +2171,10 @@ impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
             bytecode,
             scale,
         );
+        // LdaLookupContextSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
     }
 
     #[inline]
@@ -1846,6 +2183,10 @@ impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
     }
 }
 
+/// LdaLookupContextSlotInsideTypeof <name_index>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically without causing a NoReferenceError.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupContextSlotInsideTypeofAssembler {
@@ -1861,6 +2202,10 @@ impl rt::Destroy for LdaLookupContextSlotInsideTypeofAssembler {
 
 impl LdaLookupContextSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupContextSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupContextSlotInsideTypeof, scale);
         let _assembler = rt::guard(assembler);
@@ -1889,6 +2234,10 @@ impl LdaLookupContextSlotInsideTypeofAssembler {
             bytecode,
             scale,
         );
+        // LdaLookupContextSlotInsideTypeof <name_index>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
     }
 
     #[inline]
@@ -1945,6 +2294,7 @@ impl InterpreterLookupGlobalAssembler {
             InterpreterLookupGlobalAssembler_LookupGlobalSlot_kNameOperandIndex,
             typeof_mode,
         );
+        // Slow path when we have to call out to the runtime
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             this as *mut CodeAssembler,
@@ -1966,6 +2316,10 @@ pub const InterpreterLookupGlobalAssembler_LookupGlobalSlot_kNameOperandIndex: i
 
 pub const InterpreterLookupGlobalAssembler_LookupGlobalSlot_kSlotOperandIndex: i32 = 1;
 
+/// LdaLookupGlobalSlot <name_index> <feedback_slot> <depth>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupGlobalSlotAssembler {
@@ -1979,6 +2333,10 @@ impl rt::Destroy for LdaLookupGlobalSlotAssembler {
 
 impl LdaLookupGlobalSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupGlobalSlot <name_index> <feedback_slot> <depth>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupGlobalSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -2001,6 +2359,10 @@ impl LdaLookupGlobalSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterLookupGlobalAssembler::ctor(this as *mut InterpreterLookupGlobalAssembler, state, bytecode, scale);
+        // LdaLookupGlobalSlot <name_index> <feedback_slot> <depth>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically.
     }
 
     #[inline]
@@ -2009,6 +2371,10 @@ impl LdaLookupGlobalSlotAssembler {
     }
 }
 
+/// LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
+///
+/// Lookup the object with the name in constant pool entry |name_index|
+/// dynamically without causing a NoReferenceError.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaLookupGlobalSlotInsideTypeofAssembler {
@@ -2024,6 +2390,10 @@ impl rt::Destroy for LdaLookupGlobalSlotInsideTypeofAssembler {
 
 impl LdaLookupGlobalSlotInsideTypeofAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaLookupGlobalSlotInsideTypeof, scale);
         let _assembler = rt::guard(assembler);
@@ -2046,6 +2416,10 @@ impl LdaLookupGlobalSlotInsideTypeofAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterLookupGlobalAssembler::ctor(this as *mut InterpreterLookupGlobalAssembler, state, bytecode, scale);
+        // LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
+        //
+        // Lookup the object with the name in constant pool entry |name_index|
+        // dynamically without causing a NoReferenceError.
     }
 
     #[inline]
@@ -2054,6 +2428,10 @@ impl LdaLookupGlobalSlotInsideTypeofAssembler {
     }
 }
 
+/// StaLookupSlot <name_index> <flags>
+///
+/// Store the object in accumulator to the object with the name in constant
+/// pool entry |name_index|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaLookupSlotAssembler {
@@ -2067,6 +2445,10 @@ impl rt::Destroy for StaLookupSlotAssembler {
 
 impl StaLookupSlotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaLookupSlot <name_index> <flags>
+        //
+        // Store the object in accumulator to the object with the name in constant
+        // pool entry |name_index|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaLookupSlot, scale);
         let _assembler = rt::guard(assembler);
@@ -2183,12 +2565,20 @@ impl StaLookupSlotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaLookupSlot <name_index> <flags>
+        //
+        // Store the object in accumulator to the object with the name in constant
+        // pool entry |name_index|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetNamedProperty <object> <name_index> <slot>
+///
+/// Calls the LoadIC at FeedBackVector slot <slot> for <object> and the name at
+/// constant pool entry <name_index>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetNamedPropertyAssembler {
@@ -2202,6 +2592,10 @@ impl rt::Destroy for GetNamedPropertyAssembler {
 
 impl GetNamedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetNamedProperty <object> <name_index> <slot>
+        //
+        // Calls the LoadIC at FeedBackVector slot <slot> for <object> and the name at
+        // constant pool entry <name_index>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetNamedProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2297,6 +2691,10 @@ impl GetNamedPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetNamedProperty <object> <name_index> <slot>
+        //
+        // Calls the LoadIC at FeedBackVector slot <slot> for <object> and the name at
+        // constant pool entry <name_index>.
     }
 
     #[inline]
@@ -2346,6 +2744,11 @@ impl GetNamedPropertyAssembler_GenerateImpl_Lambda_623 {
     }
 }
 
+/// GetNamedPropertyFromSuper <receiver> <name_index> <slot>
+///
+/// Calls the LoadSuperIC at FeedBackVector slot <slot> for <receiver>, home
+/// object's prototype (home object in the accumulator) and the name at constant
+/// pool entry <name_index>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetNamedPropertyFromSuperAssembler {
@@ -2359,6 +2762,11 @@ impl rt::Destroy for GetNamedPropertyFromSuperAssembler {
 
 impl GetNamedPropertyFromSuperAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetNamedPropertyFromSuper <receiver> <name_index> <slot>
+        //
+        // Calls the LoadSuperIC at FeedBackVector slot <slot> for <receiver>, home
+        // object's prototype (home object in the accumulator) and the name at constant
+        // pool entry <name_index>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetNamedPropertyFromSuper, scale);
         let _assembler = rt::guard(assembler);
@@ -2414,12 +2822,21 @@ impl GetNamedPropertyFromSuperAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetNamedPropertyFromSuper <receiver> <name_index> <slot>
+        //
+        // Calls the LoadSuperIC at FeedBackVector slot <slot> for <receiver>, home
+        // object's prototype (home object in the accumulator) and the name at constant
+        // pool entry <name_index>.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetKeyedProperty <object> <slot>
+///
+/// Calls the KeyedLoadIC at FeedBackVector slot <slot> for <object> and the key
+/// in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetKeyedPropertyAssembler {
@@ -2433,6 +2850,10 @@ impl rt::Destroy for GetKeyedPropertyAssembler {
 
 impl GetKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetKeyedProperty <object> <slot>
+        //
+        // Calls the KeyedLoadIC at FeedBackVector slot <slot> for <object> and the key
+        // in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetKeyedProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2487,12 +2908,21 @@ impl GetKeyedPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetKeyedProperty <object> <slot>
+        //
+        // Calls the KeyedLoadIC at FeedBackVector slot <slot> for <object> and the key
+        // in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
+///
+/// Calls the EnumeratedKeyedLoadIC at FeedBackVector slot <slot> for <object>
+/// and the key in the accumulator. The key is coming from the each target of a
+/// for-in loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetEnumeratedKeyedPropertyAssembler {
@@ -2508,6 +2938,11 @@ impl rt::Destroy for GetEnumeratedKeyedPropertyAssembler {
 
 impl GetEnumeratedKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
+        //
+        // Calls the EnumeratedKeyedLoadIC at FeedBackVector slot <slot> for <object>
+        // and the key in the accumulator. The key is coming from the each target of a
+        // for-in loop.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetEnumeratedKeyedProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2564,6 +2999,11 @@ impl GetEnumeratedKeyedPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
+        //
+        // Calls the EnumeratedKeyedLoadIC at FeedBackVector slot <slot> for <object>
+        // and the key in the accumulator. The key is coming from the each target of a
+        // for-in loop.
     }
 
     #[inline]
@@ -2631,6 +3071,11 @@ impl InterpreterSetNamedPropertyAssembler {
     }
 }
 
+/// SetNamedProperty <object> <name_index> <slot>
+///
+/// Calls the StoreIC at FeedBackVector slot <slot> for <object> and
+/// the name in constant pool entry <name_index> with the value in the
+/// accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetNamedPropertyAssembler {
@@ -2644,6 +3089,11 @@ impl rt::Destroy for SetNamedPropertyAssembler {
 
 impl SetNamedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SetNamedProperty <object> <name_index> <slot>
+        //
+        // Calls the StoreIC at FeedBackVector slot <slot> for <object> and
+        // the name in constant pool entry <name_index> with the value in the
+        // accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSetNamedProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2677,6 +3127,11 @@ impl SetNamedPropertyAssembler {
             bytecode,
             scale,
         );
+        // SetNamedProperty <object> <name_index> <slot>
+        //
+        // Calls the StoreIC at FeedBackVector slot <slot> for <object> and
+        // the name in constant pool entry <name_index> with the value in the
+        // accumulator.
     }
 
     #[inline]
@@ -2685,6 +3140,11 @@ impl SetNamedPropertyAssembler {
     }
 }
 
+/// DefineNamedOwnProperty <object> <name_index> <slot>
+///
+/// Calls the DefineNamedOwnIC at FeedBackVector slot <slot> for <object> and
+/// the name in constant pool entry <name_index> with the value in the
+/// accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefineNamedOwnPropertyAssembler {
@@ -2705,9 +3165,19 @@ impl DefineNamedOwnPropertyAssembler {
             bytecode,
             scale,
         );
+        // DefineNamedOwnProperty <object> <name_index> <slot>
+        //
+        // Calls the DefineNamedOwnIC at FeedBackVector slot <slot> for <object> and
+        // the name in constant pool entry <name_index> with the value in the
+        // accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DefineNamedOwnProperty <object> <name_index> <slot>
+        //
+        // Calls the DefineNamedOwnIC at FeedBackVector slot <slot> for <object> and
+        // the name in constant pool entry <name_index> with the value in the
+        // accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDefineNamedOwnProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2734,6 +3204,12 @@ impl DefineNamedOwnPropertyAssembler {
     }
 }
 
+/// DefineNamedOwnPropertyInLiteral <object> <name_index> <slot>
+///
+/// Same as DefineNamedOwnProperty, but only used for the initializing store of
+/// a property of an object literal created from a boilerplate, where the
+/// property still holds the uninitialized value. Optimizing compilers rely on
+/// this.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefineNamedOwnPropertyInLiteralAssembler {
@@ -2756,9 +3232,21 @@ impl DefineNamedOwnPropertyInLiteralAssembler {
             bytecode,
             scale,
         );
+        // DefineNamedOwnPropertyInLiteral <object> <name_index> <slot>
+        //
+        // Same as DefineNamedOwnProperty, but only used for the initializing store of
+        // a property of an object literal created from a boilerplate, where the
+        // property still holds the uninitialized value. Optimizing compilers rely on
+        // this.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DefineNamedOwnPropertyInLiteral <object> <name_index> <slot>
+        //
+        // Same as DefineNamedOwnProperty, but only used for the initializing store of
+        // a property of an object literal created from a boilerplate, where the
+        // property still holds the uninitialized value. Optimizing compilers rely on
+        // this.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDefineNamedOwnPropertyInLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -2785,6 +3273,11 @@ impl DefineNamedOwnPropertyInLiteralAssembler {
     }
 }
 
+/// SetKeyedProperty <object> <key> <slot>
+///
+/// Calls the KeyedStoreIC at FeedbackVector slot <slot> for <object> and
+/// the key <key> with the value in the accumulator. This could trigger
+/// the setter and the set traps if necessary.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetKeyedPropertyAssembler {
@@ -2798,6 +3291,11 @@ impl rt::Destroy for SetKeyedPropertyAssembler {
 
 impl SetKeyedPropertyAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SetKeyedProperty <object> <key> <slot>
+        //
+        // Calls the KeyedStoreIC at FeedbackVector slot <slot> for <object> and
+        // the key <key> with the value in the accumulator. This could trigger
+        // the setter and the set traps if necessary.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSetKeyedProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2853,12 +3351,26 @@ impl SetKeyedPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SetKeyedProperty <object> <key> <slot>
+        //
+        // Calls the KeyedStoreIC at FeedbackVector slot <slot> for <object> and
+        // the key <key> with the value in the accumulator. This could trigger
+        // the setter and the set traps if necessary.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// DefineKeyedOwnProperty <object> <key> <flags> <slot>
+///
+/// Calls the DefineKeyedOwnIC at FeedbackVector slot <slot> for <object> and
+/// the key <key> with the value in the accumulator. Whether set_function_name
+/// is stored in DefineKeyedOwnPropertyFlags <flags>.
+///
+/// This is similar to SetKeyedProperty, but avoids checking the prototype
+/// chain, and in the case of private names, throws if the private name already
+/// exists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefineKeyedOwnPropertyAssembler {
@@ -2874,9 +3386,27 @@ impl DefineKeyedOwnPropertyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // DefineKeyedOwnProperty <object> <key> <flags> <slot>
+        //
+        // Calls the DefineKeyedOwnIC at FeedbackVector slot <slot> for <object> and
+        // the key <key> with the value in the accumulator. Whether set_function_name
+        // is stored in DefineKeyedOwnPropertyFlags <flags>.
+        //
+        // This is similar to SetKeyedProperty, but avoids checking the prototype
+        // chain, and in the case of private names, throws if the private name already
+        // exists.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DefineKeyedOwnProperty <object> <key> <flags> <slot>
+        //
+        // Calls the DefineKeyedOwnIC at FeedbackVector slot <slot> for <object> and
+        // the key <key> with the value in the accumulator. Whether set_function_name
+        // is stored in DefineKeyedOwnPropertyFlags <flags>.
+        //
+        // This is similar to SetKeyedProperty, but avoids checking the prototype
+        // chain, and in the case of private names, throws if the private name already
+        // exists.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDefineKeyedOwnProperty, scale);
         let _assembler = rt::guard(assembler);
@@ -2929,6 +3459,10 @@ impl DefineKeyedOwnPropertyAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaInArrayLiteral <array> <index> <slot>
+///
+/// Calls the StoreInArrayLiteralIC at FeedbackVector slot <slot> for <array> and
+/// the key <index> with the value in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaInArrayLiteralAssembler {
@@ -2942,6 +3476,10 @@ impl rt::Destroy for StaInArrayLiteralAssembler {
 
 impl StaInArrayLiteralAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaInArrayLiteral <array> <index> <slot>
+        //
+        // Calls the StoreInArrayLiteralIC at FeedbackVector slot <slot> for <array> and
+        // the key <index> with the value in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaInArrayLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -2992,12 +3530,24 @@ impl StaInArrayLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaInArrayLiteral <array> <index> <slot>
+        //
+        // Calls the StoreInArrayLiteralIC at FeedbackVector slot <slot> for <array> and
+        // the key <index> with the value in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// DefineKeyedOwnPropertyInLiteral <object> <name> <flags> <slot>
+///
+/// Define a property <name> with value from the accumulator in <object>.
+/// Property attributes and whether set_function_name are stored in
+/// DefineKeyedOwnPropertyInLiteralFlags <flags>.
+///
+/// This definition is not observable and is used only for definitions
+/// in object or class literals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefineKeyedOwnPropertyInLiteralAssembler {
@@ -3015,9 +3565,25 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // DefineKeyedOwnPropertyInLiteral <object> <name> <flags> <slot>
+        //
+        // Define a property <name> with value from the accumulator in <object>.
+        // Property attributes and whether set_function_name are stored in
+        // DefineKeyedOwnPropertyInLiteralFlags <flags>.
+        //
+        // This definition is not observable and is used only for definitions
+        // in object or class literals.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DefineKeyedOwnPropertyInLiteral <object> <name> <flags> <slot>
+        //
+        // Define a property <name> with value from the accumulator in <object>.
+        // Property attributes and whether set_function_name are stored in
+        // DefineKeyedOwnPropertyInLiteralFlags <flags>.
+        //
+        // This definition is not observable and is used only for definitions
+        // in object or class literals.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDefineKeyedOwnPropertyInLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -3064,6 +3630,11 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LdaModuleVariable <cell_index> <depth>
+///
+/// Load the contents of a module variable into the accumulator.  The variable is
+/// identified by <cell_index>.  <depth> is the depth of the current context
+/// relative to the module context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LdaModuleVariableAssembler {
@@ -3077,6 +3648,11 @@ impl rt::Destroy for LdaModuleVariableAssembler {
 
 impl LdaModuleVariableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LdaModuleVariable <cell_index> <depth>
+        //
+        // Load the contents of a module variable into the accumulator.  The variable is
+        // identified by <cell_index>.  <depth> is the depth of the current context
+        // relative to the module context.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLdaModuleVariable, scale);
         let _assembler = rt::guard(assembler);
@@ -3199,12 +3775,21 @@ impl LdaModuleVariableAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LdaModuleVariable <cell_index> <depth>
+        //
+        // Load the contents of a module variable into the accumulator.  The variable is
+        // identified by <cell_index>.  <depth> is the depth of the current context
+        // relative to the module context.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// StaModuleVariable <cell_index> <depth>
+///
+/// Store accumulator to the module variable identified by <cell_index>.
+/// <depth> is the depth of the current context relative to the module context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaModuleVariableAssembler {
@@ -3218,6 +3803,10 @@ impl rt::Destroy for StaModuleVariableAssembler {
 
 impl StaModuleVariableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // StaModuleVariable <cell_index> <depth>
+        //
+        // Store accumulator to the module variable identified by <cell_index>.
+        // <depth> is the depth of the current context relative to the module context.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kStaModuleVariable, scale);
         let _assembler = rt::guard(assembler);
@@ -3311,12 +3900,20 @@ impl StaModuleVariableAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // StaModuleVariable <cell_index> <depth>
+        //
+        // Store accumulator to the module variable identified by <cell_index>.
+        // <depth> is the depth of the current context relative to the module context.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// PushContext <context>
+///
+/// Saves the current context in <context>, and pushes the accumulator as the
+/// new current context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PushContextAssembler {
@@ -3330,6 +3927,10 @@ impl rt::Destroy for PushContextAssembler {
 
 impl PushContextAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // PushContext <context>
+        //
+        // Saves the current context in <context>, and pushes the accumulator as the
+        // new current context.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kPushContext, scale);
         let _assembler = rt::guard(assembler);
@@ -3361,12 +3962,19 @@ impl PushContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // PushContext <context>
+        //
+        // Saves the current context in <context>, and pushes the accumulator as the
+        // new current context.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// PopContext <context>
+///
+/// Pops the current context and sets <context> as the new context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PopContextAssembler {
@@ -3380,6 +3988,9 @@ impl rt::Destroy for PopContextAssembler {
 
 impl PopContextAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // PopContext <context>
+        //
+        // Pops the current context and sets <context> as the new context.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kPopContext, scale);
         let _assembler = rt::guard(assembler);
@@ -3405,6 +4016,9 @@ impl PopContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // PopContext <context>
+        //
+        // Pops the current context and sets <context> as the new context.
     }
 
     #[inline]
@@ -3469,7 +4083,7 @@ impl InterpreterBinaryOpAssembler {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
-                false,
+                /* rhs_known_smi= */ false,
             )
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -3610,7 +4224,7 @@ impl InterpreterBinaryOpAssembler {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
-                true,
+                /* rhs_known_smi= */ true,
             )
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -3629,6 +4243,9 @@ impl InterpreterBinaryOpAssembler_BinaryOpSmiWithEmbeddedFeedback_Lambda {
     pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
+/// Add <src>
+///
+/// Add register <src> to accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddAssembler {
@@ -3644,9 +4261,15 @@ impl AddAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Add <src>
+        //
+        // Add register <src> to accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Add <src>
+        //
+        // Add register <src> to accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kAdd, scale);
         let _assembler = rt::guard(assembler);
@@ -3682,6 +4305,9 @@ impl AddAssembler {
     }
 }
 
+/// Add_StringConstant_Internalize <src>
+///
+/// Add register <src> to accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Add_StringConstant_InternalizeAssembler {
@@ -3699,9 +4325,15 @@ impl Add_StringConstant_InternalizeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Add_StringConstant_Internalize <src>
+        //
+        // Add register <src> to accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Add_StringConstant_Internalize <src>
+        //
+        // Add register <src> to accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kAdd_StringConstant_Internalize, scale);
         let _assembler = rt::guard(assembler);
@@ -3797,6 +4429,9 @@ impl Add_StringConstant_InternalizeAssembler {
     }
 }
 
+/// Sub <src>
+///
+/// Subtract register <src> from accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubAssembler {
@@ -3810,6 +4445,9 @@ impl rt::Destroy for SubAssembler {
 
 impl SubAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Sub <src>
+        //
+        // Subtract register <src> from accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSub, scale);
         let _assembler = rt::guard(assembler);
@@ -3842,6 +4480,9 @@ impl SubAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Sub <src>
+        //
+        // Subtract register <src> from accumulator.
     }
 
     #[inline]
@@ -3850,6 +4491,9 @@ impl SubAssembler {
     }
 }
 
+/// Mul <src>
+///
+/// Multiply accumulator by register <src>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MulAssembler {
@@ -3863,6 +4507,9 @@ impl rt::Destroy for MulAssembler {
 
 impl MulAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Mul <src>
+        //
+        // Multiply accumulator by register <src>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kMul, scale);
         let _assembler = rt::guard(assembler);
@@ -3895,6 +4542,9 @@ impl MulAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Mul <src>
+        //
+        // Multiply accumulator by register <src>.
     }
 
     #[inline]
@@ -3903,6 +4553,9 @@ impl MulAssembler {
     }
 }
 
+/// Div <src>
+///
+/// Divide register <src> by accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DivAssembler {
@@ -3918,9 +4571,15 @@ impl DivAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Div <src>
+        //
+        // Divide register <src> by accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Div <src>
+        //
+        // Divide register <src> by accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDiv, scale);
         let _assembler = rt::guard(assembler);
@@ -3956,6 +4615,9 @@ impl DivAssembler {
     }
 }
 
+/// Mod <src>
+///
+/// Modulo register <src> by accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModAssembler {
@@ -3969,6 +4631,9 @@ impl rt::Destroy for ModAssembler {
 
 impl ModAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Mod <src>
+        //
+        // Modulo register <src> by accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kMod, scale);
         let _assembler = rt::guard(assembler);
@@ -4001,6 +4666,9 @@ impl ModAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Mod <src>
+        //
+        // Modulo register <src> by accumulator.
     }
 
     #[inline]
@@ -4009,6 +4677,9 @@ impl ModAssembler {
     }
 }
 
+/// Exp <src>
+///
+/// Exponentiate register <src> (base) with accumulator (exponent).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpAssembler {
@@ -4024,9 +4695,15 @@ impl ExpAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // Exp <src>
+        //
+        // Exponentiate register <src> (base) with accumulator (exponent).
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Exp <src>
+        //
+        // Exponentiate register <src> (base) with accumulator (exponent).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kExp, scale);
         let _assembler = rt::guard(assembler);
@@ -4062,6 +4739,9 @@ impl ExpAssembler {
     }
 }
 
+/// AddSmi <imm>
+///
+/// Adds an immediate value <imm> to the value in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddSmiAssembler {
@@ -4077,9 +4757,15 @@ impl AddSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // AddSmi <imm>
+        //
+        // Adds an immediate value <imm> to the value in the accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // AddSmi <imm>
+        //
+        // Adds an immediate value <imm> to the value in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kAddSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4115,6 +4801,9 @@ impl AddSmiAssembler {
     }
 }
 
+/// SubSmi <imm>
+///
+/// Subtracts an immediate value <imm> from the value in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubSmiAssembler {
@@ -4128,6 +4817,9 @@ impl rt::Destroy for SubSmiAssembler {
 
 impl SubSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SubSmi <imm>
+        //
+        // Subtracts an immediate value <imm> from the value in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSubSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4160,6 +4852,9 @@ impl SubSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // SubSmi <imm>
+        //
+        // Subtracts an immediate value <imm> from the value in the accumulator.
     }
 
     #[inline]
@@ -4168,6 +4863,9 @@ impl SubSmiAssembler {
     }
 }
 
+/// MulSmi <imm>
+///
+/// Multiplies an immediate value <imm> to the value in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MulSmiAssembler {
@@ -4181,6 +4879,9 @@ impl rt::Destroy for MulSmiAssembler {
 
 impl MulSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // MulSmi <imm>
+        //
+        // Multiplies an immediate value <imm> to the value in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kMulSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4213,6 +4914,9 @@ impl MulSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // MulSmi <imm>
+        //
+        // Multiplies an immediate value <imm> to the value in the accumulator.
     }
 
     #[inline]
@@ -4221,6 +4925,9 @@ impl MulSmiAssembler {
     }
 }
 
+/// DivSmi <imm>
+///
+/// Divides the value in the accumulator by immediate value <imm>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DivSmiAssembler {
@@ -4236,9 +4943,15 @@ impl DivSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // DivSmi <imm>
+        //
+        // Divides the value in the accumulator by immediate value <imm>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DivSmi <imm>
+        //
+        // Divides the value in the accumulator by immediate value <imm>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDivSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4274,6 +4987,9 @@ impl DivSmiAssembler {
     }
 }
 
+/// ModSmi <imm>
+///
+/// Modulo accumulator by immediate value <imm>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModSmiAssembler {
@@ -4287,6 +5003,9 @@ impl rt::Destroy for ModSmiAssembler {
 
 impl ModSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ModSmi <imm>
+        //
+        // Modulo accumulator by immediate value <imm>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kModSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4319,6 +5038,9 @@ impl ModSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // ModSmi <imm>
+        //
+        // Modulo accumulator by immediate value <imm>.
     }
 
     #[inline]
@@ -4327,6 +5049,9 @@ impl ModSmiAssembler {
     }
 }
 
+/// ExpSmi <imm>
+///
+/// Exponentiate accumulator (base) with immediate value <imm> (exponent).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpSmiAssembler {
@@ -4342,9 +5067,15 @@ impl ExpSmiAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterBinaryOpAssembler::ctor(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+        // ExpSmi <imm>
+        //
+        // Exponentiate accumulator (base) with immediate value <imm> (exponent).
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ExpSmi <imm>
+        //
+        // Exponentiate accumulator (base) with immediate value <imm> (exponent).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kExpSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4430,7 +5161,7 @@ impl InterpreterBitwiseBinaryOpAssembler {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
-                false,
+                /* rhs_known_smi= */ false,
             )
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -4482,7 +5213,7 @@ impl InterpreterBitwiseBinaryOpAssembler {
                     BinaryOpAssembler::MakeEmbeddedFeedbackUpdater(t_2.p(), binop_asm, bytecode_array, feedback_offset);
                     t_2.live()
                 },
-                true,
+                /* rhs_known_smi= */ true,
             )
         };
         InterpreterAssembler::SetAccumulator(this as *mut InterpreterAssembler, result);
@@ -4501,6 +5232,9 @@ impl InterpreterBitwiseBinaryOpAssembler_BitwiseBinarySmiOpWithEmbeddedFeedback_
     pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
 }
 
+/// BitwiseOr <src>
+///
+/// BitwiseOr register <src> to accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseOrAssembler {
@@ -4521,9 +5255,15 @@ impl BitwiseOrAssembler {
             bytecode,
             scale,
         );
+        // BitwiseOr <src>
+        //
+        // BitwiseOr register <src> to accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseOr <src>
+        //
+        // BitwiseOr register <src> to accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseOr, scale);
         let _assembler = rt::guard(assembler);
@@ -4549,6 +5289,9 @@ impl BitwiseOrAssembler {
     }
 }
 
+/// BitwiseXor <src>
+///
+/// BitwiseXor register <src> to accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseXorAssembler {
@@ -4569,9 +5312,15 @@ impl BitwiseXorAssembler {
             bytecode,
             scale,
         );
+        // BitwiseXor <src>
+        //
+        // BitwiseXor register <src> to accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseXor <src>
+        //
+        // BitwiseXor register <src> to accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseXor, scale);
         let _assembler = rt::guard(assembler);
@@ -4597,6 +5346,9 @@ impl BitwiseXorAssembler {
     }
 }
 
+/// BitwiseAnd <src>
+///
+/// BitwiseAnd register <src> to accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseAndAssembler {
@@ -4617,9 +5369,15 @@ impl BitwiseAndAssembler {
             bytecode,
             scale,
         );
+        // BitwiseAnd <src>
+        //
+        // BitwiseAnd register <src> to accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseAnd <src>
+        //
+        // BitwiseAnd register <src> to accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseAnd, scale);
         let _assembler = rt::guard(assembler);
@@ -4645,6 +5403,12 @@ impl BitwiseAndAssembler {
     }
 }
 
+/// ShiftLeft <src>
+///
+/// Left shifts register <src> by the count specified in the accumulator.
+/// Register <src> is converted to an int32 and the accumulator to uint32
+/// before the operation. 5 lsb bits from the accumulator are used as count
+/// i.e. <src> << (accumulator & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftLeftAssembler {
@@ -4658,6 +5422,12 @@ impl rt::Destroy for ShiftLeftAssembler {
 
 impl ShiftLeftAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftLeft <src>
+        //
+        // Left shifts register <src> by the count specified in the accumulator.
+        // Register <src> is converted to an int32 and the accumulator to uint32
+        // before the operation. 5 lsb bits from the accumulator are used as count
+        // i.e. <src> << (accumulator & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftLeft, scale);
         let _assembler = rt::guard(assembler);
@@ -4685,6 +5455,12 @@ impl ShiftLeftAssembler {
             bytecode,
             scale,
         );
+        // ShiftLeft <src>
+        //
+        // Left shifts register <src> by the count specified in the accumulator.
+        // Register <src> is converted to an int32 and the accumulator to uint32
+        // before the operation. 5 lsb bits from the accumulator are used as count
+        // i.e. <src> << (accumulator & 0x1F).
     }
 
     #[inline]
@@ -4693,6 +5469,12 @@ impl ShiftLeftAssembler {
     }
 }
 
+/// ShiftRight <src>
+///
+/// Right shifts register <src> by the count specified in the accumulator.
+/// Result is sign extended. Register <src> is converted to an int32 and the
+/// accumulator to uint32 before the operation. 5 lsb bits from the accumulator
+/// are used as count i.e. <src> >> (accumulator & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRightAssembler {
@@ -4706,6 +5488,12 @@ impl rt::Destroy for ShiftRightAssembler {
 
 impl ShiftRightAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftRight <src>
+        //
+        // Right shifts register <src> by the count specified in the accumulator.
+        // Result is sign extended. Register <src> is converted to an int32 and the
+        // accumulator to uint32 before the operation. 5 lsb bits from the accumulator
+        // are used as count i.e. <src> >> (accumulator & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftRight, scale);
         let _assembler = rt::guard(assembler);
@@ -4733,6 +5521,12 @@ impl ShiftRightAssembler {
             bytecode,
             scale,
         );
+        // ShiftRight <src>
+        //
+        // Right shifts register <src> by the count specified in the accumulator.
+        // Result is sign extended. Register <src> is converted to an int32 and the
+        // accumulator to uint32 before the operation. 5 lsb bits from the accumulator
+        // are used as count i.e. <src> >> (accumulator & 0x1F).
     }
 
     #[inline]
@@ -4741,6 +5535,12 @@ impl ShiftRightAssembler {
     }
 }
 
+/// ShiftRightLogical <src>
+///
+/// Right Shifts register <src> by the count specified in the accumulator.
+/// Result is zero-filled. The accumulator and register <src> are converted to
+/// uint32 before the operation 5 lsb bits from the accumulator are used as
+/// count i.e. <src> << (accumulator & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRightLogicalAssembler {
@@ -4754,6 +5554,12 @@ impl rt::Destroy for ShiftRightLogicalAssembler {
 
 impl ShiftRightLogicalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftRightLogical <src>
+        //
+        // Right Shifts register <src> by the count specified in the accumulator.
+        // Result is zero-filled. The accumulator and register <src> are converted to
+        // uint32 before the operation 5 lsb bits from the accumulator are used as
+        // count i.e. <src> << (accumulator & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftRightLogical, scale);
         let _assembler = rt::guard(assembler);
@@ -4781,6 +5587,12 @@ impl ShiftRightLogicalAssembler {
             bytecode,
             scale,
         );
+        // ShiftRightLogical <src>
+        //
+        // Right Shifts register <src> by the count specified in the accumulator.
+        // Result is zero-filled. The accumulator and register <src> are converted to
+        // uint32 before the operation 5 lsb bits from the accumulator are used as
+        // count i.e. <src> << (accumulator & 0x1F).
     }
 
     #[inline]
@@ -4789,6 +5601,9 @@ impl ShiftRightLogicalAssembler {
     }
 }
 
+/// BitwiseOrSmi <imm>
+///
+/// BitwiseOrSmi accumulator with <imm>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseOrSmiAssembler {
@@ -4809,9 +5624,15 @@ impl BitwiseOrSmiAssembler {
             bytecode,
             scale,
         );
+        // BitwiseOrSmi <imm>
+        //
+        // BitwiseOrSmi accumulator with <imm>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseOrSmi <imm>
+        //
+        // BitwiseOrSmi accumulator with <imm>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseOrSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4837,6 +5658,9 @@ impl BitwiseOrSmiAssembler {
     }
 }
 
+/// BitwiseXorSmi <imm>
+///
+/// BitwiseXorSmi accumulator with <imm>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseXorSmiAssembler {
@@ -4857,9 +5681,15 @@ impl BitwiseXorSmiAssembler {
             bytecode,
             scale,
         );
+        // BitwiseXorSmi <imm>
+        //
+        // BitwiseXorSmi accumulator with <imm>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseXorSmi <imm>
+        //
+        // BitwiseXorSmi accumulator with <imm>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseXorSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4885,6 +5715,9 @@ impl BitwiseXorSmiAssembler {
     }
 }
 
+/// BitwiseAndSmi <imm>
+///
+/// BitwiseAndSmi accumulator with <imm>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseAndSmiAssembler {
@@ -4905,9 +5738,15 @@ impl BitwiseAndSmiAssembler {
             bytecode,
             scale,
         );
+        // BitwiseAndSmi <imm>
+        //
+        // BitwiseAndSmi accumulator with <imm>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseAndSmi <imm>
+        //
+        // BitwiseAndSmi accumulator with <imm>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseAndSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -4933,6 +5772,9 @@ impl BitwiseAndSmiAssembler {
     }
 }
 
+/// BitwiseNot <feedback_index>
+///
+/// Perform bitwise-not on the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BitwiseNotAssembler {
@@ -4948,9 +5790,15 @@ impl BitwiseNotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // BitwiseNot <feedback_index>
+        //
+        // Perform bitwise-not on the accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // BitwiseNot <feedback_index>
+        //
+        // Perform bitwise-not on the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kBitwiseNot, scale);
         let _assembler = rt::guard(assembler);
@@ -4987,6 +5835,11 @@ impl BitwiseNotAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ShiftLeftSmi <imm>
+///
+/// Left shifts accumulator by the count specified in <imm>.
+/// The accumulator is converted to an int32 before the operation. The 5
+/// lsb bits from <imm> are used as count i.e. <src> << (<imm> & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftLeftSmiAssembler {
@@ -5000,6 +5853,11 @@ impl rt::Destroy for ShiftLeftSmiAssembler {
 
 impl ShiftLeftSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftLeftSmi <imm>
+        //
+        // Left shifts accumulator by the count specified in <imm>.
+        // The accumulator is converted to an int32 before the operation. The 5
+        // lsb bits from <imm> are used as count i.e. <src> << (<imm> & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftLeftSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -5027,6 +5885,11 @@ impl ShiftLeftSmiAssembler {
             bytecode,
             scale,
         );
+        // ShiftLeftSmi <imm>
+        //
+        // Left shifts accumulator by the count specified in <imm>.
+        // The accumulator is converted to an int32 before the operation. The 5
+        // lsb bits from <imm> are used as count i.e. <src> << (<imm> & 0x1F).
     }
 
     #[inline]
@@ -5035,6 +5898,11 @@ impl ShiftLeftSmiAssembler {
     }
 }
 
+/// ShiftRightSmi <imm>
+///
+/// Right shifts accumulator by the count specified in <imm>. Result is sign
+/// extended. The accumulator is converted to an int32 before the operation. The
+/// 5 lsb bits from <imm> are used as count i.e. <src> >> (<imm> & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRightSmiAssembler {
@@ -5048,6 +5916,11 @@ impl rt::Destroy for ShiftRightSmiAssembler {
 
 impl ShiftRightSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftRightSmi <imm>
+        //
+        // Right shifts accumulator by the count specified in <imm>. Result is sign
+        // extended. The accumulator is converted to an int32 before the operation. The
+        // 5 lsb bits from <imm> are used as count i.e. <src> >> (<imm> & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftRightSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -5075,6 +5948,11 @@ impl ShiftRightSmiAssembler {
             bytecode,
             scale,
         );
+        // ShiftRightSmi <imm>
+        //
+        // Right shifts accumulator by the count specified in <imm>. Result is sign
+        // extended. The accumulator is converted to an int32 before the operation. The
+        // 5 lsb bits from <imm> are used as count i.e. <src> >> (<imm> & 0x1F).
     }
 
     #[inline]
@@ -5083,6 +5961,11 @@ impl ShiftRightSmiAssembler {
     }
 }
 
+/// ShiftRightLogicalSmi <imm>
+///
+/// Right shifts accumulator by the count specified in <imm>. Result is zero
+/// extended. The accumulator is converted to an int32 before the operation. The
+/// 5 lsb bits from <imm> are used as count i.e. <src> >>> (<imm> & 0x1F).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftRightLogicalSmiAssembler {
@@ -5096,6 +5979,11 @@ impl rt::Destroy for ShiftRightLogicalSmiAssembler {
 
 impl ShiftRightLogicalSmiAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ShiftRightLogicalSmi <imm>
+        //
+        // Right shifts accumulator by the count specified in <imm>. Result is zero
+        // extended. The accumulator is converted to an int32 before the operation. The
+        // 5 lsb bits from <imm> are used as count i.e. <src> >>> (<imm> & 0x1F).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kShiftRightLogicalSmi, scale);
         let _assembler = rt::guard(assembler);
@@ -5123,6 +6011,11 @@ impl ShiftRightLogicalSmiAssembler {
             bytecode,
             scale,
         );
+        // ShiftRightLogicalSmi <imm>
+        //
+        // Right shifts accumulator by the count specified in <imm>. Result is zero
+        // extended. The accumulator is converted to an int32 before the operation. The
+        // 5 lsb bits from <imm> are used as count i.e. <src> >>> (<imm> & 0x1F).
     }
 
     #[inline]
@@ -5131,6 +6024,9 @@ impl ShiftRightLogicalSmiAssembler {
     }
 }
 
+/// Negate <feedback_index>
+///
+/// Perform arithmetic negation on the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NegateAssembler {
@@ -5144,6 +6040,9 @@ impl rt::Destroy for NegateAssembler {
 
 impl NegateAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Negate <feedback_index>
+        //
+        // Perform arithmetic negation on the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kNegate, scale);
         let _assembler = rt::guard(assembler);
@@ -5179,12 +6078,18 @@ impl NegateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Negate <feedback_index>
+        //
+        // Perform arithmetic negation on the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToName <dst>
+///
+/// Convert the object referenced by the accumulator to a name.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNameAssembler {
@@ -5198,6 +6103,9 @@ impl rt::Destroy for ToNameAssembler {
 
 impl ToNameAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToName <dst>
+        //
+        // Convert the object referenced by the accumulator to a name.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToName, scale);
         let _assembler = rt::guard(assembler);
@@ -5226,12 +6134,18 @@ impl ToNameAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToName <dst>
+        //
+        // Convert the object referenced by the accumulator to a name.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToNumber <slot>
+///
+/// Convert the object referenced by the accumulator to a number.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNumberAssembler {
@@ -5245,6 +6159,9 @@ impl rt::Destroy for ToNumberAssembler {
 
 impl ToNumberAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToNumber <slot>
+        //
+        // Convert the object referenced by the accumulator to a number.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToNumber, scale);
         let _assembler = rt::guard(assembler);
@@ -5264,12 +6181,18 @@ impl ToNumberAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToNumber <slot>
+        //
+        // Convert the object referenced by the accumulator to a number.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToNumeric <slot>
+///
+/// Convert the object referenced by the accumulator to a numeric.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNumericAssembler {
@@ -5283,6 +6206,9 @@ impl rt::Destroy for ToNumericAssembler {
 
 impl ToNumericAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToNumeric <slot>
+        //
+        // Convert the object referenced by the accumulator to a numeric.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToNumeric, scale);
         let _assembler = rt::guard(assembler);
@@ -5302,12 +6228,18 @@ impl ToNumericAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToNumeric <slot>
+        //
+        // Convert the object referenced by the accumulator to a numeric.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToObject <dst>
+///
+/// Convert the object referenced by the accumulator to a JSReceiver.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToObjectAssembler {
@@ -5321,6 +6253,9 @@ impl rt::Destroy for ToObjectAssembler {
 
 impl ToObjectAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToObject <dst>
+        //
+        // Convert the object referenced by the accumulator to a JSReceiver.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToObject, scale);
         let _assembler = rt::guard(assembler);
@@ -5349,12 +6284,18 @@ impl ToObjectAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToObject <dst>
+        //
+        // Convert the object referenced by the accumulator to a JSReceiver.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToString
+///
+/// Convert the accumulator to a String.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToStringAssembler {
@@ -5368,6 +6309,9 @@ impl rt::Destroy for ToStringAssembler {
 
 impl ToStringAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToString
+        //
+        // Convert the accumulator to a String.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToString, scale);
         let _assembler = rt::guard(assembler);
@@ -5395,12 +6339,18 @@ impl ToStringAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToString
+        //
+        // Convert the accumulator to a String.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToString
+///
+/// Convert the accumulator to a String.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToBooleanAssembler {
@@ -5414,6 +6364,9 @@ impl rt::Destroy for ToBooleanAssembler {
 
 impl ToBooleanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToString
+        //
+        // Convert the accumulator to a String.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToBoolean, scale);
         let _assembler = rt::guard(assembler);
@@ -5469,12 +6422,18 @@ impl ToBooleanAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToString
+        //
+        // Convert the accumulator to a String.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Inc <feedback_index>
+///
+/// Increments value in the accumulator by one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncAssembler {
@@ -5488,6 +6447,9 @@ impl rt::Destroy for IncAssembler {
 
 impl IncAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Inc <feedback_index>
+        //
+        // Increments value in the accumulator by one.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kInc, scale);
         let _assembler = rt::guard(assembler);
@@ -5523,12 +6485,18 @@ impl IncAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Inc <feedback_index>
+        //
+        // Increments value in the accumulator by one.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Dec <feedback_index>
+///
+/// Decrements value in the accumulator by one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecAssembler {
@@ -5544,9 +6512,15 @@ impl DecAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Dec <feedback_index>
+        //
+        // Decrements value in the accumulator by one.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Dec <feedback_index>
+        //
+        // Decrements value in the accumulator by one.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDec, scale);
         let _assembler = rt::guard(assembler);
@@ -5583,6 +6557,10 @@ impl DecAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ToBooleanLogicalNot
+///
+/// Perform logical-not on the accumulator, first casting the
+/// accumulator to a boolean value if required.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToBooleanLogicalNotAssembler {
@@ -5596,6 +6574,10 @@ impl rt::Destroy for ToBooleanLogicalNotAssembler {
 
 impl ToBooleanLogicalNotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ToBooleanLogicalNot
+        //
+        // Perform logical-not on the accumulator, first casting the
+        // accumulator to a boolean value if required.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kToBooleanLogicalNot, scale);
         let _assembler = rt::guard(assembler);
@@ -5651,12 +6633,20 @@ impl ToBooleanLogicalNotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ToBooleanLogicalNot
+        //
+        // Perform logical-not on the accumulator, first casting the
+        // accumulator to a boolean value if required.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// LogicalNot
+///
+/// Perform logical-not on the accumulator, which must already be a boolean
+/// value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogicalNotAssembler {
@@ -5670,6 +6660,10 @@ impl rt::Destroy for LogicalNotAssembler {
 
 impl LogicalNotAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // LogicalNot
+        //
+        // Perform logical-not on the accumulator, which must already be a boolean
+        // value.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kLogicalNot, scale);
         let _assembler = rt::guard(assembler);
@@ -5732,12 +6726,20 @@ impl LogicalNotAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // LogicalNot
+        //
+        // Perform logical-not on the accumulator, which must already be a boolean
+        // value.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TypeOf
+///
+/// Load the accumulator with the string representating type of the
+/// object in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeOfAssembler {
@@ -5751,6 +6753,10 @@ impl rt::Destroy for TypeOfAssembler {
 
 impl TypeOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TypeOf
+        //
+        // Load the accumulator with the string representating type of the
+        // object in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTypeOf, scale);
         let _assembler = rt::guard(assembler);
@@ -5785,12 +6791,20 @@ impl TypeOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TypeOf
+        //
+        // Load the accumulator with the string representating type of the
+        // object in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// DeletePropertyStrict
+///
+/// Delete the property specified in the accumulator from the object
+/// referenced by the register operand following strict mode semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeletePropertyStrictAssembler {
@@ -5806,9 +6820,17 @@ impl DeletePropertyStrictAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // DeletePropertyStrict
+        //
+        // Delete the property specified in the accumulator from the object
+        // referenced by the register operand following strict mode semantics.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DeletePropertyStrict
+        //
+        // Delete the property specified in the accumulator from the object
+        // referenced by the register operand following strict mode semantics.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDeletePropertyStrict, scale);
         let _assembler = rt::guard(assembler);
@@ -5844,6 +6866,10 @@ impl DeletePropertyStrictAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// DeletePropertySloppy
+///
+/// Delete the property specified in the accumulator from the object
+/// referenced by the register operand following sloppy mode semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeletePropertySloppyAssembler {
@@ -5859,9 +6885,17 @@ impl DeletePropertySloppyAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // DeletePropertySloppy
+        //
+        // Delete the property specified in the accumulator from the object
+        // referenced by the register operand following sloppy mode semantics.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // DeletePropertySloppy
+        //
+        // Delete the property specified in the accumulator from the object
+        // referenced by the register operand following sloppy mode semantics.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDeletePropertySloppy, scale);
         let _assembler = rt::guard(assembler);
@@ -5897,6 +6931,10 @@ impl DeletePropertySloppyAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetSuperConstructor
+///
+/// Get the super constructor from the object referenced by the accumulator.
+/// The result is stored in register |reg|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetSuperConstructorAssembler {
@@ -5910,6 +6948,10 @@ impl rt::Destroy for GetSuperConstructorAssembler {
 
 impl GetSuperConstructorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetSuperConstructor
+        //
+        // Get the super constructor from the object referenced by the accumulator.
+        // The result is stored in register |reg|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetSuperConstructor, scale);
         let _assembler = rt::guard(assembler);
@@ -5940,6 +6982,10 @@ impl GetSuperConstructorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetSuperConstructor
+        //
+        // Get the super constructor from the object referenced by the accumulator.
+        // The result is stored in register |reg|.
     }
 
     #[inline]
@@ -5966,7 +7012,7 @@ impl InterpreterJSCallAssembler {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
     }
 
-    // Generates code to perform a JS call that collects type feedback.
+    /// Generates code to perform a JS call that collects type feedback.
     #[inline]
     pub unsafe fn JSCall(this: *mut Self, receiver_mode: ConvertReceiverMode) {
         let function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
@@ -6029,8 +7075,8 @@ impl InterpreterJSCallAssembler_JSCall_Lambda {
 }
 
 impl InterpreterJSCallAssembler {
-    // Generates code to perform a JS call with a known number of arguments that
-    // collects type feedback.
+    /// Generates code to perform a JS call with a known number of arguments that
+    /// collects type feedback.
     #[inline]
     pub unsafe fn JSCallN(this: *mut Self, arg_count: i32, receiver_mode: ConvertReceiverMode) {
         // Indices and counts of operands on the bytecode.
@@ -6166,6 +7212,11 @@ impl InterpreterJSCallAssembler_JSCallN_Lambda {
     }
 }
 
+/// Call <callable> <receiver> <arg_count> <feedback_slot_id>
+///
+/// Call a JSfunction or Callable in |callable| with the |receiver| and
+/// |arg_count| arguments in subsequent registers. Collect type feedback
+/// into |feedback_slot_id|
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallAnyReceiverAssembler {
@@ -6181,9 +7232,19 @@ impl CallAnyReceiverAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterJSCallAssembler::ctor(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+        // Call <callable> <receiver> <arg_count> <feedback_slot_id>
+        //
+        // Call a JSfunction or Callable in |callable| with the |receiver| and
+        // |arg_count| arguments in subsequent registers. Collect type feedback
+        // into |feedback_slot_id|
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Call <callable> <receiver> <arg_count> <feedback_slot_id>
+        //
+        // Call a JSfunction or Callable in |callable| with the |receiver| and
+        // |arg_count| arguments in subsequent registers. Collect type feedback
+        // into |feedback_slot_id|
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCallAnyReceiver, scale);
         let _assembler = rt::guard(assembler);
@@ -6538,6 +7599,11 @@ impl CallUndefinedReceiver2Assembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterJSCallAssembler::dtor(this as *mut InterpreterJSCallAssembler); }
 }
 
+/// CallRuntime <function_id> <first_arg> <arg_count>
+///
+/// Call the runtime function |function_id| with the first argument in
+/// register |first_arg| and |arg_count| arguments in subsequent
+/// registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallRuntimeAssembler {
@@ -6553,9 +7619,19 @@ impl CallRuntimeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CallRuntime <function_id> <first_arg> <arg_count>
+        //
+        // Call the runtime function |function_id| with the first argument in
+        // register |first_arg| and |arg_count| arguments in subsequent
+        // registers.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CallRuntime <function_id> <first_arg> <arg_count>
+        //
+        // Call the runtime function |function_id| with the first argument in
+        // register |first_arg| and |arg_count| arguments in subsequent
+        // registers.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCallRuntime, scale);
         let _assembler = rt::guard(assembler);
@@ -6587,6 +7663,11 @@ impl CallRuntimeAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// InvokeIntrinsic <function_id> <first_arg> <arg_count>
+///
+/// Implements the semantic equivalent of calling the runtime function
+/// |function_id| with the first argument in |first_arg| and |arg_count|
+/// arguments in subsequent registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InvokeIntrinsicAssembler {
@@ -6600,6 +7681,11 @@ impl rt::Destroy for InvokeIntrinsicAssembler {
 
 impl InvokeIntrinsicAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // InvokeIntrinsic <function_id> <first_arg> <arg_count>
+        //
+        // Implements the semantic equivalent of calling the runtime function
+        // |function_id| with the first argument in |first_arg| and |arg_count|
+        // arguments in subsequent registers.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kInvokeIntrinsic, scale);
         let _assembler = rt::guard(assembler);
@@ -6624,12 +7710,23 @@ impl InvokeIntrinsicAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // InvokeIntrinsic <function_id> <first_arg> <arg_count>
+        //
+        // Implements the semantic equivalent of calling the runtime function
+        // |function_id| with the first argument in |first_arg| and |arg_count|
+        // arguments in subsequent registers.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CallRuntimeForPair <function_id> <first_arg> <arg_count> <first_return>
+///
+/// Call the runtime function |function_id| which returns a pair, with the
+/// first argument in register |first_arg| and |arg_count| arguments in
+/// subsequent registers. Returns the result in <first_return> and
+/// <first_return + 1>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallRuntimeForPairAssembler {
@@ -6645,9 +7742,21 @@ impl CallRuntimeForPairAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CallRuntimeForPair <function_id> <first_arg> <arg_count> <first_return>
+        //
+        // Call the runtime function |function_id| which returns a pair, with the
+        // first argument in register |first_arg| and |arg_count| arguments in
+        // subsequent registers. Returns the result in <first_return> and
+        // <first_return + 1>
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CallRuntimeForPair <function_id> <first_arg> <arg_count> <first_return>
+        //
+        // Call the runtime function |function_id| which returns a pair, with the
+        // first argument in register |first_arg| and |arg_count| arguments in
+        // subsequent registers. Returns the result in <first_return> and
+        // <first_return + 1>
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCallRuntimeForPair, scale);
         let _assembler = rt::guard(assembler);
@@ -6684,6 +7793,10 @@ impl CallRuntimeForPairAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CallJSRuntime <context_index> <receiver> <arg_count>
+///
+/// Call the JS runtime function that has the |context_index| with the receiver
+/// in register |receiver| and |arg_count| arguments in subsequent registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallJSRuntimeAssembler {
@@ -6699,9 +7812,17 @@ impl CallJSRuntimeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CallJSRuntime <context_index> <receiver> <arg_count>
+        //
+        // Call the JS runtime function that has the |context_index| with the receiver
+        // in register |receiver| and |arg_count| arguments in subsequent registers.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CallJSRuntime <context_index> <receiver> <arg_count>
+        //
+        // Call the JS runtime function that has the |context_index| with the receiver
+        // in register |receiver| and |arg_count| arguments in subsequent registers.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCallJSRuntime, scale);
         let _assembler = rt::guard(assembler);
@@ -6749,6 +7870,12 @@ impl CallJSRuntimeAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CallWithSpread <callable> <first_arg> <arg_count>
+///
+/// Call a JSfunction or Callable in |callable| with the receiver in
+/// |first_arg| and |arg_count - 1| arguments in subsequent registers. The
+/// final argument is always a spread.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallWithSpreadAssembler {
@@ -6764,9 +7891,21 @@ impl CallWithSpreadAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CallWithSpread <callable> <first_arg> <arg_count>
+        //
+        // Call a JSfunction or Callable in |callable| with the receiver in
+        // |first_arg| and |arg_count - 1| arguments in subsequent registers. The
+        // final argument is always a spread.
+        //
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CallWithSpread <callable> <first_arg> <arg_count>
+        //
+        // Call a JSfunction or Callable in |callable| with the receiver in
+        // |first_arg| and |arg_count - 1| arguments in subsequent registers. The
+        // final argument is always a spread.
+        //
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCallWithSpread, scale);
         let _assembler = rt::guard(assembler);
@@ -6802,6 +7941,12 @@ impl CallWithSpreadAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ConstructWithSpread <constructor> <first_arg> <arg_count>
+///
+/// Call the constructor in |constructor| with the first argument in register
+/// |first_arg| and |arg_count| arguments in subsequent registers. The final
+/// argument is always a spread. The new.target is in the accumulator.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstructWithSpreadAssembler {
@@ -6817,9 +7962,21 @@ impl ConstructWithSpreadAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ConstructWithSpread <constructor> <first_arg> <arg_count>
+        //
+        // Call the constructor in |constructor| with the first argument in register
+        // |first_arg| and |arg_count| arguments in subsequent registers. The final
+        // argument is always a spread. The new.target is in the accumulator.
+        //
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ConstructWithSpread <constructor> <first_arg> <arg_count>
+        //
+        // Call the constructor in |constructor| with the first argument in register
+        // |first_arg| and |arg_count| arguments in subsequent registers. The final
+        // argument is always a spread. The new.target is in the accumulator.
+        //
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kConstructWithSpread, scale);
         let _assembler = rt::guard(assembler);
@@ -6862,6 +8019,11 @@ impl ConstructWithSpreadAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ConstructForwardAllArgs <constructor>
+///
+/// Call the constructor in |constructor|, forwarding all arguments in the
+/// current frame. The new.target is in the accumulator.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstructForwardAllArgsAssembler {
@@ -6877,9 +8039,19 @@ impl ConstructForwardAllArgsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ConstructForwardAllArgs <constructor>
+        //
+        // Call the constructor in |constructor|, forwarding all arguments in the
+        // current frame. The new.target is in the accumulator.
+        //
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ConstructForwardAllArgs <constructor>
+        //
+        // Call the constructor in |constructor|, forwarding all arguments in the
+        // current frame. The new.target is in the accumulator.
+        //
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kConstructForwardAllArgs, scale);
         let _assembler = rt::guard(assembler);
@@ -6921,6 +8093,12 @@ impl ConstructForwardAllArgsAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Construct <constructor> <first_arg> <arg_count>
+///
+/// Call operator construct with |constructor| and the first argument in
+/// register |first_arg| and |arg_count| arguments in subsequent
+/// registers. The new.target is in the accumulator.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstructAssembler {
@@ -6936,9 +8114,21 @@ impl ConstructAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Construct <constructor> <first_arg> <arg_count>
+        //
+        // Call operator construct with |constructor| and the first argument in
+        // register |first_arg| and |arg_count| arguments in subsequent
+        // registers. The new.target is in the accumulator.
+        //
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Construct <constructor> <first_arg> <arg_count>
+        //
+        // Call operator construct with |constructor| and the first argument in
+        // register |first_arg| and |arg_count| arguments in subsequent
+        // registers. The new.target is in the accumulator.
+        //
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kConstruct, scale);
         let _assembler = rt::guard(assembler);
@@ -7079,6 +8269,9 @@ impl InterpreterCompareOpAssembler {
     }
 }
 
+/// TestEqual <src> <feedback_index>
+///
+/// Test if the value in the <src> register equals the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEqualAssembler {
@@ -7092,6 +8285,9 @@ impl rt::Destroy for TestEqualAssembler {
 
 impl TestEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register equals the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestEqual, scale);
         let _assembler = rt::guard(assembler);
@@ -7114,6 +8310,9 @@ impl TestEqualAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register equals the accumulator.
     }
 
     #[inline]
@@ -7122,6 +8321,9 @@ impl TestEqualAssembler {
     }
 }
 
+/// TestEqualStrict <src> <feedback_index>
+///
+/// Test if the value in the <src> register is strictly equal to the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestEqualStrictAssembler {
@@ -7135,6 +8337,9 @@ impl rt::Destroy for TestEqualStrictAssembler {
 
 impl TestEqualStrictAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestEqualStrict <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is strictly equal to the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestEqualStrict, scale);
         let _assembler = rt::guard(assembler);
@@ -7157,6 +8362,9 @@ impl TestEqualStrictAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestEqualStrict <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is strictly equal to the accumulator.
     }
 
     #[inline]
@@ -7165,6 +8373,9 @@ impl TestEqualStrictAssembler {
     }
 }
 
+/// TestLessThan <src> <feedback_index>
+///
+/// Test if the value in the <src> register is less than the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestLessThanAssembler {
@@ -7178,6 +8389,9 @@ impl rt::Destroy for TestLessThanAssembler {
 
 impl TestLessThanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestLessThan <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is less than the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestLessThan, scale);
         let _assembler = rt::guard(assembler);
@@ -7200,6 +8414,9 @@ impl TestLessThanAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestLessThan <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is less than the accumulator.
     }
 
     #[inline]
@@ -7208,6 +8425,9 @@ impl TestLessThanAssembler {
     }
 }
 
+/// TestGreaterThan <src> <feedback_index>
+///
+/// Test if the value in the <src> register is greater than the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestGreaterThanAssembler {
@@ -7221,6 +8441,9 @@ impl rt::Destroy for TestGreaterThanAssembler {
 
 impl TestGreaterThanAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestGreaterThan <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is greater than the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestGreaterThan, scale);
         let _assembler = rt::guard(assembler);
@@ -7243,6 +8466,9 @@ impl TestGreaterThanAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestGreaterThan <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is greater than the accumulator.
     }
 
     #[inline]
@@ -7251,6 +8477,10 @@ impl TestGreaterThanAssembler {
     }
 }
 
+/// TestLessThanOrEqual <src> <feedback_index>
+///
+/// Test if the value in the <src> register is less than or equal to the
+/// accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestLessThanOrEqualAssembler {
@@ -7264,6 +8494,10 @@ impl rt::Destroy for TestLessThanOrEqualAssembler {
 
 impl TestLessThanOrEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestLessThanOrEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is less than or equal to the
+        // accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestLessThanOrEqual, scale);
         let _assembler = rt::guard(assembler);
@@ -7286,6 +8520,10 @@ impl TestLessThanOrEqualAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestLessThanOrEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is less than or equal to the
+        // accumulator.
     }
 
     #[inline]
@@ -7294,6 +8532,10 @@ impl TestLessThanOrEqualAssembler {
     }
 }
 
+/// TestGreaterThanOrEqual <src> <feedback_index>
+///
+/// Test if the value in the <src> register is greater than or equal to the
+/// accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestGreaterThanOrEqualAssembler {
@@ -7307,6 +8549,10 @@ impl rt::Destroy for TestGreaterThanOrEqualAssembler {
 
 impl TestGreaterThanOrEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestGreaterThanOrEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is greater than or equal to the
+        // accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestGreaterThanOrEqual, scale);
         let _assembler = rt::guard(assembler);
@@ -7329,6 +8575,10 @@ impl TestGreaterThanOrEqualAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterCompareOpAssembler::ctor(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+        // TestGreaterThanOrEqual <src> <feedback_index>
+        //
+        // Test if the value in the <src> register is greater than or equal to the
+        // accumulator.
     }
 
     #[inline]
@@ -7337,6 +8587,10 @@ impl TestGreaterThanOrEqualAssembler {
     }
 }
 
+/// TestReferenceEqual <src>
+///
+/// Test if the value in the <src> register is equal to the accumulator
+/// by means of simple comparison. For SMIs and simple reference comparisons.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestReferenceEqualAssembler {
@@ -7350,6 +8604,10 @@ impl rt::Destroy for TestReferenceEqualAssembler {
 
 impl TestReferenceEqualAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestReferenceEqual <src>
+        //
+        // Test if the value in the <src> register is equal to the accumulator
+        // by means of simple comparison. For SMIs and simple reference comparisons.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestReferenceEqual, scale);
         let _assembler = rt::guard(assembler);
@@ -7384,12 +8642,20 @@ impl TestReferenceEqualAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestReferenceEqual <src>
+        //
+        // Test if the value in the <src> register is equal to the accumulator
+        // by means of simple comparison. For SMIs and simple reference comparisons.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestIn <src> <feedback_slot>
+///
+/// Test if the object referenced by the register operand is a property of the
+/// object referenced by the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestInAssembler {
@@ -7403,6 +8669,10 @@ impl rt::Destroy for TestInAssembler {
 
 impl TestInAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestIn <src> <feedback_slot>
+        //
+        // Test if the object referenced by the register operand is a property of the
+        // object referenced by the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestIn, scale);
         let _assembler = rt::guard(assembler);
@@ -7457,12 +8727,20 @@ impl TestInAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestIn <src> <feedback_slot>
+        //
+        // Test if the object referenced by the register operand is a property of the
+        // object referenced by the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestInstanceOf <src> <feedback_slot>
+///
+/// Test if the object referenced by the <src> register is an an instance of type
+/// referenced by the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestInstanceOfAssembler {
@@ -7476,6 +8754,10 @@ impl rt::Destroy for TestInstanceOfAssembler {
 
 impl TestInstanceOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestInstanceOf <src> <feedback_slot>
+        //
+        // Test if the object referenced by the <src> register is an an instance of type
+        // referenced by the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestInstanceOf, scale);
         let _assembler = rt::guard(assembler);
@@ -7520,12 +8802,20 @@ impl TestInstanceOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestInstanceOf <src> <feedback_slot>
+        //
+        // Test if the object referenced by the <src> register is an an instance of type
+        // referenced by the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestUndetectable
+///
+/// Test if the value in the accumulator is undetectable (null, undefined or
+/// document.all).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestUndetectableAssembler {
@@ -7539,6 +8829,10 @@ impl rt::Destroy for TestUndetectableAssembler {
 
 impl TestUndetectableAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestUndetectable
+        //
+        // Test if the value in the accumulator is undetectable (null, undefined or
+        // document.all).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestUndetectable, scale);
         let _assembler = rt::guard(assembler);
@@ -7600,12 +8894,19 @@ impl TestUndetectableAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestUndetectable
+        //
+        // Test if the value in the accumulator is undetectable (null, undefined or
+        // document.all).
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestNull
+///
+/// Test if the value in accumulator is strictly equal to null.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestNullAssembler {
@@ -7619,6 +8920,9 @@ impl rt::Destroy for TestNullAssembler {
 
 impl TestNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestNull
+        //
+        // Test if the value in accumulator is strictly equal to null.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestNull, scale);
         let _assembler = rt::guard(assembler);
@@ -7654,12 +8958,18 @@ impl TestNullAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestNull
+        //
+        // Test if the value in accumulator is strictly equal to null.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestUndefined
+///
+/// Test if the value in the accumulator is strictly equal to undefined.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestUndefinedAssembler {
@@ -7673,6 +8983,9 @@ impl rt::Destroy for TestUndefinedAssembler {
 
 impl TestUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestUndefined
+        //
+        // Test if the value in the accumulator is strictly equal to undefined.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestUndefined, scale);
         let _assembler = rt::guard(assembler);
@@ -7708,12 +9021,19 @@ impl TestUndefinedAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestUndefined
+        //
+        // Test if the value in the accumulator is strictly equal to undefined.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// TestTypeOf <literal_flag>
+///
+/// Tests if the object in the <accumulator> is typeof the literal represented
+/// by |literal_flag|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTypeOfAssembler {
@@ -7727,6 +9047,10 @@ impl rt::Destroy for TestTypeOfAssembler {
 
 impl TestTypeOfAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // TestTypeOf <literal_flag>
+        //
+        // Tests if the object in the <accumulator> is typeof the literal represented
+        // by |literal_flag|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kTestTypeOf, scale);
         let _assembler = rt::guard(assembler);
@@ -7794,7 +9118,7 @@ impl TestTypeOfAssembler {
         // We just use the final label as the default and properly CSA_DCHECK
         // that the {literal_flag} is valid here; this significantly improves
         // the generated code (compared to having a default label that aborts).
-        let num_cases = size_of::<[i8; 9]>() as u32;
+        let num_cases = rt::len(&raw const cases) as u32;
         CodeAssembler::Switch(
             this as *mut CodeAssembler,
             literal_flag.to_Node_ptr(),
@@ -8122,12 +9446,19 @@ impl TestTypeOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // TestTypeOf <literal_flag>
+        //
+        // Tests if the object in the <accumulator> is typeof the literal represented
+        // by |literal_flag|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Jump <imm>
+///
+/// Jump by the number of bytes represented by the immediate operand |imm|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpAssembler {
@@ -8141,6 +9472,9 @@ impl rt::Destroy for JumpAssembler {
 
 impl JumpAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Jump <imm>
+        //
+        // Jump by the number of bytes represented by the immediate operand |imm|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJump, scale);
         let _assembler = rt::guard(assembler);
@@ -8167,12 +9501,19 @@ impl JumpAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Jump <imm>
+        //
+        // Jump by the number of bytes represented by the immediate operand |imm|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpConstantAssembler {
@@ -8186,6 +9527,10 @@ impl rt::Destroy for JumpConstantAssembler {
 
 impl JumpConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8207,12 +9552,21 @@ impl JumpConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfTrue <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the
+/// accumulator contains true. This only works for boolean inputs, and
+/// will misbehave if passed arbitrary input values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfTrueAssembler {
@@ -8226,6 +9580,11 @@ impl rt::Destroy for JumpIfTrueAssembler {
 
 impl JumpIfTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfTrue <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the
+        // accumulator contains true. This only works for boolean inputs, and
+        // will misbehave if passed arbitrary input values.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfTrue, scale);
         let _assembler = rt::guard(assembler);
@@ -8251,12 +9610,22 @@ impl JumpIfTrueAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfTrue <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the
+        // accumulator contains true. This only works for boolean inputs, and
+        // will misbehave if passed arbitrary input values.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfTrueConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the accumulator contains true. This only works for boolean inputs,
+/// and will misbehave if passed arbitrary input values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfTrueConstantAssembler {
@@ -8270,6 +9639,11 @@ impl rt::Destroy for JumpIfTrueConstantAssembler {
 
 impl JumpIfTrueConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfTrueConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the accumulator contains true. This only works for boolean inputs,
+        // and will misbehave if passed arbitrary input values.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfTrueConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8295,12 +9669,22 @@ impl JumpIfTrueConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfTrueConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the accumulator contains true. This only works for boolean inputs,
+        // and will misbehave if passed arbitrary input values.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfFalse <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the
+/// accumulator contains false. This only works for boolean inputs, and
+/// will misbehave if passed arbitrary input values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfFalseAssembler {
@@ -8314,6 +9698,11 @@ impl rt::Destroy for JumpIfFalseAssembler {
 
 impl JumpIfFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfFalse <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the
+        // accumulator contains false. This only works for boolean inputs, and
+        // will misbehave if passed arbitrary input values.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfFalse, scale);
         let _assembler = rt::guard(assembler);
@@ -8339,12 +9728,22 @@ impl JumpIfFalseAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfFalse <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the
+        // accumulator contains false. This only works for boolean inputs, and
+        // will misbehave if passed arbitrary input values.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfFalseConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the accumulator contains false. This only works for boolean inputs,
+/// and will misbehave if passed arbitrary input values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfFalseConstantAssembler {
@@ -8358,6 +9757,11 @@ impl rt::Destroy for JumpIfFalseConstantAssembler {
 
 impl JumpIfFalseConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfFalseConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the accumulator contains false. This only works for boolean inputs,
+        // and will misbehave if passed arbitrary input values.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfFalseConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8383,12 +9787,21 @@ impl JumpIfFalseConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfFalseConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the accumulator contains false. This only works for boolean inputs,
+        // and will misbehave if passed arbitrary input values.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfToBooleanTrue <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is true when the object is cast to boolean.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfToBooleanTrueAssembler {
@@ -8402,6 +9815,10 @@ impl rt::Destroy for JumpIfToBooleanTrueAssembler {
 
 impl JumpIfToBooleanTrueAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfToBooleanTrue <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is true when the object is cast to boolean.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfToBooleanTrue, scale);
         let _assembler = rt::guard(assembler);
@@ -8439,12 +9856,21 @@ impl JumpIfToBooleanTrueAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfToBooleanTrue <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is true when the object is cast to boolean.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfToBooleanTrueConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is true when the object is
+/// cast to boolean.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfToBooleanTrueConstantAssembler {
@@ -8460,6 +9886,11 @@ impl rt::Destroy for JumpIfToBooleanTrueConstantAssembler {
 
 impl JumpIfToBooleanTrueConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfToBooleanTrueConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is true when the object is
+        // cast to boolean.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfToBooleanTrueConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8492,12 +9923,21 @@ impl JumpIfToBooleanTrueConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfToBooleanTrueConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is true when the object is
+        // cast to boolean.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfToBooleanFalse <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is false when the object is cast to boolean.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfToBooleanFalseAssembler {
@@ -8511,6 +9951,10 @@ impl rt::Destroy for JumpIfToBooleanFalseAssembler {
 
 impl JumpIfToBooleanFalseAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfToBooleanFalse <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is false when the object is cast to boolean.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfToBooleanFalse, scale);
         let _assembler = rt::guard(assembler);
@@ -8548,12 +9992,21 @@ impl JumpIfToBooleanFalseAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfToBooleanFalse <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is false when the object is cast to boolean.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfToBooleanFalseConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is false when the object is
+/// cast to boolean.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfToBooleanFalseConstantAssembler {
@@ -8569,6 +10022,11 @@ impl rt::Destroy for JumpIfToBooleanFalseConstantAssembler {
 
 impl JumpIfToBooleanFalseConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfToBooleanFalseConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is false when the object is
+        // cast to boolean.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfToBooleanFalseConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8601,12 +10059,21 @@ impl JumpIfToBooleanFalseConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfToBooleanFalseConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is false when the object is
+        // cast to boolean.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNull <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNullAssembler {
@@ -8620,6 +10087,10 @@ impl rt::Destroy for JumpIfNullAssembler {
 
 impl JumpIfNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNull, scale);
         let _assembler = rt::guard(assembler);
@@ -8645,12 +10116,20 @@ impl JumpIfNullAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNullConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNullConstantAssembler {
@@ -8664,6 +10143,10 @@ impl rt::Destroy for JumpIfNullConstantAssembler {
 
 impl JumpIfNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNullConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8689,12 +10172,20 @@ impl JumpIfNullConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNotNull <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is not the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNotNullAssembler {
@@ -8708,6 +10199,10 @@ impl rt::Destroy for JumpIfNotNullAssembler {
 
 impl JumpIfNotNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNotNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is not the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNotNull, scale);
         let _assembler = rt::guard(assembler);
@@ -8733,12 +10228,20 @@ impl JumpIfNotNullAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNotNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is not the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNotNullConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is not the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNotNullConstantAssembler {
@@ -8752,6 +10255,10 @@ impl rt::Destroy for JumpIfNotNullConstantAssembler {
 
 impl JumpIfNotNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNotNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is not the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNotNullConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8777,12 +10284,20 @@ impl JumpIfNotNullConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNotNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is not the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfUndefined <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is the undefined constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfUndefinedAssembler {
@@ -8796,6 +10311,10 @@ impl rt::Destroy for JumpIfUndefinedAssembler {
 
 impl JumpIfUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfUndefined <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the undefined constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfUndefined, scale);
         let _assembler = rt::guard(assembler);
@@ -8823,12 +10342,20 @@ impl JumpIfUndefinedAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfUndefined <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the undefined constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfUndefinedConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is the undefined constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfUndefinedConstantAssembler {
@@ -8842,6 +10369,10 @@ impl rt::Destroy for JumpIfUndefinedConstantAssembler {
 
 impl JumpIfUndefinedConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfUndefinedConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the undefined constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfUndefinedConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8869,12 +10400,20 @@ impl JumpIfUndefinedConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfUndefinedConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the undefined constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNotUndefined <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is not the undefined constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNotUndefinedAssembler {
@@ -8888,6 +10427,10 @@ impl rt::Destroy for JumpIfNotUndefinedAssembler {
 
 impl JumpIfNotUndefinedAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNotUndefined <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is not the undefined constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNotUndefined, scale);
         let _assembler = rt::guard(assembler);
@@ -8915,12 +10458,21 @@ impl JumpIfNotUndefinedAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNotUndefined <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is not the undefined constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfNotUndefinedConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is not the undefined
+/// constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfNotUndefinedConstantAssembler {
@@ -8936,6 +10488,11 @@ impl rt::Destroy for JumpIfNotUndefinedConstantAssembler {
 
 impl JumpIfNotUndefinedConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfNotUndefinedConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is not the undefined
+        // constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfNotUndefinedConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -8963,12 +10520,21 @@ impl JumpIfNotUndefinedConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfNotUndefinedConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is not the undefined
+        // constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfUndefinedOrNull <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is the undefined constant or the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfUndefinedOrNullAssembler {
@@ -8982,6 +10548,10 @@ impl rt::Destroy for JumpIfUndefinedOrNullAssembler {
 
 impl JumpIfUndefinedOrNullAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfUndefinedOrNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the undefined constant or the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfUndefinedOrNull, scale);
         let _assembler = rt::guard(assembler);
@@ -9034,12 +10604,21 @@ impl JumpIfUndefinedOrNullAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfUndefinedOrNull <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is the undefined constant or the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfUndefinedOrNullConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is the undefined constant or
+/// the null constant.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfUndefinedOrNullConstantAssembler {
@@ -9055,6 +10634,11 @@ impl rt::Destroy for JumpIfUndefinedOrNullConstantAssembler {
 
 impl JumpIfUndefinedOrNullConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfUndefinedOrNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the undefined constant or
+        // the null constant.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfUndefinedOrNullConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -9102,12 +10686,21 @@ impl JumpIfUndefinedOrNullConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfUndefinedOrNullConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is the undefined constant or
+        // the null constant.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfJSReceiver <imm>
+///
+/// Jump by the number of bytes represented by an immediate operand if the object
+/// referenced by the accumulator is a JSReceiver.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfJSReceiverAssembler {
@@ -9121,6 +10714,10 @@ impl rt::Destroy for JumpIfJSReceiverAssembler {
 
 impl JumpIfJSReceiverAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfJSReceiver <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is a JSReceiver.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfJSReceiver, scale);
         let _assembler = rt::guard(assembler);
@@ -9185,12 +10782,20 @@ impl JumpIfJSReceiverAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfJSReceiver <imm>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the object
+        // referenced by the accumulator is a JSReceiver.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfJSReceiverConstant <idx>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the object referenced by the accumulator is a JSReceiver.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfJSReceiverConstantAssembler {
@@ -9204,6 +10809,10 @@ impl rt::Destroy for JumpIfJSReceiverConstantAssembler {
 
 impl JumpIfJSReceiverConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfJSReceiverConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is a JSReceiver.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfJSReceiverConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -9263,12 +10872,20 @@ impl JumpIfJSReceiverConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfJSReceiverConstant <idx>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the object referenced by the accumulator is a JSReceiver.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfForInDone <imm> <index> <cache_length>
+///
+/// Jump by the number of bytes represented by an immediate operand if the end of
+/// the enumerable properties has been reached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfForInDoneAssembler {
@@ -9282,6 +10899,10 @@ impl rt::Destroy for JumpIfForInDoneAssembler {
 
 impl JumpIfForInDoneAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfForInDone <imm> <index> <cache_length>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the end of
+        // the enumerable properties has been reached.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfForInDone, scale);
         let _assembler = rt::guard(assembler);
@@ -9335,12 +10956,20 @@ impl JumpIfForInDoneAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfForInDone <imm> <index> <cache_length>
+        //
+        // Jump by the number of bytes represented by an immediate operand if the end of
+        // the enumerable properties has been reached.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpIfForInDoneConstant <idx> <index> <cache_length>
+///
+/// Jump by the number of bytes in the Smi in the |idx| entry in the constant
+/// pool if the end of the enumerable properties has been reached.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpIfForInDoneConstantAssembler {
@@ -9354,6 +10983,10 @@ impl rt::Destroy for JumpIfForInDoneConstantAssembler {
 
 impl JumpIfForInDoneConstantAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpIfForInDoneConstant <idx> <index> <cache_length>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the end of the enumerable properties has been reached.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpIfForInDoneConstant, scale);
         let _assembler = rt::guard(assembler);
@@ -9402,12 +11035,20 @@ impl JumpIfForInDoneConstantAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpIfForInDoneConstant <idx> <index> <cache_length>
+        //
+        // Jump by the number of bytes in the Smi in the |idx| entry in the constant
+        // pool if the end of the enumerable properties has been reached.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// JumpLoop <imm> <loop_depth>
+///
+/// Jump by the number of bytes represented by the immediate operand |imm|. Also
+/// performs a loop nesting check, a stack check, and potentially triggers OSR.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpLoopAssembler {
@@ -9421,6 +11062,10 @@ impl rt::Destroy for JumpLoopAssembler {
 
 impl JumpLoopAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // JumpLoop <imm> <loop_depth>
+        //
+        // Jump by the number of bytes represented by the immediate operand |imm|. Also
+        // performs a loop nesting check, a stack check, and potentially triggers OSR.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kJumpLoop, scale);
         let _assembler = rt::guard(assembler);
@@ -9595,12 +11240,23 @@ impl JumpLoopAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // JumpLoop <imm> <loop_depth>
+        //
+        // Jump by the number of bytes represented by the immediate operand |imm|. Also
+        // performs a loop nesting check, a stack check, and potentially triggers OSR.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SwitchOnSmiNoFeedback <table_start> <table_length> <case_value_base>
+///
+/// Jump by the number of bytes defined by a Smi in a table in the constant pool,
+/// where the table starts at |table_start| and has |table_length| entries.
+/// The table is indexed by the accumulator, minus |case_value_base|. If the
+/// case_value falls outside of the table |table_length|, fall-through to the
+/// next bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchOnSmiNoFeedbackAssembler {
@@ -9614,6 +11270,13 @@ impl rt::Destroy for SwitchOnSmiNoFeedbackAssembler {
 
 impl SwitchOnSmiNoFeedbackAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SwitchOnSmiNoFeedback <table_start> <table_length> <case_value_base>
+        //
+        // Jump by the number of bytes defined by a Smi in a table in the constant pool,
+        // where the table starts at |table_start| and has |table_length| entries.
+        // The table is indexed by the accumulator, minus |case_value_base|. If the
+        // case_value falls outside of the table |table_length|, fall-through to the
+        // next bytecode.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSwitchOnSmiNoFeedback, scale);
         let _assembler = rt::guard(assembler);
@@ -9635,6 +11298,12 @@ impl SwitchOnSmiNoFeedbackAssembler {
         rt::local!(fall_through, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(fall_through, this as *mut CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _fall_through = rt::guard(fall_through);
+        // TODO(leszeks): Use this as an alternative to adding extra bytecodes ahead
+        // of a jump-table optimized switch statement, using this code, in lieu of the
+        // current case_value line.
+        // TNode<IntPtrT> acc_intptr = TryTaggedToInt32AsIntPtr(acc, &fall_through);
+        // TNode<IntPtrT> case_value = IntPtrSub(acc_intptr, case_value_base);
+
         let case_value = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             this as *mut CodeAssembler,
             CodeStubAssembler::SmiUntag(
@@ -9696,12 +11365,23 @@ impl SwitchOnSmiNoFeedbackAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SwitchOnSmiNoFeedback <table_start> <table_length> <case_value_base>
+        //
+        // Jump by the number of bytes defined by a Smi in a table in the constant pool,
+        // where the table starts at |table_start| and has |table_length| entries.
+        // The table is indexed by the accumulator, minus |case_value_base|. If the
+        // case_value falls outside of the table |table_length|, fall-through to the
+        // next bytecode.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
+///
+/// Creates a regular expression literal for literal index <literal_idx> with
+/// <flags> and the pattern in <pattern_idx>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateRegExpLiteralAssembler {
@@ -9717,9 +11397,17 @@ impl CreateRegExpLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
+        //
+        // Creates a regular expression literal for literal index <literal_idx> with
+        // <flags> and the pattern in <pattern_idx>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
+        //
+        // Creates a regular expression literal for literal index <literal_idx> with
+        // <flags> and the pattern in <pattern_idx>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateRegExpLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -9781,6 +11469,10 @@ impl CreateRegExpLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateArrayLiteral <element_idx> <literal_idx> <flags>
+///
+/// Creates an array literal for literal index <literal_idx> with
+/// CreateArrayLiteral flags <flags> and constant elements in <element_idx>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateArrayLiteralAssembler {
@@ -9796,9 +11488,17 @@ impl CreateArrayLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateArrayLiteral <element_idx> <literal_idx> <flags>
+        //
+        // Creates an array literal for literal index <literal_idx> with
+        // CreateArrayLiteral flags <flags> and constant elements in <element_idx>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateArrayLiteral <element_idx> <literal_idx> <flags>
+        //
+        // Creates an array literal for literal index <literal_idx> with
+        // CreateArrayLiteral flags <flags> and constant elements in <element_idx>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateArrayLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -9923,6 +11623,9 @@ impl CreateArrayLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateEmptyArrayLiteral <literal_idx>
+///
+/// Creates an empty JSArray literal for literal index <literal_idx>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateEmptyArrayLiteralAssembler {
@@ -9938,9 +11641,15 @@ impl CreateEmptyArrayLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateEmptyArrayLiteral <literal_idx>
+        //
+        // Creates an empty JSArray literal for literal index <literal_idx>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateEmptyArrayLiteral <literal_idx>
+        //
+        // Creates an empty JSArray literal for literal index <literal_idx>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateEmptyArrayLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -10030,6 +11739,10 @@ impl CreateEmptyArrayLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateArrayFromIterable
+///
+/// Spread the given iterable from the accumulator into a new JSArray.
+/// TODO(neis): Turn this into an intrinsic when we're running out of bytecodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateArrayFromIterableAssembler {
@@ -10045,9 +11758,17 @@ impl CreateArrayFromIterableAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateArrayFromIterable
+        //
+        // Spread the given iterable from the accumulator into a new JSArray.
+        // TODO(neis): Turn this into an intrinsic when we're running out of bytecodes.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateArrayFromIterable
+        //
+        // Spread the given iterable from the accumulator into a new JSArray.
+        // TODO(neis): Turn this into an intrinsic when we're running out of bytecodes.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateArrayFromIterable, scale);
         let _assembler = rt::guard(assembler);
@@ -10077,6 +11798,10 @@ impl CreateArrayFromIterableAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateObjectLiteral <element_idx> <literal_idx> <flags>
+///
+/// Creates an object literal for literal index <literal_idx> with
+/// CreateObjectLiteralFlags <flags> and constant elements in <element_idx>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateObjectLiteralAssembler {
@@ -10092,9 +11817,17 @@ impl CreateObjectLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateObjectLiteral <element_idx> <literal_idx> <flags>
+        //
+        // Creates an object literal for literal index <literal_idx> with
+        // CreateObjectLiteralFlags <flags> and constant elements in <element_idx>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateObjectLiteral <element_idx> <literal_idx> <flags>
+        //
+        // Creates an object literal for literal index <literal_idx> with
+        // CreateObjectLiteralFlags <flags> and constant elements in <element_idx>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateObjectLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -10139,6 +11872,8 @@ impl CreateObjectLiteralAssembler {
         rt::local!(call_runtime, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(call_runtime, this as *mut CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _call_runtime = rt::guard(call_runtime);
+        // No feedback, so handle it as a slow case.
+
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsUndefined(
@@ -10236,6 +11971,9 @@ impl CreateObjectLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateEmptyObjectLiteral
+///
+/// Creates an empty JSObject literal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateEmptyObjectLiteralAssembler {
@@ -10251,9 +11989,15 @@ impl CreateEmptyObjectLiteralAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateEmptyObjectLiteral
+        //
+        // Creates an empty JSObject literal.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateEmptyObjectLiteral
+        //
+        // Creates an empty JSObject literal.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateEmptyObjectLiteral, scale);
         let _assembler = rt::guard(assembler);
@@ -10283,6 +12027,7 @@ impl CreateEmptyObjectLiteralAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetPrivateField <context> <slot_index> <depth> <object> <slot>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetPrivateFieldAssembler {
@@ -10296,6 +12041,7 @@ impl rt::Destroy for GetPrivateFieldAssembler {
 
 impl GetPrivateFieldAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetPrivateField <context> <slot_index> <depth> <object> <slot>
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetPrivateField, scale);
         let _assembler = rt::guard(assembler);
@@ -10356,12 +12102,14 @@ impl GetPrivateFieldAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetPrivateField <context> <slot_index> <depth> <object> <slot>
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SetPrivateField <context> <slot_index> <depth> <object> <value> <slot>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetPrivateFieldAssembler {
@@ -10375,6 +12123,7 @@ impl rt::Destroy for SetPrivateFieldAssembler {
 
 impl SetPrivateFieldAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SetPrivateField <context> <slot_index> <depth> <object> <value> <slot>
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSetPrivateField, scale);
         let _assembler = rt::guard(assembler);
@@ -10437,12 +12186,17 @@ impl SetPrivateFieldAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SetPrivateField <context> <slot_index> <depth> <object> <value> <slot>
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SetPrototypeProperties <name_index>
+///
+/// Merges the boilerpateObject at <name_index> into the prototype of the object
+/// currently in accumulator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetPrototypePropertiesAssembler {
@@ -10456,6 +12210,10 @@ impl rt::Destroy for SetPrototypePropertiesAssembler {
 
 impl SetPrototypePropertiesAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SetPrototypeProperties <name_index>
+        //
+        // Merges the boilerpateObject at <name_index> into the prototype of the object
+        // currently in accumulator
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSetPrototypeProperties, scale);
         let _assembler = rt::guard(assembler);
@@ -10484,6 +12242,14 @@ impl SetPrototypePropertiesAssembler {
             this as *mut CodeStubAssembler,
             InterpreterAssembler::LoadFunctionClosure(this as *mut InterpreterAssembler),
         );
+        // The object (in accumulator) upon whose prototype
+        // boilerplate shall be applied
+        // ObjectBoilerplateDescription whose properties will be
+        // merged in to the above object
+        // Array of feedback cells. Needed to instantiate
+        // ShareFunctionInfo(s) from the boilerplate
+        // Index of the feedback cell of the first ShareFunctionInfo.
+        // We may assume all other SFI to be tightly packed.
         let result = CodeAssembler::CallRuntime_Object_547e(
             this as *mut CodeAssembler,
             Runtime::kSetPrototypeProperties,
@@ -10500,6 +12266,10 @@ impl SetPrototypePropertiesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterLoadGlobalAssembler::ctor(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+        // SetPrototypeProperties <name_index>
+        //
+        // Merges the boilerpateObject at <name_index> into the prototype of the object
+        // currently in accumulator
     }
 
     #[inline]
@@ -10508,6 +12278,10 @@ impl SetPrototypePropertiesAssembler {
     }
 }
 
+/// CloneObject <source_idx> <flags> <feedback_slot>
+///
+/// Allocates a new JSObject with each enumerable own property copied from
+/// {source}, converting getters into data properties.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CloneObjectAssembler {
@@ -10523,9 +12297,17 @@ impl CloneObjectAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CloneObject <source_idx> <flags> <feedback_slot>
+        //
+        // Allocates a new JSObject with each enumerable own property copied from
+        // {source}, converting getters into data properties.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CloneObject <source_idx> <flags> <feedback_slot>
+        //
+        // Allocates a new JSObject with each enumerable own property copied from
+        // {source}, converting getters into data properties.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCloneObject, scale);
         let _assembler = rt::guard(assembler);
@@ -10575,6 +12357,11 @@ impl CloneObjectAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetTemplateObject <descriptor_idx> <literal_idx>
+///
+/// Creates the template to pass for tagged templates and returns it in the
+/// accumulator, creating and caching the site object on-demand as per the
+/// specification.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetTemplateObjectAssembler {
@@ -10588,6 +12375,11 @@ impl rt::Destroy for GetTemplateObjectAssembler {
 
 impl GetTemplateObjectAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetTemplateObject <descriptor_idx> <literal_idx>
+        //
+        // Creates the template to pass for tagged templates and returns it in the
+        // accumulator, creating and caching the site object on-demand as per the
+        // specification.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetTemplateObject, scale);
         let _assembler = rt::guard(assembler);
@@ -10634,12 +12426,22 @@ impl GetTemplateObjectAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetTemplateObject <descriptor_idx> <literal_idx>
+        //
+        // Creates the template to pass for tagged templates and returns it in the
+        // accumulator, creating and caching the site object on-demand as per the
+        // specification.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateClosure <index> <slot> <flags>
+///
+/// Creates a new closure for SharedFunctionInfo at position |index| in the
+/// constant pool. Uses the FastNewClosure builtin if FastNewClosureBit is set
+/// in |flags|, otherwise calls the runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateClosureAssembler {
@@ -10655,9 +12457,19 @@ impl CreateClosureAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateClosure <index> <slot> <flags>
+        //
+        // Creates a new closure for SharedFunctionInfo at position |index| in the
+        // constant pool. Uses the FastNewClosure builtin if FastNewClosureBit is set
+        // in |flags|, otherwise calls the runtime.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateClosure <index> <slot> <flags>
+        //
+        // Creates a new closure for SharedFunctionInfo at position |index| in the
+        // constant pool. Uses the FastNewClosure builtin if FastNewClosureBit is set
+        // in |flags|, otherwise calls the runtime.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateClosure, scale);
         let _assembler = rt::guard(assembler);
@@ -10725,6 +12537,9 @@ impl CreateClosureAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateBlockContext <index>
+///
+/// Creates a new block context with the scope info constant at |index|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateBlockContextAssembler {
@@ -10740,9 +12555,15 @@ impl CreateBlockContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateBlockContext <index>
+        //
+        // Creates a new block context with the scope info constant at |index|.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateBlockContext <index>
+        //
+        // Creates a new block context with the scope info constant at |index|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateBlockContext, scale);
         let _assembler = rt::guard(assembler);
@@ -10778,6 +12599,10 @@ impl CreateBlockContextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateCatchContext <exception> <scope_info_idx>
+///
+/// Creates a new context for a catch block with the |exception| in a register
+/// and the ScopeInfo at |scope_info_idx|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateCatchContextAssembler {
@@ -10793,9 +12618,17 @@ impl CreateCatchContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateCatchContext <exception> <scope_info_idx>
+        //
+        // Creates a new context for a catch block with the |exception| in a register
+        // and the ScopeInfo at |scope_info_idx|.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateCatchContext <exception> <scope_info_idx>
+        //
+        // Creates a new context for a catch block with the |exception| in a register
+        // and the ScopeInfo at |scope_info_idx|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateCatchContext, scale);
         let _assembler = rt::guard(assembler);
@@ -10833,6 +12666,9 @@ impl CreateCatchContextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateFunctionContext <scope_info_idx> <slots>
+///
+/// Creates a new context with number of |slots| for the function closure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateFunctionContextAssembler {
@@ -10848,9 +12684,15 @@ impl CreateFunctionContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateFunctionContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for the function closure.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateFunctionContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for the function closure.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateFunctionContext, scale);
         let _assembler = rt::guard(assembler);
@@ -10897,6 +12739,9 @@ impl CreateFunctionContextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateFunctionContext <scope_info_idx> <slots>
+///
+/// Creates a new context with number of |slots| for the function closure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateFunctionContextWithCellsAssembler {
@@ -10914,9 +12759,15 @@ impl CreateFunctionContextWithCellsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateFunctionContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for the function closure.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateFunctionContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for the function closure.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateFunctionContextWithCells, scale);
         let _assembler = rt::guard(assembler);
@@ -10963,6 +12814,9 @@ impl CreateFunctionContextWithCellsAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateEvalContext <scope_info_idx> <slots>
+///
+/// Creates a new context with number of |slots| for an eval closure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateEvalContextAssembler {
@@ -10978,9 +12832,15 @@ impl CreateEvalContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateEvalContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for an eval closure.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateEvalContext <scope_info_idx> <slots>
+        //
+        // Creates a new context with number of |slots| for an eval closure.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateEvalContext, scale);
         let _assembler = rt::guard(assembler);
@@ -11027,6 +12887,10 @@ impl CreateEvalContextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateWithContext <register> <scope_info_idx>
+///
+/// Creates a new context with the ScopeInfo at |scope_info_idx| for a
+/// with-statement with the object in |register|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateWithContextAssembler {
@@ -11042,9 +12906,17 @@ impl CreateWithContextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateWithContext <register> <scope_info_idx>
+        //
+        // Creates a new context with the ScopeInfo at |scope_info_idx| for a
+        // with-statement with the object in |register|.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateWithContext <register> <scope_info_idx>
+        //
+        // Creates a new context with the ScopeInfo at |scope_info_idx| for a
+        // with-statement with the object in |register|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateWithContext, scale);
         let _assembler = rt::guard(assembler);
@@ -11082,6 +12954,9 @@ impl CreateWithContextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateMappedArguments
+///
+/// Creates a new mapped arguments object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateMappedArgumentsAssembler {
@@ -11097,9 +12972,15 @@ impl CreateMappedArgumentsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateMappedArguments
+        //
+        // Creates a new mapped arguments object.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateMappedArguments
+        //
+        // Creates a new mapped arguments object.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateMappedArguments, scale);
         let _assembler = rt::guard(assembler);
@@ -11178,6 +13059,9 @@ impl CreateMappedArgumentsAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateUnmappedArguments
+///
+/// Creates a new unmapped arguments object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateUnmappedArgumentsAssembler {
@@ -11193,9 +13077,15 @@ impl CreateUnmappedArgumentsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateUnmappedArguments
+        //
+        // Creates a new unmapped arguments object.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateUnmappedArguments
+        //
+        // Creates a new unmapped arguments object.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateUnmappedArguments, scale);
         let _assembler = rt::guard(assembler);
@@ -11230,6 +13120,9 @@ impl CreateUnmappedArgumentsAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// CreateRestParameter
+///
+/// Creates a new rest parameter array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateRestParameterAssembler {
@@ -11245,9 +13138,15 @@ impl CreateRestParameterAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // CreateRestParameter
+        //
+        // Creates a new rest parameter array.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // CreateRestParameter
+        //
+        // Creates a new rest parameter array.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kCreateRestParameter, scale);
         let _assembler = rt::guard(assembler);
@@ -11282,6 +13181,10 @@ impl CreateRestParameterAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SetPendingMessage
+///
+/// Sets the pending message to the value in the accumulator, and returns the
+/// previous pending message in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetPendingMessageAssembler {
@@ -11295,6 +13198,10 @@ impl rt::Destroy for SetPendingMessageAssembler {
 
 impl SetPendingMessageAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SetPendingMessage
+        //
+        // Sets the pending message to the value in the accumulator, and returns the
+        // previous pending message in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSetPendingMessage, scale);
         let _assembler = rt::guard(assembler);
@@ -11331,12 +13238,19 @@ impl SetPendingMessageAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SetPendingMessage
+        //
+        // Sets the pending message to the value in the accumulator, and returns the
+        // previous pending message in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Throw
+///
+/// Throws the exception in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowAssembler {
@@ -11350,6 +13264,9 @@ impl rt::Destroy for ThrowAssembler {
 
 impl ThrowAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Throw
+        //
+        // Throws the exception in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kThrow, scale);
         let _assembler = rt::guard(assembler);
@@ -11379,12 +13296,18 @@ impl ThrowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Throw
+        //
+        // Throws the exception in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ReThrow
+///
+/// Re-throws the exception in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReThrowAssembler {
@@ -11398,6 +13321,9 @@ impl rt::Destroy for ReThrowAssembler {
 
 impl ReThrowAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ReThrow
+        //
+        // Re-throws the exception in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kReThrow, scale);
         let _assembler = rt::guard(assembler);
@@ -11427,12 +13353,18 @@ impl ReThrowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ReThrow
+        //
+        // Re-throws the exception in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Abort <abort_reason>
+///
+/// Aborts execution (via a call to the runtime function).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbortAssembler {
@@ -11448,9 +13380,15 @@ impl AbortAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Abort <abort_reason>
+        //
+        // Aborts execution (via a call to the runtime function).
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Abort <abort_reason>
+        //
+        // Aborts execution (via a call to the runtime function).
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kAbort, scale);
         let _assembler = rt::guard(assembler);
@@ -11478,6 +13416,9 @@ impl AbortAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Return
+///
+/// Return the value in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnAssembler {
@@ -11491,6 +13432,9 @@ impl rt::Destroy for ReturnAssembler {
 
 impl ReturnAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Return
+        //
+        // Return the value in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kReturn, scale);
         let _assembler = rt::guard(assembler);
@@ -11511,12 +13455,18 @@ impl ReturnAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Return
+        //
+        // Return the value in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ThrowReferenceErrorIfTdzHole <variable_name>
+///
+/// Throws an exception if the value in the accumulator is TdzHole.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowReferenceErrorIfTdzHoleAssembler {
@@ -11532,6 +13482,9 @@ impl rt::Destroy for ThrowReferenceErrorIfTdzHoleAssembler {
 
 impl ThrowReferenceErrorIfTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ThrowReferenceErrorIfTdzHole <variable_name>
+        //
+        // Throws an exception if the value in the accumulator is TdzHole.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kThrowReferenceErrorIfTdzHole, scale);
         let _assembler = rt::guard(assembler);
@@ -11583,12 +13536,18 @@ impl ThrowReferenceErrorIfTdzHoleAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ThrowReferenceErrorIfTdzHole <variable_name>
+        //
+        // Throws an exception if the value in the accumulator is TdzHole.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ThrowSuperNotCalledIfTdzHole
+///
+/// Throws an exception if the value in the accumulator is TdzHole.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowSuperNotCalledIfTdzHoleAssembler {
@@ -11604,6 +13563,9 @@ impl rt::Destroy for ThrowSuperNotCalledIfTdzHoleAssembler {
 
 impl ThrowSuperNotCalledIfTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ThrowSuperNotCalledIfTdzHole
+        //
+        // Throws an exception if the value in the accumulator is TdzHole.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kThrowSuperNotCalledIfTdzHole, scale);
         let _assembler = rt::guard(assembler);
@@ -11649,12 +13611,19 @@ impl ThrowSuperNotCalledIfTdzHoleAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ThrowSuperNotCalledIfTdzHole
+        //
+        // Throws an exception if the value in the accumulator is TdzHole.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ThrowSuperAlreadyCalledIfNotTdzHole
+///
+/// Throws SuperAlreadyCalled exception if the value in the accumulator is not
+/// TdzHole.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
@@ -11670,6 +13639,10 @@ impl rt::Destroy for ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
 
 impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ThrowSuperAlreadyCalledIfNotTdzHole
+        //
+        // Throws SuperAlreadyCalled exception if the value in the accumulator is not
+        // TdzHole.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kThrowSuperAlreadyCalledIfNotTdzHole, scale);
         let _assembler = rt::guard(assembler);
@@ -11715,12 +13688,20 @@ impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ThrowSuperAlreadyCalledIfNotTdzHole
+        //
+        // Throws SuperAlreadyCalled exception if the value in the accumulator is not
+        // TdzHole.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ThrowIfNotSuperConstructor <constructor>
+///
+/// Throws an exception if the value in |constructor| is not in fact a
+/// constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowIfNotSuperConstructorAssembler {
@@ -11736,6 +13717,10 @@ impl rt::Destroy for ThrowIfNotSuperConstructorAssembler {
 
 impl ThrowIfNotSuperConstructorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ThrowIfNotSuperConstructor <constructor>
+        //
+        // Throws an exception if the value in |constructor| is not in fact a
+        // constructor.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kThrowIfNotSuperConstructor, scale);
         let _assembler = rt::guard(assembler);
@@ -11787,12 +13772,23 @@ impl ThrowIfNotSuperConstructorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ThrowIfNotSuperConstructor <constructor>
+        //
+        // Throws an exception if the value in |constructor| is not in fact a
+        // constructor.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// FindNonDefaultConstructorOrConstruct <this_function> <new_target> <output>
+///
+/// Walks the prototype chain from <this_function>'s super ctor until we see a
+/// non-default ctor. If the walk ends at a default base ctor, creates an
+/// instance and stores it in <output[1]> and stores true into output[0].
+/// Otherwise, stores the first non-default ctor into <output[1]> and false into
+/// <output[0]>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FindNonDefaultConstructorOrConstructAssembler {
@@ -11810,9 +13806,23 @@ impl FindNonDefaultConstructorOrConstructAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // FindNonDefaultConstructorOrConstruct <this_function> <new_target> <output>
+        //
+        // Walks the prototype chain from <this_function>'s super ctor until we see a
+        // non-default ctor. If the walk ends at a default base ctor, creates an
+        // instance and stores it in <output[1]> and stores true into output[0].
+        // Otherwise, stores the first non-default ctor into <output[1]> and false into
+        // <output[0]>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // FindNonDefaultConstructorOrConstruct <this_function> <new_target> <output>
+        //
+        // Walks the prototype chain from <this_function>'s super ctor until we see a
+        // non-default ctor. If the walk ends at a default base ctor, creates an
+        // instance and stores it in <output[1]> and stores true into output[0].
+        // Otherwise, stores the first non-default ctor into <output[1]> and false into
+        // <output[0]>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kFindNonDefaultConstructorOrConstruct, scale);
         let _assembler = rt::guard(assembler);
@@ -11894,6 +13904,9 @@ impl FindNonDefaultConstructorOrConstructAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Debugger
+///
+/// Call runtime to handle debugger statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebuggerAssembler {
@@ -11909,9 +13922,15 @@ impl DebuggerAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Debugger
+        //
+        // Call runtime to handle debugger statement.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Debugger
+        //
+        // Call runtime to handle debugger statement.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kDebugger, scale);
         let _assembler = rt::guard(assembler);
@@ -12434,6 +14453,10 @@ impl DebugBreakWideAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// IncBlockCounter <slot>
+///
+/// Increment the execution count for the given slot. Used for block code
+/// coverage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncBlockCounterAssembler {
@@ -12447,6 +14470,10 @@ impl rt::Destroy for IncBlockCounterAssembler {
 
 impl IncBlockCounterAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // IncBlockCounter <slot>
+        //
+        // Increment the execution count for the given slot. Used for block code
+        // coverage.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kIncBlockCounter, scale);
         let _assembler = rt::guard(assembler);
@@ -12477,12 +14504,21 @@ impl IncBlockCounterAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // IncBlockCounter <slot>
+        //
+        // Increment the execution count for the given slot. Used for block code
+        // coverage.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ForInEnumerate <receiver>
+///
+/// Enumerates the enumerable keys of the |receiver| and either returns the
+/// map of the |receiver| if it has a usable enum cache or a fixed array
+/// with the keys to enumerate in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForInEnumerateAssembler {
@@ -12498,9 +14534,19 @@ impl ForInEnumerateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ForInEnumerate <receiver>
+        //
+        // Enumerates the enumerable keys of the |receiver| and either returns the
+        // map of the |receiver| if it has a usable enum cache or a fixed array
+        // with the keys to enumerate in the accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ForInEnumerate <receiver>
+        //
+        // Enumerates the enumerable keys of the |receiver| and either returns the
+        // map of the |receiver| if it has a usable enum cache or a fixed array
+        // with the keys to enumerate in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kForInEnumerate, scale);
         let _assembler = rt::guard(assembler);
@@ -12557,6 +14603,14 @@ impl ForInEnumerateAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ForInPrepare <cache_info_triple>
+///
+/// Returns state for for..in loop execution based on the enumerator in
+/// the accumulator register, which is the result of calling ForInEnumerate
+/// on a JSReceiver object.
+/// The result is output in registers |cache_info_triple| to
+/// |cache_info_triple + 2|, with the registers holding cache_type, cache_array,
+/// and cache_length respectively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForInPrepareAssembler {
@@ -12572,9 +14626,25 @@ impl ForInPrepareAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ForInPrepare <cache_info_triple>
+        //
+        // Returns state for for..in loop execution based on the enumerator in
+        // the accumulator register, which is the result of calling ForInEnumerate
+        // on a JSReceiver object.
+        // The result is output in registers |cache_info_triple| to
+        // |cache_info_triple + 2|, with the registers holding cache_type, cache_array,
+        // and cache_length respectively.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ForInPrepare <cache_info_triple>
+        //
+        // Returns state for for..in loop execution based on the enumerator in
+        // the accumulator register, which is the result of calling ForInEnumerate
+        // on a JSReceiver object.
+        // The result is output in registers |cache_info_triple| to
+        // |cache_info_triple + 2|, with the registers holding cache_type, cache_array,
+        // and cache_length respectively.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kForInPrepare, scale);
         let _assembler = rt::guard(assembler);
@@ -12596,7 +14666,7 @@ impl ForInPrepareAssembler {
         ));
         let vector_index = InterpreterAssembler::BytecodeOperandFeedbackSlot(this as *mut InterpreterAssembler, 1);
         let maybe_feedback_vector = InterpreterAssembler::LoadFeedbackVector(this as *mut InterpreterAssembler);
-        let cache_type = enumerator;
+        let cache_type = enumerator; // Just to clarify the rename.
         let mut cache_array = TNode_51b6::new();
         let mut cache_length = TNode::<Smi>::new();
         CodeStubAssembler::ForInPrepare(
@@ -12626,6 +14696,9 @@ impl ForInPrepareAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ForInNext <receiver> <index> <cache_info_pair>
+///
+/// Returns the next enumerable property in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForInNextAssembler {
@@ -12641,9 +14714,15 @@ impl ForInNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ForInNext <receiver> <index> <cache_info_pair>
+        //
+        // Returns the next enumerable property in the accumulator.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ForInNext <receiver> <index> <cache_info_pair>
+        //
+        // Returns the next enumerable property in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kForInNext, scale);
         let _assembler = rt::guard(assembler);
@@ -12904,6 +14983,10 @@ impl ForInNextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ForInStep <index>
+///
+/// Increments the loop counter in register |index| and stores the result
+/// back into the same register.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForInStepAssembler {
@@ -12919,9 +15002,17 @@ impl ForInStepAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ForInStep <index>
+        //
+        // Increments the loop counter in register |index| and stores the result
+        // back into the same register.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ForInStep <index>
+        //
+        // Increments the loop counter in register |index| and stores the result
+        // back into the same register.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kForInStep, scale);
         let _assembler = rt::guard(assembler);
@@ -12954,6 +15045,9 @@ impl ForInStepAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ForOfNext <object> <next> <value_done> <call_slot>
+///
+/// Get the next value of the iterable, or TheHole if done.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForOfNextAssembler {
@@ -12969,9 +15063,15 @@ impl ForOfNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ForOfNext <object> <next> <value_done> <call_slot>
+        //
+        // Get the next value of the iterable, or TheHole if done.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ForOfNext <object> <next> <value_done> <call_slot>
+        //
+        // Get the next value of the iterable, or TheHole if done.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kForOfNext, scale);
         let _assembler = rt::guard(assembler);
@@ -13008,6 +15108,11 @@ impl ForOfNextAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// GetIterator <object>
+///
+/// Retrieves the object[Symbol.iterator] method, calls it and stores
+/// the result in the accumulator. If the result is not JSReceiver,
+/// throw SymbolIteratorInvalid runtime exception.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetIteratorAssembler {
@@ -13021,6 +15126,11 @@ impl rt::Destroy for GetIteratorAssembler {
 
 impl GetIteratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // GetIterator <object>
+        //
+        // Retrieves the object[Symbol.iterator] method, calls it and stores
+        // the result in the accumulator. If the result is not JSReceiver,
+        // throw SymbolIteratorInvalid runtime exception.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kGetIterator, scale);
         let _assembler = rt::guard(assembler);
@@ -13065,12 +15175,21 @@ impl GetIteratorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // GetIterator <object>
+        //
+        // Retrieves the object[Symbol.iterator] method, calls it and stores
+        // the result in the accumulator. If the result is not JSReceiver,
+        // throw SymbolIteratorInvalid runtime exception.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ArrayDestructure <reglist> <regcount>
+///
+/// Destructures the object in the accumulator into registers starting at
+/// <reglist>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayDestructureAssembler {
@@ -13086,9 +15205,17 @@ impl ArrayDestructureAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ArrayDestructure <reglist> <regcount>
+        //
+        // Destructures the object in the accumulator into registers starting at
+        // <reglist>.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ArrayDestructure <reglist> <regcount>
+        //
+        // Destructures the object in the accumulator into registers starting at
+        // <reglist>.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kArrayDestructure, scale);
         let _assembler = rt::guard(assembler);
@@ -13126,6 +15253,9 @@ impl ArrayDestructureAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Wide
+///
+/// Prefix bytecode indicating next bytecode has wide (16-bit) operands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WideAssembler {
@@ -13139,6 +15269,9 @@ impl rt::Destroy for WideAssembler {
 
 impl WideAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Wide
+        //
+        // Prefix bytecode indicating next bytecode has wide (16-bit) operands.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kWide, scale);
         let _assembler = rt::guard(assembler);
@@ -13158,12 +15291,18 @@ impl WideAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Wide
+        //
+        // Prefix bytecode indicating next bytecode has wide (16-bit) operands.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ExtraWide
+///
+/// Prefix bytecode indicating next bytecode has extra-wide (32-bit) operands.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtraWideAssembler {
@@ -13179,9 +15318,15 @@ impl ExtraWideAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ExtraWide
+        //
+        // Prefix bytecode indicating next bytecode has extra-wide (32-bit) operands.
     }
 
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ExtraWide
+        //
+        // Prefix bytecode indicating next bytecode has extra-wide (32-bit) operands.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kExtraWide, scale);
         let _assembler = rt::guard(assembler);
@@ -13202,6 +15347,9 @@ impl ExtraWideAssembler {
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// Illegal
+///
+/// An invalid bytecode aborting execution if dispatched.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IllegalAssembler {
@@ -13215,6 +15363,9 @@ impl rt::Destroy for IllegalAssembler {
 
 impl IllegalAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // Illegal
+        //
+        // An invalid bytecode aborting execution if dispatched.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kIllegal, scale);
         let _assembler = rt::guard(assembler);
@@ -13234,12 +15385,22 @@ impl IllegalAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // Illegal
+        //
+        // An invalid bytecode aborting execution if dispatched.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SuspendGenerator <generator> <first input register> <register count>
+/// <suspend_id>
+///
+/// Stores the parameters and the register file in the generator. Also stores
+/// the current context, |suspend_id|, and the current bytecode offset
+/// (for debugging purposes) into the generator. Then, returns the value
+/// in the accumulator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SuspendGeneratorAssembler {
@@ -13253,6 +15414,13 @@ impl rt::Destroy for SuspendGeneratorAssembler {
 
 impl SuspendGeneratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SuspendGenerator <generator> <first input register> <register count>
+        // <suspend_id>
+        //
+        // Stores the parameters and the register file in the generator. Also stores
+        // the current context, |suspend_id|, and the current bytecode offset
+        // (for debugging purposes) into the generator. Then, returns the value
+        // in the accumulator.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSuspendGenerator, scale);
         let _assembler = rt::guard(assembler);
@@ -13322,12 +15490,26 @@ impl SuspendGeneratorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SuspendGenerator <generator> <first input register> <register count>
+        // <suspend_id>
+        //
+        // Stores the parameters and the register file in the generator. Also stores
+        // the current context, |suspend_id|, and the current bytecode offset
+        // (for debugging purposes) into the generator. Then, returns the value
+        // in the accumulator.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// SwitchOnGeneratorState <generator> <table_start> <table_length>
+///
+/// If |generator| is undefined, falls through. Otherwise, loads the
+/// generator's state (overwriting it with kGeneratorExecuting), sets the context
+/// to the generator's resume context, and performs state dispatch on the
+/// generator's state by looking up the generator state in a jump table in the
+/// constant pool, starting at |table_start|, and of length |table_length|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchOnGeneratorStateAssembler {
@@ -13341,6 +15523,13 @@ impl rt::Destroy for SwitchOnGeneratorStateAssembler {
 
 impl SwitchOnGeneratorStateAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // SwitchOnGeneratorState <generator> <table_start> <table_length>
+        //
+        // If |generator| is undefined, falls through. Otherwise, loads the
+        // generator's state (overwriting it with kGeneratorExecuting), sets the context
+        // to the generator's resume context, and performs state dispatch on the
+        // generator's state by looking up the generator state in a jump table in the
+        // constant pool, starting at |table_start|, and of length |table_length|.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kSwitchOnGeneratorState, scale);
         let _assembler = rt::guard(assembler);
@@ -13405,7 +15594,10 @@ impl SwitchOnGeneratorStateAssembler {
         InterpreterAssembler::SetContext(this as *mut InterpreterAssembler, context);
         let table_start = InterpreterAssembler::BytecodeOperandConstantPoolIndex(this as *mut InterpreterAssembler, 1);
         let table_length = InterpreterAssembler::BytecodeOperandUImmWord(this as *mut InterpreterAssembler, 2);
+        // The state must be a Smi.
         let case_value = CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, state);
+        // When the sandbox is enabled, the generator state must be assumed to be
+        // untrusted as it is located inside the sandbox, so validate it here.
         CodeStubAssembler::FastCheck(
             this as *mut CodeStubAssembler,
             CodeAssembler::UintPtrLessThan(
@@ -13443,12 +15635,23 @@ impl SwitchOnGeneratorStateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // SwitchOnGeneratorState <generator> <table_start> <table_length>
+        //
+        // If |generator| is undefined, falls through. Otherwise, loads the
+        // generator's state (overwriting it with kGeneratorExecuting), sets the context
+        // to the generator's resume context, and performs state dispatch on the
+        // generator's state by looking up the generator state in a jump table in the
+        // constant pool, starting at |table_start|, and of length |table_length|.
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterAssembler::dtor(this as *mut InterpreterAssembler); }
 }
 
+/// ResumeGenerator <generator> <first output register> <register count>
+///
+/// Imports the register file stored in the generator and marks the generator
+/// state as executing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResumeGeneratorAssembler {
@@ -13462,6 +15665,10 @@ impl rt::Destroy for ResumeGeneratorAssembler {
 
 impl ResumeGeneratorAssembler {
     pub unsafe fn Generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+        // ResumeGenerator <generator> <first output register> <register count>
+        //
+        // Imports the register file stored in the generator and marks the generator
+        // state as executing.
         rt::local!(assembler, Self);
         Self::ctor(assembler, state, bytecode::kResumeGenerator, scale);
         let _assembler = rt::guard(assembler);
@@ -13510,6 +15717,10 @@ impl ResumeGeneratorAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
         InterpreterAssembler::ctor(this as *mut InterpreterAssembler, state, bytecode, scale);
+        // ResumeGenerator <generator> <first output register> <register count>
+        //
+        // Imports the register file stored in the generator and marks the generator
+        // state as executing.
     }
 
     #[inline]
@@ -13725,7 +15936,12 @@ pub unsafe fn GenerateBytecodeHandlerTSA(
         bytecode::kDebugger => rt::fatal!(V8_Fatal, c"unreachable code"),
         bytecode::kIncBlockCounter => rt::fatal!(V8_Fatal, c"unreachable code"),
         bytecode::kAbort => rt::fatal!(V8_Fatal, c"unreachable code"),
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => {
+            // Others (the rest of the short stars, and the rest of the illegal range)
+            // must not get their own handler generated. Rather, multiple entries in
+            // the jump table point to those handlers.
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        }
     }
 }
 
@@ -14338,6 +16554,9 @@ pub unsafe fn GenerateBytecodeHandler(state: *mut CodeAssemblerState, bytecode: 
             Star0Assembler::Generate(state, operand_scale);
         }
         _ => {
+            // Others (the rest of the short stars, and the rest of the illegal range)
+            // must not get their own handler generated. Rather, multiple entries in
+            // the jump table point to those handlers.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }

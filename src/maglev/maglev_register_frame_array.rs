@@ -10,16 +10,16 @@ use crate::src::maglev::maglev_compilation_unit::{ContextScopeInfo, MaglevCompil
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::zone::zone::Zone;
 
-// Vector of values associated with a bytecode's register frame. Indexable by
-// interpreter register.
+/// Vector of values associated with a bytecode's register frame. Indexable by
+/// interpreter register.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterFrameArray<T> {
-    // Butterfly pointer for registers, pointing into the middle of a
-    // Zone-allocated Node array.
-    //                                        |
-    //                                        v
-    // [Parameters] [Unoptimized Frame Header] [Locals]
+    /// Butterfly pointer for registers, pointing into the middle of a
+    /// Zone-allocated Node array.
+    ///                                        |
+    ///                                        v
+    /// [Parameters] [Unoptimized Frame Header] [Locals]
     pub frame_start_: *mut T,
 }
 

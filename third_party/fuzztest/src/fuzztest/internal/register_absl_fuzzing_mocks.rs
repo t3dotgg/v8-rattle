@@ -105,7 +105,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
     FuzzingMockStream, fuzzing_mock_stream_instruction,
 };
 
-// Bernoulli
+/// Bernoulli
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplBernoulli {
@@ -132,7 +132,7 @@ impl ImplBernoulli {
     }
 }
 
-// Beta
+/// Beta
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplBeta<RealType> {
@@ -146,7 +146,10 @@ impl ImplBeta<f64> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return 0.0,
             fuzzing_mock_stream_instruction::kMax => return 1.0,
-            fuzzing_mock_stream_instruction::kMean => return a / (a + b),
+            fuzzing_mock_stream_instruction::kMean => {
+                // mean
+                return a / (a + b);
+            }
             _ => {}
         }
         beta_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_214_3dc65(
@@ -162,7 +165,10 @@ impl ImplBeta<f32> {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return 0.0f64 as f32,
             fuzzing_mock_stream_instruction::kMax => return 1.0f64 as f32,
-            fuzzing_mock_stream_instruction::kMean => return a / (a + b),
+            fuzzing_mock_stream_instruction::kMean => {
+                // mean
+                return a / (a + b);
+            }
             _ => {}
         }
         beta_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_214_22d52(
@@ -172,7 +178,7 @@ impl ImplBeta<f32> {
     }
 }
 
-// Exponential
+/// Exponential
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplExponential<RealType> {
@@ -185,7 +191,10 @@ impl ImplExponential<f64> {
     pub unsafe fn call_f64(this: *mut Self, lambda: f64) -> f64 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return 0.0,
-            fuzzing_mock_stream_instruction::kMean => return 1.0 / lambda,
+            fuzzing_mock_stream_instruction::kMean => {
+                // mean
+                return 1.0 / lambda;
+            }
             fuzzing_mock_stream_instruction::kMax => return f64::MAX,
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 return uniform_real_distribution::<f64>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_d5771(
@@ -207,7 +216,10 @@ impl ImplExponential<f32> {
     pub unsafe fn call(this: *mut Self, lambda: f32) -> f32 {
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
             fuzzing_mock_stream_instruction::kMin => return 0.0,
-            fuzzing_mock_stream_instruction::kMean => return 1.0 / lambda,
+            fuzzing_mock_stream_instruction::kMean => {
+                // mean
+                return 1.0 / lambda;
+            }
             fuzzing_mock_stream_instruction::kMax => return f32::MAX,
             fuzzing_mock_stream_instruction::kAlternateVariate => {
                 return uniform_real_distribution::<f32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_120_40049(
@@ -224,7 +236,7 @@ impl ImplExponential<f32> {
     }
 }
 
-// Gaussian
+/// Gaussian
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplGaussian<RealType> {
@@ -237,6 +249,7 @@ impl ImplGaussian<f64> {
     pub unsafe fn call_f64(this: *mut Self, mean: f64, sigma: f64) -> f64 {
         let ten_sigma = sigma * 1e01;
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
+            // Technically the min/max are -inf/+inf.
             fuzzing_mock_stream_instruction::kMin => return -f64::MAX,
             fuzzing_mock_stream_instruction::kMax => return f64::MAX,
             fuzzing_mock_stream_instruction::kMean => return mean,
@@ -261,6 +274,7 @@ impl ImplGaussian<f32> {
     pub unsafe fn call(this: *mut Self, mean: f32, sigma: f32) -> f32 {
         let ten_sigma = sigma * 1e01;
         match FuzzingMockStream::instruction(&raw mut (*this).urbg) {
+            // Technically the min/max are -inf/+inf.
             fuzzing_mock_stream_instruction::kMin => return -f32::MAX,
             fuzzing_mock_stream_instruction::kMax => return f32::MAX,
             fuzzing_mock_stream_instruction::kMean => return mean,
@@ -280,7 +294,7 @@ impl ImplGaussian<f32> {
     }
 }
 
-// LogUniform
+/// LogUniform
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplLogUniform<IntType> {
@@ -553,7 +567,7 @@ impl ImplLogUniform<u16> {
     }
 }
 
-// Poisson
+/// Poisson
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplPoisson<IntType> {
@@ -748,7 +762,7 @@ impl ImplPoisson<u16> {
     }
 }
 
-// Zipf
+/// Zipf
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplZipf<IntType> {
@@ -933,7 +947,7 @@ impl ImplZipf<u16> {
     }
 }
 
-// Uniform
+/// Uniform
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplUniform<R> {
@@ -1745,12 +1759,14 @@ impl ImplUniform<u16> {
     }
 }
 
-// InvokeFuzzFunction is a type-erased function pointer which is responsible
-// for casting the args_tuple and result parameters to the correct types and
-// then invoking the implementation functor. It is important that the
-// ArgsTupleT and ResultT types match the types of the distribution and the
-// implementation functions, so the HandleFuzzedFunction overloads are used to
-// determine the correct types.
+// -----------------------------------------------------------------------------
+
+/// InvokeFuzzFunction is a type-erased function pointer which is responsible
+/// for casting the args_tuple and result parameters to the correct types and
+/// then invoking the implementation functor. It is important that the
+/// ArgsTupleT and ResultT types match the types of the distribution and the
+/// implementation functions, so the HandleFuzzedFunction overloads are used to
+/// determine the correct types.
 pub unsafe fn InvokeFuzzFunction_ImplBernoulli_bool_tuple_f64(
     stream: FuzzingMockStream,
     args_tuple: *mut rt::c_void,
@@ -3151,7 +3167,8 @@ pub unsafe fn HandleFuzzedFunctionU_ImplUniform_u16(register_fn: absl_FunctionRe
     register_fn.call_FastTypeIdType(absl_FastTypeId_fn_66_a3de6(), Some(InvokeFuzzFunction_ImplUniform_u16_u16_tuple));
 }
 
-// Registers the fuzzing functions into the fuzztest mock map.
+/// Registers the fuzzing functions for Abseil distributions.
+/// Registers the fuzzing functions into the fuzztest mock map.
 pub unsafe fn RegisterAbslRandomFuzzingMocks(register_fn: absl_FunctionRef_fn_f86fb) {
     HandleFuzzedFunctionX_ImplBernoulli(register_fn);
     HandleFuzzedFunctionX_ImplBeta_f32(register_fn);

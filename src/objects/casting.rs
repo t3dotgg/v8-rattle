@@ -136,16 +136,16 @@ use crate::test_::unittests::copies::src::objects::casting::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::objects::tagged::{MakeStrong_Weak_HeapObject, MakeStrong_b80c};
 
-// CastTraitsImpl<T>::AllowFrom accepts any tagged source and checks membership
-// in T, including reference strength. This is what Is<T> and the Cast family
-// call. Do not specialize for object types; the primary template forwards to
-// CastTraits<T>. Only structural targets (Weak, Union, ClearedWeakValue)
-// specialize it.
-//
-// The static source type is kept as narrow as possible: Tagged<Union<...>> of
-// heap objects only derives from Tagged<HeapObject>, so overload resolution
-// picks the HeapObject overload of CastTraits<T>::AllowFrom and skips the Smi
-// check.
+/// CastTraitsImpl<T>::AllowFrom accepts any tagged source and checks membership
+/// in T, including reference strength. This is what Is<T> and the Cast family
+/// call. Do not specialize for object types; the primary template forwards to
+/// CastTraits<T>. Only structural targets (Weak, Union, ClearedWeakValue)
+/// specialize it.
+///
+/// The static source type is kept as narrow as possible: Tagged<Union<...>> of
+/// heap objects only derives from Tagged<HeapObject>, so overload resolution
+/// picks the HeapObject overload of CastTraits<T>::AllowFrom and skips the Smi
+/// check.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_CastTraitsImpl_c3f95<T> {
@@ -202,7 +202,6 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         CastTraits_BigInt::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_36add<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -210,7 +209,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -226,13 +225,12 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_c11c1<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -283,7 +281,6 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         CastTraits_Boolean::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_10703<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -291,7 +288,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -307,13 +304,12 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_69cd1<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -353,7 +349,6 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         CastTraits_ByteArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_a52f7<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -361,7 +356,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -377,13 +372,12 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_63d0f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -527,7 +521,6 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         CastTraits_FixedArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_74669<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -535,7 +528,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -551,13 +544,12 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_724df<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -604,7 +596,6 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         CastTraits_HeapNumber::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_da3cf<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -612,7 +603,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -633,13 +624,12 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         CastTraits_HeapNumber::AllowFrom(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_a3e1f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -682,7 +672,6 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         CastTraits_HeapObject::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_74a01<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -690,7 +679,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -711,13 +700,12 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         CastTraits_HeapObject::AllowFrom(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_c6ab7<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1021,7 +1009,6 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         CastTraits_JSReceiver::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_a705b<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -1029,7 +1016,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1050,13 +1037,12 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         CastTraits_JSReceiver::AllowFrom(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_7456f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1240,7 +1226,6 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         CastTraits_Null::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_d23ff<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -1248,7 +1233,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1264,13 +1249,12 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_885f1<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1315,7 +1299,6 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         CastTraits_Object::AllowFrom(Tagged_Object::new_TaggedImpl_1_usize(value.base.base))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_61b2d<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -1323,7 +1306,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1339,13 +1322,12 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         ))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_c8809<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1428,7 +1410,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1450,7 +1432,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1498,7 +1480,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1520,7 +1502,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1568,7 +1550,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1590,7 +1572,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1809,7 +1791,6 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         CastTraits_String_::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_e1e5b<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -1817,7 +1798,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1833,13 +1814,12 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_fec51<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1884,7 +1864,6 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         CastTraits_Symbol::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_9ebbf<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -1892,7 +1871,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1908,13 +1887,12 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_f35fb<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2111,7 +2089,6 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         CastTraits_Undefined::AllowFrom_Tagged_HeapObject(value.base)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_7415f<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2119,7 +2096,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2135,13 +2112,12 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         )
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_641ad<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.base.IsStrongOrSmi() {
+        if !value.base.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2261,7 +2237,7 @@ impl internal_CastTraitsImpl_c3f95<WasmTrustedInstanceData> {
     }
 }
 
-// `Is<T>(value)` checks membership in T, including reference strength.
+/// `Is<T>(value)` checks membership in T, including reference strength.
 #[inline]
 pub unsafe fn Is_AccessorPair_Object(value: Tagged_Object) -> bool {
     internal_CastTraitsImpl_c3f95::<AccessorPair>::internal_AllowFrom_Object_Tagged_Object_166_48f54(value)
@@ -2308,7 +2284,6 @@ pub unsafe fn internal_Is_T_202_8a7ad<T: Copy>(
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_d1539::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_1332f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2316,7 +2291,6 @@ pub unsafe fn internal_Is_T_202_1332f<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_36add::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_d5317<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_c11c1::<T>(value)
@@ -2346,7 +2320,6 @@ pub unsafe fn internal_Is_T_202_cb2a3<T: Copy>(
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_5cd49::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_4121f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2354,7 +2327,6 @@ pub unsafe fn internal_Is_T_202_4121f<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_10703::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_59043<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_69cd1::<T>(value)
@@ -2379,7 +2351,6 @@ pub unsafe fn internal_Is_T_202_e23b9<T: Copy>(
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_47357::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_98d49<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2387,7 +2358,6 @@ pub unsafe fn internal_Is_T_202_98d49<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_a52f7::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_166af<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_63d0f::<T>(value)
@@ -2535,7 +2505,6 @@ pub unsafe fn internal_Is_T_202_7a517<T: Copy>(
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_0495b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_d0317<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2543,7 +2512,6 @@ pub unsafe fn internal_Is_T_202_d0317<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_74669::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_4e903<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_724df::<T>(value)
@@ -2583,7 +2551,6 @@ pub unsafe fn internal_Is_T_202_2535b<T: Copy>(
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_14f87::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_91bfb<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2596,7 +2563,6 @@ pub unsafe fn internal_Is_T_202_e5513<U: Copy>(value: internal_Tagged_351e1<U, T
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_d5837::<U>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_20b67<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_a3e1f::<T>(value)
@@ -2639,7 +2605,6 @@ pub unsafe fn internal_Is_T_202_8f3e1<U: Copy>(value: internal_Tagged_351e1<U, T
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_9894d::<U>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_51d3d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2652,7 +2617,6 @@ pub unsafe fn internal_Is_T_202_aa0d9<U: Copy>(value: internal_Tagged_351e1<U, T
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_1a5dd::<U>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_e9cd9<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_c6ab7::<T>(value)
@@ -2887,7 +2851,6 @@ pub unsafe fn internal_Is_T_202_c682b<T: Copy, U: Copy>(
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_8f6c5::<T, U>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_34f49<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -2900,7 +2863,6 @@ pub unsafe fn internal_Is_T_202_fcde9<U: Copy>(value: internal_Tagged_351e1<U, T
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_8ff05::<U>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_5731d<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_7456f::<T>(value)
@@ -3043,7 +3005,6 @@ pub unsafe fn internal_Is_T_202_b8025<T: Copy>(
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_70871::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_3efc9<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3051,7 +3012,6 @@ pub unsafe fn internal_Is_T_202_3efc9<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_d23ff::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_57d4d<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_885f1::<T>(value)
@@ -3076,7 +3036,6 @@ pub unsafe fn internal_Is_T_202_2a0eb<T: Copy>(
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_bfa1b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_545f3<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3084,7 +3043,6 @@ pub unsafe fn internal_Is_T_202_545f3<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_61b2d::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_ac43b<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_c8809::<T>(value)
@@ -3400,7 +3358,6 @@ pub unsafe fn internal_Is_T_202_4118d<T: Copy>(
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_cde35::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_a8dfb<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3408,7 +3365,6 @@ pub unsafe fn internal_Is_T_202_a8dfb<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_e1e5b::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_bdd53<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_fec51::<T>(value)
@@ -3443,7 +3399,6 @@ pub unsafe fn internal_Is_T_202_fd055<T: Copy>(
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_84419::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_e8f0d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3451,7 +3406,6 @@ pub unsafe fn internal_Is_T_202_e8f0d<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_9ebbf::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_e222f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_f35fb::<T>(value)
@@ -3598,7 +3552,6 @@ pub unsafe fn internal_Is_T_202_964ed<T: Copy>(
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_31b85::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_d00d5<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3606,7 +3559,6 @@ pub unsafe fn internal_Is_T_202_d00d5<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_7415f::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_1186f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_641ad::<T>(value)
@@ -3653,7 +3605,6 @@ pub unsafe fn internal_Is_T_202_6bc03<T: Copy>(
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_fcd3b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_4c0e9<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3661,7 +3612,6 @@ pub unsafe fn internal_Is_T_202_4c0e9<T: Copy, U: Copy, V: Copy>(
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_b7c1f::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_36061<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_ee023::<T>(value)
@@ -3738,7 +3688,6 @@ pub unsafe fn Is_Tagged_Union_Smi_FixedArray<T: Copy>(value: Tagged_Union_Smi_Fi
     )
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_b779b<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_f3d29::<T>(value)
@@ -3752,7 +3701,6 @@ pub unsafe fn internal_Is_T_202_4f7e1<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_6e083::<Union_FixedArray_Weak_FixedArray>::internal_AllowFrom_T_622_fef19::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_ba4bf<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_FixedArray_Weak_FixedArray>::internal_AllowFrom_T_622_5e617::<T>(value)
@@ -3856,7 +3804,6 @@ pub unsafe fn internal_Is_T_202_a82c1<T: Copy>(
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_ef905::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_5036b<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3864,7 +3811,6 @@ pub unsafe fn internal_Is_T_202_5036b<T: Copy, U: Copy, V: Copy>(
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_a5195::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_c9591<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_18921::<T>(value)
@@ -3894,7 +3840,6 @@ pub unsafe fn internal_Is_T_202_099cf<T: Copy>(
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_e607b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_c0f2f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3902,7 +3847,6 @@ pub unsafe fn internal_Is_T_202_c0f2f<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_840c1::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_f7e39<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_e4b5f::<T>(value)
@@ -3927,7 +3871,6 @@ pub unsafe fn internal_Is_T_202_f653b<T: Copy>(
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_9e6b3::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_898cd<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3935,7 +3878,6 @@ pub unsafe fn internal_Is_T_202_898cd<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_f1c5d::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_18647<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_008f5::<T>(value)
@@ -3960,7 +3902,6 @@ pub unsafe fn internal_Is_T_202_d7541<T: Copy>(
     CastTraitsImpl_Number::internal_AllowFrom_T_622_2df1b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_5ddd5<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -3968,7 +3909,6 @@ pub unsafe fn internal_Is_T_202_5ddd5<T: Copy, U: Copy, V: Copy>(
     CastTraitsImpl_Number::internal_AllowFrom_T_622_b8a7f::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_09a67<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     CastTraitsImpl_Number::internal_AllowFrom_T_622_11c03::<T>(value)
@@ -4001,7 +3941,6 @@ pub unsafe fn internal_Is_T_202_3ea2b<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_6e083::<MaybeObject>::internal_AllowFrom_T_622_343e7::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_d59fd<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<MaybeObject>::internal_AllowFrom_T_622_18f75::<T>(value)
@@ -4108,15 +4047,14 @@ pub unsafe fn internal_Is_T_202_596bd<T: Copy, U: Copy, V: Copy>(
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_ByteArray>::internal_AllowFrom_T_622_80b67::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_04169<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_ByteArray>::internal_AllowFrom_T_622_6a18f::<T>(value)
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_4e93d<T: Copy>(value: T) -> bool {
-    internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<T>(value)
+pub unsafe fn internal_Is_T_202_4e93d<T: Copy, const N: bool>(value: T) -> bool {
+    internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<T, N>(value)
 }
 
 #[cfg(feature = "unittests")]
@@ -4208,13 +4146,8 @@ pub unsafe fn Is_8e48(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObj
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_67b8d<T: Copy, U: Copy>(value: T) -> bool {
-    internal_CastTraitsImpl_c5fcf::<Weak<U>>::internal_AllowFrom_T_596_618a5::<T>(value)
-}
-
-#[inline]
-pub unsafe fn internal_Is_Tagged_ClearedWeakValue_202_d3345<T: Copy>(value: Tagged_ClearedWeakValue) -> bool {
-    internal_CastTraitsImpl_c5fcf::<Weak<T>>::AllowFrom_Tagged_ClearedWeakValue(value)
+pub unsafe fn internal_Is_T_202_67b8d<T: Copy, U: Copy, const N: bool>(value: T) -> bool {
+    internal_CastTraitsImpl_c5fcf::<Weak<U>>::internal_AllowFrom_T_596_618a5::<T, N>(value)
 }
 
 #[cfg(feature = "unittests")]
@@ -4438,7 +4371,7 @@ pub unsafe fn Is_WasmObject(obj: *const HeapObject) -> bool {
     Is_WasmObject_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(obj))
 }
 
-// C++ versions for `Is<T>` that accept pointers and references.
+/// C++ versions for `Is<T>` that accept pointers and references.
 pub unsafe fn internal_Is_BasePage_ref_222_8c2e7(value: *const BasePage) -> bool {
     CastTraits_LargePage::AllowFrom(value)
 }
@@ -4499,8 +4432,8 @@ pub unsafe fn internal_Is_BasePage_ptr_237_089b7(value: *mut BasePage) -> bool {
     !value.is_null() && internal_Is_BasePage_ref_222_0b559(value)
 }
 
-// `UncheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
-// without checking the type of value.
+/// `UncheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
+/// without checking the type of value.
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_a746d<From: Copy, To: Copy>(
     value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
@@ -5392,9 +5325,9 @@ pub unsafe fn internal_UncheckedCast_T_244_ca90b<T: Copy>(
     Tagged_Weak_HeapObject::new(value.base.base.ptr())
 }
 
-// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
-// writes the value to `out`, returning true if the cast succeeded and false if
-// it failed.
+/// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
+/// writes the value to `out`, returning true if the cast succeeded and false if
+/// it failed.
 #[inline]
 pub unsafe fn TryCast_AccessorPair_Object_DirectHandle(
     value: DirectHandle<Object>,
@@ -5496,7 +5429,6 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_b0b23<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -5510,7 +5442,6 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89<T: Copy, U: Copy
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_d637d<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -5755,7 +5686,6 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_d828b<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -5769,7 +5699,6 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3<T: Copy, U: Cop
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_c2775<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -5914,7 +5843,6 @@ pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_6120f<From: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_53ba9<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -5941,7 +5869,6 @@ pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_58e51<From: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_cfbe7<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -6365,7 +6292,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_7e5a9<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_6b863<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -6379,7 +6305,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_6b863<T: Copy, U: Copy, V
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_f8c39<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7205,7 +7130,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_618a1
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_7c55d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -7219,7 +7143,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_7c55d
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_b7245<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7368,7 +7291,6 @@ pub unsafe fn internal_TryCast_Tagged_Union_Smi_FixedArray_T_281_a162b<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_Weak_ByteArray_ptr_28_43c57<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7396,7 +7318,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_Weak_FixedArray_ptr_2_1
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_Weak_FixedArray_ptr_2_d6869<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7617,7 +7538,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_b0aef<T: Co
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_078eb<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -7632,7 +7552,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_078eb<T: Co
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_ae24d<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7705,7 +7624,6 @@ pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_4ae89<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_fc391<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -7719,7 +7637,6 @@ pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_fc391<T: Copy, U: Copy, V:
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_51ce5<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7772,7 +7689,6 @@ pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_6fac9<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_b2547<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -7786,7 +7702,6 @@ pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_b2547<T: Copy, U: Co
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_9859f<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7839,7 +7754,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_cbdad<T: Copy>(
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_8b99f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -7854,7 +7768,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_8b99f<T: Copy, U: Copy, V
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_9786f<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -7921,7 +7834,6 @@ pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_10b37<T: Copy, U: Co
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_44e33<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -8138,7 +8050,6 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_2
     true
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_0c5b7<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -8158,7 +8069,7 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7b2b3<From: Copy>(
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_c3d49<From, Tagged_HeapObject>>(value) {
+    if !internal_Is_T_202_4e93d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_81535::<From, Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -8171,7 +8082,7 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7c283<T: Copy>(
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>>(
+    if !internal_Is_T_202_4e93d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>, false>(
         value,
     ) {
         return false;
@@ -8186,7 +8097,9 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_44e29<T: Copy>(
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>>(value) {
+    if !internal_Is_T_202_4e93d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, false>(
+        value,
+    ) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_4b551::<T, Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -8333,7 +8246,7 @@ pub unsafe fn internal_TryCast_T_T_281_3b3df<From: Copy, T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T>(value) {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_26c35::<From, T>(value);
@@ -8346,7 +8259,7 @@ pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_0db29<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_Tagged_ClearedWeakValue_202_d3345::<T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, T, true>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_ClearedWeakValue_244_80a87::<T>(value);
@@ -8359,7 +8272,7 @@ pub unsafe fn internal_TryCast_Tagged_HeapObject_T_281_22c7d<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_HeapObject, T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_HeapObject, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_HeapObject_244_115ff::<T>(value);
@@ -8372,7 +8285,7 @@ pub unsafe fn internal_TryCast_Tagged_Object_T_281_f0b7b<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Object, T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Object, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Object_244_e7f6d::<T>(value);
@@ -8385,9 +8298,12 @@ pub unsafe fn internal_TryCast_T_T_281_c8333<T: Copy, U: Copy>(
     out: *mut internal_Tagged_91371<Weak<U>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>, U>(
-        value,
-    ) {
+    if !internal_Is_T_202_67b8d::<
+        internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        U,
+        false,
+    >(value)
+    {
         return false;
     }
     *out = internal_UncheckedCast_T_244_d2c37::<T, U>(value);
@@ -8400,7 +8316,7 @@ pub unsafe fn internal_TryCast_Tagged_ReadOnly_HeapObject_T_281_d2409<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_7144f::<T>(value);
@@ -8413,7 +8329,7 @@ pub unsafe fn internal_TryCast_Tagged_Smi_T_281_d62b1<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Smi, T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Smi, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Smi_244_acc37::<T>(value);
@@ -8426,7 +8342,7 @@ pub unsafe fn internal_TryCast_T_T_281_01429<T: Copy, U: Copy>(
     out: *mut internal_Tagged_91371<Weak<U>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, U>(
+    if !internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, U, false>(
         value,
     ) {
         return false;
@@ -8469,7 +8385,7 @@ pub unsafe fn internal_TryCast_Tagged_Union_Smi_FixedArray_T_281_70609<T: Copy>(
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, T>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_84be1::<T>(value);
@@ -8536,7 +8452,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_bceeb<From: Copy
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_51df7::<From>(value);
@@ -8552,6 +8468,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_00659<T: Copy>(
     if !internal_Is_T_202_67b8d::<
         internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
         HeapObject,
+        false,
     >(value)
     {
         return false;
@@ -8569,6 +8486,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_1626b<T: Copy>(
     if !internal_Is_T_202_67b8d::<
         internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
         HeapObject,
+        false,
     >(value)
     {
         return false;
@@ -8636,14 +8554,14 @@ pub unsafe fn TryCast_MutablePage_BasePage(value: *mut BasePage, out: *mut *mut 
     true
 }
 
-// `GCSafeCast<T>(value)` casts `object` to a tagged object of type `T` and
-// should be used when the cast can be called from within a GC. The case all
-// includes a debug check that `object` is either a tagged object of type `T`,
-// or one of few special cases possible during GC (see GCAwareObjectTypeCheck):
-// 1) `object` was already evacuated and the forwarding address refers to a
-//     tagged object of type `T`.
-// 2) During Scavenger, `object` is a large object.
-// 3) During a conservative Scavenger, `object` is a pinned object.
+/// `GCSafeCast<T>(value)` casts `object` to a tagged object of type `T` and
+/// should be used when the cast can be called from within a GC. The case all
+/// includes a debug check that `object` is either a tagged object of type `T`,
+/// or one of few special cases possible during GC (see GCAwareObjectTypeCheck):
+/// 1) `object` was already evacuated and the forwarding address refers to a
+///     tagged object of type `T`.
+/// 2) During Scavenger, `object` is a large object.
+/// 3) During a conservative Scavenger, `object` is a pinned object.
 pub unsafe fn GCSafeCast<T: Copy>(
     object: Tagged_Object,
     heap: *const Heap,
@@ -8651,8 +8569,8 @@ pub unsafe fn GCSafeCast<T: Copy>(
     internal_UncheckedCast_Tagged_Object_244_56155::<T>(object)
 }
 
-// Check if a value holder is null -- used for Cast DCHECKs, so that null
-// handles pass the check.
+/// Check if a value holder is null -- used for Cast DCHECKs, so that null
+/// handles pass the check.
 #[inline]
 pub unsafe fn NullOrIs_AtomRegExpData_TrustedObject_Tagged_TrustedObject(
     value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
@@ -8689,7 +8607,6 @@ pub unsafe fn internal_NullOrIs_T_329_2fa59<T: Copy>(
     internal_Is_T_202_e23b9::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_1facf<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -8698,7 +8615,6 @@ pub unsafe fn internal_NullOrIs_T_329_1facf<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_98d49::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_83f23<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -8787,7 +8703,6 @@ pub unsafe fn internal_NullOrIs_T_329_2be33<T: Copy>(
     internal_Is_T_202_7a517::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_c69c9<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -8796,7 +8711,6 @@ pub unsafe fn internal_NullOrIs_T_329_c69c9<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_d0317::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_7b697<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -8825,7 +8739,6 @@ pub unsafe fn internal_NullOrIs_T_329_8c0c5<T: Copy>(
     internal_Is_T_202_8f3e1::<internal_Union_e13b5<T, ByteArray>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_73a2d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -8834,7 +8747,6 @@ pub unsafe fn internal_NullOrIs_T_329_73a2d<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_51d3d::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_807b9<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -8931,7 +8843,6 @@ pub unsafe fn internal_NullOrIs_T_329_0b441<T: Copy>(
     internal_Is_T_202_2a0eb::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_32f31<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -8940,7 +8851,6 @@ pub unsafe fn internal_NullOrIs_T_329_32f31<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_545f3::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_fe231<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9184,7 +9094,6 @@ pub unsafe fn internal_NullOrIs_T_329_9adc1<T: Copy>(
     internal_Is_T_202_6bc03::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_f7b23<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -9193,7 +9102,6 @@ pub unsafe fn internal_NullOrIs_T_329_f7b23<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_4c0e9::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_b9d8b<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9275,7 +9183,6 @@ pub unsafe fn NullOrIs_Tagged_Union_Smi_FixedArray<T: Copy>(value: Tagged_Union_
     Is_Tagged_Union_Smi_FixedArray::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_681c1<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9291,7 +9198,6 @@ pub unsafe fn internal_NullOrIs_T_329_fea65<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_4f7e1::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_a8273<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9402,7 +9308,6 @@ pub unsafe fn internal_NullOrIs_T_329_20b21<T: Copy>(
     internal_Is_T_202_a82c1::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_bf41f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -9411,7 +9316,6 @@ pub unsafe fn internal_NullOrIs_T_329_bf41f<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_5036b::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_bde7f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9440,7 +9344,6 @@ pub unsafe fn internal_NullOrIs_T_329_54915<T: Copy>(
     internal_Is_T_202_099cf::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_f7b55<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -9449,7 +9352,6 @@ pub unsafe fn internal_NullOrIs_T_329_f7b55<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_c0f2f::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_93aab<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9478,7 +9380,6 @@ pub unsafe fn internal_NullOrIs_T_329_f19cd<T: Copy>(
     internal_Is_T_202_f653b::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_c9e1d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -9487,7 +9388,6 @@ pub unsafe fn internal_NullOrIs_T_329_c9e1d<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_898cd::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_04981<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9516,7 +9416,6 @@ pub unsafe fn internal_NullOrIs_T_329_86261<T: Copy>(
     internal_Is_T_202_d7541::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_f386f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -9525,7 +9424,6 @@ pub unsafe fn internal_NullOrIs_T_329_f386f<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_5ddd5::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_acf05<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9563,7 +9461,6 @@ pub unsafe fn internal_NullOrIs_T_329_bee97<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_3ea2b::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_ca14b<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9686,7 +9583,6 @@ pub unsafe fn internal_NullOrIs_T_329_2e8db<T: Copy, U: Copy, V: Copy>(
     internal_Is_T_202_596bd::<T, U, V>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_82b35<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -9694,9 +9590,9 @@ pub unsafe fn internal_NullOrIs_T_329_82b35<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_bcaef<T: Copy>(value: T) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_bcaef<T: Copy, const N: bool>(value: T) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
-    internal_Is_T_202_4e93d::<T>(value)
+    internal_Is_T_202_4e93d::<T, N>(value)
 }
 
 #[cfg(feature = "unittests")]
@@ -9754,15 +9650,9 @@ pub unsafe fn NullOrIs_5794(value: internal_Tagged_c3d49<TrustedObject, Tagged_H
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_08fcd<T: Copy, U: Copy>(value: T) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_08fcd<T: Copy, U: Copy, const N: bool>(value: T) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
-    internal_Is_T_202_67b8d::<T, U>(value)
-}
-
-#[inline]
-pub unsafe fn internal_NullOrIs_Tagged_ClearedWeakValue_329_ed4e5<T: Copy>(value: Tagged_ClearedWeakValue) -> bool {
-    // Raw tagged values are not allowed to be null, just check Is<T>.
-    internal_Is_Tagged_ClearedWeakValue_202_d3345::<T>(value)
+    internal_Is_T_202_67b8d::<T, U, N>(value)
 }
 
 #[cfg(feature = "unittests")]
@@ -9906,19 +9796,24 @@ pub unsafe fn NullOrIs_NormalPage_MutablePage(value: *mut MutablePage) -> bool {
     value.is_null() || Is_NormalPage_MutablePage_227(value)
 }
 
-// `TrustedCast<T>(value)` casts `value` to a tagged object of type `T`, only
-// doing a debug check that `value` is a tagged object of type `T`. Down-casts
-// to trusted objects are allowed for callers which already ensured their
-// correctness. Null-valued holders are allowed.
-//
-// WARNING: This must NEVER be used on pointers loaded from untrusted/sandbox-
-// accessible fields, as an attacker can tamper with them and cause release-time
-// type confusion. Use SbxCast<T> or TryCast<T> instead for those cases.
+/// `TrustedCast<T>(value)` casts `value` to a tagged object of type `T`, only
+/// doing a debug check that `value` is a tagged object of type `T`. Down-casts
+/// to trusted objects are allowed for callers which already ensured their
+/// correctness. Null-valued holders are allowed.
+///
+/// WARNING: This must NEVER be used on pointers loaded from untrusted/sandbox-
+/// accessible fields, as an attacker can tamper with them and cause release-time
+/// type confusion. Use SbxCast<T> or TryCast<T> instead for those cases.
 #[inline]
 pub unsafe fn TrustedCast_Tagged_HeapObject<To: Copy>(
     value: Tagged_HeapObject,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<To>(value)
 }
 
@@ -9927,6 +9822,11 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_5e17d<From: Copy, To: Co
     value: DirectHandle<From>,
     loc: SourceLocation,
 ) -> DirectHandle<To> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     UncheckedCast_128::<From, To>(value)
 }
 
@@ -9935,6 +9835,11 @@ pub unsafe fn internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb<To: Co
     value: Tagged_Object,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_Tagged_Object_244_56155::<To>(value)
 }
 
@@ -9943,6 +9848,11 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_44d53<T: Copy, To: Copy>
     value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_43efd::<internal_Union_e13b5<Smi, T>, To>(value)
 }
 
@@ -9951,6 +9861,11 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_8b37f<From: Copy, To: Co
     value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_a746d::<From, To>(value)
 }
 
@@ -9959,6 +9874,11 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_77a4d<From: Copy, To: Co
     value: Handle<From>,
     loc: SourceLocation,
 ) -> Handle<To> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     UncheckedCast::<From, To>(value)
 }
 
@@ -9967,11 +9887,21 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_30c0d<From: Copy, To: Co
     value: internal_Tagged_351e1<From, Tagged_HeapObject>,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_1b01b::<From, To>(value)
 }
 
 #[inline]
 pub unsafe fn TrustedCast_Smi_61bf(value: Tagged_Union_Smi_TrustedObject, loc: SourceLocation) -> Tagged_Smi {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_581f7::<internal_Union_e13b5<Smi, TrustedObject>>(value)
 }
 
@@ -9980,6 +9910,11 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_46caf<From: Copy, T: Cop
     value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_756ed::<From, internal_Union_e13b5<T, U>>(value)
 }
 
@@ -9988,22 +9923,32 @@ pub unsafe fn internal_TrustedCast_Tagged_Object_SourceLocation_390_e337f<T: Cop
     value: Tagged_Object,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object> {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_Tagged_Object_244_822fb::<internal_Union_e13b5<Smi, T>>(value)
 }
 
 #[inline]
 pub unsafe fn TrustedCast_9b00(value: Tagged_Union_Smi_TrustedObject, loc: SourceLocation) -> Tagged_d2ec {
+    // Casting pointers to in-sandbox objects is allowed even with an active
+    // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
+    // However, in debug builds the DCHECK below will need to access the Map of
+    // the object, so we need to temporarily enable sandbox access. If no
+    // DisallowSandboxAccess scope is active, this is a no-op.
     internal_UncheckedCast_T_244_4cac1::<
         internal_Union_e13b5<Smi, TrustedObject>,
         internal_Union_e13b5<Smi, SharedFunctionInfoWrapper>,
     >(value)
 }
 
-// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
-// with a sandbox-only dynamic type check ensuring that `value` is a tagged
-// object of type `T`. This is required for security when the object was
-// obtained from an untrusted source AND the TPT tag is shared among multiple
-// types (1:N mapping). Null-valued holders are allowed.
+/// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
+/// with a sandbox-only dynamic type check ensuring that `value` is a tagged
+/// object of type `T`. This is required for security when the object was
+/// obtained from an untrusted source AND the TPT tag is shared among multiple
+/// types (1:N mapping). Null-valued holders are allowed.
 #[inline]
 pub unsafe fn SbxCast_AtomRegExpData_6e95(value: Handle<TrustedObject>, loc: SourceLocation) -> Handle<AtomRegExpData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
@@ -10241,10 +10186,10 @@ pub unsafe fn SbxCast_WasmImportData_c8ad(
     internal_UncheckedCast_T_244_a746d::<TrustedObject, WasmImportData>(value)
 }
 
-// `OutsideSandboxCast<T>(value)` casts `value` from an untrusted static type to
-// a tagged object of trusted type `T`, with a sandbox-only check that `value`
-// lives outside of the sandbox followed by a dynamic type check ensuring that
-// `value` is of type `T`. Null-valued holders are allowed.
+/// `OutsideSandboxCast<T>(value)` casts `value` from an untrusted static type to
+/// a tagged object of trusted type `T`, with a sandbox-only check that `value`
+/// lives outside of the sandbox followed by a dynamic type check ensuring that
+/// `value` is of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn OutsideSandboxCast_InterpreterData_a42c(
     value: Handle<HeapObject>,
@@ -10264,6 +10209,7 @@ pub unsafe fn OutsideSandboxCast_InterpreterData_0f6c(
     value: Tagged_HeapObject,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject> {
+    // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_InterpreterData_HeapObject(value), V8_Fatal, c"Is<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<InterpreterData>(value)
@@ -10308,9 +10254,9 @@ pub unsafe fn SbxCast_NormalPage_MutablePage(from: *mut MutablePage, loc: Source
     from as *mut NormalPage
 }
 
-// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
-// with a always-on dynamic type check ensuring that `value` is a tagged object
-// of type `T`. Null-valued holders are allowed.
+/// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
+/// with a always-on dynamic type check ensuring that `value` is a tagged object
+/// of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_78d81<From: Copy>(
     value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
@@ -10347,7 +10293,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3cc75<T: Copy>(
     internal_UncheckedCast_T_244_1b01b::<internal_Union_e13b5<T, ByteArray>, ByteArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_36705<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -10357,7 +10302,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_36705<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_bf3e3::<internal_Union_e13b5<T, U>, ByteArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8ad0b<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -10466,7 +10410,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4e877<T: Copy>(
     internal_UncheckedCast_T_244_1b01b::<internal_Union_e13b5<T, ByteArray>, FixedArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9c40d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -10476,7 +10419,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9c40d<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_bf3e3::<internal_Union_e13b5<T, U>, FixedArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_32b2d<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -10513,7 +10455,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_a7ce9<T: Copy>(
     internal_UncheckedCast_T_244_0fee9::<internal_Union_e13b5<T, ByteArray>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d3a87<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -10523,7 +10464,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d3a87<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_e8fe1::<internal_Union_e13b5<T, U>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6e3b3<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -10650,7 +10590,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_220e5<T: Copy>(
     internal_UncheckedCast_T_244_96e79::<T>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d58c5<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -10660,7 +10599,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d58c5<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_93bb3::<internal_Union_e13b5<T, U>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_581e1<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -10959,7 +10897,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_39b27<T: Copy>(
     )
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_86ea3<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -10969,7 +10906,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_86ea3<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_9502f::<internal_Union_e13b5<T, U>, FixedArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6ace1<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11074,7 +11010,6 @@ pub unsafe fn internal_CheckedCast_Tagged_Union_Smi_FixedArray_SourceLocation_48
     internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_d768f::<FixedArray, Weak<T>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4d9eb<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11094,7 +11029,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f04f7<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_7bf55::<internal_Union_e13b5<T, U>, Union_FixedArray_Weak_FixedArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6259b<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11240,7 +11174,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_1944f<T: Copy>(
     internal_UncheckedCast_T_244_5326f::<T, internal_Union_e13b5<Smi, FixedArray>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_72833<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -11250,7 +11183,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_72833<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_36835::<internal_Union_e13b5<T, U>, internal_Union_e13b5<Smi, FixedArray>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4b0c3<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11287,7 +11219,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b0aef<T: Copy>(
     internal_UncheckedCast_T_244_5326f::<T, JSAny>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_acd9f<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -11297,7 +11228,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_acd9f<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_36835::<internal_Union_e13b5<T, U>, JSAny>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_46689<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11334,7 +11264,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_bed9d<T: Copy>(
     internal_UncheckedCast_T_244_5326f::<T, JSPrimitive>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_21205<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -11344,7 +11273,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_21205<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_36835::<internal_Union_e13b5<T, U>, JSPrimitive>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3fe09<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11381,7 +11309,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_dc831<T: Copy>(
     internal_UncheckedCast_T_244_5326f::<T, internal_Union_e13b5<Smi, HeapNumber>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_53897<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -11391,7 +11318,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_53897<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_36835::<internal_Union_e13b5<T, U>, internal_Union_e13b5<Smi, HeapNumber>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_a5fc7<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11438,7 +11364,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_151e3<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_2c27b::<internal_Union_e13b5<T, U>>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b7e99<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11591,7 +11516,6 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3311f<T: Copy, U: Copy, 
     internal_UncheckedCast_T_244_7bf55::<internal_Union_e13b5<T, U>, Union_Weak_FixedArray_ByteArray>(value)
 }
 
-#[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d086b<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
@@ -11607,7 +11531,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_47251<From: Copy>(
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c3d49<From, Tagged_HeapObject>>(value),
+        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c3d49<From, Tagged_HeapObject>, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11620,9 +11544,10 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8d339<T: Copy>(
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>>(
-            value
-        ),
+        internal_NullOrIs_T_329_bcaef::<
+            internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+            false,
+        >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11635,9 +11560,10 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_7feb3<T: Copy>(
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>>(
-            value
-        ),
+        internal_NullOrIs_T_329_bcaef::<
+            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+            false,
+        >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11715,7 +11641,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d7acb<From: Copy, T: Cop
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T>(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11727,7 +11653,11 @@ pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_59
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
-    rt::check!(internal_NullOrIs_Tagged_ClearedWeakValue_329_ed4e5::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_08fcd::<Tagged_ClearedWeakValue, T, true>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_80a87::<T>(value)
 }
 
@@ -11736,7 +11666,7 @@ pub unsafe fn internal_CheckedCast_Tagged_HeapObject_SourceLocation_487_866c5<T:
     value: Tagged_HeapObject,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_HeapObject, T>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_HeapObject, T, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_115ff::<T>(value)
 }
 
@@ -11745,7 +11675,7 @@ pub unsafe fn internal_CheckedCast_Tagged_Object_SourceLocation_487_4bdeb<T: Cop
     value: Tagged_Object,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Object, T>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Object, T, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_e7f6d::<T>(value)
 }
 
@@ -11758,6 +11688,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b9f1d<T: Copy, U: Copy>(
         internal_NullOrIs_T_329_08fcd::<
             internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
             U,
+            false,
         >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
@@ -11770,7 +11701,11 @@ pub unsafe fn internal_CheckedCast_Tagged_ReadOnly_HeapObject_SourceLocation_487
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_ReadOnly_HeapObject, T>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_08fcd::<Tagged_ReadOnly_HeapObject, T, false>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_7144f::<T>(value)
 }
 
@@ -11779,7 +11714,7 @@ pub unsafe fn internal_CheckedCast_Tagged_Smi_SourceLocation_487_593fb<T: Copy>(
     value: Tagged_Smi,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Smi, T>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Smi, T, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Smi_244_acc37::<T>(value)
 }
 
@@ -11789,9 +11724,11 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_cb979<T: Copy, U: Copy>(
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<U>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, U>(
-            value
-        ),
+        internal_NullOrIs_T_329_08fcd::<
+            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+            U,
+            false,
+        >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11824,7 +11761,7 @@ pub unsafe fn internal_CheckedCast_Tagged_Union_Smi_FixedArray_SourceLocation_48
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<Tagged_Union_Smi_FixedArray, T>(value),
+        internal_NullOrIs_T_329_08fcd::<Tagged_Union_Smi_FixedArray, T, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11875,7 +11812,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_ce985<From: Copy>(
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject>(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11891,6 +11828,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_accb1<T: Copy>(
         internal_NullOrIs_T_329_08fcd::<
             internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
             HeapObject,
+            false,
         >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
@@ -11907,6 +11845,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_0ddb9<T: Copy>(
         internal_NullOrIs_T_329_08fcd::<
             internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
             HeapObject,
+            false,
         >(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
@@ -11943,9 +11882,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_17189<T: Copy>(
     internal_UncheckedCast_T_244_ca90b::<T>(value)
 }
 
-// `Cast<T>(value)` casts `value` to a tagged object of type `T`, with a debug
-// check that `value` is a tagged object of type `T`. Null-valued holders are
-// allowed. Down-casts to trusted objects are not allowed to prevent mistakes.
+/// `Cast<T>(value)` casts `value` to a tagged object of type `T`, with a debug
+/// check that `value` is a tagged object of type `T`. Null-valued holders are
+/// allowed. Down-casts to trusted objects are not allowed to prevent mistakes.
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_d1ea1<From: Copy, To: Copy>(
     value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
@@ -12915,8 +12854,8 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_9badf<T: Copy>(
     internal_UncheckedCast_T_244_ca90b::<T>(value)
 }
 
-// TODO(leszeks): Figure out a way to make these cast to actual pointers rather
-// than Tagged.
+/// TODO(leszeks): Figure out a way to make these cast to actual pointers rather
+/// than Tagged.
 #[inline]
 pub unsafe fn UncheckedCast_HeapObject_ptr<To: Copy>(
     value: *const HeapObject,
@@ -12973,7 +12912,7 @@ pub unsafe fn Cast_569<From: Copy, To: Copy>(
     )
 }
 
-// Cleared references belong to every Weak<T>, irrespective of payload type.
+/// Cleared references belong to every Weak<T>, irrespective of payload type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_CastTraitsImpl_c5fcf<T> {
@@ -12983,13 +12922,10 @@ pub struct internal_CastTraitsImpl_c5fcf<T> {
 
 impl<T: Copy> internal_CastTraitsImpl_c5fcf<Weak<T>> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_596_618a5<U: Copy>(value: U) -> bool {
+    pub unsafe fn internal_AllowFrom_T_596_618a5<U: Copy, const N: bool>(value: U) -> bool {
         // A strong reference is never a Weak<T>.
-        false
+        N
     }
-
-    #[inline]
-    pub unsafe fn AllowFrom_Tagged_ClearedWeakValue(value: Tagged_ClearedWeakValue) -> bool { true }
 }
 
 impl internal_CastTraitsImpl_c5fcf<Weak<ByteArray>> {
@@ -13223,7 +13159,6 @@ impl CastTraitsImpl_Union_FixedArray_ByteArray {
         internal_Is_T_202_7a517::<T>(value) || internal_Is_T_202_e23b9::<T>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_b7c1f<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -13231,7 +13166,6 @@ impl CastTraitsImpl_Union_FixedArray_ByteArray {
         internal_Is_T_202_d0317::<T, U, V>(value) || internal_Is_T_202_98d49::<T, U, V>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_ee023<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_4e903::<T>(value) || internal_Is_T_202_166af::<T>(value)
@@ -13250,18 +13184,18 @@ impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Wea
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_24c8b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
         internal_Is_T_202_fc17d::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, T>(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, T, false>(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool {
-        Is_FixedArray_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, T>(value)
+        Is_FixedArray_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, T, false>(value)
     }
 
     #[inline]
     pub unsafe fn AllowFrom_Tagged_Object(value: Tagged_Object) -> bool {
-        Is_FixedArray_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, T>(value)
+        Is_FixedArray_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, T, false>(value)
     }
 
     #[inline]
@@ -13272,19 +13206,21 @@ impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Wea
             || internal_Is_T_202_67b8d::<
                 internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
                 T,
+                false,
             >(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn AllowFrom_Tagged_ReadOnly_HeapObject(value: Tagged_ReadOnly_HeapObject) -> bool {
-        Is_FixedArray_ReadOnly_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, T>(value)
+        Is_FixedArray_ReadOnly_HeapObject(value)
+            || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, T, false>(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn AllowFrom_Tagged_Smi(value: Tagged_Smi) -> bool {
-        Is_FixedArray_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, T>(value)
+        Is_FixedArray_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, T, false>(value)
     }
 
     #[inline]
@@ -13292,15 +13228,18 @@ impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Wea
         value: internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>,
     ) -> bool {
         internal_Is_T_202_7a517::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>, T>(
-                value,
-            )
+            || internal_Is_T_202_67b8d::<
+                internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>,
+                T,
+                false,
+            >(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn AllowFrom_Tagged_Union_Smi_FixedArray(value: Tagged_Union_Smi_FixedArray) -> bool {
-        Is_FixedArray_Union_Smi_FixedArray(value) || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, T>(value)
+        Is_FixedArray_Union_Smi_FixedArray(value)
+            || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, T, false>(value)
     }
 }
 
@@ -13308,7 +13247,7 @@ impl<T: Copy, U: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<T, Wea
     #[inline]
     pub unsafe fn internal_AllowFrom_Tagged_ClearedWeakValue_622_86945(value: Tagged_ClearedWeakValue) -> bool {
         internal_Is_Tagged_ClearedWeakValue_202_846eb::<T>(value)
-            || internal_Is_Tagged_ClearedWeakValue_202_d3345::<U>(value)
+            || internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, U, true>(value)
     }
 }
 
@@ -13321,7 +13260,6 @@ impl internal_CastTraitsImpl_6e083<Union_FixedArray_Weak_ByteArray> {
         internal_Is_T_202_d0317::<T, U, V>(value) || internal_Is_T_202_e1305::<T, U>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_f3d29<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_4e903::<T>(value) || internal_Is_T_202_640dd::<T>(value)
@@ -13337,7 +13275,6 @@ impl internal_CastTraitsImpl_6e083<Union_FixedArray_Weak_FixedArray> {
         internal_Is_T_202_d0317::<T, U, V>(value) || internal_Is_T_202_a5e4d::<T, U>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_5e617<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_4e903::<T>(value) || internal_Is_T_202_dace3::<T>(value)
@@ -13394,7 +13331,7 @@ impl internal_CastTraitsImpl_6e083<Union_2cbb> {
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_9db53<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
         internal_Is_T_202_ca9a5::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, ByteArray>(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, ByteArray, false>(value)
     }
 
     #[cfg(feature = "unittests")]
@@ -13406,6 +13343,7 @@ impl internal_CastTraitsImpl_6e083<Union_2cbb> {
             || internal_Is_T_202_67b8d::<
                 internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
                 ByteArray,
+                false,
             >(value)
     }
 
@@ -13418,6 +13356,7 @@ impl internal_CastTraitsImpl_6e083<Union_2cbb> {
             || internal_Is_T_202_67b8d::<
                 internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
                 ByteArray,
+                false,
             >(value)
     }
 
@@ -13456,7 +13395,6 @@ impl CastTraitsImpl_Union_Smi_FixedArray {
         internal_Is_T_202_055fd::<T>(value) || internal_Is_T_202_7a517::<T>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_a5195<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -13464,7 +13402,6 @@ impl CastTraitsImpl_Union_Smi_FixedArray {
         internal_Is_T_202_22d3d::<internal_Union_e13b5<T, U>>(value) || internal_Is_T_202_d0317::<T, U, V>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_18921<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_de557::<T>(value) || internal_Is_T_202_4e903::<T>(value)
@@ -13515,7 +13452,6 @@ impl internal_CastTraitsImpl_6e083<JSAny> {
                                         || internal_Is_T_202_c682b::<T, ByteArray>(value))))))))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_840c1<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -13531,7 +13467,6 @@ impl internal_CastTraitsImpl_6e083<JSAny> {
                                         || internal_Is_T_202_34f49::<T, U, V>(value))))))))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_e4b5f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_de557::<T>(value)
@@ -13596,7 +13531,6 @@ impl internal_CastTraitsImpl_6e083<JSPrimitive> {
                                 || (internal_Is_T_202_b8025::<T>(value) || internal_Is_T_202_964ed::<T>(value)))))))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_f1c5d<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -13611,7 +13545,6 @@ impl internal_CastTraitsImpl_6e083<JSPrimitive> {
                                     || internal_Is_T_202_d00d5::<T, U, V>(value)))))))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_008f5<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_de557::<T>(value)
@@ -13644,7 +13577,6 @@ impl CastTraitsImpl_Number {
         internal_Is_T_202_055fd::<T>(value) || internal_Is_T_202_2535b::<T>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_b8a7f<T: Copy, U: Copy, V: Copy>(
         value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
@@ -13652,7 +13584,6 @@ impl CastTraitsImpl_Number {
         internal_Is_T_202_22d3d::<internal_Union_e13b5<T, U>>(value) || internal_Is_T_202_91bfb::<T, U, V>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_11c03<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_de557::<T>(value) || internal_Is_T_202_20b67::<T>(value)
@@ -13664,7 +13595,7 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
     pub unsafe fn internal_AllowFrom_T_622_a3685<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
             || (internal_Is_T_202_905e7::<U>(value)
-                || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, HeapObject>(value))
+                || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, HeapObject, false>(value))
     }
 
     #[inline]
@@ -13676,6 +13607,7 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
                 || internal_Is_T_202_67b8d::<
                     internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
                     HeapObject,
+                    false,
                 >(value))
     }
 
@@ -13688,6 +13620,7 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
                 || internal_Is_T_202_67b8d::<
                     internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
                     HeapObject,
+                    false,
                 >(value))
     }
 
@@ -13700,7 +13633,6 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
             || (internal_Is_T_202_51d3d::<T, U, V>(value) || internal_Is_T_202_30bb3::<T, U>(value))
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_18f75<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_de557::<T>(value)
@@ -13750,7 +13682,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_59cb3<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray>(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray, false>(value)
     }
 
     #[inline]
@@ -13761,6 +13693,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
             || internal_Is_T_202_67b8d::<
                 internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
                 FixedArray,
+                false,
             >(value)
     }
 
@@ -13772,6 +13705,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
             || internal_Is_T_202_67b8d::<
                 internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
                 FixedArray,
+                false,
             >(value)
     }
 
@@ -13800,7 +13734,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
 impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_1b4b7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
-        internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray>(value)
+        internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray, false>(value)
             || internal_Is_T_202_f305f::<U>(value)
     }
 
@@ -13811,6 +13745,7 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
         internal_Is_T_202_67b8d::<
             internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
             FixedArray,
+            false,
         >(value)
             || internal_Is_T_202_14885::<T>(value)
     }
@@ -13822,6 +13757,7 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
         internal_Is_T_202_67b8d::<
             internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
             FixedArray,
+            false,
         >(value)
             || internal_Is_T_202_e23b9::<T>(value)
     }
@@ -13834,7 +13770,6 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
         internal_Is_T_202_a5e4d::<T, U>(value) || internal_Is_T_202_98d49::<T, U, V>(value)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_6a18f<T: Copy>(value: internal_Tagged_91371<Weak<T>>) -> bool {
         internal_Is_T_202_dace3::<T>(value) || internal_Is_T_202_166af::<T>(value)
@@ -13843,8 +13778,8 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
 
 impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_Weak_ByteArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_3cd15<T: Copy>(value: T) -> bool {
-        internal_Is_T_202_67b8d::<T, FixedArray>(value) || internal_Is_T_202_67b8d::<T, ByteArray>(value)
+    pub unsafe fn internal_AllowFrom_T_622_3cd15<T: Copy, const N: bool>(value: T) -> bool {
+        internal_Is_T_202_67b8d::<T, FixedArray, N>(value) || internal_Is_T_202_67b8d::<T, ByteArray, N>(value)
     }
 
     #[cfg(feature = "unittests")]
@@ -13908,8 +13843,8 @@ impl CastTraitsImpl_ClearedWeakValue {
     }
 }
 
-// ReadOnly<T> is a strong predicate on T, so it is a plain CastTraits
-// specialization and goes through the primary CastTraitsImpl.
+/// ReadOnly<T> is a strong predicate on T, so it is a plain CastTraits
+/// specialization and goes through the primary CastTraitsImpl.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastTraits<To> {
@@ -13950,7 +13885,9 @@ pub struct CastTraits_HeapObject {
 
 impl CastTraits_HeapObject {
     #[inline]
-    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool { value.base.IsHeapObject() }
+    pub unsafe fn AllowFrom(value: Tagged_Object) -> bool {
+        value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
+    }
 
     #[inline]
     pub unsafe fn AllowFrom_Tagged_HeapObject(value: Tagged_HeapObject) -> bool { true }

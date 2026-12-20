@@ -203,6 +203,8 @@ impl GlobalSafepointTest_Interrupt_Test {
             Semaphore::Signal(sema_execute_start as *mut Semaphore);
         }
         {
+            // Test that a global safepoint interrupts threads infinitely looping in JS.
+
             // This wait is a big hack to increase the likelihood that the infinite
             // looper threads will have entered into a steady state of infinitely
             // looping. Otherwise the safepoint may be reached during allocation, such

@@ -21,6 +21,8 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 
 impl<const A0: i32> Arguments_ChangeValueScope<A0> {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, args: *mut Arguments<A0>, index: i32, value: Tagged_Object) -> Self {
         let mut this = Self { location_: (*args).address_of_arg_at(index), old_value_: DirectHandle::<Object>::new() };
@@ -77,6 +79,21 @@ impl Arguments<0> {
     }
 }
 
+// Arguments provides access to runtime call parameters.
+//
+// It uses the fact that the instance fields of Arguments
+// (length_, arguments_) are "overlayed" with the parameters
+// (no. of parameters, and the parameter pointer) passed so
+// that inside the C++ function, the parameters passed can
+// be accessed conveniently:
+//
+//   Object Runtime_function(Arguments args) {
+//     ... use args[i] here ...
+//   }
+//
+// Note that length_ (whose value is in the integer range) is defined
+// as intptr_t to provide endian-neutrality on 64-bit archs.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Arguments<const A0: i32> {
@@ -84,7 +101,7 @@ pub struct Arguments<const A0: i32> {
     pub arguments_: *mut usize,
 }
 
-// Scope to temporarily change the value of an argument.
+/// Scope to temporarily change the value of an argument.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Arguments_ChangeValueScope<const A0: i32> {
@@ -110,11 +127,15 @@ impl<const A0: i32> Arguments<A0> {
 
     #[inline(always)]
     pub unsafe fn address_of_arg_at(self, index: i32) -> *mut usize {
+        // Corruption of certain heap objects (see e.g. crbug.com/1507223) can lead
+        // to OOB arguments access, and therefore OOB stack access. This SBXCHECK
+        // defends against that.
         let _cmp = CmpLTImpl_u32_u32(index as u32, self.length_ as u32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(index) < static_cast<uint32_t>(length_)");
         self.address_of_arg_at_unchecked(index)
     }
 
+    /// Get the total number of arguments including the receiver.
     #[inline(always)]
     pub unsafe fn length(self) -> i32 { self.length_ as i32 }
 
@@ -136,6 +157,8 @@ impl<const A0: i32> Arguments<A0> {
 }
 
 impl Arguments<1> {
+    /// Allowed for callers that only compute a past-the-end address and do not
+    /// dereference it (e.g. BuiltinArguments::address_of_first_argument).
     #[inline(always)]
     pub unsafe fn address_of_arg_at_or_end(self, index: i32) -> *mut usize {
         let _cmp = CmpLEImpl_u32_u32(index as u32, self.length_ as u32);

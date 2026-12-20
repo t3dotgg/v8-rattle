@@ -11,13 +11,13 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl ObjectLock {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn Lock(isolate: *mut Isolate, heap_object: Tagged_HeapObject) {
         Mutex::Lock(MutablePage::object_mutex(MutablePage::FromHeapObject(isolate, heap_object)));
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn Unlock(isolate: *mut Isolate, heap_object: Tagged_HeapObject) {
         Mutex::Unlock(MutablePage::object_mutex(MutablePage::FromHeapObject(isolate, heap_object)));

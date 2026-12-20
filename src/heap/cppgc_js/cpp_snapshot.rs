@@ -597,7 +597,7 @@ impl GraphBuildingVisitor {
         string::ctor(&raw mut (*this).edge_name_);
     }
 
-    // C++ handling.
+    /// C++ handling.
     #[inline]
     pub unsafe fn Visit_void_ptr(this: *mut Self, p1: *const rt::c_void, desc: TraceDescriptor) {
         CppGraphBuilderImpl::AddEdge(
@@ -669,7 +669,7 @@ impl GraphBuildingVisitor {
         CppGraphBuilderImpl::AddEphemeronEdge((*this).graph_builder_, *(*this).parent_scope_, key_scope, value_header);
     }
 
-    // JS handling.
+    /// JS handling.
     #[inline]
     pub unsafe fn Visit(this: *mut Self, ref_: *const TracedReferenceBase) {
         CppGraphBuilderImpl::AddEdge_TracedReferenceBase_ref(
@@ -862,7 +862,7 @@ impl PrePassVisitor {
     }
 }
 
-// Pre-pass to discover wrappers and weak containers before building edges.
+/// Pre-pass to discover wrappers and weak containers before building edges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrePassIterator {
@@ -890,7 +890,7 @@ impl PrePassIterator {
     }
 }
 
-// Iterating live objects to create nodes and add edges.
+/// Iterating live objects to create nodes and add edges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveObjectsIterator {
@@ -1083,10 +1083,12 @@ impl CppGraphBuilderImpl {
             &raw_hash_set_cc36::end::<map_slot_type<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>(
                 &raw mut (*this).wrapper_map_.base.base,
             ),
-        ) && {
-            let this_1 = &raw const (*raw_hash_set_cc36_iterator::op_arrow(&raw const it)).second.v8_object.base;
-            (*this_1).op_eq::<1>(object.base.base)
-        } {
+        ) && (*raw_hash_set_cc36_iterator::op_arrow(&raw const it))
+            .second
+            .v8_object
+            .base
+            .op_eq::<1>(object.base.base)
+        {
             // The C++ object is already merged into a wrapper node. Avoid adding a
             // bogus self-edge on the wrapper node.
             return;
@@ -1107,7 +1109,7 @@ impl CppGraphBuilderImpl {
     }
 }
 
-// Visitor adds edges from native stack roots to objects.
+/// Visitor adds edges from native stack roots to objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphBuildingStackVisitor {
@@ -1401,7 +1403,8 @@ impl CppGraphBuilderImpl {
 }
 
 impl CppGraphBuilder {
-    // static
+    /// Add the C++ snapshot directly to the heap snapshot. See CppGraphBuilderImpl
+    /// for algorithm internals.
     pub unsafe fn Run(
         cpp_heap: *mut CppHeap,
         generator: *mut HeapSnapshotGenerator,

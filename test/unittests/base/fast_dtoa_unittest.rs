@@ -53,8 +53,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 
 pub const kBufferSize: i32 = 100;
 
-// Removes trailing '0' digits (modifies {representation}). Can create an empty
-// string if all digits are 0.
+/// Removes trailing '0' digits (modifies {representation}). Can create an empty
+/// string if all digits are 0.
 pub unsafe fn TrimRepresentation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len.wrapping_sub(1)) as u8 == b'0' {
@@ -201,6 +201,7 @@ impl FastDtoaTest_FastDtoaShortestVariousDoubles_Test {
             &raw mut point,
         ) as i32;
         if status != 0 {
+            // Not all FastDtoa variants manage to compute this number.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"35844466002796428".as_ptr(), buffer.begin()));
             rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"35844466002796428\", buffer.begin())");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(299, point);
@@ -825,8 +826,13 @@ impl FastDtoaTest_FastDtoaGayPrecision_Test {
             }
             i = i.wrapping_add(1);
         }
+        // The precomputed numbers contain many entries with many requested
+        // digits. These have a high failure rate and we therefore expect a lower
+        // success rate than for the shortest representation.
         let _cmp = CmpGTImpl_f64_f64(succeeded as f64 * 1.0 / total as f64, 0.85);
         rt::check!(_cmp, V8_Fatal, c"succeeded * 1.0 / total > 0.85");
+        // However with less than 15 digits almost the algorithm should almost always
+        // succeed.
         let _cmp = CmpGTImpl_f64_f64(succeeded_15 as f64 * 1.0 / total_15 as f64, 0.9999);
         rt::check!(_cmp, V8_Fatal, c"succeeded_15 * 1.0 / total_15 > 0.9999");
     }

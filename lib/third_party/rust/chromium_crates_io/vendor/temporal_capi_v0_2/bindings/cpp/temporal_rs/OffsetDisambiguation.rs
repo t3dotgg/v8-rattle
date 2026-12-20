@@ -29,7 +29,7 @@ impl temporal_rs_OffsetDisambiguation {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Use } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: OffsetDisambiguation_Value) -> Self { Self { value: v } }
 

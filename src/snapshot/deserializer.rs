@@ -144,10 +144,12 @@ use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 
-// A SlotAccessor for a slot in a HeapObject, which abstracts the slot
-// operations done by the deserializer in a way which is GC-safe. In particular,
-// rather than an absolute slot address, this accessor holds a Handle to the
-// HeapObject, which is updated if the HeapObject moves.
+// Has to be the last include (doesn't have include guards)
+
+/// A SlotAccessor for a slot in a HeapObject, which abstracts the slot
+/// operations done by the deserializer in a way which is GC-safe. In particular,
+/// rather than an absolute slot address, this accessor holds a Handle to the
+/// HeapObject, which is updated if the HeapObject moves.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotAccessorForHeapObject {
@@ -184,8 +186,8 @@ impl SlotAccessorForHeapObject {
     #[inline]
     pub unsafe fn offset(self) -> i32 { self.offset_ }
 
-    // Writes the given value to this slot, with an offset (e.g. for repeat
-    // writes). Returns the number of slots written (which is one).
+    /// Writes the given value to this slot, with an offset (e.g. for repeat
+    /// writes). Returns the number of slots written (which is one).
     #[inline]
     pub unsafe fn Write(
         this: *mut Self,
@@ -235,6 +237,9 @@ impl SlotAccessorForHeapObject {
 
     #[inline]
     pub unsafe fn WriteTrustedPointerTo(this: *mut Self, value: Tagged_HeapObject, mode: WriteBarrierMode) -> i32 {
+        // Only ExposedTrustedObjects can be referenced via indirect pointers, so
+        // we must have one of these objects here. See the comments in
+        // trusted-object.h for more details.
         let object = TrustedCast_Tagged_HeapObject::<ExposedTrustedObject>(value, SourceLocation::CurrentIfDebug());
         let instance_type = Map::instance_type(HeapObject::map(value.op_arrow()).op_arrow());
         let shared = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(HeapLayout::InAnySharedSpace(value));
@@ -269,7 +274,7 @@ impl SlotAccessorForHeapObject {
     pub unsafe fn new(object: Handle<HeapObject>, offset: i32) -> Self { Self { object_: object, offset_: offset } }
 }
 
-// A SlotAccessor for absolute full slot addresses.
+/// A SlotAccessor for absolute full slot addresses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotAccessorForRootSlots {
@@ -294,8 +299,8 @@ impl SlotAccessorForRootSlots {
     #[inline]
     pub unsafe fn offset(self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
 
-    // Writes the given value to this slot, with an offset (e.g. for repeat
-    // writes). Returns the number of slots written (which is one).
+    /// Writes the given value to this slot, with an offset (e.g. for repeat
+    /// writes). Returns the number of slots written (which is one).
     #[inline]
     pub unsafe fn Write(this: *mut Self, value: Tagged_MaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
         let current_slot = (*this).slot().base.internal_op_add_u32_const_ef7a4(slot_offset as u32);
@@ -347,8 +352,8 @@ impl SlotAccessorForRootSlots {
     }
 }
 
-// A SlotAccessor for creating a Handle, which saves a Handle allocation when
-// a Handle already exists.
+/// A SlotAccessor for creating a Handle, which saves a Handle allocation when
+/// a Handle already exists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlotAccessorForHandle<IsolateT> {
@@ -470,6 +475,14 @@ impl Deserializer<Isolate> {
         let mut owning_table: *mut ExternalPointerTable = std::ptr::null_mut::<ExternalPointerTable>();
         let mut original_handle = kNullExternalPointerHandle;
         if IsManagedExternalPointerType(TagRange::new(tag)) {
+            // This can currently only happen during snapshot stress mode as we cannot
+            // normally serialized managed resources. In snapshot stress mode, the new
+            // isolate will be destroyed and the old isolate (really, the old isolate's
+            // external pointer table) therefore effectively retains ownership of the
+            // resource. As such, we need to save and restore the relevant fields of
+            // the external resource. Once the external pointer table itself destroys
+            // the managed resource when freeing the corresponding table entry, this
+            // workaround can be removed again.
             managed_resource = value as *mut ExternalPointerTable_ManagedResource;
             owning_table = (*managed_resource).owning_table_;
             original_handle = (*managed_resource).ept_entry_;
@@ -496,6 +509,7 @@ impl Deserializer<Isolate> {
         kExternalPointerSlotSize / kTaggedSize
     }
 
+    /// Create a deserializer from a snapshot byte source.
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -594,8 +608,8 @@ impl Deserializer<Isolate> {
         SerializerDeserializer::dtor(this as *mut SerializerDeserializer);
     }
 
-    // This is called on the roots.  It is the driver of the deserialization
-    // process.  It is also called on the body of each function.
+    /// This is called on the roots.  It is the driver of the deserialization
+    /// process.  It is also called on the body of each function.
     pub unsafe fn internal_VisitRootPointers_Root_i8_ptr_FullObjectSlot_FullObjectSlot_2479d(
         this: *mut Self,
         root: Root,
@@ -663,6 +677,7 @@ impl Deserializer<Isolate> {
         }
     }
 
+    /// For code caches. The untrusted section has the root and is read first.
     pub unsafe fn internal_DeserializeUntrustedSection_200c6(this: *mut Self) -> DirectHandle<HeapObject> {
         Self::DeserializeFixedTrustedSection(this);
         let result = Self::internal_ReadObject_c7ca2(this);
@@ -781,7 +796,7 @@ impl Deserializer<Isolate> {
         }
     }
 
-    // Should be called only on the main thread (not thread safe).
+    /// Should be called only on the main thread (not thread safe).
     pub unsafe fn internal_PostProcessNewJSReceiver_Tagged_Map_DirectHandle_JSReceiver_InstanceType_9528c(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -901,6 +916,7 @@ impl Deserializer<Isolate> {
         }
     }
 
+    /// Special handling for serialized code like hooking up internalized strings.
     pub unsafe fn internal_PostProcessNewObject_DirectHandle_Map_Handle_HeapObject_SnapshotSpac_7c652(
         this: *mut Self,
         map: DirectHandle<Map>,
@@ -978,6 +994,9 @@ impl Deserializer<Isolate> {
                             obj, SourceLocation::CurrentIfDebug()
                         )),
                     );
+                } else {
+                    // We dont defer ByteArray because JSTypedArray needs the base_pointer
+                    // ByteArray immediately if it's on heap.
                 }
             }
         }
@@ -1135,6 +1154,9 @@ impl Deserializer<Isolate> {
     }
 
     pub unsafe fn internal_ReadObject_SnapshotSpace_e3f7e(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> {
+        // The map can't be a forward ref. If you want the map to be a forward ref,
+        // then you're probably serializing the meta-map, in which case you want to
+        // use the kNewContextlessMetaMap/kNewContextfulMetaMap bytecode.
         let map = internal_Cast_T_SourceLocation_520_cef79::<HeapObject, Map>(
             Self::internal_ReadObject_c7ca2(this),
             SourceLocation::CurrentIfDebug(),
@@ -1159,6 +1181,26 @@ impl Deserializer<Isolate> {
                 allocation = FactoryBase::<Factory>::internal_RefineAllocationTypeForInPlaceInternalizableString_AllocationType_Tagged_Map_e822e(Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>, allocation, map.internal_op_deref_const_6bcd5());
             }
         }
+        // Filling an object's fields can cause GCs and heap walks, so this object has
+        // to be in a 'sufficiently initialised' state by the time the next allocation
+        // can happen. For this to be the case, the object is carefully deserialized
+        // as follows:
+        //   * The space for the object is allocated.
+        //   * The map is set on the object so that the GC knows what type the object
+        //     has.
+        //   * The rest of the object is filled with a fixed Smi value
+        //     - This is a Smi so that tagged fields become initialized to a valid
+        //       tagged value.
+        //     - It's a fixed value, "Smi::uninitialized_deserialization_value()", so
+        //       that we can DCHECK for it when reading objects that are assumed to be
+        //       partially initialized objects.
+        //   * The fields of the object are deserialized in order, under the
+        //     assumption that objects are laid out in such a way that any fields
+        //     required for object iteration (e.g. length fields) are deserialized
+        //     before fields with objects.
+        //     - We ensure this is the case by DCHECKing on object allocation that the
+        //       previously allocated object has a valid size (see `Allocate`).
+
         let in_shared_space =
             StrongAlias::<InSharedSpaceTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation));
         let raw_obj = Self::internal_Allocate_AllocationType_u32_AllocationAlignment_efbd7(
@@ -1269,6 +1311,7 @@ impl Deserializer<Isolate> {
                 ),
             );
         }
+        // Set the instance-type manually, to allow backrefs to read it.
         Map::set_instance_type(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj.internal_op_deref_const_34859()).op_arrow(),
             instance_type,
@@ -1370,6 +1413,10 @@ impl Deserializer<Isolate> {
         repeat_count
     }
 
+    // clang-format on
+
+    /// Fills in a heap object's data from start to end (exclusive). Start and end
+    /// are slot indices within the object.
     pub unsafe fn internal_ReadData_Handle_HeapObject_i32_i32_5b9de(
         this: *mut Self,
         object: Handle<HeapObject>,
@@ -1391,6 +1438,8 @@ impl Deserializer<Isolate> {
         rt::check!(_cmp, V8_Fatal, c"current == end_slot_index");
     }
 
+    /// Fills in a contiguous range of full object slots (e.g. root pointers) from
+    /// start to end (exclusive).
     pub unsafe fn internal_ReadData_FullMaybeObjectSlot_FullMaybeObjectSlot_de885(
         this: *mut Self,
         start: FullMaybeObjectSlot,
@@ -1412,6 +1461,9 @@ impl Deserializer<Isolate> {
         rt::check!(_cmp, V8_Fatal, c"current == end");
     }
 
+    /// Helper for ReadData which reads the given bytecode and fills in some heap
+    /// data into the given slot. May fill in zero or multiple slots, so it returns
+    /// the number of slots filled.
     pub unsafe fn ReadSingleBytecodeData_SlotAccessorForHandle_Isolate(
         this: *mut Self,
         data: u8,
@@ -1458,6 +1510,8 @@ impl Deserializer<Isolate> {
                 return Self::ReadResolvePendingForwardRef(this, data, slot_accessor);
             }
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData(this, data, slot_accessor),
@@ -1538,6 +1592,9 @@ impl Deserializer<Isolate> {
             }
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1565,6 +1622,8 @@ impl Deserializer<Isolate> {
             SerializerDeserializer::kRegisterPendingForwardRef => return Self::ReadRegisterPendingForwardRef_SlotAccessorForHeapObject(this, data, slot_accessor),
             SerializerDeserializer::kResolvePendingForwardRef => return Self::ReadResolvePendingForwardRef_SlotAccessorForHeapObject(this, data, slot_accessor),
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData_SlotAccessorForHeapObject(this, data, slot_accessor),
@@ -1589,6 +1648,9 @@ impl Deserializer<Isolate> {
             128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153 | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165 | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177 | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189 | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213 | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 221 | 222 | 223 | 224 | 225 | 226 | 227 | 228 | 229 | 230 | 231 | 232 | 233 | 234 | 235 | 236 | 237 | 238 | 239 | 240 | 241 | 242 | 243 | 244 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 253 | 254 | 255 => return Self::ReadFixedBackref_SlotAccessorForHeapObject(this, data, slot_accessor),
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -1616,6 +1678,8 @@ impl Deserializer<Isolate> {
             SerializerDeserializer::kRegisterPendingForwardRef => return Self::ReadRegisterPendingForwardRef_SlotAccessorForRootSlots(this, data, slot_accessor),
             SerializerDeserializer::kResolvePendingForwardRef => return Self::ReadResolvePendingForwardRef_SlotAccessorForRootSlots(this, data, slot_accessor),
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData_SlotAccessorForRootSlots(this, data, slot_accessor),
@@ -1640,6 +1704,9 @@ impl Deserializer<Isolate> {
             128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153 | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165 | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177 | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189 | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213 | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 221 | 222 | 223 | 224 | 225 | 226 | 227 | 228 | 229 | 230 | 231 | 232 | 233 | 234 | 235 | 236 | 237 | 238 | 239 | 240 | 241 | 242 | 243 | 244 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 253 | 254 | 255 => return Self::ReadFixedBackref_SlotAccessorForRootSlots(this, data, slot_accessor),
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -2575,6 +2642,7 @@ impl Deserializer<Isolate> {
         Self::WriteExternalStringResource_SlotAccessorForRootSlots(this, slot_accessor, reference_id)
     }
 
+    /// Stores a new cppgc wrapper of the resource (an API reference) in the slot.
     pub unsafe fn WriteExternalStringResource_SlotAccessorForHandle_Isolate(
         this: *mut Self,
         slot_accessor: SlotAccessorForHandle<Isolate>,
@@ -2927,6 +2995,7 @@ impl Deserializer<Isolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -3034,6 +3103,7 @@ impl Deserializer<Isolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -3141,6 +3211,7 @@ impl Deserializer<Isolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -3364,6 +3435,7 @@ impl Deserializer<Isolate> {
         ret_
     }
 
+    /// A helper function for ReadData for reading external references.
     #[inline]
     pub unsafe fn internal_ReadExternalReferenceCase_fbbfe(this: *mut Self) -> usize {
         let reference_id = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
@@ -3387,6 +3459,8 @@ impl Deserializer<Isolate> {
         size: u32,
         alignment: AllocationAlignment,
     ) -> Tagged_HeapObject {
+        // The untrusted section can only allocate inside the sandbox. Strings can be
+        // allocated in the shared heap, see ReadObject.
         rt::check!(!Self::InUntrustedSection::<{ deserializer_isolate_section::kTrusted }>(this) || (allocation == allocation_type::kOld || allocation == allocation_type::kSharedOld), V8_Fatal, c"InUntrustedSection() implies allocation == AllocationType::kOld || allocation == AllocationType::kSharedOld");
         let obj = HeapObject::FromAddress(Heap::AllocateRawOrFail(
             Isolate::heap(Self::isolate(this)),
@@ -3580,12 +3654,16 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         desc
     }
 
+    /// This returns the address of an object that has been described in the
+    /// snapshot by object vector index.
     pub unsafe fn GetBackReferencedObject(this: *mut Self) -> Handle<HeapObject> {
         Self::GetBackReferencedObject_u32(this, SnapshotByteSource::GetUint30(&raw mut (*this).source_))
     }
 
     pub unsafe fn GetBackReferencedObject_u32(this: *mut Self, index: u32) -> Handle<HeapObject> {
         let obj = *vector_Handle_HeapObject::op_index(&raw mut (*this).back_refs_, index as usize);
+        // We don't allow ThinStrings in backreferences -- if internalization produces
+        // a thin string, then it should also update the backref handle.
         obj
     }
 
@@ -3595,6 +3673,10 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             DirectHandle::<HeapObject>::internal_new_T_674_f08ef(Self::GetBackReferencedObject_u32(this, index));
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sBackref [%u]\n".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), index));
+            // Don't print the backref object, since it might still be being
+            // initialized.
+            // TODO(leszeks): Have some sort of initialization marker on backrefs to
+            // allow them to be printed when valid.
         }
         Self::WriteHeapPointer(
             this,
@@ -3615,6 +3697,10 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             DirectHandle::<HeapObject>::internal_new_T_674_f08ef(Self::GetBackReferencedObject_u32(this, index));
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sBackref [%u]\n".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), index));
+            // Don't print the backref object, since it might still be being
+            // initialized.
+            // TODO(leszeks): Have some sort of initialization marker on backrefs to
+            // allow them to be printed when valid.
         }
         Self::WriteHeapPointer_SlotAccessorForHeapObject_DirectHandle_HeapObje(
             this,
@@ -3635,6 +3721,10 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             DirectHandle::<HeapObject>::internal_new_T_674_f08ef(Self::GetBackReferencedObject_u32(this, index));
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sBackref [%u]\n".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), index));
+            // Don't print the backref object, since it might still be being
+            // initialized.
+            // TODO(leszeks): Have some sort of initialization marker on backrefs to
+            // allow them to be printed when valid.
         }
         Self::WriteHeapPointer_SlotAccessorForRootSlots_DirectHandle_HeapObjec(
             this,
@@ -3854,6 +3944,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForHandle<IsolateT>,
     ) -> i32 {
+        // Pending forward refs can only be resolved after the heap object's map
+        // field is deserialized; currently they only appear immediately after
+        // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(slot_accessor.object());
         let index = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         let forward_ref = __Cr_vector_a38e9::<
@@ -3888,6 +3981,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
+        // Pending forward refs can only be resolved after the heap object's map
+        // field is deserialized; currently they only appear immediately after
+        // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(slot_accessor.object());
         let index = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         let forward_ref = __Cr_vector_a38e9::<
@@ -3922,6 +4018,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
+        // Pending forward refs can only be resolved after the heap object's map
+        // field is deserialized; currently they only appear immediately after
+        // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(slot_accessor.object());
         let index = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         let forward_ref = __Cr_vector_a38e9::<
@@ -3956,6 +4055,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForHandle<IsolateT>,
     ) -> i32 {
+        // This operation is only supported for tagged-size slots, else we might
+        // become misaligned.
         let size_in_tagged = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
@@ -3981,6 +4082,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
+        // This operation is only supported for tagged-size slots, else we might
+        // become misaligned.
         let size_in_tagged = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
@@ -4006,6 +4109,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
+        // This operation is only supported for tagged-size slots, else we might
+        // become misaligned.
         let size_in_tagged = SnapshotByteSource::GetUint30(&raw mut (*this).source_);
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
@@ -4082,6 +4187,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sWeakPrefix\n".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr()));
         }
+        // We shouldn't have two weak prefixes in a row.
+        // We shouldn't have weak refs without a current object.
         (*this).next_reference_is_weak_ = true;
         0
     }
@@ -4094,6 +4201,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sTrustedPointerPrefix\n".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr()));
         }
+        // We shouldn't have two indirect pointer prefixes in a row.
+        // We shouldn't have a indirect pointer prefix without a current object.
         (*this).next_reference_is_trusted_pointer_ = true;
         0
     }
@@ -4179,6 +4288,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessor,
     ) -> i32 {
         rt::check!(Self::InTrustedSection::<N>(this), V8_Fatal, c"InTrustedSection()");
+        // We shouldn't have two protected pointer prefixes in a row.
+        // We shouldn't have a protected pointer prefix without a current object.
         (*this).next_reference_is_protected_pointer = true;
         0
     }
@@ -4195,7 +4306,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __Cr_vector_a38e9::<
             pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>,
             allocator<pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>>,
-        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1088(
+        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1091(
             &raw mut (*this).trusted_export_refs_,
             index,
             &mut Deserializer_UnresolvedForwardRef::<IsolateT>::new(
@@ -4223,7 +4334,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __Cr_vector_a38e9::<
             pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>,
             allocator<pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>>,
-        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1088(
+        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1091(
             &raw mut (*this).trusted_export_refs_,
             index,
             &mut Deserializer_UnresolvedForwardRef::<IsolateT>::new(
@@ -4251,7 +4362,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __Cr_vector_a38e9::<
             pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>,
             allocator<pair<u32, Deserializer_UnresolvedForwardRef<IsolateT>>>,
-        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1088(
+        >::emplace_back_u32_ref_UnresolvedForwardRef_ref_1091(
             &raw mut (*this).trusted_export_refs_,
             index,
             &mut Deserializer_UnresolvedForwardRef::<IsolateT>::new(
@@ -4302,6 +4413,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let size_in_tagged =
             SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Decode_u8_a5d49::<96>(data) as u32;
         let size_in_slots = size_in_tagged;
+        // kFixedRawData can have kTaggedSize != TSlot::kSlotDataSize when
+        // serializing Smi roots in pointer-compressed builds. In this case, the
+        // size in bytes is unconditionally the (full) slot size.
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
@@ -4330,6 +4444,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let size_in_tagged =
             SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Decode_u8_a5d49::<96>(data) as u32;
         let size_in_slots = size_in_tagged;
+        // kFixedRawData can have kTaggedSize != TSlot::kSlotDataSize when
+        // serializing Smi roots in pointer-compressed builds. In this case, the
+        // size in bytes is unconditionally the (full) slot size.
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
@@ -4358,6 +4475,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let size_in_tagged =
             SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Decode_u8_a5d49::<96>(data) as u32;
         let size_in_slots = (size_in_tagged as usize / (internal_kSlotDataSize_e5c4a / kTaggedSize as usize)) as u32;
+        // kFixedRawData can have kTaggedSize != TSlot::kSlotDataSize when
+        // serializing Smi roots in pointer-compressed builds. In this case, the
+        // size in bytes is unconditionally the (full) slot size.
         if (*v8_flags.p()).trace_deserialization.to_bool() {
             PrintF(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth_, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
@@ -4512,6 +4632,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         )
     }
 
+    /// A helper function for reading external pointer tags.
     pub unsafe fn ReadExternalPointerTag(this: *mut Self) -> ExternalPointerTag {
         SnapshotByteSource::GetUint30(&raw mut (*this).source_) as ExternalPointerTag
     }
@@ -4521,8 +4642,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         trust_level != deserializer_snapshot_trust_level::kTrusted
     }
 
-    // Add an object to back an attached reference. The order to add objects must
-    // mirror the order they are added in the serializer.
+    /// Add an object to back an attached reference. The order to add objects must
+    /// mirror the order they are added in the serializer.
     #[inline]
     pub unsafe fn AddAttachedObject(this: *mut Self, attached_object: DirectHandle<HeapObject>) {
         DirectHandleVector::<HeapObject>::push_back(&raw mut (*this).attached_objects_, attached_object);
@@ -4612,6 +4733,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         DirectHandleVector::<HeapObject>::push_back(&raw mut (*this).to_rehash_, object);
     }
 
+    /// Bytecodes that could corrupt memory outside the sandbox are only allowed in
+    /// the trusted and the combined section.
     #[inline(always)]
     pub unsafe fn InTrustedSection<const N: u8>(this: *const Self) -> bool { ((*this).section_ & N) != 0 }
 
@@ -4653,6 +4776,14 @@ impl Deserializer<LocalIsolate> {
         let mut owning_table: *mut ExternalPointerTable = std::ptr::null_mut::<ExternalPointerTable>();
         let mut original_handle = kNullExternalPointerHandle;
         if IsManagedExternalPointerType(TagRange::new(tag)) {
+            // This can currently only happen during snapshot stress mode as we cannot
+            // normally serialized managed resources. In snapshot stress mode, the new
+            // isolate will be destroyed and the old isolate (really, the old isolate's
+            // external pointer table) therefore effectively retains ownership of the
+            // resource. As such, we need to save and restore the relevant fields of
+            // the external resource. Once the external pointer table itself destroys
+            // the managed resource when freeing the corresponding table entry, this
+            // workaround can be removed again.
             managed_resource = value as *mut ExternalPointerTable_ManagedResource;
             owning_table = (*managed_resource).owning_table_;
             original_handle = (*managed_resource).ept_entry_;
@@ -5051,6 +5182,9 @@ impl Deserializer<LocalIsolate> {
                             obj, SourceLocation::CurrentIfDebug()
                         )),
                     );
+                } else {
+                    // We dont defer ByteArray because JSTypedArray needs the base_pointer
+                    // ByteArray immediately if it's on heap.
                 }
             }
         }
@@ -5208,6 +5342,9 @@ impl Deserializer<LocalIsolate> {
     }
 
     pub unsafe fn internal_ReadObject_SnapshotSpace_196c7(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> {
+        // The map can't be a forward ref. If you want the map to be a forward ref,
+        // then you're probably serializing the meta-map, in which case you want to
+        // use the kNewContextlessMetaMap/kNewContextfulMetaMap bytecode.
         let map = internal_Cast_T_SourceLocation_520_cef79::<HeapObject, Map>(
             Self::internal_ReadObject_05fd5(this),
             SourceLocation::CurrentIfDebug(),
@@ -5232,6 +5369,26 @@ impl Deserializer<LocalIsolate> {
                 allocation = FactoryBase::<LocalFactory>::internal_RefineAllocationTypeForInPlaceInternalizableString_AllocationType_Tagged_Map_26173(LocalIsolate::factory(Self::isolate(this)) as *mut FactoryBase<LocalFactory>, allocation, map.internal_op_deref_const_6bcd5());
             }
         }
+        // Filling an object's fields can cause GCs and heap walks, so this object has
+        // to be in a 'sufficiently initialised' state by the time the next allocation
+        // can happen. For this to be the case, the object is carefully deserialized
+        // as follows:
+        //   * The space for the object is allocated.
+        //   * The map is set on the object so that the GC knows what type the object
+        //     has.
+        //   * The rest of the object is filled with a fixed Smi value
+        //     - This is a Smi so that tagged fields become initialized to a valid
+        //       tagged value.
+        //     - It's a fixed value, "Smi::uninitialized_deserialization_value()", so
+        //       that we can DCHECK for it when reading objects that are assumed to be
+        //       partially initialized objects.
+        //   * The fields of the object are deserialized in order, under the
+        //     assumption that objects are laid out in such a way that any fields
+        //     required for object iteration (e.g. length fields) are deserialized
+        //     before fields with objects.
+        //     - We ensure this is the case by DCHECKing on object allocation that the
+        //       previously allocated object has a valid size (see `Allocate`).
+
         let in_shared_space =
             StrongAlias::<InSharedSpaceTag, bool>::base_new_T_68e01(IsSharedAllocationType(allocation));
         let raw_obj = Self::internal_Allocate_AllocationType_u32_AllocationAlignment_9c57f(
@@ -5342,6 +5499,7 @@ impl Deserializer<LocalIsolate> {
                 ),
             );
         }
+        // Set the instance-type manually, to allow backrefs to read it.
         Map::set_instance_type(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Map>(obj.internal_op_deref_const_34859()).op_arrow(),
             instance_type,
@@ -5529,6 +5687,8 @@ impl Deserializer<LocalIsolate> {
                 return Self::ReadResolvePendingForwardRef(this, data, slot_accessor);
             }
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData(this, data, slot_accessor),
@@ -5611,6 +5771,9 @@ impl Deserializer<LocalIsolate> {
             }
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -5638,6 +5801,8 @@ impl Deserializer<LocalIsolate> {
             SerializerDeserializer::kRegisterPendingForwardRef => return Self::ReadRegisterPendingForwardRef_SlotAccessorForHeapObject(this, data, slot_accessor),
             SerializerDeserializer::kResolvePendingForwardRef => return Self::ReadResolvePendingForwardRef_SlotAccessorForHeapObject(this, data, slot_accessor),
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData_SlotAccessorForHeapObject(this, data, slot_accessor),
@@ -5662,6 +5827,9 @@ impl Deserializer<LocalIsolate> {
             128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153 | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165 | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177 | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189 | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213 | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 221 | 222 | 223 | 224 | 225 | 226 | 227 | 228 | 229 | 230 | 231 | 232 | 233 | 234 | 235 | 236 | 237 | 238 | 239 | 240 | 241 | 242 | 243 | 244 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 253 | 254 | 255 => return Self::ReadFixedBackref_SlotAccessorForHeapObject(this, data, slot_accessor),
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -5689,6 +5857,8 @@ impl Deserializer<LocalIsolate> {
             SerializerDeserializer::kRegisterPendingForwardRef => return Self::ReadRegisterPendingForwardRef_SlotAccessorForRootSlots(this, data, slot_accessor),
             SerializerDeserializer::kResolvePendingForwardRef => return Self::ReadResolvePendingForwardRef_SlotAccessorForRootSlots(this, data, slot_accessor),
             SerializerDeserializer::kSynchronize => {
+                //  If we get here then that indicates that you have a mismatch between
+                //  the number of GC roots when serializing and deserializing.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             SerializerDeserializer::kVariableRawData => return Self::ReadVariableRawData_SlotAccessorForRootSlots(this, data, slot_accessor),
@@ -5713,6 +5883,9 @@ impl Deserializer<LocalIsolate> {
             128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150 | 151 | 152 | 153 | 154 | 155 | 156 | 157 | 158 | 159 | 160 | 161 | 162 | 163 | 164 | 165 | 166 | 167 | 168 | 169 | 170 | 171 | 172 | 173 | 174 | 175 | 176 | 177 | 178 | 179 | 180 | 181 | 182 | 183 | 184 | 185 | 186 | 187 | 188 | 189 | 190 | 191 | 192 | 193 | 194 | 195 | 196 | 197 | 198 | 199 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 209 | 210 | 211 | 212 | 213 | 214 | 215 | 216 | 217 | 218 | 219 | 220 | 221 | 222 | 223 | 224 | 225 | 226 | 227 | 228 | 229 | 230 | 231 | 232 | 233 | 234 | 235 | 236 | 237 | 238 | 239 | 240 | 241 | 242 | 243 | 244 | 245 | 246 | 247 | 248 | 249 | 250 | 251 | 252 | 253 | 254 | 255 => return Self::ReadFixedBackref_SlotAccessorForRootSlots(this, data, slot_accessor),
             _ => {}
         }
+        // The above switch, including UNUSED_SERIALIZER_BYTE_CODES, covers all
+        // possible bytecodes; but, clang doesn't realize this, so we have an explicit
+        // UNREACHABLE here too.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -6868,6 +7041,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -6976,6 +7150,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -7084,6 +7259,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer =
                     DiscriminatedUnion_f0d8::get::<SerializerDeserializer_EncodedCppHeapPointer>(&raw mut entry)
                         as *const SerializerDeserializer_EncodedCppHeapPointer;
+                // External string resources are the only CppHeap pointers allowed.
                 if (*v8_flags.p()).trace_deserialization.to_bool() {
                     PrintF(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
@@ -7331,6 +7507,8 @@ impl Deserializer<LocalIsolate> {
         size: u32,
         alignment: AllocationAlignment,
     ) -> Tagged_HeapObject {
+        // The untrusted section can only allocate inside the sandbox. Strings can be
+        // allocated in the shared heap, see ReadObject.
         rt::check!(!Self::InUntrustedSection::<{ deserializer_local_isolate_section::kTrusted }>(this) || (allocation == allocation_type::kOld || allocation == allocation_type::kSharedOld), V8_Fatal, c"InUntrustedSection() implies allocation == AllocationType::kOld || allocation == AllocationType::kSharedOld");
         let obj = HeapObject::FromAddress(LocalHeap::AllocateRawOrFail(
             LocalIsolate::heap(Self::isolate(this)),
@@ -7436,21 +7614,25 @@ impl StringTableInsertionKey {
         string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     ) -> bool {
         // We want to compare the content of two strings here.
-        {
-            rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
-            String_::SlowEquals_SharedStringAccessGuardIfNeeded_ref(
-                (*this).string_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const String_,
-                string,
-                {
-                    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_1.p(), isolate);
-                    t_1.live()
-                },
-            )
-        }
+        rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
+        String_::SlowEquals_SharedStringAccessGuardIfNeeded_ref(
+            (*this).string_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const String_,
+            string,
+            {
+                SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_1.p(), isolate);
+                t_1.live()
+            },
+        )
     }
 }
 
-pub unsafe fn NoExternalReferencesCallback() { rt::fatal!(V8_Fatal, c"No external references provided via API") }
+pub unsafe fn NoExternalReferencesCallback() {
+    // The following check will trigger if a function or object template
+    // with references to native functions have been deserialized from
+    // snapshot, but no actual external references were provided when the
+    // isolate was created.
+    rt::fatal!(V8_Fatal, c"No external references provided via API")
+}
 
 pub unsafe fn PostProcessExternalString(
     string: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
@@ -7673,18 +7855,20 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessor,
         reference_id: u32,
     ) -> i32 {
+        // This is unsupported currently - the wrapper is a cppgc object, which
+        // can't be allocated from a background thread.
         rt::fatal!(V8_Fatal, c"External strings are not supported in off-thread deserialization")
     }
 }
 
-// A Deserializer reads a snapshot and reconstructs the Object graph it defines.
+/// A Deserializer reads a snapshot and reconstructs the Object graph it defines.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Deserializer<IsolateT> {
     pub base: SerializerDeserializer,
-    // Cached current isolate.
+    /// Cached current isolate.
     pub isolate_: *mut IsolateT,
-    // Objects from the attached object descriptions in the serialized user code.
+    /// Objects from the attached object descriptions in the serialized user code.
     pub attached_objects_: DirectHandleVector<HeapObject>,
     pub source_: SnapshotByteSource,
     pub magic_number_: u32,
@@ -7696,11 +7880,11 @@ pub struct Deserializer<IsolateT> {
     pub new_scripts_: DirectHandleVector<Script>,
     pub new_exposed_trusted_objects_: DirectHandleVector<ExposedTrustedObject>,
     pub backing_stores_: __Cr_vector_shared_ptr_BackingStore_ac584,
-    // Vector of allocated objects that can be accessed by a backref, by index.
+    /// Vector of allocated objects that can be accessed by a backref, by index.
     pub back_refs_: vector_Handle_HeapObject,
     pub fixed_back_refs_: [*mut usize; SerializerDeserializer::kFixedBackrefCount as usize],
     pub num_fixed_back_refs_: u32,
-    // Vector of already allocated JSDispatchTable entries.
+    /// Vector of already allocated JSDispatchTable entries.
     pub js_dispatch_entries_: vector_JSDispatchHandle,
     pub unresolved_forward_refs_: __Cr_vector_a38e9<
         Deserializer_UnresolvedForwardRef<IsolateT>,
@@ -7720,7 +7904,7 @@ pub struct Deserializer<IsolateT> {
     pub next_reference_is_weak_: bool,
     pub next_reference_is_trusted_pointer_: bool,
     pub next_reference_is_protected_pointer: bool,
-    // TODO(6593): generalize rehashing, and remove this flag.
+    /// TODO(6593): generalize rehashing, and remove this flag.
     pub should_rehash_: bool,
     pub to_rehash_: DirectHandleVector<HeapObject>,
     pub no_gc_stats_: Deserializer_DisableGCStats<IsolateT>,
@@ -7820,7 +8004,9 @@ pub static Deserializer_LocalIsolate_VTABLE: rt::Const<(rt::VTable<Deserializer_
 
 pub type Deserializer_SnapshotTrustLevel = i32;
 pub mod deserializer_snapshot_trust_level {
+    /// Fully trusted (e.g., read-only snapshot).
     pub const kTrusted: i32 = 0;
+    /// An untrusted section followed by a trusted section (e.g., code caches).
     pub const kUntrustedWithTrustedSection: i32 = 1;
 }
 
@@ -7833,12 +8019,12 @@ pub struct Deserializer_ReferenceDescriptor<IsolateT> {
     pub _of: std::marker::PhantomData<IsolateT>,
 }
 
-// Unresolved forward references (registered with kRegisterPendingForwardRef)
-// are collected in order as (object, field offset) pairs. The subsequent
-// forward ref resolution (with kResolvePendingForwardRef) accesses this
-// vector by index.
-//
-// The vector is cleared when there are no more unresolved forward refs.
+/// Unresolved forward references (registered with kRegisterPendingForwardRef)
+/// are collected in order as (object, field offset) pairs. The subsequent
+/// forward ref resolution (with kResolvePendingForwardRef) accesses this
+/// vector by index.
+///
+/// The vector is cleared when there are no more unresolved forward refs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Deserializer_UnresolvedForwardRef<IsolateT> {
@@ -7859,9 +8045,9 @@ impl<IsolateT: Copy> Deserializer_UnresolvedForwardRef<IsolateT> {
     }
 }
 
-// With the sandbox, the SnapshotTrustLevel decides which sections a snapshot
-// has. Without the sandbox, every snapshot has a single section that combines
-// both and is trusted as a whole.
+/// With the sandbox, the SnapshotTrustLevel decides which sections a snapshot
+/// has. Without the sandbox, every snapshot has a single section that combines
+/// both and is trusted as a whole.
 pub type Deserializer_Isolate_Section = u8;
 pub mod deserializer_isolate_section {
     pub const kUntrusted: u8 = 1 << 0;
@@ -7876,8 +8062,8 @@ pub mod deserializer_local_isolate_section {
     pub const kCombined: u8 = kUntrusted | kTrusted;
 }
 
-// Do not collect any gc stats during deserialization since objects might
-// be in an invalid state
+/// Do not collect any gc stats during deserialization since objects might
+/// be in an invalid state
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Deserializer_DisableGCStats<IsolateT> {
@@ -7911,7 +8097,7 @@ pub mod deserializing_user_code_option {
     pub const kIsDeserializingUserCode: i32 = 1;
 }
 
-// Used to insert a deserialized internalized string into the string table.
+/// Used to insert a deserialized internalized string into the string table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableInsertionKey {

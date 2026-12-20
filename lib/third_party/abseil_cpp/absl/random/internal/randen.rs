@@ -20,11 +20,11 @@ use crate::imports::{
 };
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen_traits::RandenTraits;
 
-// RANDen = RANDom generator or beetroots in Swiss High German.
-// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
-// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
-//
-// Randen implements the basic state manipulation methods.
+/// RANDen = RANDom generator or beetroots in Swiss High German.
+/// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
+/// generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.
+///
+/// Randen implements the basic state manipulation methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Randen {
@@ -37,9 +37,9 @@ impl Randen {
 
     pub const kSeedBytes: usize = RandenTraits::kSeedBytes;
 
-    // Generate updates the randen sponge. The outer portion of the sponge
-    // (kCapacityBytes .. kStateBytes) may be consumed as PRNG state.
-    // REQUIRES: state points to kStateBytes of state.
+    /// Generate updates the randen sponge. The outer portion of the sponge
+    /// (kCapacityBytes .. kStateBytes) may be consumed as PRNG state.
+    /// REQUIRES: state points to kStateBytes of state.
     #[inline]
     pub unsafe fn Generate(self, state: *mut rt::c_void) {
         // HW AES Dispatch.
@@ -50,10 +50,10 @@ impl Randen {
         }
     }
 
-    // Absorb incorporates additional seed material into the randen sponge.  After
-    // absorb returns, Generate must be called before the state may be consumed.
-    // REQUIRES: seed points to kSeedBytes of seed.
-    // REQUIRES: state points to kStateBytes of state.
+    /// Absorb incorporates additional seed material into the randen sponge.  After
+    /// absorb returns, Generate must be called before the state may be consumed.
+    /// REQUIRES: seed points to kSeedBytes of seed.
+    /// REQUIRES: state points to kStateBytes of state.
     #[inline]
     pub unsafe fn Absorb(self, seed: *const rt::c_void, state: *mut rt::c_void) {
         // HW AES Dispatch.

@@ -17,6 +17,8 @@ use crate::src::execution::isolate::Isolate;
 use crate::test_::fuzzer::wasm::async_::{AsyncFuzzerResolver, AsyncFuzzerResolver_vtable};
 use crate::test_::fuzzer::wasm::streaming::{TestResolver, TestResolver_vtable};
 
+// construct_at
+
 #[inline]
 pub unsafe fn construct_at_5a2b(
     __location: *mut __union_1_0_i32_string,
@@ -92,6 +94,11 @@ pub unsafe fn __construct_at_TestResolver_b075(
 ) -> *mut TestResolver {
     construct_at_TestResolver_TestResolver_ptr(__location, __args)
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_variant_i32_string(__loc: *mut variant_i32_string) {

@@ -14470,7 +14470,7 @@ impl<T: Copy>
         this
     }
 
-    // LWG2756
+    /// LWG2756
     #[inline]
     pub unsafe fn __Cr_op_assign_T_444_7d38f(
         this: *mut Self,
@@ -15178,7 +15178,7 @@ impl<_Tp: Copy>
         );
     }
 
-    // [optional.observe]
+    /// [optional.observe]
     #[inline]
     pub unsafe fn __Cr_op_deref_const_09ebd(this: *const Self) -> *const _Tp {
         rt::check!(__optional_storage_base::<_Tp, __Cr___optional_destruct_base_85709<_Tp>>::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"optional.h:499: libc++ Hardening assertion this->has_value() failed: optional operator* called on a disengaged value\n".as_ptr()));
@@ -16639,7 +16639,7 @@ impl __Cr_optional_15d95<Type> {
         Self { base: __Cr___optional_move_assign_base_0df29::<Type>::__Cr_new_in_place_t_T_8ba45::<N>(in_place, __v) }
     }
 
-    // LWG2756: conditionally explicit conversion from optional<_Up>&&
+    /// LWG2756: conditionally explicit conversion from optional<_Up>&&
     #[inline]
     pub unsafe fn __Cr_ctor_T_411_427ab<const N: usize>(this: *mut Self, __v: *mut __Cr_optional_15d95<FloatType<N>>) {
         let made_1 = __Cr___optional_move_assign_base_0df29::<Type>::__Cr_new_7d047();

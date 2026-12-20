@@ -49,7 +49,6 @@ pub unsafe fn F(
 }
 
 impl Environment {
-    // static
     pub unsafe fn Default_() -> *const Self {
         if Environment_Default__instance_guard.begin() {
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
@@ -66,6 +65,7 @@ pub static Environment_Default__instance: rt::Global<*const Environment> = rt::G
 pub static Environment_Default__instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Environment {
+    /// NOLINT(readability/fn_size)
     pub unsafe fn ctor(this: *mut Self) {
         (*this).globals_ = vector_BuiltinGlobal::new();
         (*this).types_ = vector_BuiltinType::new();
@@ -81,6 +81,9 @@ impl Environment {
         (*this).options_ = vector_OptionsBag::new();
         (*this).discovered_signatures_ = vector_DiscoveredSignatureEntry::new();
         // --- values by type -------------------------------------------------------
+        // No resize() and grow(): they throw for the buffers that are not
+        // resizable. The ResizableBuffer generator calls them on buffers
+        // that are.
         {
             rt::temp!(t_1, [BuiltinType; 16]);
             let a_2 = t_1.p() as *mut BuiltinType;
@@ -4481,6 +4484,9 @@ impl Environment {
         }
         // --- natives (all safe with --fuzzing)
         // --------------------------------------
+        // Special values and GC natives of Fuzzilli's V8 profile. The
+        // NativeCall generator gives several of them a fixed argument shape
+        // (generators/values_generators.cc).
         vector_NativeFunction::op_assign_initializer_list_NativeFunction(
             &raw mut (*this).natives_,
             initializer_list::<NativeFunction> {
@@ -5044,10 +5050,10 @@ impl Environment {
                     1e6,
                     16777215.0,
                     16777216.0,
-                    1073741823.0,
-                    1073741824.0,
-                    -1073741824.0,
-                    -1073741825.0,
+                    /* the largest Smi with 31-bit Smis */ 1073741823.0,
+                    /* one more: a heap number with 31-bit Smis */ 1073741824.0,
+                    /* the smallest Smi with 31-bit Smis */ -1073741824.0,
+                    /* one less */ -1073741825.0,
                     2147483647.0,
                     2147483648.0,
                     -2147483648.0,
@@ -5311,6 +5317,7 @@ impl Environment {
         std::ptr::null::<BuiltinGlobal>()
     }
 
+    /// Globals whose instance_type is `type` and that are constructible.
     pub unsafe fn ConstructorsOf(ret: *mut vector_const_BuiltinGlobal_ptr, this: *const Self, type_: JsType) {
         *ret = vector_const_BuiltinGlobal_ptr::new();
         let _result = rt::guard(ret);
@@ -5325,6 +5332,7 @@ impl Environment {
         core::mem::forget(_result);
     }
 
+    /// Number of discovered members (statics + methods + getters), for logs.
     pub unsafe fn discovered_member_count(this: *const Self) -> usize {
         let mut n: usize = 0;
         for api in rt::each(
@@ -5348,7 +5356,8 @@ impl Environment {
         string::to_string_view(__Cr_deque_04573::<string>::__Cr_back_9931f::<21>(&raw mut (*this).owned_strings_))
     }
 
-    // static
+    /// JavaScript that enumerates the target's globals and prints them as one
+    /// JSON line via redline('REDLINE_PRINT', ...).
     pub unsafe fn IntrospectionScript() -> basic_string_view<i8, char_traits_i8> {
         // Printed as one JSON line: [{"p": "Intl.NumberFormat", "k": "C", "a": 0,
         // "s": [["supportedLocalesOf", 1]], "m": [["format", 1], ...], "g":
@@ -5363,19 +5372,21 @@ impl Environment {
     }
 }
 
-// Printed as one JSON line: [{"p": "Intl.NumberFormat", "k": "C", "a": 0,
-// "s": [["supportedLocalesOf", 1]], "m": [["format", 1], ...], "g":
-// ["<getter name>", ...]}, ...]. Kinds: F function, C constructor, N
-// namespace object. Shell I/O, process control, threads and WebAssembly
-// are left out on purpose. The deny list names globals and members
-// (`d8.terminateNow`). A call of d8.terminateNow() ends the script, and no
-// try/catch can stop it.
+/// Printed as one JSON line: [{"p": "Intl.NumberFormat", "k": "C", "a": 0,
+/// "s": [["supportedLocalesOf", 1]], "m": [["format", 1], ...], "g":
+/// ["<getter name>", ...]}, ...]. Kinds: F function, C constructor, N
+/// namespace object. Shell I/O, process control, threads and WebAssembly
+/// are left out on purpose. The deny list names globals and members
+/// (`d8.terminateNow`). A call of d8.terminateNow() ends the script, and no
+/// try/catch can stop it.
 pub static Environment_IntrospectionScript_kScript: rt::Const<[i8; 4373]> = rt::Const::new(unsafe {
     rt::chars(b"(function() {\n  const out = [];\n  const seen = new Set();\n  const deny = new Set(['print', 'printErr', 'write', 'quit', 'load', 'read', 'readline',\n    'readbuffer', 'os', 'version', 'Worker', 'redline', 'testRunner',\n    'globalThis', 'setTimeout', 'queueMicrotask', 'arguments', '__redline_explore',\n    'd8.file', 'd8.log', 'd8.terminate', 'd8.terminateNow', 'd8.quit', 'd8.debugger',\n    'd8.profiler', 'd8.dom', 'd8.wasm', 'd8.promise.setHooks',\n    'Realm.dispose', 'Realm.navigate', 'Realm.detachGlobal', 'performance.measureMemory',\n    'Atomics.wait', 'Atomics.waitAsync', 'Atomics.pause']);\n  function isConstructor(f) {\n    try { Reflect.construct(function() {}, [], f); return true; } catch (e) { return false; }\n  }\n  function members(o, path) {\n    const statics = [], getters = [];\n    let names;\n    try { names = Object.getOwnPropertyNames(o); } catch (e) { return [statics, getters]; }\n    for (const n of names) {\n      if (deny.has(path + '.' + n) || n === 'constructor' || n === 'prototype' || n === '__proto__' ||\n          n === 'caller' || n === 'callee' || n === 'arguments' || n === 'length' ||\n          n === 'name') continue;\n      let d;\n      try { d = Object.getOwnPropertyDescriptor(o, n); } catch (e) { continue; }\n      if (!d) continue;\n      if (typeof d.get === 'function') { getters.push(n); continue; }\n      if (typeof d.value === 'function') {\n        let a = d.value.length;\n        statics.push([n, (typeof a === 'number' && a >= 0 && a < 10) ? a : 1]);\n      }\n    }\n    return [statics, getters];\n  }\n  function describe(path, v, depth) {\n    if (seen.has(v)) return;\n    const t = typeof v;\n    if (t === 'function') {\n      seen.add(v);\n      const ctor = isConstructor(v);\n      const [statics] = members(v, path);\n      let methods = [], getters = [];\n      if (ctor) {\n        let proto;\n        try { proto = v.prototype; } catch (e) {}\n        if (proto && typeof proto === 'object') {\n          [methods, getters] = members(proto, path + '.prototype');\n          // Subclasses (typed arrays, errors) inherit their methods from an\n          // intermediate prototype (%TypedArray%.prototype, Error.prototype).\n          let parent = null;\n          try { parent = Object.getPrototypeOf(proto); } catch (e) {}\n          if (parent && parent !== Object.prototype && parent !== Function.prototype) {\n            const [pm, pg] = members(parent, path + '.prototype');\n            methods = methods.concat(pm);\n            getters = getters.concat(pg);\n          }\n        }\n      }\n      out.push({p: path, k: ctor ? 'C' : 'F', a: v.length | 0, s: statics, m: methods, g: getters});\n      if (depth < 1) nested(path, v, depth);\n    } else if (t === 'object' && v !== null) {\n      seen.add(v);\n      const [statics, getters] = members(v, path);\n      out.push({p: path, k: 'N', a: 0, s: statics, m: [], g: getters});\n      if (depth < 2) nested(path, v, depth);\n    }\n  }\n  // A nested function is worth an entry of its own only if it is a class\n  // (uppercase name or a prototype with members); plain functions are\n  // already listed as statics of their namespace.\n  function isClassLike(f, name) {\n    if (!isConstructor(f)) return false;\n    const c = name.charCodeAt(0);\n    if (c >= 65 && c <= 90) return true;\n    try { return Object.getOwnPropertyNames(f.prototype).length > 1; } catch (e) { return false; }\n  }\n  function nested(path, v, depth) {\n    let names;\n    try { names = Object.getOwnPropertyNames(v); } catch (e) { return; }\n    for (const n of names) {\n      if (n === 'prototype' || n === 'constructor' || n === '__proto__') continue;\n      const p = path + '.' + n;\n      if (deny.has(p)) continue;\n      let d;\n      try { d = Object.getOwnPropertyDescriptor(v, n); } catch (e) { continue; }\n      if (!d || !('value' in d)) continue;\n      const w = d.value;\n      if (typeof w === 'object' && w !== null && !Array.isArray(w)) describe(p, w, depth + 1);\n      else if (typeof w === 'function' && isClassLike(w, n)) describe(p, w, depth + 1);\n    }\n  }\n  const globals = Object.getOwnPropertyNames(globalThis);\n  for (const n of globals) {\n    if (deny.has(n)) continue;\n    let d;\n    try { d = Object.getOwnPropertyDescriptor(globalThis, n); } catch (e) { continue; }\n    if (!d || !('value' in d)) continue;\n    describe(n, d.value, 0);\n  }\n  redline('REDLINE_PRINT', JSON.stringify(out));\n})();\n")
 });
 
 impl Environment {
-    // static
+    /// The hand-written model extended with the target's answer to
+    /// IntrospectionScript() (the JSON it printed on fuzzout). Returns nullptr
+    /// with *error set if the JSON is unusable.
     pub unsafe fn WithDiscovered(json: *const string, error: *mut string) -> unique_ptr_Environment {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
@@ -5617,25 +5628,36 @@ impl Environment_WithDiscovered_Lambda {
     }
 }
 
-// What a parameter of a builtin needs beyond its coarse JsType. The CodeGen
-// helper ArgumentFor() uses a visible variable of the kind or makes a new
-// value of the kind.
+/// What a parameter of a builtin needs beyond its coarse JsType. The CodeGen
+/// helper ArgumentFor() uses a visible variable of the kind or makes a new
+/// value of the kind.
 pub type ArgKind = u8;
 pub mod arg_kind {
+    /// any value
     pub const kAny: u8 = 0;
+    /// a value of the coarse type `type`
     pub const kValue: u8 = 1;
+    /// an integer: small, a boundary or an interesting value
     pub const kInteger: u8 = 2;
+    /// an index into the receiver: mostly small, not negative
     pub const kIndex: u8 = 3;
+    /// a size or a count: mostly small, not negative
     pub const kLength: u8 = 4;
+    /// an integer from `min` to `max`
     pub const kRange: u8 = 5;
+    /// an iterable with elements of the type `type`
     pub const kIterable: u8 = 6;
+    /// a function that takes `min` parameters
     pub const kCallback: u8 = 7;
+    /// an options bag: the keys of Environment::Options(`name`)
     pub const kOptions: u8 = 8;
+    /// one of the strings of Environment::Enum(`name`)
     pub const kEnum: u8 = 9;
+    /// an object of the builtin type `type`
     pub const kInstance: u8 = 10;
 }
 
-// One parameter of a builtin function, method or constructor.
+/// One parameter of a builtin function, method or constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgSpec {
@@ -5644,7 +5666,9 @@ pub struct ArgSpec {
     pub min: i32,
     pub max: i32,
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// the caller can stop before this parameter
     pub optional: bool,
+    /// the parameter takes 0 or more values
     pub rest: bool,
 }
 
@@ -5662,6 +5686,8 @@ impl ArgSpec {
         }
     }
 }
+
+// Shorthands for the parameter lists of the model.
 
 #[inline]
 pub unsafe fn Make(kind: ArgKind, type_: JsType) -> ArgSpec {
@@ -5734,7 +5760,7 @@ pub unsafe fn Rest(mut a: ArgSpec) -> ArgSpec {
     a
 }
 
-// A method or function: name, arity range and result type guess.
+/// A method or function: name, arity range and result type guess.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinFunction {
@@ -5742,10 +5768,10 @@ pub struct BuiltinFunction {
     pub min_args: i32,
     pub max_args: i32,
     pub result: JsType,
-    // Argument type hints (kUnknown = anything), at most 3 used.
+    /// Argument type hints (kUnknown = anything), at most 3 used.
     pub args: [JsType; 3],
-    // All the parameters, if the model knows them (see ArgSpec). Empty if the
-    // model knows only the arity and the hints above.
+    /// All the parameters, if the model knows them (see ArgSpec). Empty if the
+    /// model knows only the arity and the hints above.
     pub params: __Cr_span_af3c9<ArgSpec, *const ArgSpec>,
 }
 
@@ -5763,15 +5789,15 @@ impl BuiltinFunction {
     }
 }
 
-// Methods and properties available on values of a given coarse type.
+/// Methods and properties available on values of a given coarse type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinType {
     pub type_: JsType,
     pub methods: vector_BuiltinFunction,
     pub properties: vector_string_view,
-    // The properties that a store changes: data properties, not the getters
-    // of the prototype. Empty if the model does not know them.
+    /// The properties that a store changes: data properties, not the getters
+    /// of the prototype. Empty if the model does not know them.
     pub writable: vector_string_view,
 }
 
@@ -5816,21 +5842,24 @@ impl BuiltinType {
     }
 }
 
-// A global binding: constructor (Array, Map, ...), namespace (Math, JSON)
-// or function (parseInt).
+/// A global binding: constructor (Array, Map, ...), namespace (Math, JSON)
+/// or function (parseInt).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinGlobal {
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// type of the global itself
     pub type_: JsType,
+    /// `new Name(...)` makes sense
     pub constructible: bool,
+    /// type of `new Name()` / `Name()`
     pub instance_type: JsType,
     pub min_args: i32,
     pub max_args: i32,
     pub static_methods: vector_BuiltinFunction,
     pub static_properties: vector_string_view,
-    // The parameters of `new Name(...)` (or of `Name(...)` for a function), if
-    // the model knows them. Empty if it knows only the arity.
+    /// The parameters of `new Name(...)` (or of `Name(...)` for a function), if
+    /// the model knows them. Empty if it knows only the arity.
     pub params: __Cr_span_af3c9<ArgSpec, *const ArgSpec>,
 }
 
@@ -5895,7 +5924,7 @@ impl BuiltinGlobal {
     }
 }
 
-// A named list of the strings that a builtin accepts for one parameter.
+/// A named list of the strings that a builtin accepts for one parameter.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumList {
@@ -5918,8 +5947,8 @@ impl EnumList {
     pub unsafe fn dtor(this: *mut Self) { vector_string_view::__Cr_dtor_6810b(&raw mut (*this).values); }
 }
 
-// One key of an options bag, with the kind of its value. A generated bag
-// always has the required keys.
+/// One key of an options bag, with the kind of its value. A generated bag
+/// always has the required keys.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionKey {
@@ -5928,8 +5957,8 @@ pub struct OptionKey {
     pub required: bool,
 }
 
-// A named options bag: the keys that a builtin reads from an object
-// argument. A generated bag has at least `min_keys` of these keys.
+/// A named options bag: the keys that a builtin reads from an object
+/// argument. A generated bag has at least `min_keys` of these keys.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionsBag {
@@ -5957,37 +5986,44 @@ impl OptionsBag {
     pub unsafe fn dtor(this: *mut Self) { vector_OptionKey::__Cr_dtor_6810b(&raw mut (*this).keys); }
 }
 
-// V8 runtime functions usable with --allow-natives-syntax --fuzzing.
+/// V8 runtime functions usable with --allow-natives-syntax --fuzzing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeFunction {
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// number of arguments
     pub args: i32,
+    /// type of the (first) argument, kFunction for most
     pub arg_type: JsType,
 }
 
-// A callable member discovered on the target: a static method, a prototype
-// method or a getter (arity -1).
+/// A callable member discovered on the target: a static method, a prototype
+/// method or a getter (arity -1).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscoveredMember {
     pub name: basic_string_view<i8, char_traits_i8>,
+    /// Function.length; -1 for getters/plain properties
     pub arity: i32,
-    // True for a static that the target also reported as a constructor of its
-    // own (Intl.Locale, Temporal.PlainDate): a call needs `new`.
+    /// True for a static that the target also reported as a constructor of its
+    /// own (Intl.Locale, Temporal.PlainDate): a call needs `new`.
     pub constructor: bool,
 }
 
-// A global (or dotted path such as "Intl.NumberFormat" or "d8.test") the
-// target exposes, as reported by Environment::IntrospectionScript().
+/// A global (or dotted path such as "Intl.NumberFormat" or "d8.test") the
+/// target exposes, as reported by Environment::IntrospectionScript().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscoveredApi {
     pub path: basic_string_view<i8, char_traits_i8>,
     pub kind: DiscoveredApi_Kind,
+    /// for functions/constructors
     pub arity: i32,
+    /// own function-valued properties
     pub statics: vector_DiscoveredMember,
+    /// prototype methods (constructors)
     pub methods: vector_DiscoveredMember,
+    /// prototype accessors
     pub getters: vector_DiscoveredMember,
 }
 
@@ -6036,10 +6072,10 @@ pub mod discovered_api_kind {
     pub const kNamespace: i32 = 2;
 }
 
-// The static model of what d8 offers: a hand-written, typed core (what the
-// generators use for type-directed code) plus everything the target itself
-// reports about its globals when the session starts (what the DiscoveredApi
-// generator and the Explore mutator use to reach builtins nobody modelled).
+/// The static model of what d8 offers: a hand-written, typed core (what the
+/// generators use for type-directed code) plus everything the target itself
+/// reports about its globals when the session starts (what the DiscoveredApi
+/// generator and the Explore mutator use to reach builtins nobody modelled).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Environment {
@@ -6051,9 +6087,9 @@ pub struct Environment {
     pub strings_: vector_string_view,
     pub regexps_: vector_pair_string_view_string_view,
     pub discovered_: vector_DiscoveredApi,
-    // Backing storage for the string_views of discovered entries.
+    /// Backing storage for the string_views of discovered entries.
     pub owned_strings_: __Cr_deque_04573<string>,
-    // Backing storage for the parameter lists (spans) of the typed model.
+    /// Backing storage for the parameter lists (spans) of the typed model.
     pub owned_params_: __Cr_deque_04573<vector_ArgSpec>,
     pub enums_: vector_EnumList,
     pub options_: vector_OptionsBag,
@@ -6087,11 +6123,11 @@ impl Environment {
     #[inline]
     pub unsafe fn discovered(this: *const Self) -> *const vector_DiscoveredApi { &raw const (*this).discovered_ }
 
-    // Common property names for synthesized objects/accesses.
+    /// Common property names for synthesized objects/accesses.
     #[inline]
     pub unsafe fn property_names(this: *const Self) -> *const vector_string_view { &raw const (*this).property_names_ }
 
-    // Interesting numbers, strings and regexps.
+    /// Interesting numbers, strings and regexps.
     #[inline]
     pub unsafe fn numbers(this: *const Self) -> *const vector_f64 { &raw const (*this).numbers_ }
 
@@ -6104,8 +6140,8 @@ impl Environment {
     }
 }
 
-// A signature for a discovered path that the static model does not
-// cover (d8.test, the base64 methods of Uint8Array, ...).
+/// A signature for a discovered path that the static model does not
+/// cover (d8.test, the base64 methods of Uint8Array, ...).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Environment_DiscoveredSignatureEntry {

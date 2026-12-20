@@ -10,6 +10,10 @@ use crate::src::base::hashing::Hasher;
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::vector::{OneByteVector, base_Vector_02473};
 
+// Define SONAME to have the build system put a specific SONAME into the
+// shared library instead the generic SONAME generated from the V8 version
+// number. This define is mainly used by the build system script.
+
 pub static Version_major_: rt::Global<i32> = rt::Global::new(15);
 
 pub static Version_minor_: rt::Global<i32> = rt::Global::new(9);
@@ -40,7 +44,7 @@ impl Version {
         hasher.hash() as u32
     }
 
-    // Calculate the V8 version string.
+    /// Calculate the V8 version string.
     pub unsafe fn GetString(str_: base_Vector_02473<i8>) {
         let candidate: *const i8 = if Self::IsCandidate() { c" (candidate)".as_ptr() } else { rt::EMPTY.as_ptr() };
         if Self::GetPatch() > 0 {
@@ -65,7 +69,7 @@ impl Version {
         }
     }
 
-    // Calculate the SONAME for the V8 shared library.
+    /// Calculate the SONAME for the V8 shared library.
     pub unsafe fn GetSONAME(str_: base_Vector_02473<i8>) {
         if (*Version_soname_.p()).is_null() || **Version_soname_.p() == 0 {
             // Generate generic SONAME if no specific SONAME is defined.
@@ -108,7 +112,7 @@ pub struct Version {
 }
 
 impl Version {
-    // Return the various version components.
+    /// Return the various version components.
     #[inline]
     pub unsafe fn GetMajor() -> i32 { *Version_major_.p() }
 

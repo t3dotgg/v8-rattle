@@ -63,6 +63,8 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 
 impl TracedNodeBlock {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn AllocateNode(this: *mut Self) -> *mut TracedNode {
         let node = Self::at(this, (*this).first_free_node_);
@@ -156,7 +158,7 @@ impl TracedHandles {
 }
 
 impl TracedNode {
-    // Publishes all internal state to be consumed by other threads.
+    /// Publishes all internal state to be consumed by other threads.
     #[inline(always)]
     pub unsafe fn Publish(
         this: *mut Self,
@@ -242,7 +244,6 @@ impl TracedNode {
 }
 
 impl TracedNodeBlock {
-    // static
     pub unsafe fn Create(traced_handles: *mut TracedHandles) -> *mut Self {
         let min_wanted_size: usize = size_of::<Self>() + size_of::<TracedNode>() * Self::kMinCapacity;
         let raw_result = AllocateAtLeast_i8(min_wanted_size);
@@ -256,7 +257,6 @@ impl TracedNodeBlock {
         p_1
     }
 
-    // static
     pub unsafe fn Delete(block: *mut Self) { rt::free(block as *mut rt::c_void); }
 
     pub unsafe fn ctor(this: *mut Self, traced_handles: *mut TracedHandles, capacity: u16) {
@@ -271,21 +271,21 @@ impl TracedNodeBlock {
         (*this).reprocess_ = false;
         let mut i: u16 = 0;
         while (i as i32) < ((*this).capacity_ as i32).wrapping_sub(1) {
-            let p_1 = Self::at(this, i);
-            TracedNode::ctor(p_1, i, i.wrapping_add(1));
+            TracedNode::ctor(Self::at(this, i), i, i.wrapping_add(1));
             i = i.wrapping_add(1);
         }
-        let p_2 = Self::at(this, (*this).capacity_.wrapping_sub(1));
-        TracedNode::ctor(p_2, (*this).capacity_.wrapping_sub(1), Self::kInvalidFreeListNodeIndex);
+        TracedNode::ctor(
+            Self::at(this, (*this).capacity_.wrapping_sub(1)),
+            (*this).capacity_.wrapping_sub(1),
+            Self::kInvalidFreeListNodeIndex,
+        );
     }
 
-    // static
     pub unsafe fn internal_From_TracedNode_ref_ef787(node: *mut TracedNode) -> *mut Self {
         let first_node = node.offset((TracedNode::index(node) as isize).wrapping_neg());
         (first_node as usize).wrapping_sub(size_of::<Self>()) as *mut Self
     }
 
-    // static
     pub unsafe fn internal_From_TracedNode_ref_19491(node: *const TracedNode) -> *const Self {
         Self::internal_From_TracedNode_ref_ef787(node as *mut TracedNode)
     }
@@ -458,6 +458,7 @@ impl TracedHandles {
         // Set "to" to "from".
         SetSlotThreadSafe(to, *from, memory_order_relaxed);
         to_node = from_node;
+        // Deal with new "to"
         if (*this).is_marking_ {
             // Write barrier needs to cover node as well as object.
             TracedNode::set_markbit(to_node);
@@ -521,6 +522,7 @@ impl TracedHandles_GetNodeBounds_Lambda {
 }
 
 impl TracedHandles {
+    /// Updates the list of young nodes that is maintained separately.
     pub unsafe fn UpdateListOfYoungNodes(this: *mut Self) {
         let needs_to_mark_as_old = !Self::GetCppHeapIfUnifiedYoungGC(this, (*this).isolate_).is_null();
         let mut it = DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::begin(
@@ -564,6 +566,7 @@ impl TracedHandles {
         }
     }
 
+    /// Deletes empty blocks. Sweeping must not be running.
     pub unsafe fn DeleteEmptyBlocks(this: *mut Self) {
         // Keep one node block around for fast allocation/deallocation patterns.
         if vector_TracedNodeBlock_ptr::size(&raw const (*this).empty_blocks_) <= 1 {
@@ -605,6 +608,7 @@ impl TracedHandles {
                         }
                         // Node was reachable. Clear the markbit for the next GC.
                         TracedNode::clear_markbit(node);
+                        // TODO(v8:13141): Turn into a DCHECK after some time.
                         rt::check!(!rt::known(should_reset_handle)(Isolate::heap((*this).isolate_), rt::same_bytes(TracedNode::location(node))), V8_Fatal, c"!should_reset_handle(isolate_->heap(), node->location())");
                     }
                     TracedNodeBlock_NodeIteratorImpl::op_inc(&raw mut begin_1);
@@ -651,6 +655,7 @@ impl TracedHandles {
                         }
                         // Node was reachable. Clear the markbit for the next GC.
                         TracedNode::clear_markbit(node);
+                        // TODO(v8:13141): Turn into a DCHECK after some time.
                         rt::check!(!rt::known(should_reset_handle)(Isolate::heap((*this).isolate_), rt::same_bytes(TracedNode::location(node))), V8_Fatal, c"!should_reset_handle(isolate_->heap(), node->location())");
                     }
                     TracedNodeBlock_NodeIteratorImpl::op_inc(&raw mut begin_1);
@@ -736,6 +741,7 @@ impl ParallelWeakHandlesProcessor_Job<ClearWeaknessProcessor> {
                 ClearWeaknessProcessor::kMainThreadScope,
                 thread_kind::kMain,
             ));
+            // IsMainThread=
             Self::RunImpl_1(this, delegate);
         } else {
             let _gc_tracer_scope1 = rt::scoped(GCTracer_Scope::new(
@@ -745,6 +751,7 @@ impl ParallelWeakHandlesProcessor_Job<ClearWeaknessProcessor> {
                 ClearWeaknessProcessor::kBackgroundThreadScope,
                 thread_kind::kBackground,
             ));
+            // IsMainThread=
             Self::RunImpl_0(this, delegate);
         }
     }
@@ -894,6 +901,7 @@ impl ParallelWeakHandlesProcessor_Job<ComputeWeaknessProcessor> {
                 ComputeWeaknessProcessor::kMainThreadScope,
                 thread_kind::kMain,
             ));
+            // IsMainThread=
             Self::RunImpl(this, delegate);
         } else {
             let _gc_tracer_scope1 = rt::scoped(GCTracer_Scope::new(
@@ -903,6 +911,7 @@ impl ParallelWeakHandlesProcessor_Job<ComputeWeaknessProcessor> {
                 ComputeWeaknessProcessor::kBackgroundThreadScope,
                 thread_kind::kBackground,
             ));
+            // IsMainThread=
             Self::RunImpl(this, delegate);
         }
     }
@@ -1096,6 +1105,11 @@ impl ComputeWeaknessProcessor {
 }
 
 impl TracedHandles {
+    /// Computes whether young weak objects should be considered roots for young
+    /// generation garbage collections  or just be treated weakly. Per default
+    /// objects are considered as roots. Objects are treated not as root when both
+    /// - `JSObject::IsUnmodifiedApiObject` returns true;
+    /// - the `EmbedderRootsHandler` also does not consider them as roots;
     pub unsafe fn ComputeWeaknessForYoungObjects(this: *mut Self) {
         if !Self::SupportsClearingWeakNonLiveWrappers(this) {
             return;
@@ -1253,6 +1267,8 @@ impl ClearWeaknessProcessor {
 }
 
 impl TracedHandles {
+    /// Processes the weak objects that have been computed in
+    /// `ComputeWeaknessForYoungObjects()`.
     pub unsafe fn ProcessWeakYoungObjects(
         this: *mut Self,
         visitor: *mut RootVisitor,
@@ -1289,6 +1305,8 @@ impl TracedHandles {
             // Avoid iterator invalidation by incrementing iterator here before a block
             // is possible removed below.
             DoublyThreadedList_iterator::<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>::base_op_post_inc_i32_760dc(&raw mut it, 0);
+            // Freeing a node will not make the block fuller, so IsFull() should mean
+            // that the block was already not usable before freeing.
             rt::check!(!TracedNodeBlock::IsFull(block) || !DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits>::Contains(&raw const (*this).usable_blocks_, block), V8_Fatal, c"block->IsFull() implies !usable_blocks_.Contains(block)");
             if !TracedNodeBlock::IsFull(block) && !TracedNodeBlock::IsEmpty(block) {
                 // A block is usable but may have been full before. Check if we need to
@@ -1297,6 +1315,8 @@ impl TracedHandles {
                     DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits>::base_PushFront_TracedNodeBlock_ptr_049dd(&raw mut (*this).usable_blocks_, block);
                 }
             } else if TracedNodeBlock::IsEmpty(block) {
+                // A non-empty block got empty during freeing. The block must not require
+                // reprocessing which would mean that at least one node was not yet freed.
                 if DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits>::Contains(&raw const (*this).usable_blocks_, block) {
                     DoublyThreadedList::<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits>::base_Remove_TracedNodeBlock_ptr_a9994(block);
                 }
@@ -1314,6 +1334,7 @@ impl TracedHandles {
                 continue;
             }
             TracedNodeBlock::SetReprocessing(block, false);
+            // IsMainThread=
             ClearWeaknessProcessor::ProcessBlock_1(job, block);
             // The nodes are fully freed and accounted but still reported as locally
             // freed as we reuse the processor.
@@ -1485,7 +1506,6 @@ impl TracedHandles {
         }
     }
 
-    // static
     pub unsafe fn Destroy(location: *mut usize) {
         if location.is_null() {
             return;
@@ -1496,7 +1516,6 @@ impl TracedHandles {
         Self::Destroy_TracedNodeBlock_ref(traced_handles, node_block, node);
     }
 
-    // static
     pub unsafe fn Copy_(from: *const *const usize, to: *mut *mut usize) {
         let from_node = TracedNode::internal_FromLocation_usize_ptr_0d211(*from);
         let node_block = TracedNodeBlock::internal_From_TracedNode_ref_19491(from_node);
@@ -1504,7 +1523,6 @@ impl TracedHandles {
         Self::Copy__TracedNode_ref(traced_handles, from_node, to);
     }
 
-    // static
     pub unsafe fn Move(from: *mut *mut usize, to: *mut *mut usize) {
         // Fast path for moving from an empty reference.
         if (*from).is_null() {
@@ -1537,7 +1555,6 @@ pub unsafe fn MarkObject(
 }
 
 impl TracedHandles {
-    // static
     pub unsafe fn Mark(location: *mut usize, mark_mode: TracedHandles_MarkMode) -> Tagged_Object {
         // The load synchronizes internal bitfields that are also read atomically
         // from the concurrent marker. The counterpart is `TracedNode::Publish()`.
@@ -1549,13 +1566,15 @@ impl TracedHandles {
         MarkObject(object, node, mark_mode)
     }
 
-    // static
     pub unsafe fn MarkConservatively(node: *mut TracedNode, mark_mode: TracedHandles_MarkMode) -> Tagged_Object {
         MarkObject(TracedNode::object(node), node, mark_mode)
     }
 
     pub unsafe fn IsValidInUseNode(location: *const usize) -> bool {
         let node = TracedNode::internal_FromLocation_usize_ptr_0d211(location);
+        // This method is called after mark bits have been cleared.
+        // Released nodes are zapped with one of the `kTracedHandle*ZapValue`s, see
+        // `TracedNodeBlock::FreeNode()`, and never with `kGlobalHandleZapValue`.
         rt::check!(
             !TracedNode::is_in_use(node) || !IsTracedHandleZapValue(TracedNode::raw_object(node)),
             V8_Fatal,
@@ -1581,7 +1600,6 @@ impl ConservativeTracedHandlesNodeScanner {
         TracedHandles::GetNodeBounds(&raw mut (*this).traced_node_bounds_, Isolate::traced_handles(isolate));
     }
 
-    // static
     pub unsafe fn TryGetNodeFromInnerPointer(
         inner_location: *mut usize,
         traced_node_block_base: *mut usize,
@@ -1639,12 +1657,12 @@ impl ConservativeTracedHandlesNodeScanner_TryFindNode_Lambda {
 #[derive(Clone, Copy)]
 pub struct TracedNode {
     pub object_: usize,
-    // When a node is not in use, this index is used to build the free list.
+    /// When a node is not in use, this index is used to build the free list.
     pub next_free_index_: u16,
     pub index_: u16,
     pub flags_: u8,
-    // Marking bit could be stored in flags_ as well but is kept separately for
-    // clarity.
+    /// Marking bit could be stored in flags_ as well but is kept separately for
+    /// clarity.
     pub is_marked_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
@@ -1996,8 +2014,8 @@ impl TracedNodeBlock {
     }
 }
 
-// TracedHandles hold handles that must go through cppgc's tracing methods. The
-// handles do otherwise not keep their pointees alive.
+/// TracedHandles hold handles that must go through cppgc's tracing methods. The
+/// handles do otherwise not keep their pointees alive.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedHandles {
@@ -2006,8 +2024,8 @@ pub struct TracedHandles {
     pub usable_blocks_: DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_UsableListTraits>,
     pub young_blocks_: DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>,
     pub num_young_blocks_: usize,
-    // Fully empty blocks that are neither referenced from any stale references in
-    // destructors nor from young nodes.
+    /// Fully empty blocks that are neither referenced from any stale references in
+    /// destructors nor from young nodes.
     pub empty_blocks_: vector_TracedNodeBlock_ptr,
     pub isolate_: *mut Isolate,
     pub is_marking_: bool,

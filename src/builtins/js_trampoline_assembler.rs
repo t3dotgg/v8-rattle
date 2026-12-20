@@ -79,6 +79,10 @@ impl JSTrampolineAssembler {
     }
 
     pub unsafe fn LoadIncomingParameterCount(this: *mut Self) -> TNode<Uint16T> {
+        // TODO(crbug.com/465487205): Until incoming JSDispatchHandles are kept alive
+        // via the stack, the parameter count must be loaded at the very start of the
+        // builtin before any runtime call or stack check can trigger a GC and sweep
+        // an unrooted dispatch table entry.
         let dispatch_handle = CodeAssembler::UncheckedParameter::<JSDispatchHandleT>(
             &raw mut (*this).base.base_CodeAssembler,
             JSTrampolineDescriptor::kDispatchHandle as i32,
@@ -196,7 +200,12 @@ impl CompileLazyAssembler {
             maybe_use_sfi_code,
             goto_hint::kNone,
         );
+        // If it isn't undefined or fixed array it must be a feedback vector.
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, maybe_use_sfi_code);
+        // At this point we have a candidate InstructionStream object. It's *not* a
+        // cached optimized InstructionStream object (we'd have tail-called it above).
+        // A usual case would be the InterpreterEntryTrampoline to start executing
+        // existing bytecode.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, maybe_use_sfi_code);
         // In the leaptiering case, we now simply install the code of the SFI on the
         // function's dispatch table entry and call it. Installing the code is
@@ -280,6 +289,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         FunctionLogNextExecutionAssembler_GenerateFunctionLogNextExecutionImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -324,6 +334,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         StartMaglevOptimizeJobAssembler_GenerateStartMaglevOptimizeJobImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -368,6 +379,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         StartTurbofanOptimizeJobAssembler_GenerateStartTurbofanOptimizeJobImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -412,6 +424,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         OptimizeMaglevEagerAssembler_GenerateOptimizeMaglevEagerImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -456,6 +469,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         OptimizeTurbofanEagerAssembler_GenerateOptimizeTurbofanEagerImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -500,6 +514,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         MarkLazyDeoptimizedAssembler_GenerateMarkLazyDeoptimizedImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -546,6 +561,7 @@ impl JSTrampolineAssembler {
         MarkReoptimizeLazyDeoptimizedAssembler_GenerateMarkReoptimizeLazyDeoptimizedImpl_Lambda::call(
             Impl, context, function,
         );
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -590,6 +606,7 @@ impl JSTrampolineAssembler {
         );
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         MarkFlushedAssembler_GenerateMarkFlushedImpl_Lambda::call(Impl, context, function);
+        // The dispatch handle of the function shouldn't change.
         // TailCallJSCode will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
@@ -973,6 +990,7 @@ impl MarkLazyDeoptimizedAssembler_GenerateMarkLazyDeoptimizedImpl_Lambda {
             Runtime::kMarkLazyDeoptimizedOrFlushed,
             TNode::<Object>::new_T::<Context>(context),
             function,
+            /* reoptimize */
             CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base.base_CodeAssembler, false as i32),
         );
     }
@@ -1038,6 +1056,7 @@ impl MarkReoptimizeLazyDeoptimizedAssembler_GenerateMarkReoptimizeLazyDeoptimize
             Runtime::kMarkLazyDeoptimizedOrFlushed,
             TNode::<Object>::new_T::<Context>(context),
             function,
+            /* reoptimize */
             CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base.base_CodeAssembler, true as i32),
         );
     }
@@ -1101,13 +1120,14 @@ impl MarkFlushedAssembler_GenerateMarkFlushedImpl_Lambda {
             Runtime::kMarkLazyDeoptimizedOrFlushed,
             TNode::<Object>::new_T::<Context>(context),
             function,
+            /* reoptimize */
             CodeAssembler::SmiConstant(&raw mut (*(*this).this_).base.base.base_CodeAssembler, false as i32),
         );
     }
 }
 
-// Provides helpers which assume parameters according to the JavaScript calling
-// conventions (`JSTrampolineDescriptor`).
+/// Provides helpers which assume parameters according to the JavaScript calling
+/// conventions (`JSTrampolineDescriptor`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSTrampolineAssembler {

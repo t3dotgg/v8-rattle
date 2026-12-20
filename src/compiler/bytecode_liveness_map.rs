@@ -170,7 +170,7 @@ impl BytecodeLivenessState {
         BitVector::length(&raw const (*this).bit_vector_).wrapping_sub(1)
     }
 
-    // Number of live values, including the accumulator.
+    /// Number of live values, including the accumulator.
     #[inline]
     pub unsafe fn live_value_count(this: *const Self) -> i32 { BitVector::Count(&raw const (*this).bit_vector_) }
 

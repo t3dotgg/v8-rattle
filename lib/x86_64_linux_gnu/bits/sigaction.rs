@@ -21,28 +21,31 @@
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 
-// Structure describing the action to be taken when a signal arrives.
+/// Structure describing the action to be taken when a signal arrives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sigaction {
+    // Signal handler.
     pub __sigaction_handler: sigaction_Union,
-    // Additional set of signals to be blocked.
+    /// Additional set of signals to be blocked.
     pub sa_mask: __sigset_t,
-    // Special flags.
+    /// Special flags.
     pub sa_flags: i32,
-    // Restore handler.
+    /// Restore handler.
     pub sa_restorer: Option<unsafe extern "C" fn()>,
 }
+
+// Signal handler.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sigaction_Union {
-    // Used if SA_SIGINFO is not set.
+    /// Used if SA_SIGINFO is not set.
     pub sa_handler: Option<unsafe extern "C" fn(i32)>,
 }
 
 impl sigaction_Union {
-    // Used if SA_SIGINFO is set.
+    /// Used if SA_SIGINFO is set.
     #[inline(always)]
     pub unsafe fn sa_sigaction(&self) -> *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)> {
         &raw const *self as *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>

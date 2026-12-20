@@ -277,6 +277,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 }
             }
         }
+        // We should only have the code range and the embedded code range.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -385,6 +386,7 @@ impl CodePagesTest_CodeRangeCorrectContents_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
         ) {
+            // In this case embedded blob code must be included via code_region.
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(PagesContainsRange(
@@ -585,6 +587,7 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
         let pages = Isolate::GetCodePages(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         ));
+        // There might be other pages already.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_usize_u32(
@@ -653,6 +656,8 @@ impl CodePagesTest_CodePagesCorrectContents_Test {
                 }
             }
         }
+        // We should have the embedded code range even when there is no regular code
+        // range.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PagesHasExactPage_usize(
@@ -1918,7 +1923,7 @@ impl SignalSender {
         (*this).code_pages_copy_ = __Cr_atomic_d8969::<*mut MemoryRange>::new_T(std::ptr::null_mut::<MemoryRange>());
     }
 
-    // Called during the signal/thread suspension.
+    /// Called during the signal/thread suspension.
     #[inline]
     pub unsafe fn SampleStack(this: *mut Self, regs: *const RegisterState) {
         let code_pages_copy = __atomic_base_MemoryRange_ptr_0::__Cr_load_memory_order_const_a0a8f(
@@ -1958,8 +1963,8 @@ impl SignalSender {
         Semaphore::Signal(&raw mut (*this).sample_semaphore_);
     }
 
-    // Called on the sampling thread to trigger a sample. Blocks until the sample
-    // is finished.
+    /// Called on the sampling thread to trigger a sample. Blocks until the sample
+    /// is finished.
     #[inline]
     pub unsafe fn SampleIntoVector(this: *mut Self, output_buffer: *mut MemoryRange) {
         __atomic_base_MemoryRange_ptr_0::store(
@@ -2026,12 +2031,14 @@ impl SamplingThread {
         (*this).base.vptr = &raw const SamplingThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).running_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
         (*this).signal_sender_ = signal_sender;
-        rt::construct_array(&raw mut (*this).code_pages_copy_ as *mut MemoryRange, 32usize, |e_1| {
-            *e_1 = MemoryRange::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).code_pages_copy_ as *mut MemoryRange,
+            rt::len(&raw const (*this).code_pages_copy_),
+            |e_1| *e_1 = MemoryRange::new(),
+        );
     }
 
-    // Blocks until a sample is taken.
+    /// Blocks until a sample is taken.
     #[inline]
     pub unsafe fn TriggerSample(this: *mut Self) {
         SignalSender::SampleIntoVector((*this).signal_sender_, &raw mut (*this).code_pages_copy_ as *mut MemoryRange);
@@ -2047,20 +2054,16 @@ impl SamplingThread {
         }
     }
 
-    // Called from the main thread. Blocks until a sample is taken. Not
-    // thread-safe so do not call while this thread is running.
+    /// Called from the main thread. Blocks until a sample is taken. Not
+    /// thread-safe so do not call while this thread is running.
     #[inline]
     pub unsafe fn DoSynchronousSample(ret: *mut vector_MemoryRange, isolate: *mut crate::include::v8_isolate::Isolate) {
-        let mut code_pages_copy: [MemoryRange; kBufSize] = {
-            rt::local!(v_1, [MemoryRange; 32]);
-            rt::construct_array(v_1 as *mut MemoryRange, 32usize, |e_2| *e_2 = MemoryRange::new());
-            *v_1
-        };
-        let num_pages = crate::include::v8_isolate::Isolate::CopyCodePages(
-            isolate,
-            kBufSize,
-            &raw mut code_pages_copy as *mut MemoryRange,
-        );
+        rt::local!(code_pages_copy, [MemoryRange; kBufSize]);
+        rt::construct_array(code_pages_copy as *mut MemoryRange, rt::len(code_pages_copy), |e_1| {
+            *e_1 = MemoryRange::new()
+        });
+        let num_pages =
+            crate::include::v8_isolate::Isolate::CopyCodePages(isolate, kBufSize, code_pages_copy as *mut MemoryRange);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperLE_usize_usize(
@@ -2073,25 +2076,25 @@ impl SamplingThread {
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_5, AssertHelper);
-                    Message::ctor(t_3.p());
-                    let a_4 = t_3.live() as *const Message;
+                    rt::temp!(t_2, Message);
+                    rt::temp!(t_4, AssertHelper);
+                    Message::ctor(t_2.p());
+                    let a_3 = t_2.live() as *const Message;
                     AssertHelper::ctor(
-                        t_5.p(),
+                        t_4.p(),
                         TestPartResult::kNonFatalFailure,
                         c"../../test/unittests/codegen/code-pages-unittest.cc".as_ptr(),
                         382,
                         AssertionResult::failure_message(&raw const gtest_ar),
                     );
-                    AssertHelper::op_assign(t_5.live(), a_4);
+                    AssertHelper::op_assign(t_4.live(), a_3);
                 }
             }
         }
         vector_MemoryRange::__Cr_ctor_T_T_211_fca0f(
             ret,
-            &raw mut code_pages_copy as *mut MemoryRange,
-            (&raw mut code_pages_copy as *mut MemoryRange).add(num_pages),
+            code_pages_copy as *mut MemoryRange,
+            (code_pages_copy as *mut MemoryRange).add(num_pages),
         );
     }
 

@@ -29,7 +29,7 @@ impl temporal_rs_Disambiguation {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Compatible } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: Disambiguation_Value) -> Self { Self { value: v } }
 

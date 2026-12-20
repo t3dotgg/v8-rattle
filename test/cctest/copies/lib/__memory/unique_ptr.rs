@@ -432,7 +432,7 @@ impl unique_ptr_Node {
 impl unique_ptr_WasmStreaming {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_WasmStreaming_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
-        Self::reset_WasmStreaming_ptr(this, Self::release(__u));
+        Self::reset_WasmStreaming_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
         this
     }
 

@@ -63,6 +63,7 @@ impl TFGraph {
         ZoneVector::<*mut GraphDecorator>::erase(&raw mut (*this).decorators_, it);
     }
 
+    /// Factory that checks the input count.
     pub unsafe fn NewNode_i32(
         this: *mut Self,
         op: *const Operator,
@@ -74,6 +75,7 @@ impl TFGraph {
         node
     }
 
+    /// Base implementation used by all factory methods.
     pub unsafe fn NewNodeUnchecked(
         this: *mut Self,
         op: *const Operator,
@@ -86,6 +88,7 @@ impl TFGraph {
         node
     }
 
+    /// Clone the {node}, and assign a new node id to the copy.
     pub unsafe fn CloneNode(this: *mut Self, node: *const Node) -> *mut Node {
         let clone = Node::Clone_(Self::zone(this), Self::NextNodeId(this), node);
         Self::Decorate(this, clone);
@@ -94,11 +97,14 @@ impl TFGraph {
 
     #[inline]
     pub unsafe fn NextNodeId(this: *mut Self) -> u32 {
+        // A node's id is internally stored in a bit field using fewer bits than
+        // NodeId (see Node::IdField). Hence the addition below won't ever overflow.
         let v_1 = (*this).next_node_id_;
         (*this).next_node_id_ = v_1.wrapping_add(1);
         v_1
     }
 
+    /// Very simple print API usable in a debugger.
     pub unsafe fn Print(this: *const Self) {
         {
             rt::temp!(t_1, StdoutStream);
@@ -127,9 +133,9 @@ pub struct TFGraph {
     pub simd_stores_: ZoneVector<*mut Node>,
 }
 
-// Scope used when creating a subgraph for inlining. Automatically preserves
-// the original start and end nodes of the graph, and resets them when you
-// leave the scope.
+/// Scope used when creating a subgraph for inlining. Automatically preserves
+/// the original start and end nodes of the graph, and resets them when you
+/// leave the scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TFGraph_SubgraphScope {
@@ -157,9 +163,9 @@ impl TFGraph_SubgraphScope {
 }
 
 impl TFGraph {
-    // Factory template for nodes with static input counts.
-    // Note: Template magic below is used to ensure this method is only considered
-    // for argument types convertible to Node* during overload resolution.
+    /// Factory template for nodes with static input counts.
+    /// Note: Template magic below is used to ensure this method is only considered
+    /// for argument types convertible to Node* during overload resolution.
     #[inline]
     pub unsafe fn NewNode(this: *mut Self, op: *const Operator) -> *mut Node {
         let mut nodes_arr =
@@ -2127,8 +2133,8 @@ impl TFGraph {
     pub unsafe fn NodeCount(this: *const Self) -> usize { (*this).next_node_id_ as usize }
 }
 
-// A graph decorator can be used to add behavior to the creation of nodes
-// in a graph.
+/// A graph decorator can be used to add behavior to the creation of nodes
+/// in a graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphDecorator_vtable {

@@ -93,6 +93,9 @@ impl MaglevRangeVerificationProcessor {
                 &raw mut range,
             );
         }
+        // TODO(victorgomes): Add a range verification when a range is narrowed after
+        // branches.
+
         process_result::kContinue
     }
 }

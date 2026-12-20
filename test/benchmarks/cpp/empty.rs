@@ -17,6 +17,8 @@ pub unsafe fn BM_Empty(state: *mut State) {
     }
 }
 
+/// Register the function as a benchmark. The empty benchmark ensures that the
+/// framework compiles and links as expected.
 pub static benchmark_uniq_2_benchmark_: rt::Late<*const Benchmark> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_2_benchmark_() {

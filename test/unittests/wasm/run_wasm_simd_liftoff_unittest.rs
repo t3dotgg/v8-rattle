@@ -752,6 +752,9 @@ impl RunWasmSimdLiftoffTest_REGRESS_1088273_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// A test to exercise logic in Liftoff's implementation of shuffle. The
+/// implementation in Liftoff is a bit more tricky due to shuffle requiring
+/// adjacent registers in ARM/ARM64.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
@@ -793,6 +796,9 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmSimdLiftoffTest_I8x16Shuffle_Test_VTABLE.0.0.slots as *const rt::Table;
+        // A test to exercise logic in Liftoff's implementation of shuffle. The
+        // implementation in Liftoff is a bit more tricky due to shuffle requiring
+        // adjacent registers in ARM/ARM64.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -845,15 +851,15 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
                 __begin_: &[
                     kExprGlobalGet as u8,
                     1u8,
-                    kExprLocalSet as u8,
+                    /* local0 is in v0 */ kExprLocalSet as u8,
                     local0,
                     kExprGlobalGet as u8,
                     0u8,
-                    kExprLocalSet as u8,
+                    /* local1 is in v1 */ kExprLocalSet as u8,
                     local1,
-                    kExprGlobalGet as u8,
+                    /* global0 is in v2 */ kExprGlobalGet as u8,
                     0u8,
-                    kExprLocalGet as u8,
+                    /* local0 is in v0 */ kExprLocalGet as u8,
                     local0,
                     kExprNop as u8,
                     kExprNop as u8,
@@ -957,6 +963,8 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Exercise logic in Liftoff's implementation of shuffle when inputs to the
+/// shuffle are the same register.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
@@ -1000,6 +1008,8 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
         WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
         *(this as *mut *const rt::Table) =
             &raw const RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Exercise logic in Liftoff's implementation of shuffle when inputs to the
+        // shuffle are the same register.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1077,6 +1087,7 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
             output,
         ));
         for i in 0..16i32 {
+            // Check that the output is the reverse of input.
             let _cmp = CmpEQImpl_i32_i8(
                 15i32.wrapping_sub(i),
                 *__Cr_array_b7f31::<i8, 16>::op_index(&mut Simd128::to_i8x16(&raw const actual), i as usize),
@@ -1140,6 +1151,9 @@ impl RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
+/// Exercise Liftoff's logic for zero-initializing stack slots. We were using an
+/// incorrect instruction for storing zeroes into the slot when the slot offset
+/// was too large to fit in the instruction as an immediate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test {
@@ -1184,6 +1198,9 @@ impl RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test {
         *(this as *mut *const rt::Table) =
             &raw const RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Exercise Liftoff's logic for zero-initializing stack slots. We were using an
+        // incorrect instruction for storing zeroes into the slot when the slot offset
+        // was too large to fit in the instruction as an immediate.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -81,9 +81,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Picks a representative pair of integers from the given range.
-// If there are less than {max_pairs} possible pairs, do them all, otherwise try
-// to select a representative set.
+/// Picks a representative pair of integers from the given range.
+/// If there are less than {max_pairs} possible pairs, do them all, otherwise try
+/// to select a representative set.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Pairs {
@@ -142,7 +142,7 @@ impl Pairs {
     }
 }
 
-// Pairs of general purpose registers.
+/// Pairs of general purpose registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterPairs {
@@ -162,7 +162,7 @@ impl RegisterPairs {
     }
 }
 
-// Pairs of double registers.
+/// Pairs of double registers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64RegisterPairs {
@@ -182,7 +182,7 @@ impl Float64RegisterPairs {
     }
 }
 
-// Helper for allocating either an GP or FP reg, or the next stack slot.
+/// Helper for allocating either an GP or FP reg, or the next stack slot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Allocator {
@@ -321,6 +321,15 @@ impl RegisterConfig {
         let target_type = MachineType::AnyTagged();
         let target_loc = LinkageLocation::ForAnyRegister(MachineType::None_());
         let stack_param_count = Allocator::stack_offset((*this).params);
+        // --
+        // kind
+        // tag
+        // target MachineType
+        // target location
+        // location_sig
+        // stack_parameter_count
+        // callee-saved registers
+        // callee-saved fp regs
         Zone::New_CallDescriptor(
             zone,
             CallDescriptor::kCallCodeObject,
@@ -329,10 +338,10 @@ impl RegisterConfig {
             target_loc,
             SignatureBuilder_8166::Get(&raw const locations),
             stack_param_count as usize,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kCalleeSaveRegisters,
             kCalleeSaveFPRegisters,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
             c"c-call".as_ptr(),
             RegListBase::<Register>::new(),
             0,
@@ -412,7 +421,7 @@ pub static kIntTypes: rt::Global<[MachineType; (local_kMaxParamCount_34b8c + 1) 
     MachineType { representation_: machine_representation::kWord32, semantic_: machine_semantic::kInt32 },
 ]);
 
-// For making uniform int32 signatures shorter.
+/// For making uniform int32 signatures shorter.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Int32Signature {
@@ -502,10 +511,10 @@ pub unsafe fn WrapWithCFunction(
     }
     let v_2 = index;
     index = v_2.wrapping_add(1);
-    *args.offset(v_2 as isize) = start;
+    *args.offset(v_2 as isize) = start; // effect.
     let v_3 = index;
     index = v_3.wrapping_add(1);
-    *args.offset(v_3 as isize) = start;
+    *args.offset(v_3 as isize) = start; // control.
     // Build the call and return nodes.
     let call = TFGraph::NewNode_i32(
         GraphAndBuilders::graph(b),
@@ -612,6 +621,7 @@ impl ArgsBuffer<f64> {
         )
     }
 
+    /// Computes the next set of inputs by updating the {input} array.
     pub unsafe fn local_Mutate_5a537(this: *mut Self) {
         let base: f64 = -111.25 * (*this).seed_ as f64;
         let mut j: i32 = 0;
@@ -683,6 +693,7 @@ impl ArgsBuffer<f32> {
         )
     }
 
+    /// Computes the next set of inputs by updating the {input} array.
     pub unsafe fn local_Mutate_c6ba9(this: *mut Self) {
         let base: f64 = -33.25 * (*this).seed_ as f64;
         let mut j: i32 = 0;
@@ -741,6 +752,7 @@ impl ArgsBuffer<i32> {
         )
     }
 
+    /// Computes the next set of inputs by updating the {input} array.
     pub unsafe fn local_Mutate_a0d48(this: *mut Self) {
         let base: u32 = 1111111111u32.wrapping_mul((*this).seed_ as u32);
         let mut j: i32 = 0;
@@ -813,6 +825,7 @@ impl ArgsBuffer<isize> {
         )
     }
 
+    /// Computes the next set of inputs by updating the {input} array.
     pub unsafe fn local_Mutate_39e59(this: *mut Self) {
         let base = 11111111111111111u64.wrapping_mul((*this).seed_ as u64) as usize;
         let mut j: i32 = 0;
@@ -2787,7 +2800,7 @@ pub unsafe fn MixedParamTest(isolate: *mut Isolate, start: i32) {
     }
     // Build machine signature
     let params = (MixedParamTest_types.p() as *mut MachineType).offset(start as isize);
-    let num_params = (size_of::<[i8; 19]>() as i32).wrapping_sub(start);
+    let num_params = (rt::len(MixedParamTest_types.p()) as i32).wrapping_sub(start);
     // Build call descriptor
     let mut parray_gp: [i32; 2] = [
         RegisterConfiguration::GetAllocatableGeneralCode(RegisterConfiguration::Default_(), 0),
@@ -2982,6 +2995,9 @@ pub static MixedParamTest_types: rt::Global<[MachineType; 19]> = rt::Global::new
 ]);
 
 pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, expected: f64) {
+    // Test: Generate with a function f which reserves a stack slot, call an inner
+    // function g from f which writes into the stack slot of f.
+
     if RegisterConfiguration::num_allocatable_double_registers(RegisterConfiguration::Default_()) < 2 {
         return;
     }
@@ -3097,6 +3113,9 @@ pub unsafe fn TestStackSlot_f64(isolate: *mut Isolate, slot_type: MachineType, e
 }
 
 pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, expected: f32) {
+    // Test: Generate with a function f which reserves a stack slot, call an inner
+    // function g from f which writes into the stack slot of f.
+
     if RegisterConfiguration::num_allocatable_double_registers(RegisterConfiguration::Default_()) < 2 {
         return;
     }
@@ -3212,6 +3231,9 @@ pub unsafe fn TestStackSlot_f32(isolate: *mut Isolate, slot_type: MachineType, e
 }
 
 pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, expected: i32) {
+    // Test: Generate with a function f which reserves a stack slot, call an inner
+    // function g from f which writes into the stack slot of f.
+
     if RegisterConfiguration::num_allocatable_double_registers(RegisterConfiguration::Default_()) < 2 {
         return;
     }
@@ -3327,6 +3349,9 @@ pub unsafe fn TestStackSlot_i32(isolate: *mut Isolate, slot_type: MachineType, e
 }
 
 pub unsafe fn TestStackSlot_isize(isolate: *mut Isolate, slot_type: MachineType, expected: isize) {
+    // Test: Generate with a function f which reserves a stack slot, call an inner
+    // function g from f which writes into the stack slot of f.
+
     if RegisterConfiguration::num_allocatable_double_registers(RegisterConfiguration::Default_()) < 2 {
         return;
     }

@@ -37,6 +37,10 @@ use crate::src::sandbox::cppheap_pointer_tag::kEmbedderDataSlotTag;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 
 impl EmbedderDataSlot {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline(always)]
     pub unsafe fn new_Tagged_EmbedderDataArray(
         array: internal_Tagged_c3d49<EmbedderDataArray, Tagged_HeapObject>,
@@ -64,6 +68,8 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn Initialize(this: *mut Self, initial_value: Tagged_Object) {
+        // TODO(v8) initialize the slot with Smi::zero() instead. This'll also
+        // guarantee that we don't need a write barrier.
         CompressedObjectSlot::new((*this).base.address().wrapping_add(Self::kTaggedPayloadOffset as usize))
             .Relaxed_Store(initial_value);
         Self::clear_cpp_heap_pointer_field((*this).base.address());
@@ -82,7 +88,9 @@ impl EmbedderDataSlot {
         Self::clear_cpp_heap_pointer_field((*this).base.address());
     }
 
-    // static
+    /// Setting an arbitrary tagged value requires triggering a write barrier
+    /// which requires separate object and offset values, therefore these static
+    /// functions also has the target object parameter.
     #[inline(always)]
     pub unsafe fn store_tagged_Tagged_EmbedderDataArray(
         array: internal_Tagged_c3d49<EmbedderDataArray, Tagged_HeapObject>,
@@ -110,7 +118,6 @@ impl EmbedderDataSlot {
         );
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn store_tagged(
         object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
@@ -143,7 +150,6 @@ impl EmbedderDataSlot {
         );
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn clear_cpp_heap_pointer_field(slot_address: usize) {
         CppHeapPointerSlot::new(slot_address.wrapping_add(Self::kCppHeapPointerOffset as usize))
@@ -157,6 +163,11 @@ impl EmbedderDataSlot {
         out_pointer: *mut *mut rt::c_void,
         tag_range: TagRange,
     ) -> bool {
+        // We don't care about atomicity of access here because embedder slots
+        // are accessed this way only from the main thread via API during "mutator"
+        // phase which is properly synched with GC (concurrent marker may still look
+        // at the tagged part of the embedder slot but read-only access is ok).
+
         let slot = CppHeapPointerSlot::new(self.base.address().wrapping_add(Self::kCppHeapPointerOffset as usize));
         let handle = slot.Relaxed_LoadHandle();
         if handle == kNullCppHeapPointerHandle {
@@ -176,6 +187,13 @@ impl EmbedderDataSlot {
         true
     }
 
+    /// Tries reinterpret the value as an aligned pointer and sets *out_result to
+    /// the pointer-like value. Note, that some Smis could still look like an
+    /// aligned pointers.
+    /// Returns true on success.
+    /// When the sandbox is enabled, calling this method when the raw part of the
+    /// slot does not contain valid external pointer table index is undefined
+    /// behaviour and most likely result in crashes.
     #[inline(always)]
     pub unsafe fn ToAlignedPointer_ExternalPointerTagRange(
         self,
@@ -201,6 +219,9 @@ impl EmbedderDataSlot {
         true
     }
 
+    /// Deprecated, either use ToAlignedPointer with a `tag_range`, or use
+    /// `ToGenericAlignedPointer to indicate that the read pointer will not be
+    /// dereferenced.
     #[inline(always)]
     pub unsafe fn DeprecatedToAlignedPointer(
         self,
@@ -214,6 +235,8 @@ impl EmbedderDataSlot {
         )
     }
 
+    /// Returns true if the pointer was successfully stored or false if the pointer
+    /// was improperly aligned.
     #[inline(always)]
     pub unsafe fn store_aligned_pointer(
         this: *mut Self,
@@ -256,7 +279,6 @@ impl EmbedderDataSlot {
         true
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn store_aligned_pointer_EmbedderDataArray(
         isolate: *mut Isolate,
@@ -334,12 +356,23 @@ impl EmbedderDataSlot {
         true
     }
 
+    /// IMPORTANT: load_raw and store_raw are strictly intended for temporary
+    /// in-place save-and-restore of an object's embedder slots during snapshot
+    /// serialization (see ContextSerializer::SerializeObjectWithEmbedderFields).
+    /// They must NEVER be used to copy or duplicate embedder slot contents across
+    /// different objects or slots, as doing so would duplicate raw
+    /// CppHeapPointerHandles without updating the CppHeapPointerTable.
     #[inline(always)]
     pub unsafe fn load_raw(
         self,
         isolate: IsolateForPointerCompression,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> usize {
+        // We don't care about atomicity of access here because embedder slots
+        // are accessed this way only by serializer from the main thread when
+        // GC is not active (concurrent marker may still look at the tagged part
+        // of the embedder slot but read-only access is ok).
+
         // TODO(ishell, v8:8875): When pointer compression is enabled 8-byte size
         // fields (external pointers, doubles and BigInt data) are only kTaggedSize
         // aligned so we have to use unaligned pointer friendly way of accessing them
@@ -347,6 +380,12 @@ impl EmbedderDataSlot {
         base_ReadUnalignedValue_usize_28_77a81::<usize>(self.base.address())
     }
 
+    /// IMPORTANT: load_raw and store_raw are strictly intended for temporary
+    /// in-place save-and-restore of an object's embedder slots during snapshot
+    /// serialization (see ContextSerializer::SerializeObjectWithEmbedderFields).
+    /// They must NEVER be used to copy or duplicate embedder slot contents across
+    /// different objects or slots, as doing so would duplicate raw
+    /// CppHeapPointerHandles without updating the CppHeapPointerTable.
     #[inline(always)]
     pub unsafe fn store_raw(
         this: *mut Self,
@@ -379,13 +418,19 @@ impl EmbedderDataSlot {
         this: *mut Self,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
+        // Serialization must avoid writing external pointer handles.  If we were to
+        // accidentally write an external pointer handle, that ends up deserializing
+        // as a dangling pointer.  For consistency it would be nice to avoid writing
+        // external pointers also in the wide-pointer case, but as we can't
+        // distinguish between Smi values and pointers we just leave them be.
+
         let location = (*this).base.address().wrapping_add(Self::kCppHeapPointerOffset as usize) as *mut u32;
         AsAtomicImpl::<i32>::Relaxed_Load_u32(location) != kNullCppHeapPointerHandle
     }
 }
 
-// A wrapper CppGC object referenced by the CppHeapPointerTable for entries in
-// EmbedderDataSlot that store arbitrary C++ pointers.
+/// A wrapper CppGC object referenced by the CppHeapPointerTable for entries in
+/// EmbedderDataSlot that store arbitrary C++ pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlotWrapper {
@@ -406,14 +451,14 @@ impl EmbedderDataSlotWrapper {
     pub unsafe fn tag(self) -> ExternalPointerTag { self.tag_ }
 }
 
-// An EmbedderDataSlot instance describes a kEmbedderDataSlotSize field ("slot")
-// holding an embedder data which may contain raw aligned pointer or a tagged
-// pointer (smi or heap object).
-// Its address() is the address of the slot.
-// The slot's contents can be read and written using respective load_XX() and
-// store_XX() methods.
-// Storing heap object through this slot may require triggering write barriers
-// so this operation must be done via static store_tagged() methods.
+/// An EmbedderDataSlot instance describes a kEmbedderDataSlotSize field ("slot")
+/// holding an embedder data which may contain raw aligned pointer or a tagged
+/// pointer (smi or heap object).
+/// Its address() is the address of the slot.
+/// The slot's contents can be read and written using respective load_XX() and
+/// store_XX() methods.
+/// Storing heap object through this slot may require triggering write barriers
+/// so this operation must be done via static store_tagged() methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlot {
@@ -421,20 +466,20 @@ pub struct EmbedderDataSlot {
 }
 
 impl EmbedderDataSlot {
-    // When the sandbox is enabled, an EmbedderDataSlot always contains a valid
-    // CppHeap pointer table index (initially, zero) in its "raw" part and a
-    // valid tagged value in its 32-bit "tagged" part.
-    // When pointer compression is disabled, an EmbedderDataSlot similarly
-    // contains two separate fields: a tagged value in its "tagged" part and a
-    // raw external pointer in its "raw" part.
-    //
-    // Layout (sandbox or no pointer compression):
-    // +-----------------------------------+-----------------------------------+
-    // | Tagged (Smi/Pointer)              | CppHeap Pointer Table Index /     |
-    // |                                   | CppHeap Pointer                   |
-    // +-----------------------------------+-----------------------------------+
-    // ^                                   ^
-    // kTaggedPayloadOffset                kCppHeapPointerOffset
+    /// When the sandbox is enabled, an EmbedderDataSlot always contains a valid
+    /// CppHeap pointer table index (initially, zero) in its "raw" part and a
+    /// valid tagged value in its 32-bit "tagged" part.
+    /// When pointer compression is disabled, an EmbedderDataSlot similarly
+    /// contains two separate fields: a tagged value in its "tagged" part and a
+    /// raw external pointer in its "raw" part.
+    ///
+    /// Layout (sandbox or no pointer compression):
+    /// +-----------------------------------+-----------------------------------+
+    /// | Tagged (Smi/Pointer)              | CppHeap Pointer Table Index /     |
+    /// |                                   | CppHeap Pointer                   |
+    /// +-----------------------------------+-----------------------------------+
+    /// ^                                   ^
+    /// kTaggedPayloadOffset                kCppHeapPointerOffset
     pub const kTaggedPayloadOffset: i32 = 0;
 
     pub const kCppHeapPointerOffset: i32 = kTaggedSize;

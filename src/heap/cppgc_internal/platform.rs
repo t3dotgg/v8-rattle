@@ -59,16 +59,22 @@ impl FatalOutOfMemoryHandler {
     }
 }
 
+/// Gets the global OOM handler that is not bound to any specific Heap instance.
 pub unsafe fn GetGlobalOOMHandler() -> *mut FatalOutOfMemoryHandler { GetGlobalOOMHandler_oom_handler.p() }
 
 pub static GetGlobalOOMHandler_oom_handler: rt::Global<FatalOutOfMemoryHandler> = rt::Global::zeroed();
 
+/// Gets the gobal PageAllocator that is not bound to any specific Heap instance.
 pub unsafe fn GetGlobalPageAllocator() -> *mut PageAllocator {
     rt::check!(!(*g_page_allocator.p()).is_null(), V8_Fatal, c"(g_page_allocator) != nullptr");
     *g_page_allocator.p()
 }
 
 impl Platform {
+    /// *
+    /// Returns an instance of a `TracingController`. This must be non-nullptr. The
+    /// default implementation returns an empty `TracingController` that consumes
+    /// trace data without effect.
     pub unsafe fn GetTracingController(this: *mut Self) -> *mut TracingController {
         if Platform_GetTracingController_tracing_controller_guard.begin() {
             LeakyObject::<TracingController, 8>::base_ctor_233_9b7d5(

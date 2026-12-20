@@ -18,7 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/struct_sched_param.h
 
-// Data structure to describe a process' schedulability.
+/// Data structure to describe a process' schedulability.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sched_param {

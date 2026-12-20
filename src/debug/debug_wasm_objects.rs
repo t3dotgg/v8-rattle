@@ -111,6 +111,10 @@ use crate::src::wasm::wasm_objects::{
 use crate::src::wasm::wasm_value::WasmValue;
 
 impl WasmValueObject {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn set_type(
         this: *mut Self,
@@ -213,12 +217,12 @@ pub unsafe fn GetOrCreateDebugMaps(isolate: *mut Isolate) -> DirectHandle<FixedA
     maps
 }
 
-// Creates a Map for the given debug proxy |id| using the |create_template_fn|
-// on-demand and caches this map in the global object. The map is derived from
-// the FunctionTemplate returned by |create_template_fn| and has its prototype
-// set to |null| and is marked non-extensible (by default).
-// TODO(bmeurer): remove the extensibility opt-out and replace it with a proper
-// way to add non-intercepted named properties.
+/// Creates a Map for the given debug proxy |id| using the |create_template_fn|
+/// on-demand and caches this map in the global object. The map is derived from
+/// the FunctionTemplate returned by |create_template_fn| and has its prototype
+/// set to |null| and is marked non-extensible (by default).
+/// TODO(bmeurer): remove the extensibility opt-out and replace it with a proper
+/// way to add non-intercepted named properties.
 pub unsafe fn GetOrCreateDebugProxyMap(
     isolate: *mut Isolate,
     id: DebugProxyId,
@@ -280,11 +284,11 @@ pub unsafe fn GetOrCreateDebugProxyMap(
     DirectHandle::<Map>::internal_new_T_674_f08ef(map)
 }
 
-// Base class for debug proxies, offers indexed access. The subclasses
-// need to implement |Count| and |Get| methods appropriately.
+/// Base class for debug proxies, offers indexed access. The subclasses
+/// need to implement |Count| and |Get| methods appropriately.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IndexedDebugProxy<T, const id: u32, Provider> {
+pub struct IndexedDebugProxy<T, const ID: u32, Provider> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
@@ -2001,7 +2005,7 @@ pub type IndexedDebugProxy_Enum = u32;
 pub const kProviderField: IndexedDebugProxy_Enum = 0;
 pub const kFieldCount: IndexedDebugProxy_Enum = 1;
 
-impl<T: Copy, const id: u32, Provider: Copy> IndexedDebugProxy<T, id, Provider> {
+impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> {
     #[inline]
     pub unsafe fn GetIsolate<V: Copy, const N: u32>(info: *const PropertyCallbackInfo<V>) -> *mut Isolate {
         PropertyCallbackInfo::<V>::GetIsolate::<N>(info) as *mut Isolate
@@ -2046,13 +2050,13 @@ impl<T: Copy, const id: u32, Provider: Copy> IndexedDebugProxy<T, id, Provider> 
     }
 }
 
-// Extends |IndexedDebugProxy| with named access, where the names are computed
-// on-demand, and all names are assumed to start with a dollar char ($). This
-// is important in order to scale to Wasm modules with hundreds of thousands
-// of functions in them.
+/// Extends |IndexedDebugProxy| with named access, where the names are computed
+/// on-demand, and all names are assumed to start with a dollar char ($). This
+/// is important in order to scale to Wasm modules with hundreds of thousands
+/// of functions in them.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NamedDebugProxy<T, const id: u32, Provider> {
+pub struct NamedDebugProxy<T, const ID: u32, Provider> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
@@ -3516,7 +3520,7 @@ impl NamedDebugProxy_StructProxy_7_WasmStruct {
     }
 }
 
-impl<T: Copy, const id: u32, Provider: Copy> NamedDebugProxy<T, id, Provider> {
+impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
     #[inline]
     pub unsafe fn local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
         holder: DirectHandle<JSObject>,
@@ -3541,13 +3545,13 @@ impl<T: Copy, const id: u32, Provider: Copy> NamedDebugProxy<T, id, Provider> {
                 SourceLocation::CurrentIfDebug(),
             );
         }
-        let provider = IndexedDebugProxy::<T, id, Provider>::GetProvider_DirectHandle_JSObject(holder, isolate);
-        let count = StructProxyImpl::<T, id, Provider>::Count(isolate, provider);
+        let provider = IndexedDebugProxy::<T, ID, Provider>::GetProvider_DirectHandle_JSObject(holder, isolate);
+        let count = StructProxyImpl::<T, ID, Provider>::Count(isolate, provider);
         let mut table =
             NameDictionary::New_Isolate(isolate, count as i32, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
         for index in 0..count {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let key = StructProxyImpl::<T, id, Provider>::GetName(isolate, provider, index);
+            let key = StructProxyImpl::<T, ID, Provider>::GetName(isolate, provider, index);
             if HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
                 { NameDictionaryShape::kMatchNeedsHoleCheck },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
@@ -3603,9 +3607,9 @@ impl<T: Copy, const id: u32, Provider: Copy> NamedDebugProxy<T, id, Provider> {
         {
             return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
         }
-        let isolate = IndexedDebugProxy::<T, id, Provider>::GetIsolate::<V, N>(info);
+        let isolate = IndexedDebugProxy::<T, ID, Provider>::GetIsolate::<V, N>(info);
         let table = Self::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_0f4af(
-            IndexedDebugProxy::<T, id, Provider>::GetHolder::<V, M>(info),
+            IndexedDebugProxy::<T, ID, Provider>::GetHolder::<V, M>(info),
             isolate,
         );
         let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
@@ -3902,7 +3906,7 @@ impl NamedDebugProxy_TablesProxy_3 {
     }
 }
 
-// This class implements the "functions" proxy.
+/// This class implements the "functions" proxy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionsProxy {
@@ -3968,7 +3972,7 @@ impl FunctionsProxy {
     }
 }
 
-// This class implements the "globals" proxy.
+/// This class implements the "globals" proxy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalsProxy {
@@ -4035,7 +4039,7 @@ impl GlobalsProxy {
     }
 }
 
-// This class implements the "memories" proxy.
+/// This class implements the "memories" proxy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoriesProxy {
@@ -4100,7 +4104,7 @@ impl MemoriesProxy {
     }
 }
 
-// This class implements the "tables" proxy.
+/// This class implements the "tables" proxy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TablesProxy {
@@ -4166,7 +4170,7 @@ impl TablesProxy {
     }
 }
 
-// This class implements the "locals" proxy.
+/// This class implements the "locals" proxy.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalsProxy {
@@ -4292,7 +4296,7 @@ impl LocalsProxy {
     }
 }
 
-// This class implements the "stack" proxy (which offers only indexed access).
+/// This class implements the "stack" proxy (which offers only indexed access).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackProxy {
@@ -4361,10 +4365,10 @@ impl StackProxy {
     }
 }
 
-// Creates FixedArray with size |kNumInstanceProxies| as cache on-demand
-// on the |instance|, stored under the |wasm_debug_proxy_cache_symbol|.
-// This is used to cache the various instance debug proxies (functions,
-// globals, tables, and memories) on the WasmInstanceObject.
+/// Creates FixedArray with size |kNumInstanceProxies| as cache on-demand
+/// on the |instance|, stored under the |wasm_debug_proxy_cache_symbol|.
+/// This is used to cache the various instance debug proxies (functions,
+/// globals, tables, and memories) on the WasmInstanceObject.
 pub unsafe fn GetOrCreateInstanceProxyCache(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
@@ -4403,8 +4407,8 @@ pub unsafe fn GetOrCreateInstanceProxyCache(
     internal_Cast_T_SourceLocation_520_cef79::<Object, FixedArray>(cache, SourceLocation::CurrentIfDebug())
 }
 
-// Creates an instance of the |Proxy| on-demand and caches that on the
-// |instance|.
+/// Creates an instance of the |Proxy| on-demand and caches that on the
+/// |instance|.
 pub unsafe fn GetOrCreateInstanceProxy_FunctionsProxy(
     isolate: *mut Isolate,
     instance: DirectHandle<WasmInstanceObject>,
@@ -4542,47 +4546,47 @@ pub unsafe fn GetOrCreateInstanceProxy_TablesProxy(
     proxy
 }
 
-// This class implements the debug proxy for a given Wasm frame. The debug
-// proxy is used when evaluating JavaScript expressions on a wasm frame via
-// the inspector |Runtime.evaluateOnCallFrame()| API and enables developers
-// and extensions to inspect the WebAssembly engine state from JavaScript.
-// The proxy provides the following interface:
-//
-// type WasmValue = {
-//   type: string;
-//   value: number | bigint | object | string;
-// };
-// type WasmFunction = (... args : WasmValue[]) = > WasmValue;
-// interface WasmInterface {
-//   $globalX: WasmValue;
-//   $varX: WasmValue;
-//   $funcX(a : WasmValue /*, ...*/) : WasmValue;
-//   readonly $memoryX : WebAssembly.Memory;
-//   readonly $tableX : WebAssembly.Table;
-//
-//   readonly instance : WebAssembly.Instance;
-//   readonly module : WebAssembly.Module;
-//
-//   readonly memories : {[nameOrIndex:string | number] : WebAssembly.Memory};
-//   readonly tables : {[nameOrIndex:string | number] : WebAssembly.Table};
-//   readonly stack : WasmValue[];
-//   readonly globals : {[nameOrIndex:string | number] : WasmValue};
-//   readonly locals : {[nameOrIndex:string | number] : WasmValue};
-//   readonly functions : {[nameOrIndex:string | number] : WasmFunction};
-// }
-//
-// The wasm index spaces memories, tables, stack, globals, locals, and
-// functions are JSObjects with interceptors that lazily produce values
-// either by index or by name (except for stack).
-// Only the names are reported by APIs such as Object.keys() and
-// Object.getOwnPropertyNames(), since the indices are not meant to be
-// used interactively by developers (in Chrome DevTools), but are provided
-// for WebAssembly language extensions. Also note that these JSObjects
-// all have null prototypes, to not confuse context lookup and to make
-// their purpose as dictionaries clear.
-//
-// See http://doc/1VZOJrU2VsqOZe3IUzbwQWQQSZwgGySsm5119Ust1gUA and
-// http://bit.ly/devtools-wasm-entities for more details.
+/// This class implements the debug proxy for a given Wasm frame. The debug
+/// proxy is used when evaluating JavaScript expressions on a wasm frame via
+/// the inspector |Runtime.evaluateOnCallFrame()| API and enables developers
+/// and extensions to inspect the WebAssembly engine state from JavaScript.
+/// The proxy provides the following interface:
+///
+/// type WasmValue = {
+///   type: string;
+///   value: number | bigint | object | string;
+/// };
+/// type WasmFunction = (... args : WasmValue[]) = > WasmValue;
+/// interface WasmInterface {
+///   $globalX: WasmValue;
+///   $varX: WasmValue;
+///   $funcX(a : WasmValue /*, ...*/) : WasmValue;
+///   readonly $memoryX : WebAssembly.Memory;
+///   readonly $tableX : WebAssembly.Table;
+///
+///   readonly instance : WebAssembly.Instance;
+///   readonly module : WebAssembly.Module;
+///
+///   readonly memories : {[nameOrIndex:string | number] : WebAssembly.Memory};
+///   readonly tables : {[nameOrIndex:string | number] : WebAssembly.Table};
+///   readonly stack : WasmValue[];
+///   readonly globals : {[nameOrIndex:string | number] : WasmValue};
+///   readonly locals : {[nameOrIndex:string | number] : WasmValue};
+///   readonly functions : {[nameOrIndex:string | number] : WasmFunction};
+/// }
+///
+/// The wasm index spaces memories, tables, stack, globals, locals, and
+/// functions are JSObjects with interceptors that lazily produce values
+/// either by index or by name (except for stack).
+/// Only the names are reported by APIs such as Object.keys() and
+/// Object.getOwnPropertyNames(), since the indices are not meant to be
+/// used interactively by developers (in Chrome DevTools), but are provided
+/// for WebAssembly language extensions. Also note that these JSObjects
+/// all have null prototypes, to not confuse context lookup and to make
+/// their purpose as dictionaries clear.
+///
+/// See http://doc/1VZOJrU2VsqOZe3IUzbwQWQQSZwgGySsm5119Ust1gUA and
+/// http://bit.ly/devtools-wasm-entities for more details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextProxy {
@@ -4593,6 +4597,7 @@ impl ContextProxy {
     #[inline]
     pub unsafe fn Create(frame: *mut WasmFrame) -> DirectHandle<JSObject> {
         let isolate = StackFrame::isolate(frame as *const StackFrame);
+        // leave map extensible
         let object_map = GetOrCreateDebugProxyMap(isolate, kContextProxy, Some(Self::CreateTemplate), false);
         let object = Factory::NewJSObjectFromMap(
             Isolate::factory(isolate),
@@ -5071,7 +5076,6 @@ pub unsafe fn GetRefTypeName(isolate: *mut Isolate, type_: CanonicalValueType) -
 }
 
 impl WasmValueObject {
-    // static
     pub unsafe fn New_DirectHandle_String_(
         isolate: *mut Isolate,
         type_: DirectHandle<String_>,
@@ -5099,6 +5103,7 @@ impl WasmValueObject {
                 ),
                 UPDATE_WRITE_BARRIER,
             );
+            // type
             let mut d = Descriptor::DataField(
                 isolate,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -5117,6 +5122,7 @@ impl WasmValueObject {
                 true,
             );
             Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
+            // value
             let mut d = Descriptor::DataField(
                 isolate,
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -5178,10 +5184,10 @@ impl WasmValueObject {
     }
 }
 
-// This class implements a proxy for a single inspectable Wasm struct.
+/// This class implements a proxy for a single inspectable Wasm struct.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StructProxyImpl<Subclass, const id: u32, Struct> {
+pub struct StructProxyImpl<Subclass, const ID: u32, Struct> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Subclass, Struct)>,
 }
@@ -5229,7 +5235,7 @@ impl StructProxyImpl_StructProxy_7_WasmStruct {
     }
 }
 
-impl<Subclass: Copy, const id: u32, Struct: Copy> StructProxyImpl<Subclass, id, Struct> {
+impl<Subclass: Copy, const ID: u32, Struct: Copy> StructProxyImpl<Subclass, ID, Struct> {
     #[inline]
     pub unsafe fn Count(isolate: *mut Isolate, obj: DirectHandle<Struct>) -> u32 {
         let type_index = WasmTypeInfo::type_(
@@ -5275,7 +5281,7 @@ pub struct CustomMapProxy {
     pub _empty: u8,
 }
 
-// This class implements a proxy for a single inspectable Wasm array.
+/// This class implements a proxy for a single inspectable Wasm array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayProxy {
@@ -5287,6 +5293,7 @@ pub static ArrayProxy_kClassName: rt::Const<*const i8> = rt::Const::new(c"Array"
 impl ArrayProxy {
     #[inline]
     pub unsafe fn Create(isolate: *mut Isolate, value: DirectHandle<WasmArray>) -> DirectHandle<JSObject> {
+        // leave map extensible
         let proxy = IndexedDebugProxy_ArrayProxy_9_WasmArray::Create(isolate, value, false);
         let length = WasmArray::length(value.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let length_obj = DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -5341,7 +5348,6 @@ impl ArrayProxy {
 }
 
 impl WasmValueObject {
-    // static
     pub unsafe fn New(isolate: *mut Isolate, value: *const WasmValue) -> DirectHandle<Self> {
         let mut t = DirectHandle::<String_>::new();
         let mut v = DirectHandle::<Object>::new();

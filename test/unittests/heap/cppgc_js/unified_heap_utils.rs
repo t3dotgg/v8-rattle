@@ -40,7 +40,9 @@ use crate::test_::unittests::test_utils::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
 impl WrapperHelper {
-    // static
+    /// Sets up a V8 API object so that it points back to a C++ object. The setup
+    /// used is recognized by the GC and references will be followed for liveness
+    /// analysis (marking) as well as tooling (snapshot).
     pub unsafe fn CreateWrapper(
         context: Local<Context>,
         wrappable_object: *mut rt::c_void,
@@ -98,7 +100,8 @@ impl WrapperHelper {
         EscapableHandleScope::Escape::<Object>(scope, instance)
     }
 
-    // static
+    /// Resets the connection of a wrapper (JS) to its wrappable (C++), meaning
+    /// that the wrappable object is not longer kept alive by the wrapper object.
     pub unsafe fn ResetWrappableConnection(isolate: *mut Isolate, api_object: Local<Object>) {
         let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
         CppHeapObjectWrapper::SetCppHeapWrappable(
@@ -112,7 +115,8 @@ impl WrapperHelper {
         );
     }
 
-    // static
+    /// Sets up the connection of a wrapper (JS) to its wrappable (C++). Does not
+    /// emit any possibly needed write barrier.
     pub unsafe fn SetWrappableConnection(isolate: *mut Isolate, api_object: Local<Object>, instance: *mut rt::c_void) {
         let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
         CppHeapObjectWrapper::SetCppHeapWrappable(
@@ -126,7 +130,6 @@ impl WrapperHelper {
         );
     }
 
-    // static
     pub unsafe fn ReadWrappablePointer(isolate: *mut Isolate, api_object: Local<Object>) -> *mut rt::c_void {
         let js_obj = Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const api_object), false);
         CppHeapObjectWrapper::new(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
@@ -368,7 +371,7 @@ impl<T: Copy>
     }
 }
 
-// Helpers for managed wrappers using a single header field.
+/// Helpers for managed wrappers using a single header field.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrapperHelper {

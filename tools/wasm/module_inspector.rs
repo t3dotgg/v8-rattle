@@ -134,6 +134,9 @@ pub unsafe fn WriteEscaped(out: *mut StringBuilder, text: *const i8, length: usi
             continue;
         }
         match c {
+            // C/C++ also knows '\a', but JS does not, and we want to be language
+            // agnostic, so play it safe and fall through to the hex escape.
+            // clang-format off
             8 => {
                 op_shl_i8_ptr(out, c"\\b".as_ptr());
             }
@@ -346,7 +349,7 @@ impl InstructionStatistics {
                     vector_pair_i32_i32::end(&raw mut counts),
                     InstructionStatistics_WriteTo_Lambda_205 { _empty: 0 },
                 );
-                let kImmLen: i32 = 9;
+                let kImmLen: i32 = 9; // Length of "Immediate".
                 let count_len = GetNumDigits((*vector_pair_i32_i32::op_index(&raw mut counts, 0)).second as u32).max(5);
                 // How many most-common values to show.
                 let print_top = vector_pair_i32_i32::size(&raw const counts).min(10);
@@ -469,9 +472,9 @@ impl InstructionStatistics_Entry {
     pub unsafe fn new() -> Self { Self { opcode: 0, count: 0, total_size: 0 } }
 }
 
-// A variant of FunctionBodyDisassembler that can produce "annotated hex dump"
-// format, e.g.:
-//     0xfb, 0x07, 0x01,  // struct.new $type1
+/// A variant of FunctionBodyDisassembler that can produce "annotated hex dump"
+/// format, e.g.:
+///     0xfb, 0x07, 0x01,  // struct.new $type1
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtendedFunctionDis {
@@ -547,6 +550,7 @@ impl ExtendedFunctionDis {
     ) {
         (*this).base.out_ = out;
         if !Decoder::more(this as *const Decoder) {
+            // Fuzzers...
             return;
         }
         // Print header.
@@ -643,7 +647,7 @@ impl ExtendedFunctionDis {
         // Main loop.
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
-            (*this).base.current_opcode_ = opcode;
+            (*this).base.current_opcode_ = opcode; // Some immediates need to know this.
             rt::local!(immediates, StringBuilder);
             StringBuilder::ctor(immediates);
             let _immediates = rt::guard(immediates);
@@ -699,7 +703,7 @@ impl ExtendedFunctionDis {
     pub unsafe fn HexdumpConstantExpression(this: *mut Self, out: *mut MultiLineStringBuilder) {
         while (*(this as *mut Decoder)).pc_ < (*(this as *mut Decoder)).end_ && Decoder::ok(this as *const Decoder) {
             let opcode = FunctionBodyDisassembler::GetOpcode(this as *mut FunctionBodyDisassembler);
-            (*this).base.current_opcode_ = opcode;
+            (*this).base.current_opcode_ = opcode; // Some immediates need to know this.
             rt::local!(immediates, StringBuilder);
             StringBuilder::ctor(immediates);
             let _immediates = rt::guard(immediates);
@@ -733,7 +737,7 @@ impl ExtendedFunctionDis {
         start: *const u8,
         fill_to_minimum: u32,
     ) {
-        let kCharsPerByte: i32 = 6;
+        let kCharsPerByte: i32 = 6; // Length of "0xFF, ".
         let max = num_bytes.max(fill_to_minimum).wrapping_mul(kCharsPerByte as u32).wrapping_add(2);
         let mut ptr = StringBuilder::allocate(out, max as usize);
         let v_1 = ptr;
@@ -990,7 +994,7 @@ impl HexDumpModuleDis {
         (*this).next_string_index_ = 0;
     }
 
-    // Public entrypoint.
+    /// Public entrypoint.
     #[inline]
     pub unsafe fn PrintModule(this: *mut Self) {
         // If the module failed validation, create fakes to allow us to print
@@ -1041,7 +1045,7 @@ impl HexDumpModuleDis {
         (*this).names_ = original_names;
     }
 
-    // Tracer hooks.
+    /// Tracer hooks.
     #[inline]
     pub unsafe fn Bytes(this: *mut Self, start: *const u8, count: u32) {
         if count > Self::kMaxBytesPerLine {
@@ -1104,6 +1108,7 @@ impl HexDumpModuleDis {
 
     #[inline]
     pub unsafe fn Description_FunctionSig_ptr(this: *mut Self, sig: *const Signature<ValueType>) {
+        // ignored
         PrintSignatureOneLine(
             &raw mut (*this).description_,
             sig,
@@ -1213,8 +1218,8 @@ impl HexDumpModuleDis {
         StringBuilder::rewind_to_start(&raw mut (*this).description_);
     }
 
-    // We don't care about offsets, but we can use these hooks to provide
-    // helpful indexing comments in long lists.
+    /// We don't care about offsets, but we can use these hooks to provide
+    /// helpful indexing comments in long lists.
     #[inline]
     pub unsafe fn TypeOffset(this: *mut Self, offset: u32) {
         if (*this).module_.is_null() || vector_TypeDefinition::size(&raw const (*(*this).module_).types) > 3 {
@@ -1330,12 +1335,12 @@ impl HexDumpModuleDis {
         }
     }
 
-    // We handle recgroups via {Description()} hooks.
+    /// We handle recgroups via {Description()} hooks.
     #[inline]
     pub unsafe fn RecGroupOffset(this: *mut Self, offset: u32, group_size: u32) {}
 
-    // The following two hooks give us an opportunity to call the hex-dumping
-    // function body disassembler for initializers and functions.
+    /// The following two hooks give us an opportunity to call the hex-dumping
+    /// function body disassembler for initializers and functions.
     #[inline]
     pub unsafe fn InitializerExpression(this: *mut Self, start: *const u8, end: *const u8, expected_type: ValueType) {
         let mut detected = WasmDetectedFeatures::new();
@@ -1393,8 +1398,8 @@ impl HexDumpModuleDis {
         (*this).total_bytes_ = (*this).total_bytes_.wrapping_add((*func).code.length() as usize);
     }
 
-    // We have to do extra work for the name section here, because the regular
-    // decoder mostly just skips over it.
+    /// We have to do extra work for the name section here, because the regular
+    /// decoder mostly just skips over it.
     #[inline]
     pub unsafe fn NameSection(this: *mut Self, start: *const u8, end: *const u8, offset: u32) {
         rt::local!(decoder, Decoder);
@@ -1493,6 +1498,7 @@ impl HexDumpModuleDis {
     #[inline]
     pub unsafe fn NameTypeName(name_type: u8) -> *const i8 {
         match name_type {
+            // clang-format off
             kModuleCode => c"module".as_ptr(),
             kFunctionCode => c"function".as_ptr(),
             kTypeCode => c"type".as_ptr(),
@@ -1621,6 +1627,8 @@ impl FunctionStatistics {
         );
     }
 }
+
+//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2501,12 +2509,12 @@ impl FormatConverter {
         c == b' ' as i32 || c == 9 || c == b'\n' as i32 || c == 13 || c == 11
     }
 
-    // Attempts to read a module in "array literal" syntax:
-    // - Bytes must be separated by ',', may be specified in decimal or hex.
-    // - The whole module must be enclosed in '[]', anything outside these
-    //   braces is ignored.
-    // - Whitespace, line comments, and block comments are ignored.
-    // So in particular, this can consume what --full-hexdump produces.
+    /// Attempts to read a module in "array literal" syntax:
+    /// - Bytes must be separated by ',', may be specified in decimal or hex.
+    /// - The whole module must be enclosed in '[]', anything outside these
+    ///   braces is ignored.
+    /// - Whitespace, line comments, and block comments are ignored.
+    /// So in particular, this can consume what --full-hexdump produces.
     #[inline]
     pub unsafe fn TryParseLiteral(
         this: *mut Self,
@@ -2545,11 +2553,11 @@ impl FormatConverter {
             }
             if c == b'/' as i32 && istream::peek(input) == b'*' as i32 {
                 // Block comment. Skip until "*/".
-                istream::get(input);
+                istream::get(input); // Consume '*' of opening "/*".
                 loop {
                     c = istream::get(input);
                     if c == b'*' as i32 && istream::peek(input) == b'/' as i32 {
-                        istream::get(input);
+                        istream::get(input); // Consume '/'.
                         break;
                     }
                     if c == -1 {
@@ -2560,12 +2568,13 @@ impl FormatConverter {
             }
             if state == kBeforeValue {
                 if c == b'0' as i32 && (istream::peek(input) == b'x' as i32 || istream::peek(input) == b'X' as i32) {
-                    istream::get(input);
+                    istream::get(input); // Consume the 'x'.
                     state = kHex;
                     continue;
                 }
                 if c >= b'0' as i32 && c <= b'9' as i32 {
                     state = kDecimal;
+                    // Fall through to handling kDecimal below.
                 } else if c == b']' as i32 {
                     return if vector_JsType::size(output_bytes) > 8 {
                         format_converter_parse_literal_result::kSuccess
@@ -2595,6 +2604,7 @@ impl FormatConverter {
                 };
             }
             if state == kAfterValue {
+                // Didn't take the ',' or ']' paths above, anything else is invalid.
                 return if c == -1 {
                     format_converter_parse_literal_result::kEOF
                 } else {
@@ -2842,7 +2852,7 @@ pub unsafe fn ParseOptions(argc: i32, argv: *mut *mut i8, options: *mut Options)
                 return PrintHelp(argv);
             }
         }
-        (*options).output = c"-".as_ptr();
+        (*options).output = c"-".as_ptr(); // Default output: stdout.
     }
     if (*options).action == action::kUnset || (*options).input.is_null() {
         return PrintHelp(argv);

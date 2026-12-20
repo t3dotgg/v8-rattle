@@ -82,6 +82,8 @@ impl ReadOnlyArtifacts {
         vector_ReadOnlyPage_ptr::__Cr_dtor_6810b(&raw mut (*this).pages_);
     }
 
+    /// Initialize the ReadOnlyArtifacts from an Isolate that has just been created
+    /// either by serialization or by creating the objects directly.
     pub unsafe fn Initialize(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -97,11 +99,17 @@ impl ReadOnlyArtifacts {
         );
     }
 
+    /// This replaces the ReadOnlySpace in the given Heap with a newly constructed
+    /// SharedReadOnlySpace that has pages created from the ReadOnlyArtifacts. This
+    /// is only called for the first Isolate, where the ReadOnlySpace is created
+    /// during the bootstrap process.
     pub unsafe fn ReinstallReadOnlySpace(this: *mut Self, isolate: *mut Isolate) {
         Heap::ReplaceReadOnlySpace(Isolate::heap(isolate), Self::shared_read_only_space(this));
     }
 
-    pub unsafe fn VerifyHeapAndSpaceRelationships(this: *mut Self, isolate: *mut Isolate) {}
+    pub unsafe fn VerifyHeapAndSpaceRelationships(this: *mut Self, isolate: *mut Isolate) {
+        // Confirm the Isolate is using the shared ReadOnlyHeap and ReadOnlySpace.
+    }
 
     pub unsafe fn set_read_only_heap(this: *mut Self, mut read_only_heap: unique_ptr_ReadOnlyHeap) {
         let _read_only_heap = rt::guard(&raw mut read_only_heap);
@@ -122,6 +130,9 @@ impl ReadOnlyArtifacts {
 }
 
 impl ReadOnlySpace {
+    // -----------------------------------------------------------------------------
+    // ReadOnlySpace implementation
+
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         *(this as *mut BaseSpace) = BaseSpace::new(heap, RO_SPACE);
         (*this).base.vptr = &raw const ReadOnlySpace_VTABLE.0.0.slots as *const rt::Table;
@@ -132,8 +143,8 @@ impl ReadOnlySpace {
         (*this).limit_ = kNullAddress;
     }
 
-    // Needs to be defined in the cc file to force the vtable to be emitted in
-    // component builds.
+    /// Needs to be defined in the cc file to force the vtable to be emitted in
+    /// component builds.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ReadOnlySpace_VTABLE.0.0.slots as *const rt::Table;
         vector_ReadOnlyPage_ptr::__Cr_dtor_6810b(&raw mut (*this).pages_);
@@ -162,6 +173,9 @@ impl ReadOnlySpace {
         AllocationStats::Clear(&raw mut (*this).accounting_stats_);
     }
 
+    /// Detach the pages and add them to artifacts for using in creating a
+    /// SharedReadOnlySpace. Since the current space no longer has any pages, it
+    /// should be replaced straight after this in its Heap.
     pub unsafe fn DetachPagesAndAddToArtifacts(this: *mut Self, artifacts: *mut ReadOnlyArtifacts) {
         let heap = BaseSpace::heap(this as *const BaseSpace);
         // ReadOnlySpace pages are directly shared between all heaps in
@@ -211,6 +225,8 @@ impl ReadOnlyPage {
         flags
     }
 
+    /// Clears any pointers in the header that point out of the page that would
+    /// otherwise make the header non-relocatable.
     pub unsafe fn MakeHeaderRelocatableAndMarkAsSealed(this: *mut Self) {
         (*this).base.heap_ = std::ptr::null_mut::<Heap>();
         __Cr_atomic_d8969::<*mut BaseSpace>::op_assign(&raw mut (*this).base.owner_, std::ptr::null_mut::<BaseSpace>());
@@ -241,10 +257,12 @@ impl ReadOnlySpace {
         }
     }
 
-    // After we have booted, we have created a map which represents free space
-    // on the heap.  If there was already a free list then the elements on it
-    // were created with the wrong FreeSpaceMap (normally nullptr), so we need to
-    // fix them.
+    /// During boot the free_space_map is created, and afterwards we may need
+    /// to write it into the free space nodes that were already created.
+    /// After we have booted, we have created a map which represents free space
+    /// on the heap.  If there was already a free list then the elements on it
+    /// were created with the wrong FreeSpaceMap (normally nullptr), so we need to
+    /// fix them.
     pub unsafe fn RepairFreeSpacesBeforeSerialization(this: *mut Self) {
         BasePage::UpdateHighWaterMark((*this).top_);
         // Each page may have a small free space that is not tracked by a free list.
@@ -337,11 +355,14 @@ impl ReadOnlySpace {
         (*this).limit_ = kNullAddress;
     }
 
+    /// Ensure the read only space has at least one allocated page
     pub unsafe fn EnsurePage(this: *mut Self) {
         if vector_ReadOnlyPage_ptr::empty(&raw const (*this).pages_) {
             Self::EnsureSpaceForAllocation(this, 1);
         }
         rt::check!(!vector_ReadOnlyPage_ptr::empty(&raw const (*this).pages_), V8_Fatal, c"!pages_.empty()");
+        // For all configurations where static roots are supported the read only roots
+        // are currently allocated in the first page of the cage.
         rt::check!(
             Isolate::cage_base(Heap::isolate((*this).base.heap_))
                 == BasePage::ChunkAddress(*vector_ReadOnlyPage_ptr::back(&raw mut (*this).pages_) as *const BasePage),
@@ -384,8 +405,12 @@ impl ReadOnlySpace {
         unmapped_payload_in_bytes: i32,
     ) -> AllocationResult {
         let kLargestPossibleOSPageSize = (64 * KB) as usize;
+        // The unmapped payload should be a multiple of the largest possible OS page
+        // size, so that it can always be unmapped.
         let _cmp = CmpEQImpl_usize_i32(unmapped_payload_in_bytes as usize % kLargestPossibleOSPageSize, 0);
         rt::check!(_cmp, V8_Fatal, c"unmapped_payload_in_bytes % kLargestPossibleOSPageSize == 0");
+        // The prefix + aligned unmapped payload (i.e. one OS page for the prefix and
+        // N pages for the payload) should fit in a single V8 page.
         let _cmp = CmpLEImpl_usize_i32(
             kLargestPossibleOSPageSize.wrapping_add(unmapped_payload_in_bytes as usize),
             kRegularPageSize,
@@ -602,6 +627,7 @@ impl SharedReadOnlySpace {
 }
 
 impl ReadOnlySpace {
+    /// Returns the index within pages_. The chunk must be part of this space.
     pub unsafe fn IndexOf(this: *const Self, chunk: *const BasePage) -> usize {
         for i in 0..vector_ReadOnlyPage_ptr::size(&raw const (*this).pages_) {
             if chunk == *vector_ReadOnlyPage_ptr::op_index_const(&raw const (*this).pages_, i) as *const BasePage {
@@ -611,6 +637,7 @@ impl ReadOnlySpace {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Return the index within pages_ of the newly allocated page.
     pub unsafe fn AllocateNextPage(this: *mut Self) -> usize {
         let page =
             MemoryAllocator::AllocateReadOnlyPage(Heap::memory_allocator((*this).base.heap_), this, kNullAddress);
@@ -625,6 +652,9 @@ impl ReadOnlySpace {
         if page.is_null() {
             Heap::FatalProcessOutOfMemory((*this).base.heap_, c"ReadOnly allocation failure".as_ptr());
         }
+        // If this fails we got a wrong page. This means something allocated a page in
+        // the shared cage before us, stealing our required page (i.e.,
+        // ReadOnlyHeap::SetUp was called too late).
         let _cmp = CmpEQImpl_usize_usize(pos, BasePage::ChunkAddress(page as *const BasePage));
         rt::check!(_cmp, V8_Fatal, c"pos == page->ChunkAddress()");
         BaseSpace::AccountCommitted(this as *mut BaseSpace, BasePage::size(page as *const BasePage));
@@ -678,8 +708,8 @@ impl ReadOnlySpace {
     }
 }
 
-// Read-only page that can be sealed to protect from any writes after
-// initialization.
+/// Read-only page that can be sealed to protect from any writes after
+/// initialization.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyPage {
@@ -690,15 +720,15 @@ impl ReadOnlyPage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { BasePage::dtor(this as *mut BasePage); }
 
-    // Returns the address for a given offset in this page.
+    /// Returns the address for a given offset in this page.
     #[inline]
     pub unsafe fn OffsetToAddress(this: *const Self, offset: usize) -> usize {
         let address_in_page = BasePage::ChunkAddress(this as *const BasePage).wrapping_add(offset);
         address_in_page
     }
 
-    // Returns the start area of the page without using area_start() which cannot
-    // return the correct result when the page is remapped multiple times.
+    /// Returns the start area of the page without using area_start() which cannot
+    /// return the correct result when the page is remapped multiple times.
     #[inline]
     pub unsafe fn GetAreaStart(this: *const Self) -> usize {
         BasePage::ChunkAddress(this as *const BasePage)
@@ -717,8 +747,8 @@ impl CastTraits_ReadOnlyPage {
     pub unsafe fn AllowFrom(page: *const BasePage) -> bool { BasePage::IsReadOnlyPage(page) }
 }
 
-// -----------------------------------------------------------------------------
-// Artifacts used to construct a new SharedReadOnlySpace
+/// -----------------------------------------------------------------------------
+/// Artifacts used to construct a new SharedReadOnlySpace
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyArtifacts {
@@ -822,8 +852,8 @@ impl ReadOnlyArtifacts {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Read Only space for all Immortal Immovable and Immutable objects
+/// -----------------------------------------------------------------------------
+/// Read Only space for all Immortal Immovable and Immutable objects
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlySpace_vtable {
@@ -840,7 +870,7 @@ pub struct ReadOnlySpace_vtable {
 pub struct ReadOnlySpace {
     pub base: BaseSpace,
     pub is_marked_read_only_: bool,
-    // Accounting information for this space.
+    /// Accounting information for this space.
     pub accounting_stats_: AllocationStats,
     pub pages_: vector_ReadOnlyPage_ptr,
     pub top_: usize,

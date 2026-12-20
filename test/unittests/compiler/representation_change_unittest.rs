@@ -121,7 +121,7 @@ impl RepresentationChangerTester {
     #[inline]
     pub unsafe fn changer(this: *mut Self) -> *mut RepresentationChanger { &raw mut (*this).changer_ }
 
-    // TODO(titzer): use ValueChecker / ValueUtil
+    /// TODO(titzer): use ValueChecker / ValueUtil
     #[inline]
     pub unsafe fn CheckInt32Constant(this: *mut Self, n: *mut Node, expected: i32) {
         let m = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54(n);
@@ -2448,7 +2448,7 @@ impl RepresentationChangeTest_Nops_Test {
         let _r = rt::guard(r);
         // X -> X is always a nop for any single representation X.
         let mut i: usize = 0;
-        while i < size_of::<[i8; 11]>() {
+        while i < rt::len(kMachineTypes.p()) {
             RepresentationChangerTester::CheckNop(
                 r,
                 (*(kMachineTypes.p() as *const MachineType).add(i)).representation(),

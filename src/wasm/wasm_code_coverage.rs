@@ -20,10 +20,10 @@ use crate::src::wasm::turboshaft_graph_interface::{
 };
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 
-// Represents a range of code byte offsets in the form [start, end], inclusive
-// at both ends.
-// Offsets are calculated from the start of the function wire bytes, not from
-// the start of the module.
+/// Represents a range of code byte offsets in the form [start, end], inclusive
+/// at both ends.
+/// Offsets are calculated from the start of the function wire bytes, not from
+/// the start of the module.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeRange {
@@ -88,8 +88,8 @@ impl WasmFunctionCoverageData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleCoverageData {
-    // There is a single WasmModuleCoverageData per NativeModule, that can be
-    // accessed concurrently from multiple Isolates.
+    /// There is a single WasmModuleCoverageData per NativeModule, that can be
+    /// accessed concurrently from multiple Isolates.
     pub mutex_: Mutex,
     pub function_data_: UniqueArray<unique_ptr_WasmFunctionCoverageData, *mut unique_ptr_WasmFunctionCoverageData>,
 }
@@ -152,18 +152,18 @@ impl WasmModuleCoverageData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCoverageInstrumentation<FullDecoder> {
-    // A precalculated set of code ranges that define the basic blocks in the
-    // current function. Note that the NativeModule can be deleted during the
-    // compilation, but these code ranges are kept alive via a shared_ptr in the
-    // CompilationEnv.
+    /// A precalculated set of code ranges that define the basic blocks in the
+    /// current function. Note that the NativeModule can be deleted during the
+    /// compilation, but these code ranges are kept alive via a shared_ptr in the
+    /// CompilationEnv.
     pub coverage_code_ranges_: base_Vector_d161b<WasmCodeRange>,
-    // Points to the current WasmCodeRange during compilation, it's used to decide
-    // whether we are in a new basic block and we need to emit coverage
-    // instrumentation.
+    /// Points to the current WasmCodeRange during compilation, it's used to decide
+    /// whether we are in a new basic block and we need to emit coverage
+    /// instrumentation.
     pub coverage_current_code_range_: *const WasmCodeRange,
-    // Points to the start of an array of uint32_t counters that represent the
-    // coverage count for each basic block in the function. We emit
-    // instrumentation code to increase the counter with {emit_inc_i32_at}.
+    /// Points to the start of an array of uint32_t counters that represent the
+    /// coverage count for each basic block in the function. We emit
+    /// instrumentation code to increase the counter with {emit_inc_i32_at}.
     pub coverage_count_array_addr_: usize,
     pub _of: std::marker::PhantomData<FullDecoder>,
 }

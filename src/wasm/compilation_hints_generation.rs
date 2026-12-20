@@ -35,6 +35,10 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
         rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(module as *mut WasmModule)).compilation_hints_mutex));
     let _type_feedback_mutex_guard =
         rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
+    // Do not emit the wasm-module prelude for now.
+    // buffer.write_u32(kWasmMagic);
+    // buffer.write_u32(kWasmVersion);
+
     // Emit the compilation-priority section.
     ZoneBuffer::write_u8(buffer, kUnknownSectionCode as u8);
     let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
@@ -55,25 +59,26 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
             if !code.is_null() {
                 if !WasmCode::is_liftoff(code) {
                     PrintF(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
+                    // Adapted version of "CrashUnlessFuzzing".
                     rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
                     return;
                 }
                 // The function was compiled; emit a compilation-priority hint.
                 num_functions = num_functions.wrapping_add(1);
                 ZoneBuffer::write_u32v(buffer, func_index);
-                ZoneBuffer::write_u8(buffer, 0);
+                ZoneBuffer::write_u8(buffer, 0); // Offset 0 for function-level hint.
                 if unordered_set_u32::contains(
                     &raw const (*(module as *mut WasmModule)).marked_for_tierup,
                     &raw const func_index,
                 ) {
                     // Function was marked for optimization; also emit optimization
                     // priority.
-                    ZoneBuffer::write_u8(buffer, 2);
-                    ZoneBuffer::write_u32v(buffer, 0);
-                    ZoneBuffer::write_u32v(buffer, 0);
+                    ZoneBuffer::write_u8(buffer, 2); // Hint size.
+                    ZoneBuffer::write_u32v(buffer, 0); // Compilation priority.
+                    ZoneBuffer::write_u32v(buffer, 0); // Optimization priority.
                 } else {
-                    ZoneBuffer::write_u8(buffer, 1);
-                    ZoneBuffer::write_u32v(buffer, 0);
+                    ZoneBuffer::write_u8(buffer, 1); // Hint size.
+                    ZoneBuffer::write_u32v(buffer, 0); // Compilation priority.
                 }
             }
         }
@@ -104,6 +109,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                 it,
                 unordered_map_u32_FunctionTypeFeedback::end(feedback),
             ) {
+                // No feedback.
                 break 'next;
             }
             num_functions = num_functions.wrapping_add(1);
@@ -139,7 +145,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                 let relative_call_count = total_count_at_slot as f64 / (*feedback_for_function).num_invocations as f64;
                 let log_relative_call_count: u8 = rt::f64_to_u8(log2_f64(relative_call_count) + 32.0).min(64).max(1);
                 ZoneBuffer::write_u32v(buffer, offset);
-                ZoneBuffer::write_u32v(buffer, 1);
+                ZoneBuffer::write_u32v(buffer, 1); // Hint length.
                 ZoneBuffer::write_u8(buffer, log_relative_call_count);
                 slot_index = slot_index.wrapping_add(1);
             }
@@ -171,6 +177,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                 it,
                 unordered_map_u32_FunctionTypeFeedback::end(feedback),
             ) {
+                // No feedback.
                 break 'next;
             }
             num_functions = num_functions.wrapping_add(1);
@@ -194,6 +201,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                             slot_index,
                         ) != FunctionTypeFeedback::kCallRef
                     {
+                        // Direct call, do not emit call targets.
                         break 'next2;
                     }
                     let slot = UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(

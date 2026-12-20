@@ -260,7 +260,7 @@ pub static base_internal_FastTypeTag_fn_kDummyVar__b095b: rt::Const<i8> = rt::Co
 
 pub static base_internal_FastTypeTag_fn_kDummyVar__1ed90: rt::Const<i8> = rt::Const::new(kDummyVar);
 
-// The type returned by `absl::FastTypeId<T>()`.
+/// The type returned by `absl::FastTypeId<T>()`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastTypeIdType {
@@ -280,9 +280,10 @@ impl FastTypeIdType {
     pub unsafe fn new(ptr: *const rt::c_void) -> Self { Self { ptr_: ptr } }
 }
 
-// `absl::FastTypeId<Type>()` evaluates at compile-time to a unique id for the
-// passed-in type. These are meant to be good match for keys into maps or
-// straight up comparisons.
+/// `FastTypeId<T>()` is the generator method for FastTypeIdType values.
+/// `absl::FastTypeId<Type>()` evaluates at compile-time to a unique id for the
+/// passed-in type. These are meant to be good match for keys into maps or
+/// straight up comparisons.
 #[inline]
 pub unsafe fn FastTypeId_Duration() -> FastTypeIdType {
     FastTypeIdType::new(FastTypeTag_Duration_kDummyVar_.p() as *const rt::c_void)

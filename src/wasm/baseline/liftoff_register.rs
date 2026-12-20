@@ -52,10 +52,46 @@ pub static reg_class_for_kRegClasses: rt::Const<__Cr_array_b7f31<RegClass, 11>> 
         __elems_: [2, kGpReg, kGpReg, kFpReg, kFpReg, kFpReg, kGpReg, kGpReg, kFpReg, kGpReg, kGpReg],
     });
 
-// Maximum code of a gp cache register.
+// Description of LiftoffRegister code encoding.
+// This example uses the ARM architecture, which as of writing has:
+// - 9 GP registers, requiring 4 bits
+// - 13 FP registers, requiring 5 bits
+// - kNeedI64RegPair is true
+// - kNeedS128RegPair is true
+// - thus, kBitsPerRegPair is 2 + 2 * 4 = 10
+// - storage_t is uint16_t
+// The table below illustrates how each RegClass is encoded, with brackets
+// surrounding the bits which encode the register number.
+//
+// +----------------+------------------+
+// | RegClass       | Example          |
+// +----------------+------------------+
+// | kGpReg (1)     | [00 0000   0000] |
+// | kFpReg (2)     | [00 0000   1001] |
+// | kGpRegPair (3) | 01 [0000] [0001] |
+// | kFpRegPair (4) | 10  000[0  0010] |
+// +----------------+------------------+
+//
+// gp and fp registers are encoded in the same index space, which means that
+// code has to check for kGpRegPair and kFpRegPair before it can treat the code
+// as a register code.
+// (1) [0 .. kMaxGpRegCode] encodes gp registers
+// (2) [kMaxGpRegCode + 1 .. kMaxGpRegCode + kMaxFpRegCode] encodes fp
+// registers, so in this example, 1001 is really fp register 0.
+// (2b) On architectures with independent simd128 registers, those are also
+// encoded here, after the fp registers.
+// (3) The second top bit is set for kGpRegPair, and the two gp registers are
+// stuffed side by side in code. Note that this is not the second top bit of
+// storage_t, since storage_t is larger than the number of meaningful bits we
+// need for the encoding.
+// (4) The top bit is set for kFpRegPair, and the fp register is stuffed into
+// the bottom part of the code. Unlike (2), this is the fp register code itself
+// (not sharing index space with gp), so in this example, it is fp register 2.
+
+/// Maximum code of a gp cache register.
 pub const kMaxGpRegCode: i32 = 15;
 
-// Maximum code of an fp cache register.
+/// Maximum code of an fp cache register.
 pub const kMaxFpRegCode: i32 = 7;
 
 pub const kMaxSimd128RegCode: i32 = -1;
@@ -90,6 +126,8 @@ impl LiftoffRegister {
     #[inline]
     pub unsafe fn from_liftoff_code(code: i32) -> Self {
         let reg = Self::new(code as u8);
+        // Check that the code is correct by round-tripping through the
+        // reg-class-specific constructor.
         reg
     }
 
@@ -108,11 +146,15 @@ impl LiftoffRegister {
         rt::unreachable()
     }
 
-    // Shifts the register code depending on the type before converting to a
-    // LiftoffRegister.
+    /// Shifts the register code depending on the type before converting to a
+    /// LiftoffRegister.
     #[inline]
     pub unsafe fn from_external_code(rc: RegClass, kind: ValueKind, code: i32) -> Self {
         if kFPAliasing == aliasing_kind::kCombine && kind == kF32 {
+            // Liftoff assumes a one-to-one mapping between float registers and
+            // double registers, and so does not distinguish between f32 and f64
+            // registers. The f32 register code must therefore be halved in order
+            // to pass the f64 code to Liftoff.
             return Self::from_code(rc, code >> 1);
         }
         if kNeedS128RegPair && kind == kS128 {
@@ -338,7 +380,7 @@ impl LiftoffRegList {
 
     pub const kFpMask: u32 = 0xff0000;
 
-    // Sets all even numbered fp registers.
+    /// Sets all even numbered fp registers.
     pub const kEvenFpSetMask: usize = 0x5555555555555555 << kAfterMaxLiftoffGpRegCode;
 
     pub const kOddFpSetMask: usize = 0xAAAAAAAAAAAAAAAA << kAfterMaxLiftoffGpRegCode;
@@ -346,8 +388,8 @@ impl LiftoffRegList {
     #[inline]
     pub unsafe fn new() -> Self { kSimd128CacheRegList }
 
-    // Allow to construct LiftoffRegList from a number of
-    // {Register|DoubleRegister|LiftoffRegister}.
+    /// Allow to construct LiftoffRegList from a number of
+    /// {Register|DoubleRegister|LiftoffRegister}.
     #[inline]
     pub unsafe fn new_Register_Register(regs: Register, regs_2: Register) -> Self {
         let mut this = Self { regs_: 0 };
@@ -509,9 +551,9 @@ impl LiftoffRegList {
     #[inline]
     pub unsafe fn HasAdjacentFpRegsSet(self) -> bool { !self.GetAdjacentFpRegsSet().is_empty() }
 
-    // Returns a list where if any part of an adjacent pair of FP regs was set,
-    // both are set in the result. For example, [1, 4] is turned into [0, 1, 4, 5]
-    // because (0, 1) and (4, 5) are adjacent pairs.
+    /// Returns a list where if any part of an adjacent pair of FP regs was set,
+    /// both are set in the result. For example, [1, 4] is turned into [0, 1, 4, 5]
+    /// because (0, 1) and (4, 5) are adjacent pairs.
     #[inline]
     pub unsafe fn SpreadSetBitsToAdjacentFpRegs(self) -> Self {
         let odd_regs = self.regs_ & Self::kOddFpSetMask as u32;
@@ -549,7 +591,7 @@ impl LiftoffRegList {
     #[inline]
     pub unsafe fn FromBits(bits: u32) -> Self { Self::new_u32(bits) }
 
-    // Unchecked constructor. Only use for valid bits.
+    /// Unchecked constructor. Only use for valid bits.
     #[inline]
     pub unsafe fn new_u32(bits: u32) -> Self { Self { regs_: bits } }
 

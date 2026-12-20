@@ -23,12 +23,24 @@ use crate::test_::unittests::objects::js_weak_refs_unittest::NullifyWeakCell_Lam
 use rt::offset_of;
 
 impl WeakCell {
+    /// Nullify is called during GC and it modifies the pointers in WeakCell and
+    /// JSFinalizationRegistry. Thus we need to tell the GC about the modified
+    /// slots via the gc_notify_updated_slot function. The normal write barrier is
+    /// not enough, since it's disabled before GC.
     #[inline]
     pub unsafe fn internal_Nullify_Lambda_Isolate_ptr_Lambda_306_76f06(
         this: *mut Self,
         isolate: *mut Isolate,
         gc_notify_updated_slot: NullifyWeakCell_Lambda,
     ) {
+        // This method is only ever called during GC atomic pause. It is safe to use
+        // `SKIP_WRITE_BARRIER_FOR_GC` since any needed barriers will be handled by
+        // `gc_notify_updated_slot`.
+        // Remove from the WeakCell from the "active_cells" list of its
+        // JSFinalizationRegistry and insert it into the "cleared_cells" list. This is
+        // only called for WeakCells which haven't been unregistered yet, so they will
+        // be in the active_cells list. (The caller must guard against calling this
+        // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
             internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<

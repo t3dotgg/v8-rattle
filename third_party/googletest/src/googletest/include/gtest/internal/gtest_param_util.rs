@@ -210,8 +210,14 @@ use crate::test_::unittests::wasm::wasm_usecounters::{
     WasmUseCounterTest_StructNew_Test,
 };
 
-// Input to a parameterized test name generator, describing a test parameter.
-// Consists of the parameter value and the integer parameter index.
+// Type and function utilities for implementing parameterized tests.
+
+// IWYU pragma: private, include "gtest/gtest.h"
+// IWYU pragma: friend gtest/.*
+// IWYU pragma: friend gmock/.*
+
+/// Input to a parameterized test name generator, describing a test parameter.
+/// Consists of the parameter value and the integer parameter index.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestParamInfo<ParamType> {
@@ -231,8 +237,8 @@ impl<ParamType: Copy> TestParamInfo<ParamType> {
     }
 }
 
-// Interface for iterating over elements provided by an implementation
-// of ParamGeneratorInterface<T>.
+/// Interface for iterating over elements provided by an implementation
+/// of ParamGeneratorInterface<T>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamIteratorInterface_vtable<T> {
@@ -256,9 +262,9 @@ pub type ParamIteratorInterface_SharedFlag_vtable = ParamIteratorInterface_vtabl
 
 pub type ParamIteratorInterface_SharedFlag = ParamIteratorInterface<StrongAlias<SharedFlagTag, bool>>;
 
-// Class iterating over elements provided by an implementation of
-// ParamGeneratorInterface<T>. It wraps ParamIteratorInterface<T>
-// and implements the const forward iterator concept.
+/// Class iterating over elements provided by an implementation of
+/// ParamGeneratorInterface<T>. It wraps ParamIteratorInterface<T>
+/// and implements the const forward iterator concept.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamIterator<T> {
@@ -293,8 +299,8 @@ impl<T: Copy> ParamIterator<T> {
 
 pub type ParamIterator_SharedFlag = ParamIterator<StrongAlias<SharedFlagTag, bool>>;
 
-// ParamGeneratorInterface<T> is the binary interface to access generators
-// defined in other translation units.
+/// ParamGeneratorInterface<T> is the binary interface to access generators
+/// defined in other translation units.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamGeneratorInterface_vtable<T> {
@@ -316,11 +322,11 @@ pub type ParamGeneratorInterface_SharedFlag_vtable = ParamGeneratorInterface_vta
 
 pub type ParamGeneratorInterface_SharedFlag = ParamGeneratorInterface<StrongAlias<SharedFlagTag, bool>>;
 
-// Wraps ParamGeneratorInterface<T> and provides general generator syntax
-// compatible with the STL Container concept.
-// This class implements copy initialization semantics and the contained
-// ParamGeneratorInterface<T> instance is shared among all copies
-// of the original object. This is possible because that instance is immutable.
+/// Wraps ParamGeneratorInterface<T> and provides general generator syntax
+/// compatible with the STL Container concept.
+/// This class implements copy initialization semantics and the contained
+/// ParamGeneratorInterface<T> instance is shared among all copies
+/// of the original object. This is possible because that instance is immutable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamGenerator<T> {
@@ -352,10 +358,11 @@ impl<T: Copy> ParamGenerator<T> {
 
 pub type ParamGenerator_SharedFlag = ParamGenerator<StrongAlias<SharedFlagTag, bool>>;
 
-// Generates values from a pair of STL-style iterators. Used in the
-// ValuesIn() function. The elements are copied from the source range
-// since the source can be located on the stack, and the generator
-// is likely to persist beyond that stack frame.
+/// Generates values from a pair of STL-style iterators. Used in the
+/// ValuesIn() function. The elements are copied from the source range
+/// since the source can be located on the stack, and the generator
+/// is likely to persist beyond that stack frame.
+/// class ValuesInIteratorRangeGenerator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValuesInIteratorRangeGenerator<T, U> {
@@ -382,17 +389,18 @@ pub type ValuesInIteratorRangeGenerator_SharedFlag =
 pub type ValuesInIteratorRangeGenerator_SharedFlag_vtable =
     ValuesInIteratorRangeGenerator_vtable<StrongAlias<SharedFlagTag, bool>, vector_SharedFlag>;
 
+/// class ValuesInIteratorRangeGenerator::Iterator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValuesInIteratorRangeGenerator_Iterator_<T, U> {
     pub base: ParamIteratorInterface<T>,
     pub base_: *const ParamGeneratorInterface<T>,
     pub iterator_: U,
-    // A cached value of *iterator_. We keep it here to allow access by
-    // pointer in the wrapping iterator's operator->().
-    // value_ needs to be mutable to be accessed in Current().
-    // Use of std::unique_ptr helps manage cached value's lifetime,
-    // which is bound by the lifespan of the iterator itself.
+    /// A cached value of *iterator_. We keep it here to allow access by
+    /// pointer in the wrapping iterator's operator->().
+    /// value_ needs to be mutable to be accessed in Current().
+    /// Use of std::unique_ptr helps manage cached value's lifetime,
+    /// which is bound by the lifespan of the iterator itself.
     pub value_: __Cr_unique_ptr_b9cf3<T>,
 }
 
@@ -610,10 +618,10 @@ pub type ValuesInIteratorRangeGenerator_ValueType_Iterator_ =
 pub type ValuesInIteratorRangeGenerator_ValueType_Iterator__vtable =
     ValuesInIteratorRangeGenerator_Iterator__vtable<ValueType, __wrap_iter<*const ValueType>>;
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Default parameterized test name generator, returns a string containing the
-// integer test parameter index.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// Default parameterized test name generator, returns a string containing the
+/// integer test parameter index.
 pub unsafe fn internal_DefaultParamName_T_384_a79d7<ParamType: Copy>(ret: *mut string, info: TestParamInfo<ParamType>) {
     to_string_usize(ret, info.index);
 }
@@ -627,10 +635,10 @@ pub unsafe fn internal_DefaultParamName_T_384_2e593<ParamType: Copy>(
 
 pub unsafe fn TestNotEmpty<T: Copy>(p1: *const T) {}
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Stores a parameter value and later creates tests parameterized with that
-// value.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// Stores a parameter value and later creates tests parameterized with that
+/// value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestFactory<TestClass, T> {
@@ -648,10 +656,10 @@ pub struct ParameterizedTestFactory_vtable<TestClass, T> {
     pub _of: std::marker::PhantomData<TestClass>,
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// TestMetaFactoryBase is a base class for meta-factories that create
-// test factories for passing into MakeAndRegisterTestInfo function.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// TestMetaFactoryBase is a base class for meta-factories that create
+/// test factories for passing into MakeAndRegisterTestInfo function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMetaFactoryBase_vtable<ParamType, T> {
@@ -668,14 +676,14 @@ pub struct TestMetaFactoryBase<ParamType> {
     pub _of: std::marker::PhantomData<ParamType>,
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// TestMetaFactory creates test factories for passing into
-// MakeAndRegisterTestInfo function. Since MakeAndRegisterTestInfo receives
-// ownership of test factory pointer, same factory object cannot be passed
-// into that method twice. But ParameterizedTestSuiteInfo is going to call
-// it for each Test/Parameter value combination. Thus it needs meta factory
-// creator class.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// TestMetaFactory creates test factories for passing into
+/// MakeAndRegisterTestInfo function. Since MakeAndRegisterTestInfo receives
+/// ownership of test factory pointer, same factory object cannot be passed
+/// into that method twice. But ParameterizedTestSuiteInfo is going to call
+/// it for each Test/Parameter value combination. Thus it needs meta factory
+/// creator class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMetaFactory<TestSuite, T> {
@@ -1248,16 +1256,16 @@ pub type TestMetaFactory_23bd_vtable =
 pub type TestMetaFactory_7c0a_vtable =
     TestMetaFactory_vtable<WasmUseCounterTest_StructNew_Test, CompileType, CompileType>;
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// ParameterizedTestSuiteInfoBase is a generic interface
-// to ParameterizedTestSuiteInfo classes. ParameterizedTestSuiteInfoBase
-// accumulates test information provided by TEST_P macro invocations
-// and generators provided by INSTANTIATE_TEST_SUITE_P macro invocations
-// and uses that information to register all resulting test instances
-// in RegisterTests method. The ParameterizeTestSuiteRegistry class holds
-// a collection of pointers to the ParameterizedTestSuiteInfo objects
-// and calls RegisterTests() on each of them when asked.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// ParameterizedTestSuiteInfoBase is a generic interface
+/// to ParameterizedTestSuiteInfo classes. ParameterizedTestSuiteInfoBase
+/// accumulates test information provided by TEST_P macro invocations
+/// and generators provided by INSTANTIATE_TEST_SUITE_P macro invocations
+/// and uses that information to register all resulting test instances
+/// in RegisterTests method. The ParameterizeTestSuiteRegistry class holds
+/// a collection of pointers to the ParameterizedTestSuiteInfo objects
+/// and calls RegisterTests() on each of them when asked.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfoBase_vtable {
@@ -1300,23 +1308,24 @@ impl ParameterizedTestSuiteInfoBase {
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Report a the name of a test_suit as safe to ignore
-// as the side effect of construction of this type.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// Report a the name of a test_suit as safe to ignore
+/// as the side effect of construction of this type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkAsIgnored {
     pub _empty: u8,
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// ParameterizedTestSuiteInfo accumulates tests obtained from TEST_P
-// macro invocations for a particular test suite and generators
-// obtained from INSTANTIATE_TEST_SUITE_P macro invocations for that
-// test suite. It registers tests with all values generated by all
-// generators when asked.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// ParameterizedTestSuiteInfo accumulates tests obtained from TEST_P
+/// macro invocations for a particular test suite and generators
+/// obtained from INSTANTIATE_TEST_SUITE_P macro invocations for that
+/// test suite. It registers tests with all values generated by all
+/// generators when asked.
+/// class ParameterizedTestSuiteInfo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo<TestSuite, T> {
@@ -1354,8 +1363,8 @@ pub struct ParameterizedTestSuiteInfo_vtable<TestSuite, T> {
 }
 
 impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
-    // INSTANTIATE_TEST_SUITE_P macro uses AddGenerator() to record information
-    // about a generator.
+    /// INSTANTIATE_TEST_SUITE_P macro uses AddGenerator() to record information
+    /// about a generator.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn AddTestSuiteInstantiation(
@@ -1372,7 +1381,7 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
         __Cr_vector_a38e9::<
             ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T>,
             allocator<ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T>>,
-        >::emplace_back_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_108(
+        >::emplace_back_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_109(
             &raw mut (*this).instantiations_,
             instantiation_name,
             &raw mut func,
@@ -1380,6 +1389,7 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
             &raw mut file,
             &raw mut line,
         );
+        // Return value used only to run this method in namespace scope.
         0
     }
 
@@ -1401,8 +1411,8 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
     }
 }
 
-// LocalTestInfo structure keeps information about a single test registered
-// with TEST_P macro.
+/// LocalTestInfo structure keeps information about a single test registered
+/// with TEST_P macro.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo_TestInfo<TestSuite, T> {
@@ -1438,9 +1448,9 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>
     }
 }
 
-// Records data received from INSTANTIATE_TEST_SUITE_P macros:
-//  <Instantiation name, Sequence generator creation function,
-//     Name generator function, Source file, Source line>
+/// Records data received from INSTANTIATE_TEST_SUITE_P macros:
+///  <Instantiation name, Sequence generator creation function,
+///     Name generator function, Source file, Source line>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T> {
@@ -1482,12 +1492,12 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_InstantiationInfo<Test
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// ParameterizedTestSuiteRegistry contains a map of
-// ParameterizedTestSuiteInfoBase classes accessed by test suite names. TEST_P
-// and INSTANTIATE_TEST_SUITE_P macros use it to locate their corresponding
-// ParameterizedTestSuiteInfo descriptors.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// ParameterizedTestSuiteRegistry contains a map of
+/// ParameterizedTestSuiteInfoBase classes accessed by test suite names. TEST_P
+/// and INSTANTIATE_TEST_SUITE_P macros use it to locate their corresponding
+/// ParameterizedTestSuiteInfo descriptors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteRegistry {
@@ -1530,9 +1540,9 @@ impl ParameterizedTestSuiteRegistry {
     }
 }
 
-// Keep track of what type-parameterized test suite are defined and
-// where as well as which are intatiated. This allows susequently
-// identifying suits that are defined but never used.
+/// Keep track of what type-parameterized test suite are defined and
+/// where as well as which are intatiated. This allows susequently
+/// identifying suits that are defined but never used.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeParameterizedTestSuiteRegistry {

@@ -980,7 +980,7 @@ impl FinalizerTrait<DummyWrappable> {
     }
 }
 
-// The callback used to finalize an object of type T.
+/// The callback used to finalize an object of type T.
 pub static FinalizerTrait_TypeWithCustomFinalizationMethod_kCallback: rt::Const<Option<unsafe fn(*mut rt::c_void)>> =
     rt::Const::new(Some(FinalizerTrait::<TypeWithCustomFinalizationMethod>::internal_Finalize_void_ptr_7c12b));
 

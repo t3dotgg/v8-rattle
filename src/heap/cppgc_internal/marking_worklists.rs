@@ -52,12 +52,12 @@ pub struct MarkingWorklists {
     pub not_fully_constructed_worklist_: MarkingWorklists_ExternalMarkingWorklist,
     pub previously_not_fully_constructed_worklist_: Worklist<*mut HeapObjectHeader, 16>,
     pub write_barrier_worklist_: Worklist<*mut HeapObjectHeader, 64>,
-    // Hold weak callbacks for weak containers (e.g. containers with WeakMembers).
+    /// Hold weak callbacks for weak containers (e.g. containers with WeakMembers).
     pub weak_container_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 64>,
-    // Hold weak custom callbacks (e.g. for containers with UntracedMembers).
+    /// Hold weak custom callbacks (e.g. for containers with UntracedMembers).
     pub weak_custom_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 16>,
-    // Hold weak callbacks which can invoke on main or worker thread (used for
-    // regular WeakMember).
+    /// Hold weak callbacks which can invoke on main or worker thread (used for
+    /// regular WeakMember).
     pub parallel_weak_callback_worklist_: Worklist<MarkingWorklists_WeakCallbackItem, 64>,
     pub concurrent_marking_bailout_worklist_: Worklist<MarkingWorklists_ConcurrentMarkingBailoutItem, 64>,
     pub discovered_ephemeron_pairs_worklist_: Worklist<MarkingWorklists_EphemeronPairItem, 64>,

@@ -25,7 +25,7 @@ pub struct __fn {
 }
 
 impl __fn {
-    // `[range.prim.size]`: `auto(t.size())` is a valid expression.
+    /// `[range.prim.size]`: `auto(t.size())` is a valid expression.
     #[inline]
     pub unsafe fn call_initializer_list_FieldStyle_ref(self, __t: initializer_list<i32>) -> usize { __t.size() }
 

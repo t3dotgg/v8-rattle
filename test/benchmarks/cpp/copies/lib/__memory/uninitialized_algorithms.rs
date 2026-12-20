@@ -29,10 +29,10 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinf
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::BenchmarkRunner;
 
-// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
-//
-// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
-// already copied elements are destroyed in reverse order of their construction.
+/// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
+///
+/// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
+/// already copied elements are destroyed in reverse order of their construction.
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_Run_67c9(
     __alloc: *mut allocator<BenchmarkReporter_Run>,
@@ -72,18 +72,18 @@ pub unsafe fn __uninitialized_allocator_copy_allocator_Run_0434(
     __Cr___rewrap_iter_T_T_75_3dc93::<BenchmarkReporter_Run>(__first2, result)
 }
 
-// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
-// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
-// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
-//
-// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
-// Postconditions: __result contains the objects from [__first, __last) and
-//                 [__first, __last) doesn't contain any objects
-//
-// The strong exception guarantee is provided if any of the following are true:
-// - is_nothrow_move_constructible<_ValueType>
-// - is_copy_constructible<_ValueType>
-// - __is_trivially_relocatable_v<_ValueType>
+/// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
+/// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
+/// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
+///
+/// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
+/// Postconditions: __result contains the objects from [__first, __last) and
+///                 [__first, __last) doesn't contain any objects
+///
+/// The strong exception guarantee is provided if any of the following are true:
+/// - is_nothrow_move_constructible<_ValueType>
+/// - is_copy_constructible<_ValueType>
+/// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
     __alloc: *mut allocator<BenchmarkReporter_Run>,

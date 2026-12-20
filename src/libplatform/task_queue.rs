@@ -28,6 +28,7 @@ impl TaskQueue {
         Semaphore::dtor(&raw mut (*this).process_queue_semaphore_);
     }
 
+    /// Appends a task to the queue. The queue takes ownership of |task|.
     pub unsafe fn Append(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1) {
         let _task = rt::guard(&raw mut task);
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
@@ -35,6 +36,8 @@ impl TaskQueue {
         Semaphore::Signal(&raw mut (*this).process_queue_semaphore_);
     }
 
+    /// Returns the next task to process. Blocks if no task is available. Returns
+    /// nullptr if the queue is terminated.
     pub unsafe fn GetNext(this: *mut Self) -> __Cr_unique_ptr_Task_abff1 {
         loop {
             {
@@ -57,6 +60,7 @@ impl TaskQueue {
         }
     }
 
+    /// Terminate the queue.
     pub unsafe fn Terminate(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         (*this).terminated_ = true;

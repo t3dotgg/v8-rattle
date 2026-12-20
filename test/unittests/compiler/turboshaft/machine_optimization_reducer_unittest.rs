@@ -1244,13 +1244,15 @@ impl MachineOptimizationReducerTest_ReduceToWord32RorWithOrTreeMoreThan8Operands
     }
 }
 
-// SupportedOperations is initialized by the Assembler constructor. These tests
-// query it before building their graph, so initialize it explicitly.
+/// SupportedOperations is initialized by the Assembler constructor. These tests
+/// query it before building their graph, so initialize it explicitly.
 pub unsafe fn Word32ShiftIsSafe() -> bool {
     SupportedOperations::Initialize();
     SupportedOperations::word32_shift_is_safe()
 }
 
+/// A mask of the shift amount that the machine instruction applies anyway is
+/// redundant and should be dropped, whether or not it is exactly 0x1f.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
@@ -1295,6 +1297,8 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A mask of the shift amount that the machine instruction applies anyway is
+        // redundant and should be dropped, whether or not it is exactly 0x1f.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1477,6 +1481,7 @@ impl MachineOptimizationReducerTest_DropRedundantShiftAmountMask_Test_TestBody_L
     }
 }
 
+/// A mask that clears bits the machine would have honoured must be kept.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
@@ -1521,6 +1526,7 @@ impl MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test {
         *(this as *mut *const rt::Table) =
             &raw const MachineOptimizationReducerTest_KeepNarrowingShiftAmountMask_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A mask that clears bits the machine would have honoured must be kept.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2239,7 +2245,7 @@ pub struct MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseM
     pub rep32: *const RegisterRepresentation,
     pub proj0: *mut OpIndex,
     pub proj1: *mut OpIndex,
-    // Adding the actual consumer leaves saturated_use_count at 1.
+    /// Adding the actual consumer leaves saturated_use_count at 1.
     pub consumer: *mut OpIndex,
 }
 
@@ -2271,6 +2277,7 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
         );
         *(*this).proj0 = p0.base;
         *(*this).proj1 = p1.base;
+        // MakeTupleOp itself must have 0 uses.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2312,6 +2319,8 @@ impl MachineOptimizationReducerTest_MakeTupleOpExcludedFromUseCountAndUseMap_Tes
                 }
             }
         }
+        // Both projections should initially have 0 uses despite being bundled in
+        // MakeTupleOp.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(

@@ -53,6 +53,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
 pub unsafe fn TestAtomicIncrement_i32() {
+    // For now, we just test the single-threaded execution.
+
     // Use a guard value to make sure that Relaxed_AtomicIncrement doesn't
     // go outside the expected address bounds.  This is to test that the
     // 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
@@ -176,6 +178,8 @@ pub unsafe fn TestAtomicIncrement_i32() {
 }
 
 pub unsafe fn TestAtomicIncrement_isize() {
+    // For now, we just test the single-threaded execution.
+
     // Use a guard value to make sure that Relaxed_AtomicIncrement doesn't
     // go outside the expected address bounds.  This is to test that the
     // 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
@@ -298,10 +302,12 @@ pub unsafe fn TestAtomicIncrement_isize() {
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(s.next_word) == static_cast<int64_t>(next_word_value)");
 }
 
-// Use a guard value to make sure that Relaxed_AtomicIncrement doesn't
-// go outside the expected address bounds.  This is to test that the
-// 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
-// machines.
+// For now, we just test the single-threaded execution.
+
+/// Use a guard value to make sure that Relaxed_AtomicIncrement doesn't
+/// go outside the expected address bounds.  This is to test that the
+/// 32-bit Relaxed_AtomicIncrement doesn't do the wrong thing on 64-bit
+/// machines.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestAtomicIncrement_Struct<AtomicType> {
@@ -434,7 +440,7 @@ pub unsafe fn TestAtomicIncrementBounds_isize() {
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(test_val - 1) == static_cast<int64_t>(value)");
 }
 
-// Return an AtomicType with the value 0xA5A5A5..
+/// Return an AtomicType with the value 0xA5A5A5..
 pub unsafe fn TestFillValue_i8() -> i8 {
     let mut val: i8 = 0;
     rt::memset_inline(&raw mut val as *mut rt::c_void, 0xA5i32, size_of::<i8>());
@@ -453,8 +459,8 @@ pub unsafe fn TestFillValue_isize() -> isize {
     val
 }
 
-// This is a simple sanity check to ensure that values are correct.
-// Not testing atomicity.
+/// This is a simple sanity check to ensure that values are correct.
+/// Not testing atomicity.
 pub unsafe fn TestStore_i32() {
     let kVal1 = TestFillValue_i32();
     let kVal2: i32 = -1;
@@ -491,8 +497,8 @@ pub unsafe fn TestStore_isize() {
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal2) == static_cast<int64_t>(value)");
 }
 
-// Merge this test with TestStore as soon as we have Atomic8 acquire
-// and release stores.
+/// Merge this test with TestStore as soon as we have Atomic8 acquire
+/// and release stores.
 pub unsafe fn TestStoreAtomic8() {
     let kVal1 = TestFillValue_i8();
     let kVal2: i8 = -1;
@@ -505,8 +511,8 @@ pub unsafe fn TestStoreAtomic8() {
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal2) == static_cast<int64_t>(value)");
 }
 
-// This is a simple sanity check to ensure that values are correct.
-// Not testing atomicity.
+/// This is a simple sanity check to ensure that values are correct.
+/// Not testing atomicity.
 pub unsafe fn TestLoad_i32() {
     let kVal1 = TestFillValue_i32();
     let kVal2: i32 = -1;
@@ -541,8 +547,8 @@ pub unsafe fn TestLoad_isize() {
     rt::check!(_cmp, V8_Fatal, c"static_cast<int64_t>(kVal2) == static_cast<int64_t>(Acquire_Load(&value))");
 }
 
-// Merge this test with TestLoad as soon as we have Atomic8 acquire
-// and release loads.
+/// Merge this test with TestLoad as soon as we have Atomic8 acquire
+/// and release loads.
 pub unsafe fn TestLoadAtomic8() {
     let kVal1 = TestFillValue_i8();
     let kVal2: i8 = -1;

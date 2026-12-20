@@ -287,6 +287,13 @@ use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_c
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
+// Helper macro for checking that a reglist is empty which prints the contents
+// when non-empty.
+
+// ---
+// Value location constraint setting helpers.
+// ---
+
 pub const kNoVreg: i32 = -1;
 
 #[inline]
@@ -309,7 +316,7 @@ pub unsafe fn DefineAsFixed(node: *mut Node, reg: Register) {
     );
 }
 
-// TODO(v8:7700): Create generic DefineSameAs(..., int input).
+/// TODO(v8:7700): Create generic DefineSameAs(..., int input).
 #[inline]
 pub unsafe fn DefineSameAsFirst(node: *mut Node) {
     ValueLocation::SetUnallocated_i32_ref_i32(Node::result(node), kNoVreg, 0);
@@ -380,6 +387,8 @@ pub unsafe fn UseAndClobberFixed(input: Input, reg: Register) {
 }
 
 impl CallKnownJSFunction {
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -414,6 +423,8 @@ impl CallKnownJSFunction {
 }
 
 impl CallKnownBuiltin {
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -491,6 +502,11 @@ impl NodeBase {
 
     #[inline]
     pub unsafe fn OverwriteWithIdentityTo(this: *mut Self, node: *mut ValueNode) {
+        // OverwriteWith() checks if the node we're overwriting to has the same
+        // input count and the same properties. Here we don't need to do that, since
+        // overwriting with a node with property pure, we only need to check if
+        // there is at least 1 input. Since the first input is always the one
+        // closest to the input_base().
         // Remove use of all inputs first.
         Self::ClearInputs(this);
         Self::set_opcode(this, opcode::kIdentity);
@@ -505,6 +521,8 @@ impl NodeBase {
 
     #[inline]
     pub unsafe fn OverwriteWithReturnValue(this: *mut Self, node: *mut ValueNode) {
+        // This node might eventually be overwritten by conversion nodes which need
+        // a register snapshot.
         if ValueNode::is_tagged(node) {
             Self::OverwriteWithIdentityTo(this, node);
             return;
@@ -1088,6 +1106,10 @@ pub unsafe fn local_UnwrapSinglePhis_Lambda_ValueNode_ptr_Lambda_ref_256_c335c(
 }
 
 impl ValueNode {
+    /// Like UnwrapIdentities, but also unwraps phis with a single input (which are
+    /// not exception phis or resumable loop phis), since the optimizer replaces
+    /// those with their input.
+    /// TODO(dmercadier): Remove this if https://crrev.com/c/7117478 ever lands.
     pub unsafe fn UnwrapIdentitiesAndPhis(this: *mut Self) -> *mut Self {
         local_UnwrapSinglePhis_Lambda_ValueNode_ptr_Lambda_ref_256_7e43a(
             this,
@@ -1108,6 +1130,8 @@ impl ValueNode_UnwrapIdentitiesAndPhis_Lambda {
 }
 
 impl ValueNode {
+    /// Like Unwrap, but also unwraps single-input phis (cf.
+    /// UnwrapIdentitiesAndPhis).
     pub unsafe fn UnwrapForDeopt(this: *mut Self) -> *mut Self {
         local_UnwrapSinglePhis_Lambda_ValueNode_ptr_Lambda_ref_256_c335c(
             this,
@@ -1128,6 +1152,7 @@ impl ValueNode_UnwrapForDeopt_Lambda {
 }
 
 impl Phi {
+    /// Check if a phi has cleared the loop.
     pub unsafe fn is_unmerged_loop_phi(this: *const Self) -> bool {
         MergePointInterpreterFrameState::is_unmerged_loop(Self::merge_state_const(this))
     }
@@ -1157,6 +1182,10 @@ impl Phi {
         }
     }
 }
+
+// ---
+// Print
+// ---
 
 pub unsafe fn IsStoreToNonEscapedObject(node: *const NodeBase) -> bool {
     if CanBeStoreToNonEscapedObject(NodeBase::opcode(node)) {
@@ -4434,6 +4463,7 @@ impl RootConstant {
     }
 
     pub unsafe fn ToBoolean(this: *const Self, local_isolate: *mut LocalIsolate) -> bool {
+        // ToBoolean is only supported for JSAny RO roots.
         RootToBoolean((*this).index_)
     }
 }
@@ -4526,6 +4556,7 @@ impl LazyDeoptInfo {
 }
 
 impl BuiltinContinuationDeoptFrame {
+    /// Number of parameters in the deopt translation.
     pub unsafe fn translation_height(this: *const Self) -> i32 {
         // parameters() in JS Continuation only holds the stack params as the JS
         // trampoline's register ones are appended during translation.
@@ -7684,6 +7715,7 @@ impl NodeBase {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// For GDB: Print any Node with `print node->Print()`.
     pub unsafe fn Print(this: *const Self) {
         MaglevGraphLabeller::PrintNodeLabel(GetCurrentGraphLabeller(), cout.p(), this, false);
         op_shl_char_traits_i8_i8_ptr(cout.p(), c" : ".as_ptr());
@@ -9966,6 +9998,8 @@ impl NodeBase {
 impl ValueNode {
     pub unsafe fn MayBeHoleOrUndefinedNan(this: *const Self) -> bool {
         match NodeBase::opcode(&raw const (*this).base.base) {
+            // Values built out of integers, values that were canonicalized already, and
+            // conversions that deopt on the hole and undefined NaNs.
             opcode::kChangeInt32ToFloat64
             | opcode::kChangeInt32ToHoleyFloat64
             | opcode::kChangeIntPtrToFloat64
@@ -9974,6 +10008,11 @@ impl ValueNode {
             | opcode::kChangeFloat64ToHoleyFloat64
             | opcode::kFloat64ToSilencedFloat64
             | opcode::kCheckedHoleyFloat64ToFloat64 => false,
+            // Both patterns are signalling NaNs, and an IEEE 754 arithmetic
+            // instruction never returns one: a NaN operand comes back quieted, and a
+            // NaN produced out of non-NaN operands is the default quiet NaN. This says
+            // nothing about the operations implemented as a call into C, which can
+            // hand back the NaN they were given.
             opcode::kFloat64Add
             | opcode::kFloat64SpeculateSafeAdd
             | opcode::kFloat64Subtract
@@ -9988,9 +10027,16 @@ impl ValueNode {
             opcode::kHoleyFloat64Constant => Float64::is_signalling_nan(&HoleyFloat64Constant::value(
                 NodeBase::Cast_const::<HoleyFloat64Constant>(&raw const (*this).base.base),
             )),
+            // Casts that reinterpret the bits without touching them, so they carry the
+            // patterns exactly when their input does.
             opcode::kReturnedValue | opcode::kUnsafeHoleyFloat64ToFloat64 | opcode::kUnsafeFloat64ToHoleyFloat64 => {
                 Self::MayBeHoleOrUndefinedNan(NodeBase::input_node_const(&raw const (*this).base.base, 0))
             }
+            // Reads of memory that anyone can write the patterns into, and operations
+            // on the bits rather than on the value: negating 0x7FF7'FFFF'FFF7'FFFF
+            // yields the hole, and Float64Max returns its input untouched when both
+            // inputs are the same node.
+            // TODO(victorgomes): Look through the inputs instead.
             opcode::kLoadFloat64
             | opcode::kLoadFixedDoubleArrayElement
             | opcode::kLoadHoleyFixedDoubleArrayElement
@@ -10014,10 +10060,15 @@ impl ValueNode {
             | opcode::kFloat64Ieee754Unary
             | opcode::kFloat64Ieee754Binary
             | opcode::kPhi => true,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                // Every node that can produce a Float64 or HoleyFloat64 value has to be
+                // classified above.
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         }
     }
 
+    /// Used by the register allocator. Only available at the backend.
     pub unsafe fn SetHint(this: *mut Self, hint: InstructionOperand) {
         let node_info = Self::regalloc_info(this);
         if RegallocValueNodeInfo::has_hint(node_info) {
@@ -13228,6 +13279,10 @@ impl Float64Ieee754Binary {
     }
 }
 
+// ---
+// Check input value representation
+// ---
+
 pub unsafe fn ToValueRepresentation(type_: MachineType) -> ValueRepresentation {
     match type_.representation() {
         machine_representation::kTagged
@@ -13502,6 +13557,16 @@ impl CallBuiltin {
 impl StoreTaggedFieldNoWriteBarrier {
     pub unsafe fn VerifyInputs(this: *const Self) {
         FixedInputNodeTMixin_2_736e::maglev_VerifyInputs_const_cc306(this as *const FixedInputNodeTMixin_2_736e);
+        // Here we'd like to verify that the write barrier can legitimately be
+        // skipped. However, we cannot, since this might be in dead code and our
+        // information might be inconsistent. This is because: 1) in Turbolev, we
+        // occasionally run the verifier before running GraphOptimizer which would
+        // delete dead branches and 2) we generally cannot detect upfront when we're
+        // in dead code.
+
+        // TODO(562805652): Could run the check for pure maglev (non-turbolev)
+        // compilations without eager inlining, if we were able to have that info
+        // here.
     }
 }
 
@@ -13593,6 +13658,10 @@ impl StoreMap {
 }
 
 impl ValueNode {
+    // ---
+    // Reify constants
+    // ---
+
     pub unsafe fn Reify(this: *const Self, isolate: *mut LocalIsolate) -> DirectHandle<Object> {
         match NodeBase::opcode(&raw const (*this).base.base) {
             opcode::kHeapConstant => {
@@ -13720,6 +13789,10 @@ pub unsafe fn FromConstantToBool_MaglevAssembler_ptr(masm: *mut MaglevAssembler,
     FromConstantToBool(Isolate::AsLocalIsolate(MacroAssemblerBase::isolate(masm as *const MacroAssemblerBase)), node)
 }
 
+// ---
+// Load node to registers
+// ---
+
 pub unsafe fn LoadToRegisterHelper<NodeT: Copy>(node: *const NodeT, masm: *mut MaglevAssembler, reg: Register) {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
@@ -13801,6 +13874,7 @@ pub unsafe fn LoadToRegisterHelper_HoleyFloat64Constant(
 }
 
 impl ValueNode {
+    /// For constants only.
     pub unsafe fn LoadToRegister(this: *const Self, masm: *mut MaglevAssembler, reg: Register) {
         match NodeBase::opcode(&raw const (*this).base.base) {
             opcode::kIdentity => {
@@ -17613,6 +17687,9 @@ impl ValueNode {
         }
     }
 
+    /// Whether loading this constant produces an all-zero bit pattern, so that
+    /// an architecture with a zero register (MaglevAssembler::HasZeroRegister())
+    /// can store that register instead.
     pub unsafe fn MaterializesToZero(this: *const Self) -> bool {
         match NodeBase::opcode(&raw const (*this).base.base) {
             opcode::kSmiConstant => {
@@ -17914,9 +17991,10 @@ impl InitialValue {
         );
     }
 
-    pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {}
+    pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // No-op, the value is already in the appropriate slot.
+    }
 
-    // static
     pub unsafe fn stack_slot(register_index: u32) -> u32 {
         // TODO(leszeks): Make this nicer.
         (((StandardFrameConstants::kExpressionsOffset - UnoptimizedFrameConstants::kRegisterFileFromFp)
@@ -17943,6 +18021,7 @@ impl FunctionEntryStackCheck {
         // stack limit or tighter. By ensuring we have space until that limit
         // after building the frame we can quickly precheck both at once.
         let stack_check_offset = MaglevCodeGenState::stack_check_offset(MaglevAssembler::code_gen_state(masm)) as i32;
+        // Only NewTarget can be live at this point.
         let mut builtin: Builtin = if (*NodeBase::register_snapshot(&raw const (*this).base.base.base.base.base))
             .live_tagged_registers
             .has(kJavaScriptCallNewTargetRegister)
@@ -18035,7 +18114,9 @@ impl RegisterInput {
         DefineAsFixed(this as *mut Node, Self::ValueInput(this));
     }
 
-    pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {}
+    pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // Nothing to be done, the value is already in the register.
+    }
 }
 
 impl GetSecondReturnedValue {
@@ -18075,9 +18156,9 @@ impl Phi {
     }
 }
 
-// We have to pass a policy for the result, but it is ignored during register
-// allocation. See StraightForwardRegisterAllocator::AllocateRegisters which
-// has special handling for Phis.
+/// We have to pass a policy for the result, but it is ignored during register
+/// allocation. See StraightForwardRegisterAllocator::AllocateRegisters which
+/// has special handling for Phis.
 pub const Phi_SetValueLocationConstraints_kIgnoredPolicy: UnallocatedOperand_ExtendedPolicy =
     UnallocatedOperand::REGISTER_OR_SLOT_OR_CONSTANT;
 
@@ -18154,9 +18235,11 @@ impl AllocateElementsArray {
         // Be sure to save the length in the register snapshot.
         let mut snapshot = *NodeBase::register_snapshot(&raw const (*this).base.base);
         RegListBase::<Register>::set(&raw mut snapshot.live_registers, length);
+        // Return empty fixed array if length equal zero.
         MaglevAssembler::CompareInt32AndJumpIf(masm, length, 0, kNotEqual, &raw mut allocate_elements, Label::kNear);
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, elements, root_index::kEmptyFixedArray);
         MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
+        // Allocate a fixed array object.
         Assembler::bind(masm as *mut Assembler, &raw mut allocate_elements);
         MaglevAssembler::CompareInt32AndJumpIf(
             masm,
@@ -18214,6 +18297,8 @@ impl AllocateElementsArray {
             MacroAssembler::LoadTaggedRoot(masm as *mut MacroAssembler, the_hole, root_index::kTheHoleValue);
             Assembler::bind(masm as *mut Assembler, &raw mut loop_);
             MaglevAssembler::DecrementInt32(masm, length);
+            // TODO(victorgomes): This can be done more efficiently  by have the root
+            // (the_hole) as an immediate in the store.
             MaglevAssembler::StoreFixedArrayElementNoWriteBarrier(masm, elements, length, the_hole);
             MaglevAssembler::CompareInt32AndJumpIf(masm, length, 0, kGreaterThan, &raw mut loop_, Label::kNear);
         }
@@ -18236,10 +18321,10 @@ impl<Derived: Copy, const kOperation: u8> UnaryWithEmbeddedFeedbackNode<Derived,
     ) {
         MaglevAssembler::CallBuiltin_Handle_NativeContext_ref_Input_ref_i32_ref_Hand::<N>(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::ValueInput(this),
-            &mut Self::feedback(this).offset_,
-            &mut Self::feedback(this).bytecode_array_,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* value */ &mut Self::ValueInput(this),
+            /* feedback offset */ &mut Self::feedback(this).offset_,
+            /* bytecode array */ &mut Self::feedback(this).bytecode_array_,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -18286,11 +18371,11 @@ impl<Derived: Copy, const kOperation: u8> BinaryWithEmbeddedFeedbackNode<Derived
     ) {
         MaglevAssembler::CallBuiltin_Handle_NativeContext_ref_Input_ref_Input_ref_i3::<N, T>(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::LeftInput(this),
-            &mut Self::RightInput(this),
-            &mut Self::feedback(this).offset_,
-            &mut Self::feedback(this).bytecode_array_,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* left */ &mut Self::LeftInput(this),
+            /* right */ &mut Self::RightInput(this),
+            /* feedback offset */ &mut Self::feedback(this).offset_,
+            /* bytecode array */ &mut Self::feedback(this).bytecode_array_,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -18336,9 +18421,9 @@ impl<Derived: Copy, const kOperation: u8> BinaryWithEmbeddedFeedbackNode<Derived
     }
 }
 
-// The BigInt*NoThrow builtins for these operations perform interrupt-checked
-// large-number arithmetic and can thus return the TerminationRequested
-// sentinel; the others can only signal BigIntTooBig (or never fail).
+/// The BigInt*NoThrow builtins for these operations perform interrupt-checked
+/// large-number arithmetic and can thus return the TerminationRequested
+/// sentinel; the others can only signal BigIntTooBig (or never fail).
 #[inline]
 pub unsafe fn BigIntBinaryOperationCanTerminate(operation: Operation) -> bool {
     match operation {
@@ -18495,7 +18580,9 @@ impl BigIntBinaryOperation {
         let deopt = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kBigIntTooBig);
         if BigIntBinaryOperationCanTerminate(Self::operation(this)) {
             let mut done = Label::new();
+            // Not a Smi: this is the BigInt result, nothing to do.
             MaglevAssembler::JumpIfNotSmi(masm, kReturnRegister0, &raw mut done, Label::kNear);
+            // Smi 0 (BigIntTooBig / DivisionByZero): deopt and recompute.
             MaglevAssembler::CompareSmiAndJumpIf(
                 masm,
                 kReturnRegister0,
@@ -18504,6 +18591,9 @@ impl BigIntBinaryOperation {
                 deopt,
                 Label::kFar,
             );
+            // Smi 1 (TerminationRequested): the builtin already observed (and cleared)
+            // the terminate interrupt, so deopting would let the interpreter recompute
+            // to completion and swallow it. Re-raise the termination in this frame.
             MaglevAssembler::Move_Handle_HeapObject(
                 masm,
                 kContextRegister,
@@ -18522,6 +18612,7 @@ impl BigIntBinaryOperation {
             if FlagValues::debug_code.to_bool() {
                 let mut not_smi = Label::new();
                 MaglevAssembler::JumpIfNotSmi(masm, kReturnRegister0, &raw mut not_smi, Label::kNear);
+                // If this fails, update BigIntBinaryOperationCanTerminate.
                 MaglevAssembler::CompareSmiAndAssert(
                     masm,
                     kReturnRegister0,
@@ -19164,6 +19255,7 @@ impl CheckUint32IsSmi {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let reg = ToRegister(Self::ValueInput(this));
+        // Perform an unsigned comparison against Smi::kMaxValue.
         MaglevAssembler::CompareUInt32AndEmitEagerDeoptIf_CheckUint32IsSmi(
             masm,
             reg,
@@ -19183,6 +19275,9 @@ impl CheckedSmiUntag {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToRegister(Self::ValueInput(this));
+        // TODO(leszeks): Consider optimizing away this test and using the carry bit
+        // of the `sarl` for cases where the deopt uses the value from a different
+        // register.
         MaglevAssembler::EmitEagerDeoptIfNotSmi_CheckedSmiUntag(masm, this, value, deoptimize_reason::kNotASmi);
         MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, value);
     }
@@ -19204,6 +19299,7 @@ impl CheckInt32IsSmi {
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) { UseRegister(Self::ValueInput(this)); }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // We shouldn't be emitting this node for 32-bit Smis.
         // TODO(leszeks): This basically does a SmiTag and throws the result away.
         // Don't throw the result away if we want to actually use it.
         let reg = ToRegister(Self::ValueInput(this));
@@ -19330,17 +19426,28 @@ impl CheckedSmiTagInt32 {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let reg = ToRegister(Self::ValueInput(this));
         let fail = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotASmi);
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::SmiTagInt32AndJumpIfFail(masm, reg, fail, Label::kFar);
     }
 }
 
 impl CheckedSmiSizedInt32 {
+    /// CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+    /// it to override untagging conversions.
+    /// TODO(olivf): Support overriding bigger with smaller instruction so we can use
+    /// CheckInt32IsSmi instead.
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
         UseAndClobberRegister(Self::ValueInput(this));
         DefineSameAsFirst(&raw mut (*this).base.base.base.base.base);
     }
 
+    /// CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+    /// it to override untagging conversions.
+    /// TODO(olivf): Support overriding bigger with smaller instruction so we can use
+    /// CheckInt32IsSmi instead.
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // We shouldn't be emitting this node for 32-bit Smis.
         let reg = ToRegister(Self::ValueInput(this));
         let fail = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotASmi);
         MaglevAssembler::CheckInt32IsSmi(masm, reg, fail, RegisterBase::<Register>::internal_no_reg_c6fc0());
@@ -19356,6 +19463,8 @@ impl CheckedSmiTagUint32 {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let reg = ToRegister(Self::ValueInput(this));
         let fail = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotASmi);
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::SmiTagUint32AndJumpIfFail(masm, reg, fail, Label::kFar);
     }
 }
@@ -19369,6 +19478,8 @@ impl CheckedSmiTagIntPtr {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let reg = ToRegister(Self::ValueInput(this));
         let fail = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotASmi);
+        // None of the mutated input registers should be a register input into the
+        // eager deopt info.
         MaglevAssembler::SmiTagIntPtrAndJumpIfFail(masm, reg, reg, fail, Label::kFar);
     }
 }
@@ -19430,6 +19541,8 @@ impl UnsafeSmiTagIntPtr {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // If the IntPtr is guaranteed to be a SMI, we can treat it as Int32.
+        // TODO(388844115): Rename IntPtr to make it clear it's non-negative.
         MaglevAssembler::UncheckedSmiTagInt32(masm, ToRegister(Self::ValueInput(this)));
     }
 }
@@ -19561,7 +19674,9 @@ pub unsafe fn TryUnboxNumberOrOddball(
 ) {
     let mut is_not_smi = Label::new();
     let mut done = Label::new();
+    // Check if Smi.
     MaglevAssembler::JumpIfNotSmi(masm, clobbered_src, &raw mut is_not_smi, Label::kNear);
+    // If Smi, convert to Float64.
     MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, clobbered_src);
     MaglevAssembler::Int32ToDouble(masm, dst, clobbered_src);
     MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
@@ -19619,7 +19734,9 @@ impl CheckedNumberOrOddballToHoleyFloat64 {
         let fail = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, Self::deoptimize_reason(this));
         let mut is_not_smi = Label::new();
         let mut done = Label::new();
+        // Check if Smi.
         MaglevAssembler::JumpIfNotSmi(masm, src, &raw mut is_not_smi, Label::kNear);
+        // If Smi, convert to Float64.
         MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, src);
         MaglevAssembler::Int32ToDouble(masm, dst, src);
         MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
@@ -19679,7 +19796,9 @@ impl UnsafeNumberOrOddballToHoleyFloat64 {
         let dst = ToDoubleRegister_ValueLocation_ref(Node::result(this as *mut Node));
         let mut is_not_smi = Label::new();
         let mut done = Label::new();
+        // Check if Smi.
         MaglevAssembler::JumpIfNotSmi(masm, src, &raw mut is_not_smi, Label::kNear);
+        // If Smi, convert to Float64.
         MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, src);
         MaglevAssembler::Int32ToDouble(masm, dst, src);
         MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
@@ -19710,6 +19829,7 @@ impl CheckedNumberToInt32 {
         let mut is_not_smi = Label::new();
         let mut done = Label::new();
         let deopt_label = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotInt32);
+        // Check if Smi.
         MaglevAssembler::JumpIfNotSmi(masm, value, &raw mut is_not_smi, Label::kNear);
         MacroAssembler::SmiToInt32_Register(
             masm as *mut MacroAssembler,
@@ -19740,7 +19860,9 @@ pub unsafe fn EmitTruncateNumberOrOddballToInt32(
 ) {
     let mut is_not_smi = Label::new();
     let mut done = Label::new();
+    // Check if Smi.
     MaglevAssembler::JumpIfNotSmi(masm, value, &raw mut is_not_smi, Label::kNear);
+    // If Smi, convert to Int32.
     MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, value);
     MaglevAssembler::Jump(masm, &raw mut done, Label::kNear);
     Assembler::bind(masm as *mut Assembler, &raw mut is_not_smi);
@@ -19778,6 +19900,7 @@ impl CheckedObjectToIndex {
             ),
             Label::kFar,
         );
+        // If we didn't enter the deferred block, we're a Smi.
         MacroAssembler::SmiToInt32_Register(masm as *mut MacroAssembler, result_reg, object);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
@@ -19847,6 +19970,8 @@ impl CheckedObjectToIndex_GenerateCode_Lambda {
                 MaglevAssembler::GetDeoptLabel::<CheckedObjectToIndex>(masm, node, deoptimize_reason::kNotInt32),
             );
             Assembler::bind(masm as *mut Assembler, &raw mut check_string);
+            // The IC will go generic if it encounters something other than a
+            // Number or String key.
             MaglevAssembler::JumpIfStringMap(
                 masm,
                 map,
@@ -19870,6 +19995,9 @@ impl CheckedObjectToIndex_GenerateCode_Lambda {
                 set_isolate_data_slots::kYes,
                 std::ptr::null_mut::<Label>(),
             );
+            // No need for safepoint since this is a fast C call.
+            // The callee returns an int32_t, which leaves the upper half
+            // of the return register unspecified on some ABIs.
             MaglevAssembler::SignExtend32To64Bits(masm, result_reg, kReturnRegister0);
         }
         MaglevAssembler::CompareInt32AndJumpIf(
@@ -19918,11 +20046,13 @@ impl TruncateUnsafeNumberOrOddballToInt32 {
 }
 
 impl ChangeInt32ToFloat64 {
+    /// (NodeName, FromRepr, ToRepr, NodeType)
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
         UseRegister(Self::ValueInput(this));
         DefineAsRegister(&raw mut (*this).base.base.base.base.base);
     }
 
+    /// (NodeName, FromRepr, ToRepr, NodeType)
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::Int32ToDouble(
             masm,
@@ -20003,6 +20133,8 @@ impl CheckMaps {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ReceiverInput(this));
+        // We emit an unconditional deopt if we intersect the map sets and the
+        // intersection is empty.
         let maps_include_heap_number = AnyMapIsHeapNumber(Self::maps(this));
         // Experimentally figured out map limit (with slack) which allows us to use
         // near jumps in the code below. If --deopt-every-n-times is on, we generate
@@ -20019,6 +20151,7 @@ impl CheckMaps {
         let mut done = Label::new();
         if Self::check_type(this) != check_type::kOmitHeapObjectCheck {
             if maps_include_heap_number {
+                // Smis count as matching the HeapNumber map, so we're done.
                 MaglevAssembler::JumpIfSmi(masm, object, &raw mut done, jump_distance);
             } else {
                 MaglevAssembler::EmitEagerDeoptIfSmi_CheckMaps(masm, this, object, deoptimize_reason::kWrongMap);
@@ -20084,6 +20217,7 @@ impl CheckHomomorphicMap {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
             &mut WeakHomomorphicFixedArrayRef::length(&Self::homomorphic_array(this)),
         );
+        // The length is always a power of 2.
         // 1. Check cache.
         let cache_index = scratch;
         let array = scratch2;
@@ -20111,13 +20245,15 @@ impl CheckHomomorphicMap {
             kTaggedSize,
             WeakHomomorphicFixedArray::OffsetOfDataStart_WeakHomomorphicFixedArray(),
         );
-        let weak_map = scratch;
+        let weak_map = scratch; // reuse cache_index register
         MaglevAssembler::MakeWeak(masm, weak_map, map);
         MaglevAssembler::CompareTaggedAndJumpIf(masm, array_entry, weak_map, kEqual, &raw mut done, Label::kFar);
         let descriptor_index = BitField_u32_19_11::base_decode_u32_f0a0f::<
             { BitField_u32_19_11::base_kMask_987e2 },
             { base_kShift_55e82 },
         >((*this).handler_value_ as u32) as i32;
+        // Reject special receivers. Access checks and named interceptors imply
+        // special receiver.
         MaglevAssembler::CompareInstanceTypeAndJumpIf(
             masm,
             map,
@@ -20144,9 +20280,8 @@ impl CheckHomomorphicMap {
             MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kWrongMap),
             Label::kFar,
         );
-        {
-            descriptor_count = RegisterBase::<Register>::internal_no_reg_c6fc0();
-        }
+        descriptor_count = RegisterBase::<Register>::internal_no_reg_c6fc0();
+        // 2. Load descriptor array.
         MaglevAssembler::LoadTaggedField(
             masm,
             scratch,
@@ -20271,6 +20406,8 @@ impl CheckMapsWithMigrationAndDeopt {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let object = ToRegister(Self::ReceiverInput(this));
+        // We emit an unconditional deopt if we intersect the map sets and the
+        // intersection is empty.
         let maps_include_heap_number = AnyMapIsHeapNumber(Self::maps(this));
         // Experimentally figured out map limit (with slack) which allows us to use
         // near jumps in the code below. If --deopt-every-n-times is on, we generate
@@ -20287,6 +20424,7 @@ impl CheckMapsWithMigrationAndDeopt {
         let mut done = Label::new();
         if Self::check_type(this) != check_type::kOmitHeapObjectCheck {
             if maps_include_heap_number {
+                // Smis count as matching the HeapNumber map, so we're done.
                 MaglevAssembler::JumpIfSmi(masm, object, &raw mut done, jump_distance);
             } else {
                 MaglevAssembler::EmitEagerDeoptIfSmi_CheckMapsWithMigrationAndDeopt(
@@ -20317,6 +20455,8 @@ impl CheckMapsWithMigrationAndDeopt {
             ),
             Label::kFar,
         );
+        // If the jump to deferred code was not taken, the map was equal to the
+        // last map.
         Assembler::bind(masm as *mut Assembler, &raw mut done);
     }
 }
@@ -20356,6 +20496,7 @@ impl CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda {
     ) {
         let deopt =
             MaglevAssembler::GetDeoptLabel::<CheckMapsWithMigrationAndDeopt>(masm, node, deoptimize_reason::kWrongMap);
+        // If the map is not deprecated, we fail the map check.
         MaglevAssembler::TestInt32AndJumpIfAllClear(
             masm,
             FieldMemOperand(MapCompare::GetMap(&raw mut map_compare), offset_of!(Map, bit_field3_) as i32),
@@ -20363,11 +20504,13 @@ impl CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda {
             deopt,
             Label::kFar,
         );
+        // Otherwise, try migrating the object.
         MaglevAssembler::TryMigrateInstanceAndMarkMapAsMigrationTarget(
             masm,
             MapCompare::GetObject(&raw const map_compare),
             &raw mut register_snapshot,
         );
+        // Deopt even if the migration was successful.
         MaglevAssembler::JumpToDeopt(masm, deopt);
     }
 }
@@ -20384,6 +20527,8 @@ impl CheckMapsWithMigration {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // We emit an unconditional deopt if we intersect the map sets and the
+        // intersection is empty.
         rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
         let _temps = rt::guard(temps);
@@ -20393,6 +20538,7 @@ impl CheckMapsWithMigration {
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         if Self::check_type(this) != check_type::kOmitHeapObjectCheck {
             if maps_include_heap_number {
+                // Smis count as matching the HeapNumber map, so we're done.
                 MaglevAssembler::JumpIfSmi(masm, object, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
             } else {
                 MaglevAssembler::EmitEagerDeoptIfSmi_CheckMapsWithMigration(
@@ -20403,6 +20549,8 @@ impl CheckMapsWithMigration {
                 );
             }
         }
+        // If we jump from here from the deferred code (below), we need to reload
+        // the map.
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut map_checks));
         let mut save_registers = *NodeBase::register_snapshot(&raw const (*this).base.base.base.base.base);
         // Make sure that the object register is not clobbered by the
@@ -20444,6 +20592,8 @@ impl CheckMapsWithMigration {
             ),
             Label::kFar,
         );
+        // If the jump to deferred code was not taken, the map was equal to the
+        // last map.
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
 }
@@ -20493,6 +20643,7 @@ impl CheckMapsWithMigration_GenerateCode_Lambda {
         node: *mut CheckMapsWithMigration,
     ) {
         let deopt = MaglevAssembler::GetDeoptLabel::<CheckMapsWithMigration>(masm, node, deoptimize_reason::kWrongMap);
+        // If the map is not deprecated, we fail the map check.
         MaglevAssembler::TestInt32AndJumpIfAllClear(
             masm,
             FieldMemOperand(MapCompare::GetMap(&raw mut map_compare), offset_of!(Map, bit_field3_) as i32),
@@ -20500,6 +20651,7 @@ impl CheckMapsWithMigration_GenerateCode_Lambda {
             deopt,
             Label::kFar,
         );
+        // Otherwise, try migrating the object.
         MaglevAssembler::TryMigrateInstance(
             masm,
             MapCompare::GetObject(&raw const map_compare),
@@ -20507,6 +20659,8 @@ impl CheckMapsWithMigration_GenerateCode_Lambda {
             deopt,
         );
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut map_checks), Label::kFar);
+        // We'll need to reload the map since it might have changed; it's
+        // done right after the map_checks label.
     }
 }
 
@@ -20518,6 +20672,10 @@ impl CheckMapsWithAlreadyLoadedMap {
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let map = ToRegister(Self::MapInput(this));
+        // We emit an unconditional deopt if we intersect the map sets and the
+        // intersection is empty.
+        // CheckMapsWithAlreadyLoadedMap can only be used in contexts where SMIs /
+        // HeapNumbers don't make sense (e.g., if we're loading properties from them).
         // Experimentally figured out map limit (with slack) which allows us to use
         // near jumps in the code below. If --deopt-every-n-times is on, we generate
         // a bit more code, so disable the near jump optimization.
@@ -20580,6 +20738,7 @@ impl MigrateMapIfNeeded {
         // deopt) after the runtime call.
         RegListBase::<Register>::set(&raw mut save_registers.live_registers, object);
         RegListBase::<Register>::set(&raw mut save_registers.live_tagged_registers, object);
+        // If the map is deprecated, jump to the deferred code which will migrate it.
         MaglevAssembler::TestInt32AndJumpIfAnySet(
             masm,
             FieldMemOperand(map, offset_of!(Map, bit_field3_) as i32),
@@ -20595,6 +20754,9 @@ impl MigrateMapIfNeeded {
             ),
             Label::kFar,
         );
+        // No migration needed. Return the original map. We already have it in the
+        // first input register which is the same as the return register.
+
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
 }
@@ -20648,6 +20810,7 @@ impl MigrateMapIfNeeded_GenerateCode_Lambda {
     ) {
         let deopt = MaglevAssembler::GetDeoptLabel::<MigrateMapIfNeeded>(masm, node, deoptimize_reason::kWrongMap);
         MaglevAssembler::TryMigrateInstance(masm, object, &raw mut register_snapshot, deopt);
+        // Reload the map since TryMigrateInstance might have changed it.
         MaglevAssembler::LoadTaggedField_Register(masm, map, object, offset_of!(HeapObject, map_) as i32);
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
     }
@@ -20681,10 +20844,10 @@ impl DeleteProperty {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_191_Input_Input_Input_Tagged_Smi(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::KeyInput(this),
-            &mut Smi::FromInt(Self::mode(this) as i32),
+            /* context */ &mut Self::ContextInput(this),
+            /* object */ &mut Self::ObjectInput(this),
+            /* key */ &mut Self::KeyInput(this),
+            /* language mode */ &mut Smi::FromInt(Self::mode(this) as i32),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base);
     }
@@ -20712,10 +20875,11 @@ impl ForInPrepare {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_734_Input_Input_8ac8(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::EnumeratorInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* enumerator */ &mut Self::EnumeratorInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
     }
 }
@@ -20760,13 +20924,13 @@ impl ForInNext {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_1129_Input_i32_7223(
             masm,
-            &mut Self::ContextInput(this),
-            &mut FeedbackSource::index(&Self::feedback(this)),
-            &mut Self::ReceiverInput(this),
-            &mut Self::CacheArrayInput(this),
-            &mut Self::CacheTypeInput(this),
-            &mut Self::CacheIndexInput(this),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut Self::ContextInput(this),
+            /* feedback slot */ &mut FeedbackSource::index(&Self::feedback(this)),
+            /* receiver */ &mut Self::ReceiverInput(this),
+            /* cache array */ &mut Self::CacheArrayInput(this),
+            /* cache type */ &mut Self::CacheTypeInput(this),
+            /* cache index */ &mut Self::CacheIndexInput(this),
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -20794,11 +20958,11 @@ impl GetIterator {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_1131_Input_Input_0d72(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ReceiverInput(this),
-            &mut TaggedIndex::FromIntptr(Self::load_slot(this) as isize),
-            &mut TaggedIndex::FromIntptr(Self::call_slot(this) as isize),
-            &mut Self::feedback(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ReceiverInput(this),
+            /* feedback load slot */ &mut TaggedIndex::FromIntptr(Self::load_slot(this) as isize),
+            /* feedback call slot */ &mut TaggedIndex::FromIntptr(Self::call_slot(this) as isize),
+            /* feedback vector */ &mut Self::feedback(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base);
     }
@@ -20843,6 +21007,8 @@ impl Int32Compare {
                 Label::kNear,
             );
         }
+        // TODO(leszeks): Investigate loading existing materialisations of roots here,
+        // if available.
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, result, root_index::kFalseValue);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut end, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut is_true);
@@ -20869,6 +21035,8 @@ impl Int32ToBoolean {
             &raw mut is_true,
             Label::kNear,
         );
+        // TODO(leszeks): Investigate loading existing materialisations of roots here,
+        // if available.
         MacroAssembler::LoadRoot(
             masm as *mut MacroAssembler,
             result,
@@ -20903,6 +21071,8 @@ impl IntPtrToBoolean {
             &raw mut is_true,
             Label::kNear,
         );
+        // TODO(leszeks): Investigate loading existing materialisations of roots here,
+        // if available.
         MacroAssembler::LoadRoot(
             masm as *mut MacroAssembler,
             result,
@@ -20941,6 +21111,8 @@ impl Float64Compare {
             &raw mut is_false,
             Label::kNear,
         );
+        // TODO(leszeks): Investigate loading existing materialisations of roots here,
+        // if available.
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, result, root_index::kTrueValue);
         MaglevAssembler::Jump(masm, &raw mut end, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut is_false);
@@ -20983,6 +21155,8 @@ impl Float64SameValue {
             &raw mut maybe_nan,
             Label::kFar,
         );
+        // Two doubles that compare equal have the same bits, except for +0 and -0.
+        // Those differ in their sign bit, so comparing the high words is enough.
         MaglevAssembler::Float64ExtractHighWord32(masm, left_bits, left);
         MaglevAssembler::Float64ExtractHighWord32(masm, right_bits, right);
         MaglevAssembler::CompareInt32AndJumpIf_Register(
@@ -20994,6 +21168,8 @@ impl Float64SameValue {
             Label::kFar,
         );
         MaglevAssembler::Jump(masm, &raw mut is_true, Label::kFar);
+        // The comparison above was unordered, so at least one side is a NaN. NaN is
+        // same-value as itself, but not as any other value.
         Assembler::bind(masm as *mut Assembler, &raw mut maybe_nan);
         MaglevAssembler::JumpIfNotNan(masm, left, &raw mut is_false, Label::kFar);
         MaglevAssembler::JumpIfNotNan(masm, right, &raw mut is_false, Label::kFar);
@@ -21166,7 +21342,9 @@ impl LoadContextSlot {
             temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+        // Load value from context.
         MaglevAssembler::LoadTaggedField_Register(masm, value, script_context, Self::offset(this));
+        // Check if an ContextCell
         MaglevAssembler::JumpIfSmi(masm, value, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         MaglevAssembler::CompareMapWithRoot(masm, value, root_index::kContextCellMap, scratch);
         MaglevAssembler::JumpToDeferredIf_Lambda_6308(
@@ -21312,6 +21490,89 @@ impl LoadTaggedFieldByFieldIndex {
         let mut field_index = ToRegister(Self::IndexInput(this));
         let mut result_reg = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+        // For in-object properties, the field_index is encoded as:
+        //
+        //      field_index = array_index | is_double_bit | smi_tag
+        //                  = array_index << (1+kSmiTagBits)
+        //                        + is_double_bit << kSmiTagBits
+        //
+        // The value we want is at the field offset:
+        //
+        //      (array_index << kTaggedSizeLog2) + JSObject::kHeaderSize
+        //
+        // We could get field_index from array_index by shifting away the double bit
+        // and smi tag, followed by shifting back up again, but this means shifting
+        // twice:
+        //
+        //      ((field_index >> kSmiTagBits >> 1) << kTaggedSizeLog2
+        //          + JSObject::kHeaderSize
+        //
+        // Instead, we can do some rearranging to get the offset with either a single
+        // small shift, or no shift at all:
+        //
+        //      (array_index << kTaggedSizeLog2) + JSObject::kHeaderSize
+        //
+        //    [Split shift to match array_index component of field_index]
+        //    = (
+        //        (array_index << 1+kSmiTagBits)) << (kTaggedSizeLog2-1-kSmiTagBits)
+        //      ) + JSObject::kHeaderSize
+        //
+        //    [Substitute in field_index]
+        //    = (
+        //        (field_index - is_double_bit << kSmiTagBits)
+        //           << (kTaggedSizeLog2-1-kSmiTagBits)
+        //      ) + JSObject::kHeaderSize
+        //
+        //    [Fold together the constants]
+        //    = (field_index << (kTaggedSizeLog2-1-kSmiTagBits)
+        //          + (JSObject::kHeaderSize - (is_double_bit << (kTaggedSizeLog2-1)))
+        //
+        // Note that this results in:
+        //
+        //     * No shift when kSmiTagBits == kTaggedSizeLog2 - 1, which is the case
+        //       when pointer compression is on.
+        //     * A shift of 1 when kSmiTagBits == 1 and kTaggedSizeLog2 == 3, which
+        //       is the case when pointer compression is off but Smis are 31 bit.
+        //     * A shift of 2 when kSmiTagBits == 0 and kTaggedSizeLog2 == 3, which
+        //       is the case when pointer compression is off, Smis are 32 bit, and
+        //       the Smi was untagged to int32 already.
+        //
+        // These shifts are small enough to encode in the load operand.
+        //
+        // For out-of-object properties, the encoding is:
+        //
+        //     field_index = (-1 - array_index) | is_double_bit | smi_tag
+        //                 = (-1 - array_index) << (1+kSmiTagBits)
+        //                       + is_double_bit << kSmiTagBits
+        //                 = -array_index << (1+kSmiTagBits)
+        //                       - 1 << (1+kSmiTagBits) + is_double_bit << kSmiTagBits
+        //                 = -array_index << (1+kSmiTagBits)
+        //                       - 2 << kSmiTagBits + is_double_bit << kSmiTagBits
+        //                 = -array_index << (1+kSmiTagBits)
+        //                       (is_double_bit - 2) << kSmiTagBits
+        //
+        // The value we want is in the property array at offset:
+        //
+        //      (array_index << kTaggedSizeLog2) + OFFSET_OF_DATA_START(FixedArray)
+        //
+        //    [Split shift to match array_index component of field_index]
+        //    = (array_index << (1+kSmiTagBits)) << (kTaggedSizeLog2-1-kSmiTagBits)
+        //        + OFFSET_OF_DATA_START(FixedArray)
+        //
+        //    [Substitute in field_index]
+        //    = (-field_index - (is_double_bit - 2) << kSmiTagBits)
+        //        << (kTaggedSizeLog2-1-kSmiTagBits)
+        //        + OFFSET_OF_DATA_START(FixedArray)
+        //
+        //    [Fold together the constants]
+        //    = -field_index << (kTaggedSizeLog2-1-kSmiTagBits)
+        //        + OFFSET_OF_DATA_START(FixedArray)
+        //        - (is_double_bit - 2) << (kTaggedSizeLog2-1))
+        //
+        // This allows us to simply negate the field_index register and do a load with
+        // otherwise constant offset and the same scale factor as for in-object
+        // properties.
+
         if SmiValuesAre32Bits() {
             MacroAssembler::SmiUntag(masm as *mut MacroAssembler, field_index);
         }
@@ -21340,6 +21601,7 @@ impl LoadTaggedFieldByFieldIndex {
         // The field is located in the {object} itself.
         // See giant comment above.
         if SmiValuesAre31Bits() && kTaggedSize != kSystemPointerSize {
+            // We haven't untagged, so we need to sign extend.
             MaglevAssembler::SignExtend32To64Bits(masm, field_index, field_index);
         }
         MaglevAssembler::LoadTaggedFieldByIndex(
@@ -21359,11 +21621,13 @@ impl LoadTaggedFieldByFieldIndex {
             let property_array = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
                 temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
+            // Load the property array.
             MaglevAssembler::LoadTaggedField(
                 masm,
                 property_array,
                 FieldMemOperand(object, offset_of!(JSObject, base.properties_or_hash_) as i32),
             );
+            // See giant comment above. No need to sign extend, negate will handle it.
             MaglevAssembler::NegateInt32(masm, field_index);
             MaglevAssembler::LoadTaggedFieldByIndex(
                 masm,
@@ -21373,6 +21637,7 @@ impl LoadTaggedFieldByFieldIndex {
                 LoadTaggedFieldByFieldIndex_GenerateCode_scale,
                 FixedArray::OffsetOfDataStart_FixedArray().wrapping_sub((2 - 0) << (kTaggedSizeLog2 - 1)),
             );
+            // Fallthrough to `done`.
         }
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
@@ -21380,7 +21645,7 @@ impl LoadTaggedFieldByFieldIndex {
 
 pub const LoadTaggedFieldByFieldIndex_GenerateCode_scale: i32 = 1;
 
-// Check if field is a mutable double field.
+/// Check if field is a mutable double field.
 pub const LoadTaggedFieldByFieldIndex_GenerateCode_kIsDoubleBitMask: i32 = 2;
 
 #[repr(C)]
@@ -21432,6 +21697,7 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
         // The field is located in the {object} itself.
         // See giant comment above.
         if SmiValuesAre31Bits() && kTaggedSize != kSystemPointerSize {
+            // We haven't untagged, so we need to sign extend.
             MaglevAssembler::SignExtend32To64Bits(masm, field_index, field_index);
         }
         MaglevAssembler::LoadTaggedFieldByIndex(
@@ -21451,11 +21717,14 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
             let property_array = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
                 temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
             );
+            // Load the property array.
             MaglevAssembler::LoadTaggedField(
                 masm,
                 property_array,
                 FieldMemOperand(object, offset_of!(JSObject, base.properties_or_hash_) as i32),
             );
+            // See giant comment above. No need to sign extend, negate will
+            // handle it.
             MaglevAssembler::NegateInt32(masm, field_index);
             MaglevAssembler::LoadTaggedFieldByIndex(
                 masm,
@@ -21468,6 +21737,9 @@ impl LoadTaggedFieldByFieldIndex_GenerateCode_Lambda {
             MaglevAssembler::Jump(masm, &raw mut loaded_field, Label::kFar);
         }
         Assembler::bind(masm as *mut Assembler, &raw mut loaded_field);
+        // We may have transitioned in-place away from double, so check that
+        // this is a HeapNumber -- otherwise the load is fine and we don't
+        // need to copy anything anyway.
         MaglevAssembler::JumpIfSmi(masm, result_reg, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         rt::local!(temps, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
@@ -21580,11 +21852,6 @@ impl StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, 3> {
             );
         }
         MaglevAssembler::StoreFixedDoubleArrayElement(masm, elements, index, value);
-    }
-
-    #[inline]
-    pub unsafe fn ValueInput_const(this: *const Self) -> ConstInput {
-        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2)
     }
 }
 
@@ -22040,6 +22307,9 @@ impl LoadDoubleDataViewElement {
                 let mut done = Label::new();
                 let mut keep_byte_order = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
                 let mut reverse_byte_order = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+                // TODO(leszeks): We're likely to be calling this on an existing boolean
+                // -- maybe that's a case we should fast-path here and reuse that boolean
+                // value?
                 MaglevAssembler::ToBoolean(
                     masm,
                     ToRegister(Self::IsLittleEndianInput(this)),
@@ -22051,6 +22321,7 @@ impl LoadDoubleDataViewElement {
                 Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut keep_byte_order));
                 MaglevAssembler::LoadUnalignedFloat64(masm, result_reg, data_pointer, index);
                 MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
+                // We should swap the bytes if big endian.
                 Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut reverse_byte_order));
                 MaglevAssembler::LoadUnalignedFloat64AndReverseByteOrder(masm, result_reg, data_pointer, index);
                 Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -22076,6 +22347,7 @@ impl LoadDoubleDataViewElement {
             Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut keep_byte_order));
             MaglevAssembler::LoadUnalignedFloat32(masm, result_reg, data_pointer, index);
             MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
+            // We should swap the bytes if big endian.
             Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut reverse_byte_order));
             MaglevAssembler::LoadUnalignedFloat32AndReverseByteOrder(masm, result_reg, data_pointer, index);
             Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -22115,6 +22387,9 @@ impl StoreDoubleDataViewElement {
                 let mut done = Label::new();
                 let mut keep_byte_order = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
                 let mut reverse_byte_order = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+                // TODO(leszeks): We're likely to be calling this on an existing boolean
+                // -- maybe that's a case we should fast-path here and reuse that boolean
+                // value?
                 MaglevAssembler::ToBoolean(
                     masm,
                     ToRegister(Self::IsLittleEndianInput(this)),
@@ -22126,6 +22401,7 @@ impl StoreDoubleDataViewElement {
                 Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut keep_byte_order));
                 MaglevAssembler::StoreUnalignedFloat64(masm, data_pointer, index, value);
                 MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
+                // We should swap the bytes if big endian.
                 Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut reverse_byte_order));
                 MaglevAssembler::ReverseByteOrderAndStoreUnalignedFloat64(masm, data_pointer, index, value);
                 Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -22151,6 +22427,7 @@ impl StoreDoubleDataViewElement {
             Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut keep_byte_order));
             MaglevAssembler::StoreUnalignedFloat32(masm, data_pointer, index, value);
             MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
+            // We should swap the bytes if big endian.
             Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut reverse_byte_order));
             MaglevAssembler::ReverseByteOrderAndStoreUnalignedFloat32(masm, data_pointer, index, value);
             Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -22193,18 +22470,20 @@ impl LoadGlobal {
         if Self::typeof_mode(this) == typeof_mode::kNotInside {
             MaglevAssembler::CallBuiltin_Input_ref_Handle_Name_ref_Tagged_TaggedIndex_re::<501>(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut NameRef::object(&Self::name(this)),
+                /* context */ &mut Self::ContextInput(this),
+                /* name */ &mut NameRef::object(&Self::name(this)),
+                /* feedback slot */
                 &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-                &mut Self::feedback(this).vector,
+                /* feedback vector */ &mut Self::feedback(this).vector,
             );
         } else {
             MaglevAssembler::CallBuiltin_Input_ref_Handle_Name_ref_Tagged_TaggedIndex_re::<502>(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut NameRef::object(&Self::name(this)),
+                /* context */ &mut Self::ContextInput(this),
+                /* name */ &mut NameRef::object(&Self::name(this)),
+                /* feedback slot */
                 &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-                &mut Self::feedback(this).vector,
+                /* feedback vector */ &mut Self::feedback(this).vector,
             );
         }
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
@@ -22230,11 +22509,12 @@ impl StoreGlobal {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_470_Input_9d55(
             masm,
-            &mut Self::ContextInput(this),
-            &mut NameRef::object(&Self::name(this)),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* name */ &mut NameRef::object(&Self::name(this)),
+            /* value */ &mut Self::ValueInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -22288,6 +22568,7 @@ impl CheckValueEqualsString {
         let target = StaticCallInterfaceDescriptor::<StringEqualDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
             StringEqualDescriptor::kLeft,
         );
+        // Maybe the string is internalized already, do a fast reference check first.
         MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
             masm,
             target,
@@ -22378,11 +22659,13 @@ impl CheckValueEqualsString_GenerateCode_Lambda {
             let _save_register_state = rt::guard(&raw mut save_register_state);
             MaglevAssembler::CallBuiltin_74_Input_14f8(
                 masm,
-                &mut CheckValueEqualsString::ValueInput(node),
-                &mut InternalizedStringRef::object(&CheckValueEqualsString::value(node)),
-                &raw mut string_length,
+                /* left */ &mut CheckValueEqualsString::ValueInput(node),
+                /* right */ &mut InternalizedStringRef::object(&CheckValueEqualsString::value(node)),
+                /* length */ &raw mut string_length,
             );
             SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
+            // Compare before restoring registers, so that the deopt below has
+            // the correct register set.
             MacroAssembler::CompareRoot_Register(
                 masm as *mut MacroAssembler,
                 kReturnRegister0,
@@ -22497,7 +22780,10 @@ impl CheckCacheIndicesNotCleared {
             );
         }
         let mut done = Label::new();
+        // If the cache length is zero, we don't have any indices, so we know this is
+        // ok even though the indices are the empty array.
         MaglevAssembler::CompareInt32AndJumpIf(masm, length, 0, kEqual, &raw mut done, Label::kFar);
+        // Otherwise, an empty array with non-zero required length is not valid.
         MaglevAssembler::JumpIfRoot(
             masm,
             indices,
@@ -22539,6 +22825,7 @@ impl CheckTypedArrayBounds {
         } else {
             length = ToRegister(Self::LengthInput(this));
         }
+        // This also handles negative indices.
         MaglevAssembler::SignExtend32To64Bits(masm, index, index);
         MaglevAssembler::CompareIntPtrAndJumpIf_Register(
             masm,
@@ -22960,6 +23247,8 @@ impl CheckJSReceiverOrNullOrUndefined {
             );
         }
         let mut done = Label::new();
+        // Undetectable (document.all) is a JSReceiverOrNullOrUndefined. We already
+        // checked for Smis above, so no check needed here.
         MaglevAssembler::JumpIfUndetectable(
             masm,
             object,
@@ -23085,6 +23374,8 @@ impl ConvertReceiver {
             &raw mut convert_to_object,
             if FlagValues::debug_code.to_bool() { Label::kFar } else { Label::kNear },
         );
+        // If {receiver} is not primitive, no need to move it to {result}, since
+        // they share the same register.
         MaglevAssembler::JumpIfJSAnyIsNotPrimitive(masm, receiver, &raw mut done, Label::kFar);
         let broker = MaglevCompilationInfo::broker(MaglevAssembler::compilation_info(masm));
         if (*this).mode_ != convert_receiver_mode::kNotNullOrUndefined {
@@ -23104,6 +23395,7 @@ impl ConvertReceiver {
                 if FlagValues::debug_code.to_bool() { Label::kFar } else { Label::kNear },
             );
             Assembler::bind(masm as *mut Assembler, &raw mut convert_global_proxy);
+            // Patch receiver to global proxy.
             MaglevAssembler::Move_Handle_HeapObject(
                 masm,
                 ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
@@ -23144,8 +23436,12 @@ impl CheckDerivedConstructResult {
             root_index::kUndefinedValue,
             comparison_mode::kDefault,
         );
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         MaglevAssembler::JumpIfSmi(masm, construct_result, &raw mut do_throw, Label::kNear);
+        // Check if the type of the result is not an object in the ECMA sense.
         MaglevAssembler::JumpIfJSAnyIsNotPrimitive(masm, construct_result, &raw mut done, Label::kNear);
+        // Throw away the result of the constructor invocation and use the
+        // implicit receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut do_throw);
         MaglevAssembler::Jump(
             masm,
@@ -23209,6 +23505,7 @@ impl CheckConstructResult {
         // on page 74.
         let mut done = Label::new();
         let mut use_receiver = Label::new();
+        // If the result is undefined, we'll use the implicit receiver.
         MaglevAssembler::JumpIfRoot(
             masm,
             construct_result,
@@ -23216,8 +23513,12 @@ impl CheckConstructResult {
             &raw mut use_receiver,
             Label::kNear,
         );
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         MaglevAssembler::JumpIfSmi(masm, construct_result, &raw mut use_receiver, Label::kNear);
+        // Check if the type of the result is not an object in the ECMA sense.
         MaglevAssembler::JumpIfJSAnyIsNotPrimitive(masm, construct_result, &raw mut done, Label::kNear);
+        // Throw away the result of the constructor invocation and use the
+        // implicit receiver as the result.
         Assembler::bind(masm as *mut Assembler, &raw mut use_receiver);
         let implicit_receiver = ToRegister(Self::ImplicitReceiverInput(this));
         MaglevAssembler::Move_Register(masm, result_reg, implicit_receiver);
@@ -23238,11 +23539,13 @@ impl CreateObjectLiteral {
             CreateObjectFromSlowBoilerplateDescriptor,
         >(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
+            /* boilerplate descriptor */
             &mut ObjectBoilerplateDescriptionRef::object(&Self::boilerplate_descriptor(this)),
-            &mut Smi::FromInt(Self::flags(this)),
+            /* flags */ &mut Smi::FromInt(Self::flags(this)),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23266,11 +23569,12 @@ impl CreateShallowArrayLiteral {
             CreateShallowArrayLiteralDescriptor,
         >(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut HeapObjectRef::object(&Self::constant_elements(this)),
-            &mut Smi::FromInt(Self::flags(this)),
+            /* constant elements */ &mut HeapObjectRef::object(&Self::constant_elements(this)),
+            /* flags */ &mut Smi::FromInt(Self::flags(this)),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23289,11 +23593,12 @@ impl CreateArrayLiteral {
             CreateArrayFromSlowBoilerplateDescriptor,
         >(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut HeapObjectRef::object(&Self::constant_elements(this)),
-            &mut Smi::FromInt(Self::flags(this)),
+            /* boilerplate descriptor */ &mut HeapObjectRef::object(&Self::constant_elements(this)),
+            /* flags */ &mut Smi::FromInt(Self::flags(this)),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23317,11 +23622,12 @@ impl CreateShallowObjectLiteral {
             CreateShallowObjectLiteralDescriptor,
         >(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut ObjectBoilerplateDescriptionRef::object(&Self::boilerplate_descriptor(this)),
-            &mut Smi::FromInt(Self::flags(this)),
+            /* desc */ &mut ObjectBoilerplateDescriptionRef::object(&Self::boilerplate_descriptor(this)),
+            /* flags */ &mut Smi::FromInt(Self::flags(this)),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23376,9 +23682,9 @@ impl FastCreateClosure {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_64_Input_d10d(
             masm,
-            &mut Self::ContextInput(this),
-            &mut SharedFunctionInfoRef::object(&Self::shared_function_info(this)),
-            &mut FeedbackCellRef::object(&Self::feedback_cell(this)),
+            /* context */ &mut Self::ContextInput(this),
+            /* shared function info */ &mut SharedFunctionInfoRef::object(&Self::shared_function_info(this)),
+            /* feedback cell */ &mut FeedbackCellRef::object(&Self::feedback_cell(this)),
         );
         MaglevAssembler::DefineLazyDeoptPoint(
             masm,
@@ -23415,9 +23721,9 @@ impl CreateFunctionContext {
                 FastNewFunctionContextFunctionDescriptor,
             >(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut ScopeInfoRef::object(&Self::scope_info(this)),
-                &mut Self::slot_count(this),
+                /* context */ &mut Self::ContextInput(this),
+                /* scope info */ &mut ScopeInfoRef::object(&Self::scope_info(this)),
+                /* slots */ &mut Self::slot_count(this),
             );
         } else {
             MaglevAssembler::CallBuiltin_Input_ref_Handle_ScopeInfo_ref_u32_ref_857::<
@@ -23425,9 +23731,9 @@ impl CreateFunctionContext {
                 FastNewFunctionContextEvalDescriptor,
             >(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut ScopeInfoRef::object(&Self::scope_info(this)),
-                &mut Self::slot_count(this),
+                /* context */ &mut Self::ContextInput(this),
+                /* scope info */ &mut ScopeInfoRef::object(&Self::scope_info(this)),
+                /* slots */ &mut Self::slot_count(this),
             );
         }
         MaglevAssembler::DefineLazyDeoptPoint(
@@ -23452,11 +23758,12 @@ impl CreateRegExpLiteral {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_1069_42ab(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::feedback(this).vector,
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut StringRef::object(&Self::pattern(this)),
-            &mut Smi::FromInt(Self::flags(this)),
+            /* pattern */ &mut StringRef::object(&Self::pattern(this)),
+            /* flags */ &mut Smi::FromInt(Self::flags(this)),
         );
         MaglevAssembler::DefineLazyDeoptPoint(
             masm,
@@ -23486,11 +23793,12 @@ impl GetTemplateObject {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_1128_a9b3(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* shared function info */
             &mut SharedFunctionInfoRef::object(&raw const (*this).shared_function_info_),
-            &mut Self::DescriptionInput(this),
-            &mut FeedbackSource::index(&Self::feedback(this)),
-            &mut Self::feedback(this).vector,
+            /* description */ &mut Self::DescriptionInput(this),
+            /* feedback slot */ &mut FeedbackSource::index(&Self::feedback(this)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23576,6 +23884,7 @@ impl HasInPrototypeChain {
             &raw mut return_true,
             Label::kNear,
         );
+        // Continue with the prototype.
         MacroAssembler::LoadMap(masm as *mut MacroAssembler, map, object_prototype);
         MaglevAssembler::Jump(masm, &raw mut loop_, Label::kFar);
         Assembler::bind(masm as *mut Assembler, &raw mut return_true);
@@ -23672,6 +23981,8 @@ impl HasInPrototypeChain_GenerateCode_Lambda {
         mut done: ZoneLabelRef,
     ) {
         let mut return_runtime = Label::new();
+        // The {object_map} is a special receiver map or a primitive map,
+        // check if we need to use the if_objectisspecial path in the runtime.
         MacroAssembler::JumpIfEqual(
             masm as *mut MacroAssembler,
             instance_type,
@@ -23774,6 +24085,9 @@ impl Trap {
 
 impl LogicalNot {
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
+        // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
+        // support constant inputs (which UseAny allows). Constants should have been
+        // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
         UseAny(Self::ValueInput(this));
         DefineAsRegister(&raw mut (*this).base.base.base.base.base);
     }
@@ -23840,11 +24154,12 @@ impl LoadNamedGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_437_Input_Input_e219(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut NameRef::object(&Self::name(this)),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut NameRef::object(&Self::name(this)),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23865,12 +24180,13 @@ impl LoadNamedFromSuperGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_461_Input_Input_1b66(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ReceiverInput(this),
-            &mut Self::LookupStartObjectInput(this),
-            &mut NameRef::object(&Self::name(this)),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ReceiverInput(this),
+            /* lookup start object */ &mut Self::LookupStartObjectInput(this),
+            /* name */ &mut NameRef::object(&Self::name(this)),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23924,12 +24240,13 @@ impl SetNamedGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_Input_ref_Input_ref_Handle_Name_ref_Input_ref_T::<473>(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut NameRef::object(&Self::name(this)),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut NameRef::object(&Self::name(this)),
+            /* value */ &mut Self::ValueInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -23961,22 +24278,24 @@ impl DefineNamedOwnGeneric {
         if Self::in_literal(this) {
             MaglevAssembler::CallBuiltin_Input_ref_Input_ref_Handle_Name_ref_Input_ref_T::<481>(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut Self::ObjectInput(this),
-                &mut NameRef::object(&Self::name(this)),
-                &mut Self::ValueInput(this),
+                /* context */ &mut Self::ContextInput(this),
+                /* receiver */ &mut Self::ObjectInput(this),
+                /* name */ &mut NameRef::object(&Self::name(this)),
+                /* value */ &mut Self::ValueInput(this),
+                /* feedback slot */
                 &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-                &mut Self::feedback(this).vector,
+                /* feedback vector */ &mut Self::feedback(this).vector,
             );
         } else {
             MaglevAssembler::CallBuiltin_Input_ref_Input_ref_Handle_Name_ref_Input_ref_T::<478>(
                 masm,
-                &mut Self::ContextInput(this),
-                &mut Self::ObjectInput(this),
-                &mut NameRef::object(&Self::name(this)),
-                &mut Self::ValueInput(this),
+                /* context */ &mut Self::ContextInput(this),
+                /* receiver */ &mut Self::ObjectInput(this),
+                /* name */ &mut NameRef::object(&Self::name(this)),
+                /* value */ &mut Self::ValueInput(this),
+                /* feedback slot */
                 &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-                &mut Self::feedback(this).vector,
+                /* feedback vector */ &mut Self::feedback(this).vector,
             );
         }
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
@@ -24020,7 +24339,7 @@ impl UpdateJSArrayLength {
             &raw mut tag_length,
             Label::kNear,
         );
-        MaglevAssembler::IncrementInt32(masm, index);
+        MaglevAssembler::IncrementInt32(masm, index); // This cannot overflow.
         MacroAssembler::SmiTag_Register(masm as *mut MacroAssembler, length, index);
         MaglevAssembler::StoreTaggedSignedField(masm, object, offset_of!(JSArray, length_) as i32, length);
         MaglevAssembler::Jump(masm, &raw mut done, Label::kNear);
@@ -24154,6 +24473,9 @@ impl MaybeGrowFastElements_GenerateCode_Lambda {
                 )
                 .base,
             ) {
+                // That implies that the first parameter move will clobber the
+                // index value. So we use the result register as temporary.
+                // TODO(leszeks): Use parallel moves to resolve cases like this.
                 MacroAssembler::SmiTag_Register(masm as *mut MacroAssembler, result_reg, index);
                 index = result_reg;
             } else {
@@ -24256,6 +24578,7 @@ impl ExtendPropertiesBackingStore {
                 MaglevAssembler::kValueCanBeSmi,
             );
         }
+        // Initialize new properties to undefined.
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, scratch, root_index::kUndefinedValue);
         for i in 0..JSObject::kFieldsAdded {
             MaglevAssembler::StoreTaggedFieldNoWriteBarrier(
@@ -24267,6 +24590,9 @@ impl ExtendPropertiesBackingStore {
         }
         // Read the hash.
         if (*this).old_length_ == 0 {
+            // The object might still have a hash, stored in properties_or_hash. If
+            // properties_or_hash is a SMI, then it's the hash. It can also be an empty
+            // PropertyArray.
             MaglevAssembler::LoadTaggedField_Register(
                 masm,
                 scratch,
@@ -24348,12 +24674,13 @@ impl SetKeyedGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_Input_ref_Input_ref_Input_ref_Input_ref_Tagged_::<484>(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::KeyInput(this),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut Self::KeyInput(this),
+            /* value */ &mut Self::ValueInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -24376,13 +24703,14 @@ impl DefineKeyedOwnGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_488_Input_Input_0ce9(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::KeyInput(this),
-            &mut Self::ValueInput(this),
-            &mut Self::FlagsInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut Self::KeyInput(this),
+            /* value */ &mut Self::ValueInput(this),
+            /* flags */ &mut Self::FlagsInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -24419,12 +24747,13 @@ impl StoreInArrayLiteralGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_Input_ref_Input_ref_Input_ref_Input_ref_Tagged_::<491>(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::NameInput(this),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut Self::NameInput(this),
+            /* value */ &mut Self::ValueInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -24451,12 +24780,14 @@ impl GeneratorRestoreRegister {
         // The input and the output can alias, if that happens we use a temporary
         // register and a move at the end.
         let value = *if array.base.op_eq(result_reg.base) { &raw mut temp } else { &raw mut result_reg };
+        // Loads the current value in the generator register file.
         MaglevAssembler::LoadTaggedField_Register(
             masm,
             value,
             array,
             TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::index(this)),
         );
+        // And trashs it with StaleRegisterConstant.
         MaglevAssembler::StoreTaggedFieldNoWriteBarrier(
             masm,
             array,
@@ -24604,11 +24935,12 @@ impl GetKeyedGeneric {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_463_Input_Input_dda6(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::KeyInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* receiver */ &mut Self::ObjectInput(this),
+            /* name */ &mut Self::KeyInput(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
+            /* feedback vector */ &mut Self::feedback(this).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -24727,6 +25059,9 @@ impl Uint32ToNumber {
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         let mut value = ToRegister(Self::ValueInput(this));
         let mut object = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
+        // Unlike Int32ToNumber, object is allowed to alias value here (indeed, the
+        // code is better if it does). The difference is that Uint32 smi tagging first
+        // does a range check, and doesn't clobber `object` on failure.
         MaglevAssembler::SmiTagUint32AndJumpIfFail_Register(
             masm,
             object,
@@ -24799,16 +25134,21 @@ impl Uint32ToNumber_GenerateCode_Lambda {
 }
 
 impl IntPtrToNumber {
+    /// TODO(victorgomes): Shouldn't these actually be prefixed by Change?
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
         UseRegister(Self::ValueInput(this));
         // We emit slightly more efficient code if result is the same as input.
         DefineSameAsFirst(&raw mut (*this).base.base.base.base.base);
     }
 
+    /// TODO(victorgomes): Shouldn't these actually be prefixed by Change?
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         let mut value = ToRegister(Self::ValueInput(this));
         let mut object = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
+        // Unlike Int32ToNumber, object is allowed to alias value here (indeed, the
+        // code is better if it does). The difference is that IntPtr smi tagging first
+        // does a range check, and doesn't clobber `object` on failure.
         MaglevAssembler::SmiTagIntPtrAndJumpIfFail(
             masm,
             object,
@@ -24881,11 +25221,15 @@ impl IntPtrToNumber_GenerateCode_Lambda {
 }
 
 impl Float64ToTagged {
+    /// TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+    /// Float64ToNumber?
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
         UseRegister(Self::ValueInput(this));
         DefineAsRegister(&raw mut (*this).base.base.base.base.base);
     }
 
+    /// TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+    /// Float64ToNumber?
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = ToDoubleRegister(Self::ValueInput(this));
         let object = ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base));
@@ -24926,6 +25270,7 @@ impl HoleyFloat64ToTagged {
             MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kNear);
             Assembler::bind(masm as *mut Assembler, &raw mut box_);
         }
+        // Using return as scratch register.
         MaglevAssembler::JumpIfHoleNan_XMMRegister(
             masm,
             value,
@@ -24982,6 +25327,7 @@ impl HoleyFloat64ToTagged_GenerateCode_Lambda {
 
     #[inline]
     pub unsafe fn call(this: *const Self, masm: *mut MaglevAssembler, object: Register, mut done: ZoneLabelRef) {
+        // TODO(leszeks): Evaluate whether this is worth deferring.
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, object, root_index::kUndefinedValue);
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
     }
@@ -25062,6 +25408,7 @@ impl TaggedCountLeadingZeros {
                 abort_reason::kUnexpectedValue,
             );
         }
+        // If heap number, get double value.
         MaglevAssembler::LoadHeapNumberValue(masm, double_value, in_);
         MaglevAssembler::TruncateDoubleToInt32(masm, out, double_value);
         MaglevAssembler::CountLeadingZerosInt32(masm, out, out);
@@ -25144,10 +25491,10 @@ impl StoreFloat64 {
     }
 }
 
-// The 32 bits that {StoreInt32} writes for a constant value input, i.e. the
-// low 32 bits of what loading the constant into a register would produce.
-// Inlined allocations pass Smi constants unconverted for raw fields that hold
-// a Smi-encoded length.
+/// The 32 bits that {StoreInt32} writes for a constant value input, i.e. the
+/// low 32 bits of what loading the constant into a register would produce.
+/// Inlined allocations pass Smi constants unconverted for raw fields that hold
+/// a Smi-encoded length.
 pub unsafe fn TryGetInt32ConstantForStoring(value: *mut ValueNode) -> __Cr_optional_15d95<i32> {
     match NodeBase::opcode(&raw const (*value).base.base) {
         opcode::kInt32Constant => __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(Int32Constant::value(
@@ -25252,6 +25599,8 @@ impl StringAt {
             RegisterBase::<Register>::internal_no_reg_c6fc0(),
             &raw mut cached_one_byte_string,
         );
+        // StringCharCodeOrCodePointAt guarantees writing a valid unsigned 16-bit
+        // code unit (uint16) into char_code, so extra masking is redundant.
         MaglevAssembler::StringFromCharCode(
             masm,
             save_registers,
@@ -25326,8 +25675,8 @@ impl StringLength {
     }
 }
 
-// A constant slice index that is negative or at least String::kMaxLength is
-// clamped from the string length alone, so it never needs to be in a register.
+/// A constant slice index that is negative or at least String::kMaxLength is
+/// clamped from the string length alone, so it never needs to be in a register.
 pub unsafe fn IsClampedFromLength(mut index: __Cr_optional_15d95<i32>) -> bool {
     index.base.base.base.base.base.__Cr_has_value_const_bef97()
         && (*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut index) < 0
@@ -25505,6 +25854,7 @@ impl StringSlice_GenerateCode_Lambda {
         }
         let mut is_neg = Label::new();
         MaglevAssembler::CompareInt32AndJumpIf(*(*this).masm, index, 0, kLessThan, &raw mut is_neg, Label::kFar);
+        // index >= 0
         MaglevAssembler::CompareInt32AndJumpIf_Register(
             *(*this).masm,
             index,
@@ -25516,6 +25866,7 @@ impl StringSlice_GenerateCode_Lambda {
         MaglevAssembler::Move_Register(*(*this).masm, index, *(*this).length);
         MaglevAssembler::Jump(*(*this).masm, &raw mut done, Label::kFar);
         Assembler::bind(*(*this).masm as *mut Assembler, &raw mut is_neg);
+        // index < 0
         MaglevAssembler::AddInt32_Register_Register(*(*this).masm, index, *(*this).length);
         MaglevAssembler::CompareInt32AndJumpIf(*(*this).masm, index, 0, kGreaterThanEqual, &raw mut done, Label::kFar);
         MaglevAssembler::Move(*(*this).masm, index, 0);
@@ -25582,7 +25933,7 @@ impl StringLocaleCompareIntl {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_1460_1c3d(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
             &mut Self::LocaleCompareFnInput(this),
             &mut Self::LeftInput(this),
             &mut Self::RightInput(this),
@@ -25647,9 +25998,9 @@ impl StringConcat {
             StringAdd_NoMapCheckDescriptor,
         >(
             masm,
-            &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-            &mut Self::LeftInput(this),
-            &mut Self::RightInput(this),
+            /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+            /* left */ &mut Self::LeftInput(this),
+            /* right */ &mut Self::RightInput(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -25774,6 +26125,8 @@ impl StringEqual {
                 StringEqualDescriptor::kLength,
             );
         MacroAssembler::CmpTagged(masm as *mut MacroAssembler, left, right);
+        // Debug checks in StringLength can make this jump too long for a
+        // near jump.
         MaglevAssembler::JumpIf(
             masm,
             kEqual,
@@ -25781,6 +26134,9 @@ impl StringEqual {
             if FlagValues::debug_code.to_bool() { Label::kFar } else { Label::kNear },
         );
         if Self::input_mode(this) == string_equal_input_mode::kStringsOrOddballs {
+            // This code is only used for strict equality. If either left or right is
+            // not a string, then they must be non-equal (they cannot be the same
+            // oddball, since that was checked above).
             MaglevAssembler::JumpIfNotString(masm, left, &raw mut if_not_equal, Label::kFar);
             MaglevAssembler::JumpIfNotString(masm, right, &raw mut if_not_equal, Label::kFar);
         }
@@ -25794,6 +26150,11 @@ impl StringEqual {
             &raw mut if_not_equal,
             Label::kNear,
         );
+        // The inputs are already in the right registers. The |left| and |right|
+        // inputs were required to come in in the left/right inputs of the builtin,
+        // and the |length| input of the builtin is where we loaded the length of the
+        // right string (which matches the length of the left string when we get
+        // here).
         MaglevAssembler::CallBuiltin_74_Input_Input_Register(
             masm,
             &mut Self::LeftInput(this),
@@ -25913,11 +26274,11 @@ impl TestInstanceOf {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_731_Input_Input_b529(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ObjectInput(this),
-            &mut Self::CallableInput(this),
-            &mut FeedbackSource::index(Self::feedback(this)),
-            &raw const (*Self::feedback(this)).vector,
+            /* context */ &mut Self::ContextInput(this),
+            /* left */ &mut Self::ObjectInput(this),
+            /* right */ &mut Self::CallableInput(this),
+            /* feedback slot */ &mut FeedbackSource::index(Self::feedback(this)),
+            /* feedback vector */ &raw const (*Self::feedback(this)).vector,
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -25945,6 +26306,7 @@ impl TestTypeOf {
             Label::kNear,
             false,
         );
+        // Fallthrough into true.
         Assembler::bind(masm as *mut Assembler, &raw mut is_true);
         MacroAssembler::LoadRoot(
             masm as *mut MacroAssembler,
@@ -25974,6 +26336,8 @@ impl ToBoolean {
         let mut done = Label::new();
         let mut object_is_true = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         let mut object_is_false = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
+        // TODO(leszeks): We're likely to be calling this on an existing boolean --
+        // maybe that's a case we should fast-path here and reuse that boolean value?
         MaglevAssembler::ToBoolean(masm, object, Self::check_type(this), object_is_true, object_is_false, true);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut object_is_true));
         MacroAssembler::LoadRoot(masm as *mut MacroAssembler, return_value, root_index::kTrueValue);
@@ -26028,8 +26392,8 @@ impl ToName {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_Input_ref_Input_ref_857::<1088, ToNameDescriptor>(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* input */ &mut Self::ValueInput(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -26186,8 +26550,8 @@ impl ToObject {
         Assembler::bind(masm as *mut Assembler, &raw mut call_builtin);
         MaglevAssembler::CallBuiltin_Input_ref_Input_ref_857::<1089, ToObjectDescriptor>(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::ValueInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* input */ &mut Self::ValueInput(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -26217,21 +26581,22 @@ impl ToString {
         let value = ToRegister(Self::ValueInput(this));
         let mut call_builtin = Label::new();
         let mut done = Label::new();
+        // Avoid the builtin call if {value} is a string.
         MaglevAssembler::JumpIfSmi(masm, value, &raw mut call_builtin, Label::kNear);
         MaglevAssembler::JumpIfString(masm, value, &raw mut done, Label::kNear);
         Assembler::bind(masm as *mut Assembler, &raw mut call_builtin);
         if Self::mode(this) == Self::kConvertSymbol {
             MaglevAssembler::CallBuiltin_Input_ref_Input_ref_857::<1052, ToStringConvertSymbolDescriptor>(
                 masm,
-                &mut Self::ContextInput(this),
+                /* context */ &mut Self::ContextInput(this),
                 &mut Self::ValueInput(this),
-            );
+            ); // input
         } else {
             MaglevAssembler::CallBuiltin_Input_ref_Input_ref_857::<1051, ToStringDescriptor>(
                 masm,
-                &mut Self::ContextInput(this),
+                /* context */ &mut Self::ContextInput(this),
                 &mut Self::ValueInput(this),
-            );
+            ); // input
         }
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
@@ -26321,7 +26686,12 @@ impl Float64ToString {
 impl ThrowReferenceErrorIfTdzHole {
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 1 }
 
-    pub unsafe fn SetValueLocationConstraints(this: *mut Self) { UseAny(Self::ValueInput(this)); }
+    pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
+        // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
+        // support constant inputs (which UseAny allows). Constants should have been
+        // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+        UseAny(Self::ValueInput(this));
+    }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if FlagValues::debug_code.to_bool() {
@@ -26382,7 +26752,12 @@ impl ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda {
 impl ThrowSuperNotCalledIfTdzHole {
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
 
-    pub unsafe fn SetValueLocationConstraints(this: *mut Self) { UseAny(Self::ValueInput(this)); }
+    pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
+        // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
+        // support constant inputs (which UseAny allows). Constants should have been
+        // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+        UseAny(Self::ValueInput(this));
+    }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if FlagValues::debug_code.to_bool() {
@@ -26442,7 +26817,12 @@ impl ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda {
 impl ThrowSuperAlreadyCalledIfNotTdzHole {
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
 
-    pub unsafe fn SetValueLocationConstraints(this: *mut Self) { UseAny(Self::ValueInput(this)); }
+    pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
+        // MaglevAssembler::IsRootConstant (used in GenerateCode below) does not
+        // support constant inputs (which UseAny allows). Constants should have been
+        // optimized already by MaglevGraphBuilder or MaglevGraphOptimizer.
+        UseAny(Self::ValueInput(this));
+    }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if FlagValues::debug_code.to_bool() {
@@ -26772,6 +27152,11 @@ impl UnsafeFloat64ToInt32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // TODO(dmercadier): TruncateDoubleToInt32 does additional work when the
+        // double doesn't fit in a 32-bit integer. This is not necessary for
+        // UnsafeFloat64ToInt32 (since we statically know that it the double
+        // fits in a 32-bit int) and could be instead just a Cvttsd2si (x64) or Fcvtzs
+        // (arm64).
         MaglevAssembler::TruncateDoubleToInt32(
             masm,
             ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
@@ -26787,6 +27172,11 @@ impl UnsafeHoleyFloat64ToInt32 {
     }
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
+        // TODO(dmercadier): TruncateDoubleToInt32 does additional work when the
+        // double doesn't fit in a 32-bit integer. This is not necessary for
+        // UnsafeHoleyFloat64ToInt32 (since we statically know that it the double
+        // fits in a 32-bit int) and could be instead just a Cvttsd2si (x64) or Fcvtzs
+        // (arm64).
         MaglevAssembler::TruncateDoubleToInt32(
             masm,
             ToRegister_ValueLocation_ref(Node::result(&raw mut (*this).base.base.base.base.base)),
@@ -26876,6 +27266,7 @@ impl CheckNumber {
         let _temps = rt::guard(temps);
         let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
         let value = ToRegister(Self::ValueInput(this));
+        // If {value} is a Smi or a HeapNumber, we're done.
         MaglevAssembler::JumpIfSmi(
             masm,
             value,
@@ -26885,12 +27276,14 @@ impl CheckNumber {
         if Self::mode(this) == object_conversion::kToNumeric {
             MaglevAssembler::LoadMapForCompare(masm, scratch, value);
             MacroAssembler::CompareTaggedRoot(masm as *mut MacroAssembler, scratch, root_index::kHeapNumberMap);
+            // Jump to done if it is a HeapNumber.
             MaglevAssembler::JumpIf(
                 masm,
                 kEqual,
                 &raw mut done,
                 if FlagValues::debug_code.to_bool() { Label::kFar } else { Label::kNear },
             );
+            // Check if it is a BigInt.
             MaglevAssembler::CompareTaggedRootAndEmitEagerDeoptIf_CheckNumber(
                 masm,
                 scratch,
@@ -27017,6 +27410,7 @@ impl CheckedInternalizedString_GenerateCode_Lambda {
             },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_19a38.p() }),
         );
+        // Deopt if this isn't a string.
         MaglevAssembler::TestInt32AndJumpIfAnySet_Register(
             masm,
             instance_type,
@@ -27032,6 +27426,7 @@ impl CheckedInternalizedString_GenerateCode_Lambda {
             MaglevAssembler::GetDeoptLabel::<CheckedInternalizedString>(masm, node, deoptimize_reason::kWrongMap),
             Label::kFar,
         );
+        // Load internalized string from thin string.
         MaglevAssembler::LoadTaggedField_Register(masm, object, object, offset_of!(ThinString, actual_) as i32);
         if FlagValues::debug_code.to_bool() {
             AssemblerBase::RecordComment(
@@ -27079,8 +27474,11 @@ impl CheckedNumberOrOddballToUint8Clamped {
         let mut min = Label::new();
         let mut max = Label::new();
         let mut done = Label::new();
+        // Check if Smi.
         MaglevAssembler::JumpIfNotSmi(masm, value, &raw mut is_not_smi, Label::kFar);
+        // If Smi, convert to Int32.
         MacroAssembler::SmiToInt32(masm as *mut MacroAssembler, value);
+        // Clamp.
         MaglevAssembler::CompareInt32AndJumpIf(masm, value, 0, kLessThanEqual, &raw mut min, Label::kFar);
         MaglevAssembler::CompareInt32AndJumpIf(masm, value, 255, kGreaterThanEqual, &raw mut max, Label::kFar);
         MaglevAssembler::Jump(masm, &raw mut done, Label::kFar);
@@ -27088,7 +27486,11 @@ impl CheckedNumberOrOddballToUint8Clamped {
         // Check if HeapNumber or Oddball, deopt otherwise.
         let deopt_label = MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kNotANumberOrOddball);
         JumpToFailIfNotHeapNumberOrOddball(masm, value, node_type::kNumberOrOddball, deopt_label);
+        // ToNumber of an oddball reads its to_number_raw field, which lives at the
+        // same offset as HeapNumber::value_, so the same load works for both.
         MaglevAssembler::LoadHeapNumberOrOddballValue(masm, double_value, value);
+        // Clamp. Note: ToUint8Clamped maps NaN (e.g. ToNumber(undefined)) to 0 via
+        // the min path.
         MaglevAssembler::ToUint8Clamped(masm, value, double_value, &raw mut min, &raw mut max, &raw mut done);
         Assembler::bind(masm as *mut Assembler, &raw mut min);
         MaglevAssembler::Move(masm, result_reg, 0);
@@ -27144,6 +27546,10 @@ impl StoreFixedArrayElementNoWriteBarrier {
 }
 
 impl Call {
+    // ---
+    // Arch agnostic call nodes
+    // ---
+
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
         VarargsNodeTMixin_2_NodeTMixin_ValueNode_Call_Call::maglev_num_args_const_693f5::<
             { maglev_kFixedInputCount_b0dac },
@@ -27597,11 +28003,13 @@ impl CallKnownApiFunction {
             Self::kNoProfiling => {
                 MaglevAssembler::CallBuiltin_Handle_NativeContext_ref_ExternalReference_ref_::<120>(
                     masm,
-                    &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-                    &raw mut reference,
+                    /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+                    /* Api function address */ &raw mut reference,
+                    /* actual arguments count not including receiver */
                     &mut VarargsNodeTMixin_1_260e::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
                         this as *const VarargsNodeTMixin_1_260e,
                     ),
+                    /* function template info */
                     &mut FunctionTemplateInfoRef::object(&raw const (*this).function_template_info_),
                 );
             }
@@ -27611,11 +28019,13 @@ impl CallKnownApiFunction {
             Self::kGeneric => {
                 MaglevAssembler::CallBuiltin_Handle_NativeContext_ref_ExternalReference_ref_::<121>(
                     masm,
-                    &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
-                    &raw mut reference,
+                    /* context */ &mut NativeContextRef::object(&MaglevAssembler::native_context(masm)),
+                    /* Api function address */ &raw mut reference,
+                    /* actual arguments count not including receiver */
                     &mut VarargsNodeTMixin_1_260e::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
                         this as *const VarargsNodeTMixin_1_260e,
                     ),
+                    /* function template info */
                     &mut FunctionTemplateInfoRef::object(&raw const (*this).function_template_info_),
                 );
             }
@@ -27647,6 +28057,20 @@ impl CallKnownApiFunction {
         let undef = MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope::Acquire(
             temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
         );
+        // Set up v8::FunctionCallbackInfo's Api arguments on the stack as follows:
+        //
+        //  Current state            |  Target state
+        // --------------------------+--------------------------------------------
+        //                           |  ...    JS arguments
+        //                           |  sp[4]: receiver        <- kReceiverIndex
+        //                           |  sp[3]: target          <- kTargetIndex
+        //                           |  sp[2]: context         <- kContextIndex
+        //  ...    JS arguments      |  sp[1]: undefined       <- kReturnValueIndex
+        //  sp[0]: receiver          |  sp[0]: isolate         <- kIsolateIndex
+        //
+
+        // We do not inline Api calls cross native context, so native_context()
+        // is the context here.
         MaglevAssembler::Move_Handle_HeapObject(
             masm,
             kContextRegister,
@@ -27663,11 +28087,11 @@ impl CallKnownApiFunction {
         MaglevAssembler::Move_Register_ExternalReference(masm, scratch, ExternalReference::isolate_address());
         MaglevAssembler::Push_efe1(
             masm,
-            FunctionTemplateInfoRef::object(&raw const (*this).function_template_info_),
-            kContextRegister,
-            undef,
+            /* kTargetIndex */ FunctionTemplateInfoRef::object(&raw const (*this).function_template_info_),
+            /* kContextIndex */ kContextRegister,
+            /* kReturnValue */ undef,
             scratch,
-        );
+        ); // kIsolateIndex
         let api_function_address = CallApiCallbackOptimizedDescriptor::ApiFunctionAddressRegister();
         let broker = MaglevCompilationInfo::broker(MaglevAssembler::compilation_info(masm));
         let mut function =
@@ -27680,6 +28104,9 @@ impl CallKnownApiFunction {
         MacroAssembler::Call_Label_ptr(masm as *mut MacroAssembler, &raw mut call_api_callback_builtin_inline);
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
         Assembler::jmp_Label_ptr(masm as *mut Assembler, &raw mut done, Label::kFar);
+        //
+        // Generate a CallApiCallback builtin inline.
+        //
         Assembler::bind(masm as *mut Assembler, &raw mut call_api_callback_builtin_inline);
         let _frame_scope =
             rt::scoped(FrameScope::new(masm as *mut MacroAssembler, StackFrame::MANUAL, SourceLocation::new()));
@@ -27690,6 +28117,8 @@ impl CallKnownApiFunction {
             scratch,
         );
         let fp = MaglevAssembler::GetFramePointer(masm);
+        // LINT.ThenChange(/src/builtins/arm64/builtins-arm64.cc:Workaround_347741609)
+
         // We don't enable this workaround for other configurations because
         // a) it's not possible to convert fp-based encoding to sp-based one:
         //    V8 guarantees stack pointer to be only kSystemPointerSize-aligned,
@@ -27698,13 +28127,14 @@ impl CallKnownApiFunction {
         // b) local experiments on x64 didn't show improvements.
         rt::local!(argc_operand, Operand);
         Operand::ctor_Register_i32(argc_operand, fp, ApiCallbackExitFrameConstants::kFCIArgcOffset);
+        // kArgcIndex
         MaglevAssembler::Move(
             masm,
             scratch,
             VarargsNodeTMixin_1_260e::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
                 this as *const VarargsNodeTMixin_1_260e,
             ),
-        );
+        ); // not including receiver
         MaglevAssembler::Move_Operand_Register(masm, *argc_operand, scratch);
         let function_callback_info_arg = (*kCArgRegs.p())[0];
         AssemblerBase::RecordComment(
@@ -27789,6 +28219,7 @@ impl CallBuiltin {
     pub unsafe fn PushArguments(this: *mut Self, masm: *mut MaglevAssembler) {
         let descriptor = Builtins::CallInterfaceDescriptorFor(Self::builtin(this));
         if descriptor.GetStackArgumentOrder() == stack_argument_order::kDefault {
+            // In Default order we cannot have extra args (feedback).
             MaglevAssembler::Push_2d29(masm, Self::stack_args(this));
         } else {
             MaglevAssembler::PushReverse_d677(masm, Self::stack_args(this));
@@ -27803,6 +28234,7 @@ impl CallBuiltin {
     ) {
         let descriptor = Builtins::CallInterfaceDescriptorFor(Self::builtin(this));
         if descriptor.GetStackArgumentOrder() == stack_argument_order::kDefault {
+            // In Default order we cannot have extra args (feedback).
             MaglevAssembler::Push_2d29(masm, Self::stack_args(this));
         } else {
             MaglevAssembler::PushReverse_Tagged_Smi_a75c(masm, extra_args, extra_args_3, Self::stack_args(this));
@@ -27817,6 +28249,7 @@ impl CallBuiltin {
     ) {
         let descriptor = Builtins::CallInterfaceDescriptorFor(Self::builtin(this));
         if descriptor.GetStackArgumentOrder() == stack_argument_order::kDefault {
+            // In Default order we cannot have extra args (feedback).
             MaglevAssembler::Push_2d29(masm, Self::stack_args(this));
         } else {
             MaglevAssembler::PushReverse_ee47(masm, extra_args, extra_args_3, Self::stack_args(this));
@@ -27863,6 +28296,9 @@ impl CallBuiltin {
             Self::PushArguments(this, masm);
         } else if vector_index == descriptor.GetRegisterParameterCount() {
             Self::PassFeedbackSlotInRegister(this, masm);
+            // Ensure that the builtin only expects the feedback vector on the stack and
+            // potentional additional var args are passed through to another builtin.
+            // This is required to align the stack correctly (e.g. on arm64).
             Self::PushArguments(this, masm);
             MaglevAssembler::Push::<FeedbackVector>(masm, Self::feedback(this).vector);
         } else {
@@ -27944,6 +28380,12 @@ impl Throw {
     }
 
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {
+        // `input(0)` is not needed when `has_input()` is false, but we still
+        // define it so that the register allocator doesn't need to be special-cased
+        // to ignore this specific input. This is a bit wasteful, but given that Throw
+        // is anyways going to be slow, wasting a register is not going to make a
+        // noticeable difference.
+
         // Note that we're not using `ValueInput` accessor to avoid the `has_input`
         // DCHECK.
         UseAny(NodeBase::input(&raw mut (*this).base.base.base.base.base.base, 0));
@@ -28010,11 +28452,11 @@ impl CallWithSpread {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_34_Input_Input_c011(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::TargetInput(this),
-            &mut Self::num_args_no_spread(this),
-            &mut Self::spread(this),
-            &mut Self::args_no_spread(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* target */ &mut Self::TargetInput(this),
+            /* arguments count */ &mut Self::num_args_no_spread(this),
+            /* spread */ &mut Self::spread(this),
+            /* pushed args */ &mut Self::args_no_spread(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -28050,15 +28492,19 @@ impl CallWithArrayLike {
         MaglevAssembler::Push_Input(masm, Self::ReceiverInput(this));
         MaglevAssembler::CallBuiltin_37_Input_Input_Input(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::TargetInput(this),
-            &mut Self::ArgumentsListInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* target */ &mut Self::TargetInput(this),
+            /* arguments list */ &mut Self::ArgumentsListInput(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
 }
 
 impl Construct {
+    // ---
+    // Arch agnostic construct nodes
+    // ---
+
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
         VarargsNodeTMixin_3_35b0::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_a3f83 }>(
             this as *const VarargsNodeTMixin_3_35b0,
@@ -28098,14 +28544,16 @@ impl Construct {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_60_Input_Input_47f7(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::TargetInput(this),
-            &mut Self::NewTargetInput(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* target */ &mut Self::TargetInput(this),
+            /* new target */ &mut Self::NewTargetInput(this),
+            /* actual arguments count */
             &mut VarargsNodeTMixin_3_35b0::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_a3f83 }>(
                 this as *const VarargsNodeTMixin_3_35b0,
             ),
-            &mut FeedbackSource::index(&Self::feedback(this)),
-            &mut Self::feedback(this).vector,
+            /* feedback slot */ &mut FeedbackSource::index(&Self::feedback(this)),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* args */
             &mut VarargsNodeTMixin_3_35b0::args::<{ maglev_kFixedInputCount_a3f83 }>(
                 this as *mut VarargsNodeTMixin_3_35b0,
             ),
@@ -28147,14 +28595,15 @@ impl ConstructWithSpread {
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         MaglevAssembler::CallBuiltin_52_Input_Input_7c02(
             masm,
-            &mut Self::ContextInput(this),
-            &mut Self::TargetInput(this),
-            &mut Self::NewTargetInput(this),
-            &mut Self::num_args_no_spread(this),
-            &mut Self::spread(this),
+            /* context */ &mut Self::ContextInput(this),
+            /* target */ &mut Self::TargetInput(this),
+            /* new target */ &mut Self::NewTargetInput(this),
+            /* actual arguments count */ &mut Self::num_args_no_spread(this),
+            /* spread */ &mut Self::spread(this),
+            /* feedback slot */
             &mut TaggedIndex::FromIntptr(FeedbackSource::index(&Self::feedback(this)) as isize),
-            &mut Self::feedback(this).vector,
-            &mut Self::args_no_spread(this),
+            /* feedback vector */ &mut Self::feedback(this).vector,
+            /* args */ &mut Self::args_no_spread(this),
         );
         MaglevAssembler::DefineExceptionHandlerAndLazyDeoptPoint(masm, &raw mut (*this).base.base.base.base.base.base);
     }
@@ -28280,6 +28729,8 @@ pub unsafe fn GenerateTransitionElementsKind_TransitionElementsKind(
             MapRef::elements_kind(&raw const transition_source),
             MapRef::elements_kind(&raw const transition_target),
         );
+        // TODO(leszeks): If there are a lot of transition source maps, move the
+        // source into a register and share the deferred code between maps.
         MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
             masm,
             map,
@@ -28319,6 +28770,8 @@ pub unsafe fn GenerateTransitionElementsKind_TransitionElementsKindOrCheckMap(
             MapRef::elements_kind(&raw const transition_source),
             MapRef::elements_kind(&raw const transition_target),
         );
+        // TODO(leszeks): If there are a lot of transition source maps, move the
+        // source into a register and share the deferred code between maps.
         MaglevAssembler::CompareTaggedAndJumpIf_Handle_HeapObject(
             masm,
             map,
@@ -28515,6 +28968,7 @@ impl TransitionElementsKind {
             done,
             __Cr_optional_15d95::<Register>::__Cr_new_T_389_124fd(result_register),
         );
+        // No transition happened, return the original map.
         MaglevAssembler::Move_Register(masm, result_register, map);
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
@@ -28553,6 +29007,7 @@ impl TransitionElementsKindOrCheckMap {
             done,
             __Cr_optional_15d95::<Register>::__Cr_new_0c043(),
         );
+        // If we didn't jump to 'done' yet, the transition failed.
         MaglevAssembler::EmitEagerDeopt_TransitionElementsKindOrCheckMap(masm, this, deoptimize_reason::kWrongMap);
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::op_deref(&raw mut done));
     }
@@ -28729,6 +29184,7 @@ pub unsafe fn GenerateTypedArrayLoad_Register(
         temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
+    // TODO(victorgomes): Consider hoisting array data pointer.
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
     GenerateTypedArrayLoadFromDataPointer_Register(masm, data_pointer, index, result_reg, kind);
 }
@@ -28758,6 +29214,7 @@ pub unsafe fn GenerateTypedArrayLoad_XMMRegister(
         temps as *mut MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope,
     );
     let data_pointer = scratch;
+    // TODO(victorgomes): Consider hoisting array data pointer.
     MaglevAssembler::BuildTypedArrayDataPointer(masm, data_pointer, object);
     GenerateTypedArrayLoadFromDataPointer_XMMRegister(masm, data_pointer, index, result_reg, kind);
 }
@@ -29133,6 +29590,7 @@ impl LoadDataViewByteLength {
                 abort_reason::kUnexpectedValue,
             );
         }
+        // Normal DataView (backed by AB / SAB) or non-length tracking backed by GSAB.
         MaglevAssembler::LoadBoundedSizeFromObject(
             masm,
             return_value,
@@ -29168,6 +29626,10 @@ impl LoadDataViewDataPointer {
 }
 
 impl Jump {
+    // ---
+    // Arch agnostic control nodes
+    // ---
+
     pub unsafe fn SetValueLocationConstraints(this: *mut Self) {}
 
     pub unsafe fn GenerateCode(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -29225,8 +29687,13 @@ impl BranchIfSmi {
         let fallthrough_when_false = BranchControlNode::if_false(&raw const (*this).base.base.base.base) == next_block;
         if fallthrough_when_false {
             if fallthrough_when_true {
+                // If both paths are a fallthrough, do nothing. This case is
+                // reachable: edge splitting keeps branch targets distinct in the
+                // graph, but codegen jump threading (RealJumpTarget) can redirect
+                // both targets to the same block.
                 return;
             }
+            // Jump over the false block if true, otherwise fall through into it.
             MaglevAssembler::JumpIfSmi(
                 masm,
                 value,
@@ -29234,6 +29701,7 @@ impl BranchIfSmi {
                 Label::kFar,
             );
         } else {
+            // Jump to the false block if true.
             MaglevAssembler::JumpIfNotSmi(
                 masm,
                 value,
@@ -29319,6 +29787,8 @@ impl BranchIfInt32BitwiseAndNonZero {
         let value = ToRegister(Self::ValueInput(this));
         let next_block = ProcessingState::next_block(state);
         if BranchControlNode::if_true(&raw const (*this).base.base.base.base) == next_block {
+            // The true target is the fallthrough: branch to the false target when no
+            // masked bit is set, i.e. when (value & mask) == 0.
             MaglevAssembler::TestInt32AndJumpIfAllClear_Register(
                 masm,
                 value,
@@ -29438,8 +29908,11 @@ impl BranchIfFloat64IsUndefinedOrHole {
         let fallthrough_when_false =
             BranchControlNode::if_false(&raw const (*this).base.base.base.base) == ProcessingState::next_block(state);
         if fallthrough_when_false && fallthrough_when_true {
+            // If both paths are a fallthrough, do nothing.
             return;
         }
+        // TODO(nicohartmann): Consider providing a combined JumpIfUndefinedOrHoleNan.
+        // Jump over the false block if true, otherwise fall through into it.
         MaglevAssembler::JumpIfUndefinedNan_XMMRegister(
             masm,
             input,
@@ -29456,6 +29929,7 @@ impl BranchIfFloat64IsUndefinedOrHole {
                 Label::kFar,
             );
         } else {
+            // Jump to the false block if true.
             MaglevAssembler::JumpIfNotHoleNan(
                 masm,
                 input,
@@ -29496,8 +29970,10 @@ impl BranchIfFloat64IsHole {
             BranchControlNode::if_false(&raw const (*this).base.base.base.base) == ProcessingState::next_block(state);
         if fallthrough_when_false {
             if fallthrough_when_true {
+                // If both paths are a fallthrough, do nothing.
                 return;
             }
+            // Jump over the false block if true, otherwise fall through into it.
             MaglevAssembler::JumpIfHoleNan_XMMRegister(
                 masm,
                 input,
@@ -29506,6 +29982,7 @@ impl BranchIfFloat64IsHole {
                 Label::kFar,
             );
         } else {
+            // Jump to the false block if true.
             MaglevAssembler::JumpIfNotHoleNan(
                 masm,
                 input,
@@ -29542,6 +30019,7 @@ impl HoleyFloat64IsUndefinedOrHole {
         );
         let value = ToDoubleRegister(Self::ValueInput(this));
         let mut done = Label::new();
+        // TODO(nicohartmann): Consider using a combined JumpIfUndefinedOrHoleNan.
         MaglevAssembler::JumpIfUndefinedNan_XMMRegister(
             masm,
             value,
@@ -29850,6 +30328,9 @@ impl Switch {
             i = i.wrapping_add(1);
         }
         let val = ToRegister(Self::ValueInput(this));
+        // Switch requires {val} (the switch's condition) to be 64-bit, but maglev
+        // usually manipulates/creates 32-bit integers. We thus sign-extend {val} to
+        // 64-bit to have the correct value for negative numbers.
         MaglevAssembler::SignExtend32To64Bits(masm, val, val);
         MacroAssembler::Switch(
             masm as *mut MacroAssembler,
@@ -29942,6 +30423,10 @@ impl HandleNoHeapWritesInterrupt_GenerateCode_Lambda {
         MaglevAssembler::Jump(masm, ZoneLabelRef::op_deref(&raw mut done), Label::kFar);
     }
 }
+
+// ---
+// Print params
+// ---
 
 pub unsafe fn op_shl_CheckType(os: *mut ostream, check_type: CheckType) -> *mut ostream {
     match check_type {
@@ -31607,6 +32092,8 @@ impl VirtualObject {
     }
 }
 
+// Define the opcode enum.
+
 pub type Opcode = u16;
 pub mod opcode {
     pub const kAssertInt32: u16 = 0;
@@ -32145,6 +32632,8 @@ pub unsafe fn CanBeStoreToNonEscapedObject(opcode: Opcode) -> bool {
 #[inline]
 pub unsafe fn CanBeHoleValue(hole_index: RootIndex, opcode: Opcode) -> bool {
     match opcode {
+        // TODO(victorgomes): Should we have a list of builtins that could
+        // return the hole?
         opcode::kCallBuiltin | opcode::kIdentity | opcode::kLoadTaggedField | opcode::kPhi | opcode::kRootConstant => {
             true
         }
@@ -32241,21 +32730,27 @@ pub unsafe fn IsZeroExtendedRepresentation(repr: ValueRepresentation) -> bool {
 #[inline]
 pub unsafe fn ValueRepresentationIs(got: ValueRepresentation, expected: ValueRepresentation) -> bool { got == expected }
 
-// ValueRepresentation doesn't distinguish between Int32 and TruncatedInt32:
-// both are Int32. For Phi untagging however, it's interesting to have a
-// difference between the 2, as a TruncatedInt32 would allow untagging to
-// Float64, whereas an Int32 use wouldn't (because it would require a deopting
-// Float64->Int32 conversion, whereas the truncating version of this conversion
-// cannot deopt). We thus use a UseRepresentation to record use hints for Phis.
+/// ValueRepresentation doesn't distinguish between Int32 and TruncatedInt32:
+/// both are Int32. For Phi untagging however, it's interesting to have a
+/// difference between the 2, as a TruncatedInt32 would allow untagging to
+/// Float64, whereas an Int32 use wouldn't (because it would require a deopting
+/// Float64->Int32 conversion, whereas the truncating version of this conversion
+/// cannot deopt). We thus use a UseRepresentation to record use hints for Phis.
 pub type UseRepresentation = u8;
 pub mod use_representation {
     pub const kTagged: u8 = 0;
+    /// This is a tagged use to NumberToString, we can
+    /// cheaply change the use to Int32 or Float64.
     pub const kTaggedForNumberToString: u8 = 1;
     pub const kInt32: u8 = 2;
     pub const kTruncatedInt32: u8 = 3;
     pub const kUint32: u8 = 4;
     pub const kFloat64: u8 = 5;
     pub const kHoleyFloat64: u8 = 6;
+    /// Hint-only use (e.g. a value referenced by a deopt frame):
+    /// the value must survive as a non-truncated representation,
+    /// but any reversible untagging (Int32/Float64/HoleyFloat64)
+    /// is fine since it can be re-materialized.
     pub const kNonTruncated: u8 = 7;
     pub const kLast: u8 = kNonTruncated;
 }
@@ -32306,9 +32801,9 @@ pub unsafe fn HasOnlyNumberMaps(maps: base_Vector_d161b<MapRef>) -> bool {
     true
 }
 
-// Represents either a direct BasicBlock pointer, or an entry in a list of
-// unresolved BasicBlockRefs which will be mutated (in place) at some point into
-// direct BasicBlock pointers.
+/// Represents either a direct BasicBlock pointer, or an entry in a list of
+/// unresolved BasicBlockRefs which will be mutated (in place) at some point into
+/// direct BasicBlock pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockRef {
@@ -32331,16 +32826,16 @@ impl BasicBlockRef {
     #[inline]
     pub unsafe fn new_BasicBlock_ptr(block: *mut BasicBlock) -> Self { Self { block_ptr_: block } }
 
-    // Construct a new ref-list mode BasicBlockRef and add it to the given ref
-    // list.
+    /// Construct a new ref-list mode BasicBlockRef and add it to the given ref
+    /// list.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, ref_list_head: *mut Self) {
         *this = Self::new();
         Self::MoveToRefList(this, ref_list_head);
     }
 
-    // Change this ref to a direct basic block pointer, returning the old "next"
-    // pointer of the current ref.
+    /// Change this ref to a direct basic block pointer, returning the old "next"
+    /// pointer of the current ref.
     #[inline]
     pub unsafe fn SetToBlockAndReturnNext(this: *mut Self, block: *mut BasicBlock) -> *mut Self {
         let old_next_ptr = *(*this).next_ref_();
@@ -32348,8 +32843,8 @@ impl BasicBlockRef {
         old_next_ptr
     }
 
-    // Reset this ref list to null, returning the old ref list (i.e. the old
-    // "next" pointer).
+    /// Reset this ref list to null, returning the old ref list (i.e. the old
+    /// "next" pointer).
     #[inline]
     pub unsafe fn Reset(this: *mut Self) -> *mut Self {
         let old_next_ptr = *(*this).next_ref_();
@@ -32357,8 +32852,8 @@ impl BasicBlockRef {
         old_next_ptr
     }
 
-    // Move this ref to the given ref list, returning the old "next" pointer of
-    // the current ref.
+    /// Move this ref to the given ref list, returning the old "next" pointer of
+    /// the current ref.
     #[inline]
     pub unsafe fn MoveToRefList(this: *mut Self, ref_list_head: *mut Self) -> *mut Self {
         let old_next_ptr = *(*this).next_ref_();
@@ -32439,8 +32934,8 @@ impl OpProperties {
             && self.can_lazy_deopt()
     }
 
-    // TODO(olivf) We should negate all of these properties which would give them
-    // a less error-prone default state.
+    /// TODO(olivf) We should negate all of these properties which would give them
+    /// a less error-prone default state.
     #[inline]
     pub unsafe fn can_read(self) -> bool {
         BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>(self.bitfield_ as u32)
@@ -32562,7 +33057,7 @@ impl ConstInput {
     #[inline]
     pub unsafe fn new_NodeBase_ptr(base: *const NodeBase, index: i32) -> Self { Self { base_: base, index_: index } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new(input: Input) -> Self { Self { base_: input.base_, index_: input.index_ } }
 
@@ -37129,11 +37624,13 @@ pub unsafe fn ObjectPtrBeforeAddress_ValueNode_ptr_2014(address: *const rt::c_vo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeBase {
+    /// Valid in the frontend processors.
     pub owner_: *mut BasicBlock,
     pub bitfield_: usize,
 }
 
 impl NodeBase {
+    /// Valid in the backend processors.
     #[inline(always)]
     pub unsafe fn regalloc_info_(&self) -> *mut *mut RegallocNodeInfo { &raw const *self as *mut *mut RegallocNodeInfo }
 }
@@ -38015,7 +38512,7 @@ impl NodeBase {
         node
     }
 
-    // Inputs must be initialized manually.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn New_Abort_AbortReason_ref(zone: *mut Zone, input_count: usize, args: *mut AbortReason) -> *mut Abort {
         let node = Self::Allocate_Abort_AbortReason_ref(zone, input_count, args);
@@ -39620,6 +40117,11 @@ impl NodeBase {
     #[inline]
     pub unsafe fn Is<const N: u16>(this: *const Self) -> bool { Self::opcode(this) == N }
 
+    /// Some parts of Maglev require a specific iteration order of the inputs (such
+    /// as UseMarkingProcessor::MarkInputUses or
+    /// StraightForwardRegisterAllocator::AssignInputs). For such cases,
+    /// `ForAllInputsInRegallocAssignmentOrder` can be called with a callback `f`
+    /// that will be called for each input in the "correct" order.
     #[inline]
     pub unsafe fn ForAllInputsInRegallocAssignmentOrder<T: Copy>(
         this: *mut Self,
@@ -56379,7 +56881,7 @@ impl NodeBase {
         clone
     }
 
-    // Overwritten by subclasses.
+    /// Overwritten by subclasses.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 0 };
 }
 
@@ -56462,9 +56964,9 @@ impl NodeBase {
     #[inline]
     pub unsafe fn input_const(this: *const Self, index: i32) -> ConstInput { ConstInput::new_NodeBase_ptr(this, index) }
 
-    // Input iterators, use like:
-    //
-    //  for (Input input : node->inputs()) { ... }
+    /// Input iterators, use like:
+    ///
+    ///  for (Input input : node->inputs()) { ... }
     #[inline]
     pub unsafe fn inputs(this: *mut Self) -> transform_view<NodeBase_inputs_Lambda_2206> {
         transform.call::<NodeBase_inputs_Lambda_2206>(
@@ -56486,7 +56988,7 @@ impl NodeBase_inputs_Lambda_2206 {
 }
 
 impl NodeBase {
-    //  for (ConstInput input : node->inputs()) { ... }
+    ///  for (ConstInput input : node->inputs()) { ... }
     #[inline]
     pub unsafe fn inputs_const(this: *const Self) -> transform_view<NodeBase_inputs_Lambda_2212> {
         transform.call::<NodeBase_inputs_Lambda_2212>(
@@ -56574,8 +57076,8 @@ impl NodeBase {
         Self::exception_handler_address(this) as *const ExceptionHandlerInfo
     }
 
-    // Returns the catch block this node throws to, or nullptr if it cannot throw
-    // or if it lazy deopts instead of dispatching to a handler.
+    /// Returns the catch block this node throws to, or nullptr if it cannot throw
+    /// or if it lazy deopts instead of dispatching to a handler.
     #[inline]
     pub unsafe fn GetLiveCatchBlock(this: *mut Self) -> *mut BasicBlock {
         if !Self::properties(this).can_throw() {
@@ -56616,8 +57118,7 @@ impl NodeBase {
         deopt_frame: *mut DeoptFrame,
         feedback_to_update: FeedbackSource,
     ) {
-        let p_1 = Self::eager_deopt_info(this);
-        EagerDeoptInfo::ctor(p_1, zone, deopt_frame, feedback_to_update);
+        EagerDeoptInfo::ctor(Self::eager_deopt_info(this), zone, deopt_frame, feedback_to_update);
     }
 
     #[inline]
@@ -56629,8 +57130,14 @@ impl NodeBase {
         result_size: i32,
         feedback_to_update: FeedbackSource,
     ) {
-        let p_1 = Self::lazy_deopt_info(this);
-        LazyDeoptInfo::ctor(p_1, zone, deopt_frame, result_location, result_size, feedback_to_update);
+        LazyDeoptInfo::ctor(
+            Self::lazy_deopt_info(this),
+            zone,
+            deopt_frame,
+            result_location,
+            result_size,
+            feedback_to_update,
+        );
     }
 
     #[inline]
@@ -56949,16 +57456,16 @@ impl NodeBase {
         Self { owner_: std::ptr::null_mut::<BasicBlock>(), bitfield_: bitfield }
     }
 
-    // Allow updating bits above NextBitField from subclasses
+    /// Allow updating bits above NextBitField from subclasses
     #[inline]
     pub unsafe fn bitfield(this: *const Self) -> usize { (*this).bitfield_ }
 
     #[inline]
     pub unsafe fn set_bitfield(this: *mut Self, new_bitfield: usize) { (*this).bitfield_ = new_bitfield; }
 
-    // For nodes that don't have data past the input, allow trimming the input
-    // count. This is used by Phis to reduce inputs when merging in dead control
-    // flow.
+    /// For nodes that don't have data past the input, allow trimming the input
+    /// count. This is used by Phis to reduce inputs when merging in dead control
+    /// flow.
     #[inline]
     pub unsafe fn reduce_input_count(this: *mut Self, num: i32) {
         (*this).bitfield_ = BitField_usize_16_16_usize::update_usize_usize::<
@@ -56968,10 +57475,10 @@ impl NodeBase {
         >((*this).bitfield_, Self::input_count(this).wrapping_sub(num) as usize);
     }
 
-    // Specify that there need to be a certain number of registers free (i.e.
-    // usable as scratch registers) on entry into this node.
-    //
-    // Does not include any registers requested by RequireSpecificTemporary.
+    /// Specify that there need to be a certain number of registers free (i.e.
+    /// usable as scratch registers) on entry into this node.
+    ///
+    /// Does not include any registers requested by RequireSpecificTemporary.
     #[inline]
     pub unsafe fn set_temporaries_needed(this: *mut Self, value: u8) {
         (*this).bitfield_ = BitField_u8_48_2_usize::update_usize_u8::<
@@ -56990,8 +57497,8 @@ impl NodeBase {
         >((*this).bitfield_, value);
     }
 
-    // Require that a specific register is free (and therefore clobberable) by the
-    // entry into this node.
+    /// Require that a specific register is free (and therefore clobberable) by the
+    /// entry into this node.
     #[inline]
     pub unsafe fn RequireSpecificTemporary(this: *mut Self, reg: Register) {
         RegListBase::<Register>::set(RegallocNodeInfo::general_temporaries(Self::regalloc_info(this)), reg);
@@ -64967,8 +65474,8 @@ impl NodeBase {
         RoundUp_8_usize(if properties.can_lazy_deopt() { size_of::<LazyDeoptInfo>() } else { 0 })
     }
 
-    // Returns the position of deopt info if it exists, otherwise returns
-    // its position as if DeoptInfo size were zero.
+    /// Returns the position of deopt info if it exists, otherwise returns
+    /// its position as if DeoptInfo size were zero.
     #[inline]
     pub unsafe fn deopt_info_address(this: *const Self) -> usize {
         let extra = Self::EagerDeoptInfoSize(Self::properties(this))
@@ -64976,16 +65483,16 @@ impl NodeBase {
         Self::last_input_address(this).wrapping_sub(extra)
     }
 
-    // Returns the position of register snapshot if it exists, otherwise returns
-    // its position as if RegisterSnapshot size were zero.
+    /// Returns the position of register snapshot if it exists, otherwise returns
+    /// its position as if RegisterSnapshot size were zero.
     #[inline]
     pub unsafe fn register_snapshot_address(this: *const Self) -> usize {
         let extra = Self::RegisterSnapshotSize(Self::properties(this));
         Self::deopt_info_address(this).wrapping_sub(extra)
     }
 
-    // Returns the position of exception handler info if it exists, otherwise
-    // returns its position as if ExceptionHandlerInfo size were zero.
+    /// Returns the position of exception handler info if it exists, otherwise
+    /// returns its position as if ExceptionHandlerInfo size were zero.
     #[inline]
     pub unsafe fn exception_handler_address(this: *const Self) -> usize {
         let extra = Self::ExceptionHandlerInfoSize(Self::properties(this));
@@ -65013,7 +65520,7 @@ impl ConstInput {
 }
 
 impl NodeBase {
-    // Specialized sub-hierarchy type checks.
+    /// Specialized sub-hierarchy type checks.
     #[inline]
     pub unsafe fn Is_Node(this: *const Self) -> bool { IsNode(Self::opcode(this)) }
 
@@ -65038,7 +65545,7 @@ impl NodeBase {
     pub unsafe fn Is_TerminalControlNode(this: *const Self) -> bool { IsTerminalControlNode(Self::opcode(this)) }
 }
 
-// The Node class hierarchy contains all non-control nodes.
+/// The Node class hierarchy contains all non-control nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node {
@@ -65053,7 +65560,7 @@ impl Node {
     pub unsafe fn needs_epoch_check(op: Opcode) -> bool { StaticPropertiesForOpcode(op).can_read() }
 }
 
-// All non-control nodes with a result.
+/// All non-control nodes with a result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueNode {
@@ -65073,6 +65580,11 @@ impl ValueNode {
 
     #[inline]
     pub unsafe fn add_use(this: *mut Self) {
+        // Make sure a saturated use count won't overflow. Note that this is a CHECK
+        // rather than a DCHECK: hitting this requires building a huge maglev graph
+        // with a huge amount of deopt, and hitting this in a legitimate graph seems
+        // highly unlikely. If we see this CHECK failing, then we should instead use
+        // a proper saturated counter (like turboshaft::SaturatedUint8).
         let _cmp = CmpLTImpl_i32_i32((*this).use_count_, kMaxInt);
         rt::check!(_cmp, V8_Fatal, c"use_count_ < kMaxInt");
         (*this).use_count_ = (*this).use_count_.wrapping_add(1);
@@ -65081,8 +65593,8 @@ impl ValueNode {
     #[inline]
     pub unsafe fn reset_use(this: *mut Self) { (*this).use_count_ = 0; }
 
-    // Avoid revisiting nodes when processing an unused node's inputs, by marking
-    // it as visited.
+    /// Avoid revisiting nodes when processing an unused node's inputs, by marking
+    /// it as visited.
     #[inline]
     pub unsafe fn mark_unused_inputs_visited(this: *mut Self) { (*this).use_count_ = -1; }
 
@@ -65231,6 +65743,7 @@ impl ValueNode {
 impl NodeBase {
     #[inline]
     pub unsafe fn initialize_input_null(this: *mut Self, index: i32) {
+        // Should already be null in debug, make sure it's null on release too.
         *Self::input_ptr(this, index) = std::ptr::null_mut::<ValueNode>();
     }
 
@@ -65258,6 +65771,7 @@ impl NodeBase {
         *Self::input_ptr(this, index) = std::ptr::null_mut::<ValueNode>();
     }
 
+    /// It does not update use counts.
     #[inline]
     pub unsafe fn move_input(this: *mut Self, to: i32, from: i32) {
         *Self::input_ptr(this, to) = Self::input_node(this, from);
@@ -65301,6 +65815,7 @@ impl ValueNode {
         node
     }
 
+    /// Unwrap identities and conversions.
     #[inline]
     pub unsafe fn Unwrap(this: *mut Self) -> *mut Self {
         let mut node = this;
@@ -65313,8 +65828,8 @@ impl ValueNode {
         node
     }
 
-    // Unwraps identities on the current node and, if unwrapping succeeds,
-    // decrements its use-count and increments the use-count of the unwrapped node.
+    /// Unwraps identities on the current node and, if unwrapping succeeds,
+    /// decrements its use-count and increments the use-count of the unwrapped node.
     #[inline]
     pub unsafe fn UnwrapIdentitiesAndUpdateUseCountForDeopt(
         this: *mut Self,
@@ -65331,8 +65846,8 @@ impl ValueNode {
         unwrapped
     }
 
-    // Unwraps the current node and, if unwrapping succeeds, decrements its
-    // use-count and increments the use-count of the unwrapped node.
+    /// Unwraps the current node and, if unwrapping succeeds, decrements its
+    /// use-count and increments the use-count of the unwrapped node.
     #[inline]
     pub unsafe fn UnwrapAndUpdateUseCountForDeopt(
         this: *mut Self,
@@ -65724,8 +66239,8 @@ pub unsafe fn PrintOptionsHelper_StringEqualInputMode_0(
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
 }
 
-// Mixin for a node with known class (and therefore known opcode and static
-// properties), but possibly unknown numbers of inputs.
+/// Mixin for a node with known class (and therefore known opcode and static
+/// properties), but possibly unknown numbers of inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeTMixin<BaseNode, Derived> {
@@ -66481,7 +66996,7 @@ pub type NodeTMixin_2d64 = NodeTMixin<NodeTMixin<ValueNode, VirtualObject>, Virt
 pub type NodeTMixin_c783 = NodeTMixin<NodeTMixin<ValueNode, WeakMapPrototypeGet>, WeakMapPrototypeGet>;
 
 impl<BaseNode: Copy, Derived: Copy> NodeTMixin<BaseNode, Derived> {
-    // Shadowing for static knowledge.
+    /// Shadowing for static knowledge.
     #[inline]
     pub unsafe fn opcode<const N: u16>(this: *const Self) -> Opcode { N }
 
@@ -69402,16 +69917,16 @@ impl<Derived: Copy> NodeTMixin<ValueNode, Derived> {
     }
 }
 
-// Helper class for defining input types as a std::array, but without
-// accidental initialisation with the wrong sized initializer_list.
+/// Helper class for defining input types as a std::array, but without
+/// accidental initialisation with the wrong sized initializer_list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayWrapper<const Size: usize> {
     pub base: __Cr_array_b7f31<ValueRepresentation, Size>,
 }
 
-// Mixin for a node with known class (and therefore known opcode and static
-// properties), and known numbers of inputs.
+/// Mixin for a node with known class (and therefore known opcode and static
+/// properties), and known numbers of inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedInputNodeTMixin<const InputCount: usize, BaseT, Derived> {
@@ -75576,8 +76091,8 @@ impl<const FixedInputCount: usize, Derived: Copy>
         Self::args_from_to(this, 0, Self::maglev_num_args_const_693f5::<N>(this))
     }
 
-    // It assumes all tagged inputs need decompressing, if that's not the case,
-    // the Derived class needs to override this method.
+    /// It assumes all tagged inputs need decompressing, if that's not the case,
+    /// the Derived class needs to override this method.
     #[inline]
     pub unsafe fn MarkTaggedInputsAsDecompressing(this: *mut Self) {
         let mut i: i32 = 0;
@@ -75642,8 +76157,8 @@ impl<const FixedInputCount: usize, Derived: Copy> VarargsNodeTMixin_args_from_to
 }
 
 impl VarargsNodeTMixin_4_a083 {
-    // It assumes all inputs are Tagged, if that's not the case, the Derived class
-    // needs to override this method.
+    /// It assumes all inputs are Tagged, if that's not the case, the Derived class
+    /// needs to override this method.
     #[inline]
     pub unsafe fn VerifyInputs(this: *const Self) {
         let mut i: i32 = 0;
@@ -75724,7 +76239,7 @@ pub struct UnaryWithEmbeddedFeedbackNode<Derived, const kOperation: u8> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-// The implementation currently calls runtime.
+/// The implementation currently calls runtime.
 pub const maglev_kProperties_c59af: OpProperties = OpProperties { bitfield_: 245 };
 
 pub static UnaryWithEmbeddedFeedbackNode_GenericBitwiseNot_12_kProperties_: rt::Const<OpProperties> =
@@ -75759,7 +76274,7 @@ pub struct BinaryWithEmbeddedFeedbackNode<Derived, const kOperation: u8> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-// The implementation currently calls runtime.
+/// The implementation currently calls runtime.
 pub const maglev_kProperties_47b12: OpProperties = OpProperties { bitfield_: 245 };
 
 pub static BinaryWithEmbeddedFeedbackNode_GenericAdd_0_kProperties_: rt::Const<OpProperties> =
@@ -76224,10 +76739,10 @@ impl GenericStrictEqual {
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
 }
 
-// Arbitrary-precision BigInt arithmetic. Calls the BigInt*NoThrow builtins and
-// eager-deopts on the Smi sentinel they return (signalling BigIntTooBig,
-// DivisionByZero, or TerminationRequested), falling back to the interpreter to
-// produce the correct result or exception. Inputs are known BigInt.
+/// Arbitrary-precision BigInt arithmetic. Calls the BigInt*NoThrow builtins and
+/// eager-deopts on the Smi sentinel they return (signalling BigIntTooBig,
+/// DivisionByZero, or TerminationRequested), falling back to the interpreter to
+/// produce the correct result or exception. Inputs are known BigInt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntBinaryOperation {
@@ -76247,12 +76762,12 @@ impl BigIntBinaryOperation {
         }
     }
 
-    // Calls the builtin (Call) which allocates the result (CanAllocate). On the
-    // Smi sentinel it either eager-deopts (BigIntTooBig / DivisionByZero,
-    // EagerDeopt) or, for the Mul/Div/Mod TerminationRequested sentinel, raises
-    // TerminateExecution in this frame; the LazyDeopt frame state lets the
-    // termination stack walk summarize this frame. The result is a pure function
-    // of the inputs, so the node stays idempotent and may be CSE'd.
+    /// Calls the builtin (Call) which allocates the result (CanAllocate). On the
+    /// Smi sentinel it either eager-deopts (BigIntTooBig / DivisionByZero,
+    /// EagerDeopt) or, for the Mul/Div/Mod TerminationRequested sentinel, raises
+    /// TerminateExecution in this frame; the LazyDeopt frame state lets the
+    /// termination stack walk summarize this frame. The result is a pure function
+    /// of the inputs, so the node stays idempotent and may be CSE'd.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 135 };
 }
 
@@ -76291,9 +76806,9 @@ impl BigIntBinaryOperation {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kBigInt }
 }
 
-// Arbitrary-precision BigInt comparison. Calls the BigInt{Equal,LessThan,
-// LessThanOrEqual} builtins, which return a Boolean and cannot throw or deopt.
-// Inputs are known BigInt.
+/// Arbitrary-precision BigInt comparison. Calls the BigInt{Equal,LessThan,
+/// LessThanOrEqual} builtins, which return a Boolean and cannot throw or deopt.
+/// Inputs are known BigInt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntCompare {
@@ -76313,8 +76828,8 @@ impl BigIntCompare {
         }
     }
 
-    // Unlike BigIntBinaryOperation, the comparison builtins return a boolean root
-    // (no allocation) and cannot fail (no deopt).
+    /// Unlike BigIntBinaryOperation, the comparison builtins return a boolean root
+    /// (no allocation) and cannot fail (no deopt).
     pub const kProperties: OpProperties = OpProperties { bitfield_: 1 };
 }
 
@@ -76352,9 +76867,9 @@ impl BigIntCompare {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kBoolean }
 }
 
-// BigInt unary minus. Calls BigIntUnaryMinus, which allocates the negated
-// result but cannot overflow (negation does not change the digit length).
-// Input is known BigInt.
+/// BigInt unary minus. Calls BigIntUnaryMinus, which allocates the negated
+/// result but cannot overflow (negation does not change the digit length).
+/// Input is known BigInt.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntNegate {
@@ -76367,8 +76882,8 @@ impl BigIntNegate {
         Self { base: FixedInputNodeTMixin_1_6ea6::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // Allocates the negated result (CanAllocate) but cannot overflow, so unlike
-    // BigIntBinaryOperation it needs no deopt.
+    /// Allocates the negated result (CanAllocate) but cannot overflow, so unlike
+    /// BigIntBinaryOperation it needs no deopt.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 129 };
 }
 
@@ -76977,7 +77492,7 @@ impl Int32ShiftRightLogical {
         Self { base: FixedInputNodeTMixin_2_ab75::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // Unlike the other Int32 nodes, logical right shift returns a Uint32.
+    /// Unlike the other Int32 nodes, logical right shift returns a Uint32.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 1024 };
 }
 
@@ -77203,9 +77718,9 @@ pub static CheckedSmiDecrement_kInputRepresentations: rt::Const<ArrayWrapper<1>>
 #[derive(Clone, Copy)]
 pub struct Float64BinaryNode<Derived, const kOperation: u8> {
     pub base: FixedInputNodeTMixin<2, NodeTMixin<ValueNode, Derived>, Derived>,
-    // TODO(victorgomes): This could be in the KNA for more use-precision.
-    // However, for truncation purposes, since it depends on all uses, it is
-    // simpler to store this here.
+    /// TODO(victorgomes): This could be in the KNA for more use-precision.
+    /// However, for truncation purposes, since it depends on all uses, it is
+    /// simpler to store this here.
     pub range_: Range,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -77347,13 +77862,13 @@ pub static Float64BinaryNodeWithCall_Float64Exponentiate_5_kInputRepresentations
         base: __Cr_array_b7f31::<u8, 2> { __elems_: [value_representation::kFloat64, value_representation::kFloat64] },
     });
 
-// Many additions can be optimized to Int32 if the result is
-// truncated to 32 bits and the intermediate values stay within the "safe
-// integer" range (where Float64 can represent integers exactly).
-//
-// We use Float64SpeculateSafeAdd to represent an addition where
-// feedback suggests the result will be a safe integer. This node is
-// currently ONLY used to enable Int32 truncations during the truncation pass.
+/// Many additions can be optimized to Int32 if the result is
+/// truncated to 32 bits and the intermediate values stay within the "safe
+/// integer" range (where Float64 can represent integers exactly).
+///
+/// We use Float64SpeculateSafeAdd to represent an addition where
+/// feedback suggests the result will be a safe integer. This node is
+/// currently ONLY used to enable Int32 truncations during the truncation pass.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64SpeculateSafeAdd {
@@ -77500,8 +78015,8 @@ impl Float64Compare {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kBoolean }
 }
 
-// https://tc39.es/ecma262/#sec-samevalue restricted to Number inputs: unlike
-// Float64Compare, NaN is same-value as itself and +0 is not same-value as -0.
+/// https://tc39.es/ecma262/#sec-samevalue restricted to Number inputs: unlike
+/// Float64Compare, NaN is same-value as itself and +0 is not same-value as -0.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64SameValue {
@@ -78500,6 +79015,7 @@ pub mod number_conversion_mode {
     pub const kForceHeapNumber: i32 = 1;
 }
 
+/// (NodeName, FromRepr, ToRepr, NodeType)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ChangeInt32ToFloat64 {
@@ -78514,6 +79030,7 @@ impl ChangeInt32ToFloat64 {
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input {
+        // (NodeName, FromRepr, ToRepr, NodeType)
         NodeBase::input(&raw mut (*(this as *mut FixedInputNodeTMixin_1_1fc0)).base.base.base.base.base, 0)
     }
 }
@@ -78531,11 +79048,15 @@ pub static ChangeInt32ToFloat64_kProperties_: rt::Const<OpProperties> =
 impl ChangeInt32ToFloat64 {
     #[inline]
     pub unsafe fn range(this: *const Self) -> Range {
+        // (NodeName, FromRepr, ToRepr, NodeType)
         ValueNode::GetStaticRange(NodeBase::input_node_const(&raw const (*this).base.base.base.base.base.base, 0))
     }
 
     #[inline]
-    pub unsafe fn type_(this: *mut Self) -> NodeType { node_type::kNumber }
+    pub unsafe fn type_(this: *mut Self) -> NodeType {
+        // (NodeName, FromRepr, ToRepr, NodeType)
+        node_type::kNumber
+    }
 }
 
 #[repr(C)]
@@ -79820,6 +80341,7 @@ impl CheckedUint32ToInt32 {
     pub unsafe fn type_(this: *mut Self) -> NodeType { node_type::kNumber }
 }
 
+/// TODO(victorgomes): Shouldn't these actually be prefixed by Change?
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntPtrToNumber {
@@ -79833,10 +80355,14 @@ impl IntPtrToNumber {
     }
 
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // TODO(victorgomes): Shouldn't these actually be prefixed by Change?
+        0
+    }
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input {
+        // TODO(victorgomes): Shouldn't these actually be prefixed by Change?
         NodeBase::input(&raw mut (*(this as *mut FixedInputNodeTMixin_1_d4bd)).base.base.base.base.base, 0)
     }
 }
@@ -79853,11 +80379,15 @@ pub static IntPtrToNumber_kProperties_: rt::Const<OpProperties> = rt::Const::new
 impl IntPtrToNumber {
     #[inline]
     pub unsafe fn range(this: *const Self) -> Range {
+        // TODO(victorgomes): Shouldn't these actually be prefixed by Change?
         ValueNode::GetStaticRange(NodeBase::input_node_const(&raw const (*this).base.base.base.base.base.base, 0))
     }
 
     #[inline]
-    pub unsafe fn type_(this: *mut Self) -> NodeType { node_type::kNumber }
+    pub unsafe fn type_(this: *mut Self) -> NodeType {
+        // TODO(victorgomes): Shouldn't these actually be prefixed by Change?
+        node_type::kNumber
+    }
 }
 
 #[repr(C)]
@@ -79900,6 +80430,8 @@ impl Uint32ToNumber {
     pub unsafe fn type_(this: *mut Self) -> NodeType { node_type::kNumber }
 }
 
+/// TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+/// Float64ToNumber?
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float64ToTagged {
@@ -79919,10 +80451,16 @@ impl Float64ToTagged {
     }
 
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
+        0
+    }
 
     #[inline]
     pub unsafe fn SetMode(this: *mut Self, mode: NumberConversionMode) {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         NodeBase::set_bitfield(
             &raw mut (*this).base.base.base.base.base.base,
             BitField_PropertyConstness_53_1_usize::base_update_usize_T_d717f::<
@@ -79933,11 +80471,15 @@ impl Float64ToTagged {
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         NodeBase::input(&raw mut (*(this as *mut FixedInputNodeTMixin_1_ce0c)).base.base.base.base.base, 0)
     }
 
     #[inline]
     pub unsafe fn canonicalize_smi(this: *mut Self) -> bool {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         BitField_PropertyConstness_53_1_usize::base_decode_usize_0498b::<
             { BitField_PropertyConstness_53_1_usize::base_kMask_52b08 },
             { base_kShift_0cd97 },
@@ -79947,6 +80489,8 @@ impl Float64ToTagged {
 
     #[inline]
     pub unsafe fn conversion_mode(this: *const Self) -> NumberConversionMode {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         BitField_PropertyConstness_53_1_usize::base_decode_usize_0498b::<
             { BitField_PropertyConstness_53_1_usize::base_kMask_52b08 },
             { base_kShift_0cd97 },
@@ -79967,16 +80511,24 @@ pub static Float64ToTagged_kProperties_: rt::Const<OpProperties> = rt::Const::ne
 impl Float64ToTagged {
     #[inline]
     pub unsafe fn options(this: *const Self) -> __Cr_tuple_39ed7<i32> {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         __Cr_tuple_39ed7::<i32>::__Cr_new_T_617_7c417(Self::conversion_mode(this))
     }
 
     #[inline]
     pub unsafe fn range(this: *const Self) -> Range {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
         ValueNode::GetStaticRange(NodeBase::input_node_const(&raw const (*this).base.base.base.base.base.base, 0))
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kNumber }
+    pub unsafe fn type_(this: *const Self) -> NodeType {
+        // TODO(victorgomes): Shouldn't Float64ToTagged actually be called
+        // Float64ToNumber?
+        node_type::kNumber
+    }
 }
 
 #[repr(C)]
@@ -80137,6 +80689,10 @@ impl Int32ToNumber {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kNumber }
 }
 
+/// CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+/// it to override untagging conversions.
+/// TODO(olivf): Support overriding bigger with smaller instruction so we can use
+/// CheckInt32IsSmi instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedSmiSizedInt32 {
@@ -80146,6 +80702,10 @@ pub struct CheckedSmiSizedInt32 {
 impl CheckedSmiSizedInt32 {
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input {
+        // CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+        // it to override untagging conversions.
+        // TODO(olivf): Support overriding bigger with smaller instruction so we can use
+        // CheckInt32IsSmi instead.
         NodeBase::input(&raw mut (*(this as *mut FixedInputNodeTMixin_1_85a8)).base.base.base.base.base, 0)
     }
 }
@@ -80163,11 +80723,21 @@ pub static CheckedSmiSizedInt32_kProperties_: rt::Const<OpProperties> =
 impl CheckedSmiSizedInt32 {
     #[inline]
     pub unsafe fn range(this: *const Self) -> Range {
+        // CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+        // it to override untagging conversions.
+        // TODO(olivf): Support overriding bigger with smaller instruction so we can use
+        // CheckInt32IsSmi instead.
         ValueNode::GetStaticRange(NodeBase::input_node_const(&raw const (*this).base.base.base.base.base.base, 0))
     }
 
     #[inline]
-    pub unsafe fn type_(this: *mut Self) -> NodeType { node_type::kSmi }
+    pub unsafe fn type_(this: *mut Self) -> NodeType {
+        // CheckedSmiSizedInt32 is a check disguised as a conversion node so we can use
+        // it to override untagging conversions.
+        // TODO(olivf): Support overriding bigger with smaller instruction so we can use
+        // CheckInt32IsSmi instead.
+        node_type::kSmi
+    }
 }
 
 #[repr(C)]
@@ -80273,6 +80843,7 @@ impl CheckedNumberOrOddballToFloat64 {
         *(&raw mut this as *mut FixedInputNodeTMixin_1_d198) =
             FixedInputNodeTMixin_1_d198::maglev_new_usize_3080_00be3(bitfield);
         this.assumed_input_type_ = assumed_input_type;
+        // CheckedNumberToFloat64 should be used instead for kNumber.
         this
     }
 
@@ -80326,6 +80897,7 @@ impl CheckedNumberOrOddballToHoleyFloat64 {
         *(&raw mut this as *mut FixedInputNodeTMixin_1_ffaf) =
             FixedInputNodeTMixin_1_ffaf::maglev_new_usize_3080_00be3(bitfield);
         this.assumed_input_type_ = assumed_input_type;
+        // CheckedNumberToFloat64 should be used instead for kNumber.
         this
     }
 
@@ -80381,6 +80953,7 @@ impl UnsafeNumberOrOddballToFloat64 {
         *(&raw mut this as *mut FixedInputNodeTMixin_1_cce6) =
             FixedInputNodeTMixin_1_cce6::maglev_new_usize_3080_00be3(bitfield);
         this.assumed_input_type_ = assumed_input_type;
+        // UnsafeNumberToFloat64 should be used instead for kNumber.
         this
     }
 
@@ -80621,8 +81194,8 @@ impl TruncateUnsafeNumberOrOddballToInt32 {
     }
 }
 
-// This node checks that the input is a Number and that it is in the SafeInt
-// range.
+/// This node checks that the input is a Number and that it is in the SafeInt
+/// range.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TruncateCheckedNumberAsSafeIntToInt32 {
@@ -80661,8 +81234,8 @@ impl TruncateCheckedNumberAsSafeIntToInt32 {
     }
 }
 
-// This node assumes the input is a Number and only checks that it is in the
-// SafeInt range.
+/// This node assumes the input is a Number and only checks that it is in the
+/// SafeInt range.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TruncateUnsafeNumberAsSafeIntToInt32 {
@@ -80701,7 +81274,7 @@ impl TruncateUnsafeNumberAsSafeIntToInt32 {
     }
 }
 
-// This node checks that the input is in the SafeInt range.
+/// This node checks that the input is in the SafeInt range.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TruncateFloat64AsSafeIntToInt32 {
@@ -80986,9 +81559,9 @@ impl ToBooleanLogicalNot {
     }
 }
 
-// With StringEqualInputs::kStringsOrOddballs StringEqual allows non-string
-// objects which are then compared with pointer equality (they will never be
-// equal to a String and they're equal to each other if the pointers are equal).
+/// With StringEqualInputs::kStringsOrOddballs StringEqual allows non-string
+/// objects which are then compared with pointer equality (they will never be
+/// equal to a String and they're equal to each other if the pointers are equal).
 pub type StringEqualInputMode = i32;
 pub mod string_equal_input_mode {
     pub const kOnlyStrings: i32 = 0;
@@ -81121,14 +81694,14 @@ impl TestInstanceOf {
         Self { base: FixedInputNodeTMixin_3_709d::maglev_new_usize_3080_00be3(bitfield), feedback_: feedback }
     }
 
-    // The implementation currently calls runtime.
-    // Eager deopt frame is attached, since MaglevGraphOptimizer can reduce this
-    // node, and the reduction emits map checks, which can eager deopt.
-    // Unlike generic call nodes like CallBuiltin where attaching eager deopt
-    // frames would be too heavyweight (and are instead handled via
-    // MaglevReducer::CanEagerDeopt), TestInstanceOf is a dedicated opcode where
-    // attaching the frame is cheap and preserves speculative reductions in the
-    // optimizer.
+    /// The implementation currently calls runtime.
+    /// Eager deopt frame is attached, since MaglevGraphOptimizer can reduce this
+    /// node, and the reduction emits map checks, which can eager deopt.
+    /// Unlike generic call nodes like CallBuiltin where attaching eager deopt
+    /// frames would be too heavyweight (and are instead handled via
+    /// MaglevReducer::CanEagerDeopt), TestInstanceOf is a dedicated opcode where
+    /// attaching the frame is cheap and preserves speculative reductions in the
+    /// optimizer.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 247 };
 }
 
@@ -81256,7 +81829,7 @@ impl ToName {
         Self { base: FixedInputNodeTMixin_2_498a::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -81345,7 +81918,7 @@ impl DeleteProperty {
         this
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -81384,8 +81957,8 @@ pub struct GeneratorStore {
 }
 
 impl GeneratorStore {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -81602,9 +82175,9 @@ pub struct GetSecondReturnedValue {
 }
 
 impl GetSecondReturnedValue {
-    // TODO(olivf): This is needed because this instruction accesses the raw
-    // register content. We should have tuple values instead such that we can
-    // refer to both returned values properly.
+    /// TODO(olivf): This is needed because this instruction accesses the raw
+    /// register content. We should have tuple values instead such that we can
+    /// refer to both returned values properly.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 256 };
 }
 
@@ -81636,7 +82209,7 @@ impl ToObject {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -81692,7 +82265,7 @@ impl ToString {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -82179,7 +82752,7 @@ impl CreateArrayLiteral {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 469 };
 }
 
@@ -82219,7 +82792,7 @@ impl CreateShallowArrayLiteral {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 501 };
 }
 
@@ -82267,7 +82840,7 @@ impl CreateObjectLiteral {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 469 };
 }
 
@@ -82303,8 +82876,8 @@ impl CreateShallowObjectLiteral {
         }
     }
 
-    // TODO(victorgomes): We should not need a boilerplate descriptor in
-    // CreateShallowObjectLiteral.
+    /// TODO(victorgomes): We should not need a boilerplate descriptor in
+    /// CreateShallowObjectLiteral.
     #[inline]
     pub unsafe fn boilerplate_descriptor(this: *mut Self) -> ObjectBoilerplateDescriptionRef {
         (*this).boilerplate_descriptor_
@@ -82316,7 +82889,7 @@ impl CreateShallowObjectLiteral {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 501 };
 }
 
@@ -82328,21 +82901,23 @@ impl CreateShallowObjectLiteral {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kJSReceiver }
 }
 
-// The type of a VirtualObject. Most objects are simply kDefault; but some, such
-// as ConsString, require special handling.
+/// The type of a VirtualObject. Most objects are simply kDefault; but some, such
+/// as ConsString, require special handling.
 pub type ObjectType = i32;
 pub mod object_type {
     pub const kDefault: i32 = 0;
     pub const kConsString: i32 = 1;
     pub const kHeapNumber: i32 = 2;
+    /// TODO(375937549): only needed for TF compatibility.
     pub const kFixedArray: i32 = 3;
 }
 
-// The type of a VirtualObject field. Extend as needed.
+/// The type of a VirtualObject field. Extend as needed.
 pub type FieldType = i32;
 pub mod field_type {
     pub const kNone: i32 = 0;
     pub const kTagged: i32 = 1;
+    /// Note: may only be used when V8_ENABLE_SANDBOX is set.
     pub const kTrustedPointer: i32 = 2;
     pub const kInt32: i32 = 3;
     pub const kFloat64: i32 = 4;
@@ -82369,9 +82944,9 @@ pub unsafe fn FieldSizeOf(type_: FieldType) -> i32 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Describes a single field within an object, consisting of the field offset and
-// type. For convenience, we also maintain the link to the VirtualObject's
-// corresponding slot index.
+/// Describes a single field within an object, consisting of the field offset and
+/// type. For convenience, we also maintain the link to the VirtualObject's
+/// corresponding slot index.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Field {
@@ -82388,18 +82963,18 @@ impl Field {
     }
 }
 
-// Describes the layout of an entire object. This can be seen as a set of header
-// fields with static offsets, optionally with a set of dynamic body fields
-// (e.g. for FixedArray).
+/// Describes the layout of an entire object. This can be seen as a set of header
+/// fields with static offsets, optionally with a set of dynamic body fields
+/// (e.g. for FixedArray).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectLayout {
     pub header_size: i32,
     pub object_type: ObjectType,
-    // Describes all fields that are part of the static object header.
+    /// Describes all fields that are part of the static object header.
     pub header_fields: base_Vector_d161b<Field>,
-    // Some types such as FixedArray have a variable number of body fields
-    // following the header.
+    /// Some types such as FixedArray have a variable number of body fields
+    /// following the header.
     pub body_field_type: FieldType,
     pub offset_to_slot_map: base_Vector_d161b<i32>,
 }
@@ -82419,14 +82994,14 @@ impl ObjectLayout {
     }
 }
 
-// This helps DEF_SHAPE handle the initial object hierarchy root.
+/// This helps DEF_SHAPE handle the initial object hierarchy root.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualHeapObjectShapeBase {
     pub _empty: u8,
 }
 
-// Subclass slots start at 0.
+/// Subclass slots start at 0.
 pub type VirtualHeapObjectShapeBase_HeaderSlots = i32;
 impl VirtualHeapObjectShapeBase {
     pub const last_header_slot: VirtualHeapObjectShapeBase_HeaderSlots = -1;
@@ -82452,15 +83027,15 @@ impl VirtualHeapObjectShape {
     pub const last_header_slot: VirtualHeapObjectShape_HeaderSlots = VirtualHeapObjectShape::header_slot_count - 1;
 }
 
-// To avoid infinite recursion when iterating recursive VirtualObjects, we use
-// VirtualObjectAncestors to keep track of already-visited VirtualObjects and to
-// avoid revisiting them. It's a simple ad-hoc linked list of VirtualObjects.
-// The reasoning behind using a linked-list (rather than say, a
-// absl::flat_hash_set) is that:
-//    1. The vast majority of VirtualObjects will not be deeply nested, so the
-//       linear search of ancestors should be very cheap.
-//    2. It's stack-allocated, meaning cheap to create and no need for any heap
-//       allocation.
+/// To avoid infinite recursion when iterating recursive VirtualObjects, we use
+/// VirtualObjectAncestors to keep track of already-visited VirtualObjects and to
+/// avoid revisiting them. It's a simple ad-hoc linked list of VirtualObjects.
+/// The reasoning behind using a linked-list (rather than say, a
+/// absl::flat_hash_set) is that:
+///    1. The vast majority of VirtualObjects will not be deeply nested, so the
+///       linear search of ancestors should be very cheap.
+///    2. It's stack-allocated, meaning cheap to create and no need for any heap
+///       allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualObjectAncestors {
@@ -82482,16 +83057,16 @@ impl VirtualObjectAncestors {
     }
 }
 
-// VirtualObject is a ValueNode only for convenience, it should never be added
-// to the Maglev graph.
+/// VirtualObject is a ValueNode only for convenience, it should never be added
+/// to the Maglev graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualObject {
     pub base: FixedInputNodeTMixin_0_6333,
-    // If set, duplicates the map constant stored in slots_.
-    // TODO(jgruber): Consider removing this; note removal is slightly
-    // inconvenient because we then need the broker any time we want to turn the
-    // map ValueNode* into a MapRef. Currently we don't always have it available.
+    /// If set, duplicates the map constant stored in slots_.
+    /// TODO(jgruber): Consider removing this; note removal is slightly
+    /// inconvenient because we then need the broker any time we want to turn the
+    /// map ValueNode* into a MapRef. Currently we don't always have it available.
     pub map_: OptionalRef<MapRef>,
     pub id_: i32,
     pub slots_: base_Vector_02473<*mut ValueNode>,
@@ -82513,7 +83088,11 @@ impl VirtualObject {
     pub unsafe fn has_static_map(this: *const Self) -> bool { Self::object_type(this) != object_type::kConsString }
 
     #[inline]
-    pub unsafe fn map(this: *const Self) -> OptionalRef<MapRef> { (*this).map_ }
+    pub unsafe fn map(this: *const Self) -> OptionalRef<MapRef> {
+        // Unlike map_from_slot(), this returns a map for everything else except
+        // cons strings.
+        (*this).map_
+    }
 
     #[inline]
     pub unsafe fn id(this: *const Self) -> u32 { (*this).id_ as u32 }
@@ -82568,7 +83147,7 @@ pub mod virtual_object_for_each_slot_iteration_mode {
 }
 
 impl VirtualObject {
-    // Returns true iff all callbacks succeeded.
+    /// Returns true iff all callbacks succeeded.
     #[inline]
     pub unsafe fn maglev_ForEachSlot_Lambda_Lambda_ref_ForEachSlotIterationMode_const_5862_79af4(
         this: *const Self,
@@ -82594,6 +83173,9 @@ impl VirtualObject {
                     snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82635,6 +83217,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82672,6 +83257,9 @@ impl VirtualObject {
                     snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82709,6 +83297,9 @@ impl VirtualObject {
                     snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82746,6 +83337,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82793,6 +83387,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82836,6 +83433,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82879,6 +83479,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82922,6 +83525,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -82971,6 +83577,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83014,6 +83623,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83049,6 +83661,9 @@ impl VirtualObject {
                 let snd = Self::FieldForOffset(this, offset_of!(ConsString, second_) as i32);
                 return VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut T>::maglev_call_ValueNode_ptr_ref_Field_ref_const_36bd9(callback, (*this).slots_.op_index(snd.slot_index as usize), &raw const snd);
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83078,6 +83693,9 @@ impl VirtualObject {
                 let snd = Self::FieldForOffset(this, offset_of!(ConsString, second_) as i32);
                 return VirtualObject_ForEachNestedRuntimeInput_Lambda::<*mut RewireDeoptFramePhiRefs_Lambda<T>>::maglev_call_ValueNode_ptr_ref_Field_ref_const_f5ca9(callback, (*this).slots_.op_index(snd.slot_index as usize), &raw const snd);
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83174,6 +83792,8 @@ impl VirtualObject {
         Self::maglev_ForEachSlot_Lambda_ref_ForEachSlotIterationMode_const_5862_61c55::<T>(this, callback, mode)
     }
 
+    /// A runtime input is an input to the virtual object that has runtime
+    /// footprint, aka, a location.
     #[inline]
     pub unsafe fn maglev_ForEachNestedRuntimeInput_VirtualObjectList_Lambda_ref_ForEachSlotIterati_023d5<T: Copy>(
         this: *mut Self,
@@ -83377,6 +83997,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83426,6 +84049,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83475,6 +84101,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83518,6 +84147,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83567,6 +84199,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83616,6 +84251,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83665,6 +84303,9 @@ impl VirtualObject {
                     &raw const snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83701,6 +84342,9 @@ impl VirtualObject {
                     snd,
                 );
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83730,6 +84374,9 @@ impl VirtualObject {
                 let snd = Self::FieldForOffset(this, offset_of!(ConsString, second_) as i32);
                 return MaglevReducer_BuildInlinedAllocation_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(snd.slot_index as usize), snd);
             }
+            // TODO(victorgomes): Constrain which objects may contain mutable
+            // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
+            // instead of traversing their slots.
         }
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
@@ -83916,6 +84563,10 @@ impl VirtualObject {
 
     #[inline]
     pub unsafe fn set_by_index(this: *mut Self, i: u32, value: *mut ValueNode) {
+        // TODO(jgruber): Indices are commonly passed in from places that read
+        // potentially attacker-corrupted heap objects. Either we catch all such
+        // usages with CHECKs, or we add one here. Honestly I like neither option
+        // that much, but doing so in this chokepoint is safer.
         let _cmp = CmpLTImpl_u32_i32(i, Self::slot_count(this));
         rt::check!(_cmp, V8_Fatal, c"i < slot_count()");
         *(*this).slots_.op_index(i as usize) = value;
@@ -84035,6 +84686,12 @@ pub static VirtualJSArrayShape_kObjectLayout: rt::Const<ObjectLayout> = rt::Cons
 
 pub static VirtualJSArrayShape_kOffsetToSlotMap: rt::Const<__Cr_array_b7f31<i32, 4>> =
     rt::Const::new(__Cr_array_b7f31::<i32, 4> { __elems_: [0, 1, 2, 3] });
+
+// We never modify the [[IteratedObject]] of a JSArrayIterator. This is
+// different from what the specification says, which is changing the
+// [[IteratedObject]] field to undefined when the iteration ends. Keeping it
+// constant allows for generating more efficient code, since we don't need to
+// re-read the iterated_object inside loops.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -84743,8 +85400,8 @@ pub struct VirtualHeapNumberShape {
 }
 
 impl VirtualHeapNumberShape {
-    // Special handling needed; instances may be mutable object fields and thus
-    // must never be deduplicated in deopt frames.
+    /// Special handling needed; instances may be mutable object fields and thus
+    /// must never be deduplicated in deopt frames.
     pub const kObjectType: ObjectType = object_type::kHeapNumber;
 }
 
@@ -84829,8 +85486,8 @@ pub struct VirtualConsStringShape {
 }
 
 impl VirtualConsStringShape {
-    // Special handling needed; the map may be non-constant, and deopt
-    // materialization uses a special path.
+    /// Special handling needed; the map may be non-constant, and deopt
+    /// materialization uses a special path.
     pub const kObjectType: ObjectType = object_type::kConsString;
 }
 
@@ -85042,6 +85699,7 @@ pub struct InlinedAllocation {
     pub object_: *mut VirtualObject,
     pub escape_analysis_result_: EscapeAnalysisResult,
     pub non_escaping_use_count_: i32,
+    /// Set by AllocationBlock.
     pub offset_: i32,
     pub next_: *mut InlinedAllocation,
 }
@@ -85110,6 +85768,17 @@ impl InlinedAllocation {
 
     #[inline]
     pub unsafe fn AddNonEscapingUses(this: *mut Self, n: i32) {
+        // In Maglev, AddNonEscapingUse is always called before the PostHocPhase,
+        // which is where InlinedAllocations are marked as HasBeenAnalyzed.
+        // In Turbolev, however, InlinedAllocations are marked as HasBeenAnalyzed
+        // during the TurbolevEscapeAnalysis phase, which isn't the last phase of
+        // the pipeline, and subsequent phases can end up calling AddNonEscapingUses
+        // on nodes that have been analyzed. This is safe as long it's only called
+        // on objects that are marked as HasEscaped: for objects marked as
+        // HasBeenElided, adding a non-escaping use basically means that we've added
+        // them as input to a DeoptFrame, but this is only allowed if the
+        // VirtualObjects of this DeoptFrame are in the right state, which is hard
+        // to guarantee.
         (*this).non_escaping_use_count_ = (*this).non_escaping_use_count_.wrapping_add(n);
     }
 
@@ -85119,13 +85788,21 @@ impl InlinedAllocation {
     }
 
     #[inline]
-    pub unsafe fn ForceEscaping(this: *mut Self) { (*this).non_escaping_use_count_ = 0; }
+    pub unsafe fn ForceEscaping(this: *mut Self) {
+        // See AddNonEscapingUses: subsequent Turbolev phases after
+        // TurbolevEscapeAnalysis can call ForceEscaping on already-escaped
+        // allocations.
+        (*this).non_escaping_use_count_ = 0;
+    }
 
     #[inline]
     pub unsafe fn SetElided(this: *mut Self) { (*this).escape_analysis_result_ = escape_analysis_result::kElided; }
 
     #[inline]
-    pub unsafe fn SetEscaped(this: *mut Self) { (*this).escape_analysis_result_ = escape_analysis_result::kEscaped; }
+    pub unsafe fn SetEscaped(this: *mut Self) {
+        // We allow transitions from elided to escaped.
+        (*this).escape_analysis_result_ = escape_analysis_result::kEscaped;
+    }
 
     #[inline]
     pub unsafe fn HasBeenElided(this: *const Self) -> bool {
@@ -85149,6 +85826,7 @@ impl InlinedAllocation {
 impl ValueNode {
     #[inline]
     pub unsafe fn remove_use(this: *mut Self) {
+        // Make sure a saturated use count won't drop below zero.
         (*this).use_count_ = (*this).use_count_.wrapping_sub(1);
         let alloc_ = NodeBase::TryCast::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
             &raw mut (*this).base.base,
@@ -86301,8 +86979,8 @@ impl ArgumentsElements {
     pub unsafe fn set_maybe_mutated(this: *mut Self) { (*this).maybe_mutated_ = true; }
 }
 
-// TODO(victorgomes): This node is currently not eliminated by the escape
-// analysis.
+/// TODO(victorgomes): This node is currently not eliminated by the escape
+/// analysis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocateElementsArray {
@@ -86386,7 +87064,7 @@ impl CreateFunctionContext {
     #[inline]
     pub unsafe fn scope_type(this: *const Self) -> ScopeType { (*this).scope_type_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 389 };
 }
 
@@ -86449,7 +87127,7 @@ impl FastCreateClosure {
     #[inline]
     pub unsafe fn context_scope_info(this: *const Self) -> ContextScopeInfo { (*this).context_scope_info_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 389 };
 }
 
@@ -86498,7 +87176,7 @@ impl CreateRegExpLiteral {
     #[inline]
     pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 405 };
 }
 
@@ -86546,7 +87224,7 @@ impl CreateClosure {
     #[inline]
     pub unsafe fn context_scope_info(this: *const Self) -> ContextScopeInfo { (*this).context_scope_info_ }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 385 };
 }
 
@@ -87122,7 +87800,7 @@ impl CheckValueEqualsString {
         }
     }
 
-    // Can allocate if strings are flattened for comparison.
+    /// Can allocate if strings are flattened for comparison.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16514 };
 }
 
@@ -88062,17 +88740,17 @@ impl CheckInt32Condition {
     }
 }
 
-// AssumeMap is a hint for Turboshaft's LateLoadElimination: it tells it that
-// the input has a specific map (or set of possible maps). LateLoadElimination
-// then uses this for alias analysis: 2 objects with different maps cannot
-// alias. AssumeMaps are removed from the graph after LateLoadElimination.
-// Note that we only need to insert AssumeMap when Maglev has knowledge about
-// the map of something without inserting CheckMaps: when the graph contains a
-// CheckMap, the MachineLoweringPhase of Turboshaft will take care of inserting
-// an AssumeMap when lowering the CheckMap. So for instance, when Maglev loads a
-// property backing store, it doesn't insert a CheckMap because it knows that
-// the map is {property_array_map}, but Turboshaft needs an AssumeMap in order
-// to realize this.
+/// AssumeMap is a hint for Turboshaft's LateLoadElimination: it tells it that
+/// the input has a specific map (or set of possible maps). LateLoadElimination
+/// then uses this for alias analysis: 2 objects with different maps cannot
+/// alias. AssumeMaps are removed from the graph after LateLoadElimination.
+/// Note that we only need to insert AssumeMap when Maglev has knowledge about
+/// the map of something without inserting CheckMaps: when the graph contains a
+/// CheckMap, the MachineLoweringPhase of Turboshaft will take care of inserting
+/// an AssumeMap when lowering the CheckMap. So for instance, when Maglev loads a
+/// property backing store, it doesn't insert a CheckMap because it knows that
+/// the map is {property_array_map}, but Turboshaft needs an AssumeMap in order
+/// to realize this.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssumeMap {
@@ -88095,9 +88773,9 @@ impl AssumeMap {
 pub static AssumeMap_kInputRepresentations: rt::Const<ArrayWrapper<1>> = rt::Const::new(rt::zeroed());
 
 impl AssumeMap {
-    // AssumeMap doesn't really read memory (it doesn't do anything: it's just a
-    // no-op eventually), but it's validity depends on memory not changing, so we
-    // mark it as CanRead.
+    /// AssumeMap doesn't really read memory (it doesn't do anything: it's just a
+    /// no-op eventually), but it's validity depends on memory not changing, so we
+    /// mark it as CanRead.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 32 };
 }
 
@@ -88309,10 +88987,10 @@ impl FunctionEntryStackCheck {
         Self { base: FixedInputNodeTMixin_0_e1bb::maglev_new_usize_3080_ca2ad(bitfield) }
     }
 
-    // Although FunctionEntryStackCheck calls a builtin, we don't mark it as Call
-    // here. The register allocator should not spill any live registers, since the
-    // builtin already handles it. The only possible live register is
-    // kJavaScriptCallNewTargetRegister.
+    /// Although FunctionEntryStackCheck calls a builtin, we don't mark it as Call
+    /// here. The register allocator should not spill any live registers, since the
+    /// builtin already handles it. The only possible live register is
+    /// kJavaScriptCallNewTargetRegister.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16772 };
 }
 
@@ -88442,7 +89120,7 @@ impl GetTemplateObject {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 501 };
 }
 
@@ -88477,8 +89155,8 @@ impl HasInPrototypeChain {
         Self { base: FixedInputNodeTMixin_2_3c72::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // The implementation can enter user code in the deferred call (due to
-    // proxied getPrototypeOf).
+    /// The implementation can enter user code in the deferred call (due to
+    /// proxied getPrototypeOf).
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16628 };
 }
 
@@ -88608,7 +89286,7 @@ impl MapPrototypeGet {
         Self { base: FixedInputNodeTMixin_2_000a::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // Looking up a string key can allocate and internalize the key in place.
+    /// Looking up a string key can allocate and internalize the key in place.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 225 };
 }
 
@@ -88630,7 +89308,10 @@ pub static MapPrototypeGet_kInputRepresentations: rt::Const<ArrayWrapper<2>> = r
 
 impl MapPrototypeGet {
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // Only implemented in Turbolev.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 }
 
 #[repr(C)]
@@ -88680,7 +89361,7 @@ impl SetPrototypeHas {
         Self { base: FixedInputNodeTMixin_2_5216::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // Looking up a string key can allocate and internalize the key in place.
+    /// Looking up a string key can allocate and internalize the key in place.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 225 };
 }
 
@@ -88702,7 +89383,10 @@ pub static SetPrototypeHas_kInputRepresentations: rt::Const<ArrayWrapper<2>> = r
 
 impl SetPrototypeHas {
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // Only implemented in Turbolev.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     #[inline]
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kBoolean }
@@ -88863,7 +89547,10 @@ pub static ObjectIsArray_kProperties_: rt::Const<OpProperties> = rt::Const::new(
 
 impl ObjectIsArray {
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // Only implemented in Turbolev.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input {
@@ -88878,17 +89565,17 @@ impl ObjectIsArray {
     pub unsafe fn type_(this: *const Self) -> NodeType { node_type::kBoolean }
 }
 
-// Identity node that carries an EagerDeoptInfo for JS-to-Wasm wrapper inlining.
-// When a JS call targets a Wasm function with numeric parameters, the
-// conversion builtins cannot lazy-deopt because the frame state would be a
-// JSToWasmBuiltinContinuation that the deoptimizer cannot handle
-// (crbug.com/493307329). To avoid this, we eagerly deopt if a numeric
-// argument is a JSReceiver (since only JSReceivers can trigger user JS via
-// valueOf/Symbol.toPrimitive during conversion). This node is emitted before
-// the call so that Maglev's generic frame state traversal handles the eager
-// deopt frame correctly. The turbolev-graph-builder translates it into a
-// Turboshaft ProcessWasmArgumentOp, from which the wasm-in-js-inlining
-// reducer extracts the frame state and uses it for the eager deopt guard.
+/// Identity node that carries an EagerDeoptInfo for JS-to-Wasm wrapper inlining.
+/// When a JS call targets a Wasm function with numeric parameters, the
+/// conversion builtins cannot lazy-deopt because the frame state would be a
+/// JSToWasmBuiltinContinuation that the deoptimizer cannot handle
+/// (crbug.com/493307329). To avoid this, we eagerly deopt if a numeric
+/// argument is a JSReceiver (since only JSReceivers can trigger user JS via
+/// valueOf/Symbol.toPrimitive during conversion). This node is emitted before
+/// the call so that Maglev's generic frame state traversal handles the eager
+/// deopt frame correctly. The turbolev-graph-builder translates it into a
+/// Turboshaft ProcessWasmArgumentOp, from which the wasm-in-js-inlining
+/// reducer extracts the frame state and uses it for the eager deopt guard.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProcessWasmArgument {
@@ -89059,14 +89746,17 @@ impl TransitionAndStoreArrayElement {
     pub unsafe fn double_map(this: *const Self) -> MapRef { (*this).double_map_ }
 
     #[inline]
-    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 {
+        // Only implemented in Turbolev.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PolymorphicAccessInfo {
     pub kind_: PolymorphicAccessInfo_Kind,
-    // TODO(victorgomes): Create a PolymorphicMapChecks and avoid the maps here.
+    /// TODO(victorgomes): Create a PolymorphicMapChecks and avoid the maps here.
     pub maps_: ZoneVector<MapRef>,
     pub representation_: Representation,
     pub data_load_: PolymorphicAccessInfo_Union_Struct,
@@ -89111,6 +89801,7 @@ pub mod load_type {
     pub const kNumber: i32 = 3;
     pub const kInternalizedString: i32 = 4;
     pub const kContext: i32 = 5;
+    /// Can be a HeapNumber
     pub const kAnyHeapObject: i32 = 6;
     pub const kLastLoadType: i32 = kAnyHeapObject;
 }
@@ -89159,7 +89850,7 @@ pub unsafe fn NodeTypeFromLoadType(type_: LoadType) -> NodeType {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// This is either a NameRef, or an enum value.
+/// This is either a NameRef, or an enum value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyKey {
@@ -89168,10 +89859,13 @@ pub struct PropertyKey {
 
 pub type PropertyKey_Type = u32;
 impl PropertyKey {
+    /// kName must be zero so that pointers are unaffected.
     pub const kName: PropertyKey_Type = 0;
     pub const kDoubleField: PropertyKey_Type = 1;
     pub const kElements: PropertyKey_Type = 2;
     pub const kTypedArrayLength: PropertyKey_Type = 3;
+    /// TODO(leszeks): We could probably share kStringLength with
+    /// kTypedArrayLength if needed.
     pub const kStringLength: PropertyKey_Type = 4;
     pub const kArrayBufferViewByteLength: PropertyKey_Type = 5;
     pub const kArrayBufferViewDataPointer: PropertyKey_Type = 6;
@@ -89200,9 +89894,9 @@ impl PropertyKey {
     #[inline]
     pub unsafe fn None_() -> Self { Self::new(Self::kNone) }
 
-    // Allow implicit conversion from NameRef to key, so that callers in the
-    // common path can use a NameRef directly.
-    // NOLINTNEXTLINE
+    /// Allow implicit conversion from NameRef to key, so that callers in the
+    /// common path can use a NameRef directly.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_NameRef(ref_: NameRef) -> Self { Self::new_NameRef_Type(ref_, Self::kName) }
 
@@ -89891,12 +90585,12 @@ impl StoreFixedArrayElementWithWriteBarrier {
     pub unsafe fn MaxCallStackArgs(this: *const Self) -> i32 { 0 }
 }
 
-// StoreFixedArrayElementNoWriteBarrier never does a Deferred Call. However,
-// PhiRepresentationSelector can cause some StoreFixedArrayElementNoWriteBarrier
-// to become StoreFixedArrayElementWithWriteBarrier, which can do Deferred
-// Calls, and thus need the register snapshot. We thus set the DeferredCall
-// property in StoreFixedArrayElementNoWriteBarrier so that it's allocated with
-// enough space for the register snapshot.
+/// StoreFixedArrayElementNoWriteBarrier never does a Deferred Call. However,
+/// PhiRepresentationSelector can cause some StoreFixedArrayElementNoWriteBarrier
+/// to become StoreFixedArrayElementWithWriteBarrier, which can do Deferred
+/// Calls, and thus need the register snapshot. We thus set the DeferredCall
+/// property in StoreFixedArrayElementNoWriteBarrier so that it's allocated with
+/// enough space for the register snapshot.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreFixedArrayElementNoWriteBarrier {
@@ -90019,12 +90713,12 @@ pub static LoadHoleyFixedDoubleArrayElement_kInputRepresentations: rt::Const<Arr
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StoreFixedDoubleArrayElementT<Derived, const value_input_rep: u8> {
+pub struct StoreFixedDoubleArrayElementT<Derived, const VALUE_INPUT_REP: u8> {
     pub base: FixedInputNodeTMixin<3, NodeTMixin<Node, Derived>, Derived>,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-impl<Derived: Copy, const value_input_rep: u8> StoreFixedDoubleArrayElementT<Derived, value_input_rep> {
+impl<Derived: Copy, const VALUE_INPUT_REP: u8> StoreFixedDoubleArrayElementT<Derived, VALUE_INPUT_REP> {
     #[inline]
     pub unsafe fn new(bitfield: usize) -> Self {
         Self {
@@ -90034,12 +90728,48 @@ impl<Derived: Copy, const value_input_rep: u8> StoreFixedDoubleArrayElementT<Der
     }
 
     #[inline]
+    pub unsafe fn ElementsInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0)
+    }
+
+    #[inline]
     pub unsafe fn ElementsInput(this: *mut Self) -> Input {
         NodeBase::input(&raw mut (*this).base.base.base.base.base, 0)
     }
 
     #[inline]
+    pub unsafe fn IndexInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1)
+    }
+
+    #[inline]
     pub unsafe fn IndexInput(this: *mut Self) -> Input { NodeBase::input(&raw mut (*this).base.base.base.base.base, 1) }
+
+    #[inline]
+    pub unsafe fn IsElementsInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 0).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsIndexInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 1).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn IsValueInputConstant(this: *const Self) -> bool {
+        IsConstantNode(NodeBase::opcode(
+            &raw const (*NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2).node()).base.base,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn ValueInput_const(this: *const Self) -> ConstInput {
+        NodeBase::input_const(&raw const (*this).base.base.base.base.base, 2)
+    }
 
     #[inline]
     pub unsafe fn ValueInput(this: *mut Self) -> Input { NodeBase::input(&raw mut (*this).base.base.base.base.base, 2) }
@@ -90091,9 +90821,9 @@ impl StoreFixedDoubleArrayElement {
     }
 }
 
-// Writes the hole into an element, marking it absent. This is the only way a
-// hole gets into a double array on purpose, which is what lets
-// StoreFixedDoubleArrayElement mean "stores a number".
+/// Writes the hole into an element, marking it absent. This is the only way a
+/// hole gets into a double array on purpose, which is what lets
+/// StoreFixedDoubleArrayElement mean "stores a number".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreFixedDoubleArrayHole {
@@ -90129,9 +90859,9 @@ pub static StoreFixedDoubleArrayHole_kInputRepresentations: rt::Const<ArrayWrapp
         base: __Cr_array_b7f31::<u8, 2> { __elems_: [value_representation::kTagged, value_representation::kInt32] },
     });
 
-// Stores a value that can be undefined. HoleyFloat64 spells undefined in two
-// ways, while an element of the array only ever spells it as the undefined
-// NaN, so the store canonicalizes onto that one.
+/// Stores a value that can be undefined. HoleyFloat64 spells undefined in two
+/// ways, while an element of the array only ever spells it as the undefined
+/// NaN, so the store canonicalizes onto that one.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreFixedHoleyDoubleArrayElement {
@@ -90145,11 +90875,11 @@ impl StoreFixedHoleyDoubleArrayElement {
     }
 }
 
-// LoadInt32DataViewElement handles loads for all integer DataView types whose
-// values fit in a 32-bit signed integer (Int8, Uint8, Uint8Clamped, Int16,
-// Uint16, Int32). Uint32 is handled separately by LoadUint32DataViewElement
-// because the loaded uint32 value range doesn't fit in an int32, so we need to
-// explicitly return a Uint32.
+/// LoadInt32DataViewElement handles loads for all integer DataView types whose
+/// values fit in a 32-bit signed integer (Int8, Uint8, Uint8Clamped, Int16,
+/// Uint16, Int32). Uint32 is handled separately by LoadUint32DataViewElement
+/// because the loaded uint32 value range doesn't fit in an int32, so we need to
+/// explicitly return a Uint32.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadInt32DataViewElement {
@@ -90886,13 +91616,13 @@ impl StoreDoubleConstantTypedArrayElement {
     pub unsafe fn typed_array(this: *const Self) -> JSTypedArrayRef { (*this).typed_array_ }
 }
 
-// StoreInt32DataViewElement handles stores for all integer DataView types
-// (Int8, Uint8, Uint8Clamped, Int16, Uint16, Int32, Uint32).
-// In JavaScript, all integer DataView setters (including Uint8/Uint16/Uint32)
-// perform ToNumber and truncate the value to 32 bits (ToInt32 / ToUint32).
-// Since truncation and memory store of the lower 8, 16, or 32 bits write the
-// exact same bit pattern regardless of signedness, a single Int32 store node
-// can represent all integer stores without needing a separate StoreUint32 node.
+/// StoreInt32DataViewElement handles stores for all integer DataView types
+/// (Int8, Uint8, Uint8Clamped, Int16, Uint16, Int32, Uint32).
+/// In JavaScript, all integer DataView setters (including Uint8/Uint16/Uint32)
+/// perform ToNumber and truncate the value to 32 bits (ToInt32 / ToUint32).
+/// Since truncation and memory store of the lower 8, 16, or 32 bits write the
+/// exact same bit pattern regardless of signedness, a single Int32 store node
+/// can represent all integer stores without needing a separate StoreUint32 node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StoreInt32DataViewElement {
@@ -91210,12 +91940,12 @@ impl StoreTaggedFieldNoWriteBarrier {
         }
     }
 
-    // StoreTaggedFieldNoWriteBarrier never does a Deferred Call. However,
-    // PhiRepresentationSelector can cause some StoreTaggedFieldNoWriteBarrier to
-    // become StoreTaggedFieldWithWriteBarrier, which can do Deferred Calls, and
-    // thus need the register snapshot. We thus set the DeferredCall property in
-    // StoreTaggedFieldNoWriteBarrier so that it's allocated with enough space for
-    // the register snapshot.
+    /// StoreTaggedFieldNoWriteBarrier never does a Deferred Call. However,
+    /// PhiRepresentationSelector can cause some StoreTaggedFieldNoWriteBarrier to
+    /// become StoreTaggedFieldWithWriteBarrier, which can do Deferred Calls, and
+    /// thus need the register snapshot. We thus set the DeferredCall property in
+    /// StoreTaggedFieldNoWriteBarrier so that it's allocated with enough space for
+    /// the register snapshot.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16448 };
 }
 
@@ -91266,6 +91996,7 @@ impl StoreTaggedFieldNoWriteBarrier {
     #[inline]
     pub unsafe fn MarkTaggedInputsAsDecompressing(this: *mut Self) {
         ValueNode::SetTaggedResultNeedsDecompress(Self::ObjectInput(this).node());
+        // Don't need to decompress value to store it.
     }
 
     #[inline]
@@ -91424,6 +92155,7 @@ impl StoreTaggedFieldWithWriteBarrier {
     #[inline]
     pub unsafe fn MarkTaggedInputsAsDecompressing(this: *mut Self) {
         ValueNode::SetTaggedResultNeedsDecompress(Self::ObjectInput(this).node());
+        // Don't need to decompress value to store it.
     }
 
     #[inline]
@@ -91490,6 +92222,7 @@ impl StoreSmiContextCell {
     #[inline]
     pub unsafe fn MarkTaggedInputsAsDecompressing(this: *mut Self) {
         ValueNode::SetTaggedResultNeedsDecompress(Self::CellInput(this).node());
+        // Don't need to decompress values to store.
     }
 
     #[inline]
@@ -91721,6 +92454,7 @@ impl StoreTrustedPointerFieldWithWriteBarrier {
     #[inline]
     pub unsafe fn MarkTaggedInputsAsDecompressing(this: *mut Self) {
         ValueNode::SetTaggedResultNeedsDecompress(Self::ObjectInput(this).node());
+        // value is never compressed.
     }
 }
 
@@ -91744,7 +92478,7 @@ impl LoadGlobal {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -91788,7 +92522,7 @@ impl StoreGlobal {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -91828,10 +92562,10 @@ impl UpdateJSArrayLength {
         Self { base: FixedInputNodeTMixin_3_6a5c::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // TODO(pthier): Use a more natural order once we can define the result
-    // register to be equal to any input register.
-    // The current order avoids any extra moves in the common case where index is
-    // less than length
+    /// TODO(pthier): Use a more natural order once we can define the result
+    /// register to be equal to any input register.
+    /// The current order avoids any extra moves in the common case where index is
+    /// less than length
     pub const kProperties: OpProperties = OpProperties { bitfield_: 64 };
 }
 
@@ -91878,7 +92612,7 @@ impl LoadNamedGeneric {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -91924,7 +92658,7 @@ impl LoadNamedFromSuperGeneric {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92043,7 +92777,7 @@ impl SetNamedGeneric {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92222,8 +92956,8 @@ impl StringLocaleCompareIntl {
         Self { base: FixedInputNodeTMixin_4_fda4::maglev_new_usize_3080_00be3(bitfield) }
     }
 
-    // CanCallUserCode covers ToString conversion of receiver/compareString
-    // performed by the localeCompare builtin on bailout.
+    /// CanCallUserCode covers ToString conversion of receiver/compareString
+    /// performed by the localeCompare builtin on bailout.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92331,14 +93065,14 @@ impl StringConcat {
     }
 }
 
-// This instruction takes two string map inputs and returns the result map that
-// is required for a cons string of these two inputs types (i.e.,
-// Const(One|Two)ByteStringMap).
-//
-// TODO(olivf): Remove this instruction and instead select the result map using
-// normal branches. This needs allocation folding support across the resulting
-// sub-graph.
-//
+/// This instruction takes two string map inputs and returns the result map that
+/// is required for a cons string of these two inputs types (i.e.,
+/// Const(One|Two)ByteStringMap).
+///
+/// TODO(olivf): Remove this instruction and instead select the result map using
+/// normal branches. This needs allocation folding support across the resulting
+/// sub-graph.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsStringMap {
@@ -92409,7 +93143,7 @@ impl DefineNamedOwnGeneric {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92463,7 +93197,7 @@ impl StoreInArrayLiteralGeneric {
         Self { base: FixedInputNodeTMixin_4_720a::maglev_new_usize_3080_00be3(bitfield), feedback_: feedback }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92512,7 +93246,7 @@ impl GetKeyedGeneric {
         Self { base: FixedInputNodeTMixin_3_6a92::maglev_new_usize_3080_00be3(bitfield), feedback_: feedback }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92555,7 +93289,7 @@ impl SetKeyedGeneric {
         Self { base: FixedInputNodeTMixin_4_9205::maglev_new_usize_3080_00be3(bitfield), feedback_: feedback }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92603,7 +93337,7 @@ impl DefineKeyedOwnGeneric {
         Self { base: FixedInputNodeTMixin_5_357d::maglev_new_usize_3080_00be3(bitfield), feedback_: feedback }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -92693,9 +93427,9 @@ impl ConstantGapMove {
     pub unsafe fn target(this: *const Self) -> AllocatedOperand { (*this).target_ }
 }
 
-// TODO(verwaest): It may make more sense to buffer phis in merged_states until
-// we set up the interpreter frame state for code generation. At that point we
-// can generate correctly-sized phis.
+/// TODO(verwaest): It may make more sense to buffer phis in merged_states until
+/// we set up the interpreter frame state for code generation. At that point we
+/// can generate correctly-sized phis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Phi {
@@ -92706,20 +93440,20 @@ pub struct Phi {
     pub same_loop_use_repr_hints_: EnumSet<u8, i8>,
     pub next_: *mut Phi,
     pub merge_state_: *mut MergePointInterpreterFrameState,
-    // The type of this Phi based on its predecessors' types.
+    /// The type of this Phi based on its predecessors' types.
     pub type_: NodeType,
-    // {type_} for loop Phis should always be Unknown until their backedge has
-    // been bound (because we don't know what will be the type of the
-    // backedge). However, once the backedge is bound, we might be able to
-    // refine it. {post_loop_type_} is thus used to keep track of loop Phi
-    // types: for loop Phis, we update {post_loop_type_} when we merge
-    // predecessors, but keep {type_} as Unknown. Once the backedge is bound,
-    // we set {type_} as {post_loop_type_}.
+    /// {type_} for loop Phis should always be Unknown until their backedge has
+    /// been bound (because we don't know what will be the type of the
+    /// backedge). However, once the backedge is bound, we might be able to
+    /// refine it. {post_loop_type_} is thus used to keep track of loop Phi
+    /// types: for loop Phis, we update {post_loop_type_} when we merge
+    /// predecessors, but keep {type_} as Unknown. Once the backedge is bound,
+    /// we set {type_} as {post_loop_type_}.
     pub post_loop_type_: NodeType,
 }
 
 impl Phi {
-    // TODO(jgruber): More intuitive constructors, if possible.
+    /// TODO(jgruber): More intuitive constructors, if possible.
     #[inline]
     pub unsafe fn new(
         bitfield: usize,
@@ -92759,9 +93493,9 @@ impl Phi {
         this
     }
 
-    // The back-edge is always the last input, but not always at index 1: a
-    // resumable loop can be entered through its resume edges alone, leaving its
-    // header without a forward edge.
+    /// The back-edge is always the last input, but not always at index 1: a
+    /// resumable loop can be entered through its resume edges alone, leaving its
+    /// header without a forward edge.
     #[inline]
     pub unsafe fn backedge_index(this: *const Self) -> i32 {
         NodeBase::input_count(&raw const (*this).base.base).wrapping_sub(1)
@@ -92822,7 +93556,10 @@ impl Phi {
     pub unsafe fn set_post_loop_type(this: *mut Self, type_: NodeType) { (*this).post_loop_type_ = type_; }
 
     #[inline]
-    pub unsafe fn promote_post_loop_type(this: *mut Self) { (*this).type_ = (*this).post_loop_type_; }
+    pub unsafe fn promote_post_loop_type(this: *mut Self) {
+        // TODO(428667907): Ideally we should bail out early for the kNone type.
+        (*this).type_ = (*this).post_loop_type_;
+    }
 
     #[inline]
     pub unsafe fn merge_type(this: *mut Self, type_: NodeType) { (*this).type_ = UnionType((*this).type_, type_); }
@@ -92854,8 +93591,8 @@ pub mod call_target_type {
 }
 
 impl Call {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -92875,8 +93612,8 @@ impl Call {
         NodeBase::set_input(&raw mut (*this).base.base, Self::kContextIndex, context);
     }
 
-    // Eager deopt frame is attached, since this might be a call to a
-    // builtin that could be reduced during MaglevGraphOptimizer.
+    /// Eager deopt frame is attached, since this might be a call to a
+    /// builtin that could be reduced during MaglevGraphOptimizer.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 247 };
 }
 
@@ -92921,8 +93658,8 @@ pub struct Construct {
 }
 
 impl Construct {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -92988,8 +93725,8 @@ impl CallBuiltin {
     pub const kTaggedIndex: CallBuiltin_FeedbackSlotType = 0;
     pub const kSmi: CallBuiltin_FeedbackSlotType = 1;
 
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn new(bitfield: usize, builtin: Builtin) -> Self {
         let mut this = Self {
@@ -93007,8 +93744,8 @@ impl CallBuiltin {
         this
     }
 
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bitfield: usize, builtin: Builtin, context: *mut ValueNode) {
         *(this as *mut VarargsNodeTMixin_0_1510) = VarargsNodeTMixin_0_1510::maglev_new_usize_3134_5fca1(bitfield);
@@ -93023,7 +93760,7 @@ impl CallBuiltin {
         );
     }
 
-    // This is an overestimation, since some builtins might not call JS code.
+    /// This is an overestimation, since some builtins might not call JS code.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -93278,8 +94015,8 @@ pub struct CallForwardVarargs {
 }
 
 impl CallForwardVarargs {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -93333,8 +94070,8 @@ pub struct ConstructForwardVarargs {
 }
 
 impl ConstructForwardVarargs {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -93400,8 +94137,8 @@ pub struct CallRuntime {
 }
 
 impl CallRuntime {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bitfield: usize, function_id: Runtime_FunctionId, context: *mut ValueNode) {
         *(this as *mut VarargsNodeTMixin_1_8cf1) = VarargsNodeTMixin_1_8cf1::maglev_new_usize_3134_5fca1(bitfield);
@@ -93448,8 +94185,8 @@ pub struct CallWithSpread {
 }
 
 impl CallWithSpread {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bitfield: usize, target: *mut ValueNode, context: *mut ValueNode) {
         let made_1 = VarargsNodeTMixin_2_ea23::maglev_new_usize_3134_5fca1(bitfield);
@@ -93572,8 +94309,8 @@ pub struct CallSelf {
 }
 
 impl CallSelf {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -93634,16 +94371,16 @@ pub struct CallKnownJSFunction {
     pub use_count_: i32,
     pub dispatch_handle_: StrongAlias<JSDispatchHandleAliasTag, u32>,
     pub shared_function_info_: SharedFunctionInfoRef,
-    // Cache the expected parameter count so that we can access it in
-    // MaxCallStackArgs without needing to unpark the local isolate.
+    /// Cache the expected parameter count so that we can access it in
+    /// MaxCallStackArgs without needing to unpark the local isolate.
     pub expected_parameter_count_: i32,
     pub use_repr_hints_: EnumSet<u8, i8>,
     pub feedback_source_: FeedbackSource,
 }
 
 impl CallKnownJSFunction {
-    // This node might eventually be overwritten by conversion nodes that need
-    // to do a deferred call.
+    /// This node might eventually be overwritten by conversion nodes that need
+    /// to do a deferred call.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16629 };
 }
 
@@ -93691,9 +94428,9 @@ impl CallKnownJSFunction {
 
     pub const kTargetIndex: i32 = 0;
 
-    // Snapshots MaglevReducer::CanInlineJSToWasmWrapper() at node construction
-    // time so TurbolevGraphBuilder does not re-read the mutable JSDispatchTable.
-    // When true, all argument inputs are wrapped in ProcessWasmArgument nodes.
+    /// Snapshots MaglevReducer::CanInlineJSToWasmWrapper() at node construction
+    /// time so TurbolevGraphBuilder does not re-read the mutable JSDispatchTable.
+    /// When true, all argument inputs are wrapped in ProcessWasmArgument nodes.
     #[inline]
     pub unsafe fn can_inline_js_to_wasm_wrapper(this: *const Self) -> bool {
         BitField_bool_53_1_usize::base_decode_usize_b947b::<{ BitField_bool_53_1_usize::base_kMask_c8c08 }>(
@@ -93719,10 +94456,10 @@ impl CallKnownJSFunction {
     pub unsafe fn use_repr_hints(this: *mut Self) -> EnumSet<u8, i8> { (*this).use_repr_hints_ }
 }
 
-// This node overwrites CallKnownJSFunction in-place after inlining.
-// Although ReturnedValue has only a single input, it is not a
-// FixedInputValueNode, since it accepts any input type and it
-// cannot declare a kInputRepresentations.
+/// This node overwrites CallKnownJSFunction in-place after inlining.
+/// Although ReturnedValue has only a single input, it is not a
+/// FixedInputValueNode, since it accepts any input type and it
+/// cannot declare a kInputRepresentations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnedValue {
@@ -93761,8 +94498,8 @@ impl ReturnedValue {
     }
 }
 
-// A call to a known JS builtin whose builtin id is in MAGLEV_REDUCED_BUILTIN.
-// Carries an EagerDeoptInfo* so the optimizer can speculate.
+/// A call to a known JS builtin whose builtin id is in MAGLEV_REDUCED_BUILTIN.
+/// Carries an EagerDeoptInfo* so the optimizer can speculate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallKnownBuiltin {
@@ -93829,12 +94566,15 @@ pub struct CallKnownApiFunction {
 
 pub type CallKnownApiFunction_Mode = u32;
 impl CallKnownApiFunction {
+    /// Use Builtin::kCallApiCallbackOptimizedNoProfiling.
     pub const kNoProfiling: CallKnownApiFunction_Mode = 0;
+    /// Inline API call sequence into the generated code.
     pub const kNoProfilingInlined: CallKnownApiFunction_Mode = 1;
+    /// Use Builtin::kCallApiCallbackOptimized.
     pub const kGeneric: CallKnownApiFunction_Mode = 2;
 
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -93851,8 +94591,8 @@ impl CallKnownApiFunction {
         NodeBase::set_input(&raw mut (*this).base.base.base.base.base.base, Self::kReceiverIndex, receiver);
     }
 
-    // TODO(ishell): introduce JSApiCall() which will take C++ ABI into account
-    // when deciding which registers to splill.
+    /// TODO(ishell): introduce JSApiCall() which will take C++ ABI into account
+    /// when deciding which registers to splill.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 245 };
 }
 
@@ -93920,8 +94660,8 @@ pub struct ConstructWithSpread {
 }
 
 impl ConstructWithSpread {
-    // This ctor is used when for variable input counts.
-    // Inputs must be initialized manually.
+    /// This ctor is used when for variable input counts.
+    /// Inputs must be initialized manually.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -94033,7 +94773,7 @@ impl ConvertReceiver {
         }
     }
 
-    // The implementation currently calls runtime.
+    /// The implementation currently calls runtime.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 385 };
 }
 
@@ -94567,7 +95307,7 @@ impl TransitionElementsKind {
         (*this).transition_target_ = transition_target;
     }
 
-    // TODO(leszeks): Special case the case where all transitions are fast.
+    /// TODO(leszeks): Special case the case where all transitions are fast.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16608 };
 }
 
@@ -94620,7 +95360,7 @@ impl TransitionElementsKindOrCheckMap {
         (*this).transition_target_ = transition_target;
     }
 
-    // TODO(leszeks): Special case the case where all transitions are fast.
+    /// TODO(leszeks): Special case the case where all transitions are fast.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16610 };
 }
 
@@ -94698,11 +95438,11 @@ impl SetContinuationPreservedEmbedderData {
 pub static SetContinuationPreservedEmbedderData_kProperties_: rt::Const<OpProperties> =
     rt::Const::new(SetContinuationPreservedEmbedderData::kProperties);
 
-// FulfillPromise is eventually lowered to a builtin call to the
-// Builtin::kFulfillPromise builtin. However, this builtin cannot trigger lazy
-// deopt, which is the reason why FulfillPromise is a separate node and doesn't
-// use the BuiltinCall node: the latter assumes that all builtins can lazy deopt
-// and always records a FrameState, which would be wasteful for FulfillPromise.
+/// FulfillPromise is eventually lowered to a builtin call to the
+/// Builtin::kFulfillPromise builtin. However, this builtin cannot trigger lazy
+/// deopt, which is the reason why FulfillPromise is a separate node and doesn't
+/// use the BuiltinCall node: the latter assumes that all builtins can lazy deopt
+/// and always records a FrameState, which would be wasteful for FulfillPromise.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FulfillPromise {
@@ -94747,12 +95487,12 @@ impl ControlNode {
         Self { base: NodeBase::new(p1), next_post_dominating_hole_: std::ptr::null_mut::<Self>() }
     }
 
-    // A "hole" in control flow is a control node that unconditionally interrupts
-    // linear control flow (either by jumping or by exiting).
-    //
-    // A "post-dominating" hole is a hole that is guaranteed to be be reached in
-    // control flow after this node (i.e. it is a hole that is a post-dominator
-    // of this node).
+    /// A "hole" in control flow is a control node that unconditionally interrupts
+    /// linear control flow (either by jumping or by exiting).
+    ///
+    /// A "post-dominating" hole is a hole that is guaranteed to be be reached in
+    /// control flow after this node (i.e. it is a hole that is a post-dominator
+    /// of this node).
     #[inline]
     pub unsafe fn next_post_dominating_hole(this: *const Self) -> *mut Self { (*this).next_post_dominating_hole_ }
 
@@ -94950,7 +95690,7 @@ impl Jump {
     }
 }
 
-// TODO(olivf): Unify implementation with Jump.
+/// TODO(olivf): Unify implementation with Jump.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckpointedJump {
@@ -94984,9 +95724,9 @@ impl JumpLoop {
         }
     }
 
-    // We attach a deopt checkpoint to JumpLoop so that Phi untagging can insert
-    // deopting ToSmi conversions for loop phi backedges, which it sometimes needs
-    // to preserve Sminess of loop phis.
+    /// We attach a deopt checkpoint to JumpLoop so that Phi untagging can insert
+    /// deopting ToSmi conversions for loop phi backedges, which it sometimes needs
+    /// to preserve Sminess of loop phis.
     pub const kProperties: OpProperties = OpProperties { bitfield_: 8 };
 }
 
@@ -95519,10 +96259,10 @@ impl BranchIfInt32ToBooleanTrue {
 pub static BranchIfInt32ToBooleanTrue_kInputRepresentations: rt::Const<ArrayWrapper<1>> =
     rt::Const::new(ArrayWrapper::<1> { base: __Cr_array_b7f31::<u8, 1> { __elems_: [value_representation::kInt32] } });
 
-// Fused form of BranchIfInt32ToBooleanTrue(Int32BitwiseAnd(value, mask)):
-// branches to if_true when (value & mask) != 0. This lets the branch emit a
-// single test-and-branch (tbnz/tst on arm64, test on x64) instead of a
-// separate `and` and compare against zero.
+/// Fused form of BranchIfInt32ToBooleanTrue(Int32BitwiseAnd(value, mask)):
+/// branches to if_true when (value & mask) != 0. This lets the branch emit a
+/// single test-and-branch (tbnz/tst on arm64, test on x64) instead of a
+/// separate `and` and compare against zero.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchIfInt32BitwiseAndNonZero {

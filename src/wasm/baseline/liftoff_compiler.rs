@@ -310,7 +310,7 @@ pub const kStack: LiftoffVarState_Location = LiftoffVarState::kStack;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct assert_field_size<const expected_size: i32> {
+pub struct assert_field_size<const EXPECTED_SIZE: i32> {
     pub _empty: u8,
 }
 
@@ -322,15 +322,22 @@ impl assert_field_size<8> {
     pub const local_size_7a1c8: i32 = 8;
 }
 
-// Returns the complexity cost of an opcode for fuzzer step tracking.
-// These weights are chosen to reflect the backend complexity (TurboFan/
-// Turboshaft graph size and edge density) and runtime cost.
-// By charging more for complex opcodes, we prevent fuzzer-generated modules
-// from exceeding backend limits (like register allocation timeouts).
+/// Returns the complexity cost of an opcode for fuzzer step tracking.
+/// These weights are chosen to reflect the backend complexity (TurboFan/
+/// Turboshaft graph size and edge density) and runtime cost.
+/// By charging more for complex opcodes, we prevent fuzzer-generated modules
+/// from exceeding backend limits (like register allocation timeouts).
 #[inline]
 pub unsafe fn GetOpcodeCost(opcode: WasmOpcode) -> i32 {
     match opcode {
+        // Opcodes that trigger memory growth and external memory reallocation.
+        // Memory allocation, zeroing, and external memory GC accounting have high
+        // overhead, so we charge a higher static cost to prevent GC thrashing in
+        // loops.
         kExprMemoryGrow => 10000,
+        // Opcodes that trigger runtime calls and process bulk data.
+        // These can have execution times significantly higher than a single
+        // instruction and often involve complex backend lowering.
         kExprMemoryCopy
         | kExprMemoryFill
         | kExprMemoryInit
@@ -362,6 +369,9 @@ pub unsafe fn GetOpcodeCost(opcode: WasmOpcode) -> i32 {
         | kExprThrow
         | kExprRethrow
         | kExprThrowRef => 1000,
+        // Opcodes that perform heap allocations or introduce high edge density in
+        // the backend. These significantly increase register allocator pressure and
+        // graph complexity.
         kExprStructNew
         | kExprStructNewDefault
         | kExprStructNewDefaultDesc
@@ -383,6 +393,9 @@ pub unsafe fn GetOpcodeCost(opcode: WasmOpcode) -> i32 {
         | kExprTry
         | kExprCatch
         | kExprCatchAll => 20,
+        // Opcodes that introduce simple control flow branches or type checks.
+        // Each of these typically results in at least one additional block in
+        // TurboFan/Turboshaft.
         kExprIf
         | kExprLoop
         | kExprBrIf
@@ -397,6 +410,8 @@ pub unsafe fn GetOpcodeCost(opcode: WasmOpcode) -> i32 {
         | kExprRefCastNop
         | kExprAnyConvertExtern
         | kExprExternConvertAny => 5,
+        // Baseline for simple instructions that typically map to a small number of
+        // machine instructions within a single block.
         _ => 1,
     }
 }
@@ -405,7 +420,7 @@ pub const kIntPtrKind: ValueKind = LiftoffAssembler::kIntPtrKind;
 
 pub const kSmiKind: ValueKind = LiftoffAssembler::kSmiKind;
 
-// On all other platforms, just store the Label directly.
+/// On all other platforms, just store the Label directly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MovableLabel {
@@ -441,19 +456,19 @@ pub unsafe fn GetCompareCondition(opcode: WasmOpcode) -> Condition {
     }
 }
 
-// Builds a {DebugSideTable}.
+/// Builds a {DebugSideTable}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugSideTableBuilder {
     pub num_locals_: i32,
-    // Keep a snapshot of the stack of the last entry, to generate a delta to the
-    // next entry.
+    /// Keep a snapshot of the stack of the last entry, to generate a delta to the
+    /// next entry.
     pub last_values_: __Cr_vector_Value_ee7f6,
     pub entries_: vector_EntryBuilder,
-    // Keep OOL code entries separate so we can do proper delta-encoding (more
-    // entries might be added between the existing {entries_} and the
-    // {ool_entries_}). Store the entries in a list so the pointer is not
-    // invalidated by adding more entries.
+    /// Keep OOL code entries separate so we can do proper delta-encoding (more
+    /// entries might be added between the existing {entries_} and the
+    /// {ool_entries_}). Store the entries in a list so the pointer is not
+    /// invalidated by adding more entries.
     pub last_ool_values_: __Cr_vector_Value_ee7f6,
     pub ool_entries_: list_EntryBuilder,
 }
@@ -484,8 +499,13 @@ impl DebugSideTableBuilder {
 
 pub type DebugSideTableBuilder_AssumeSpilling = u32;
 impl DebugSideTableBuilder {
+    /// All register values will be spilled before the pc covered by the debug
+    /// side table entry. Register slots will be marked as stack slots in the
+    /// generated debug side table entry.
     pub const kAssumeSpilling: DebugSideTableBuilder_AssumeSpilling = 0;
+    /// Register slots will be written out as they are.
     pub const kAllowRegisters: DebugSideTableBuilder_AssumeSpilling = 1;
+    /// Register slots cannot appear since we already spilled.
     pub const kDidSpill: DebugSideTableBuilder_AssumeSpilling = 2;
 }
 
@@ -564,7 +584,7 @@ impl DebugSideTableBuilder_EntryBuilder {
 }
 
 impl DebugSideTableBuilder {
-    // Adds a new entry in regular code.
+    /// Adds a new entry in regular code.
     #[inline]
     pub unsafe fn NewEntry(this: *mut Self, mut pc_offset: i32, values: base_Vector_02473<DebugSideTable_Entry_Value>) {
         {
@@ -581,8 +601,8 @@ impl DebugSideTableBuilder {
         }
     }
 
-    // Adds a new entry for OOL code, and returns a pointer to a builder for
-    // modifying that entry.
+    /// Adds a new entry for OOL code, and returns a pointer to a builder for
+    /// modifying that entry.
     #[inline]
     pub unsafe fn NewOOLEntry(
         this: *mut Self,
@@ -704,6 +724,7 @@ pub unsafe fn CheckBailoutAllowed(reason: LiftoffBailoutReason, detail: *const i
     if (*env).enabled_features.base.base_contains_any_T_const_f032b(kExperimentalFeatures.base) {
         return;
     }
+    // Otherwise, bailout is not allowed.
     V8_Fatal(c"Liftoff bailout should not happen. Cause: %s\n".as_ptr(), rt::va!(detail))
 }
 
@@ -800,13 +821,13 @@ impl ScopedTempRegister {
     }
 }
 
-// The Custom Descriptors proposal provides a way to configure JS-side
-// prototypes by calling a compile-time import from the start function,
-// passing three large arrays to it.
-// To speed up that operation, we detect this pattern, and avoid materializing
-// the arrays by instead calling a runtime function that reads the respective
-// element/data segments directly. This class provides the pattern-matching
-// logic.
+/// The Custom Descriptors proposal provides a way to configure JS-side
+/// prototypes by calling a compile-time import from the start function,
+/// passing three large arrays to it.
+/// To speed up that operation, we detect this pattern, and avoid materializing
+/// the arrays by instead calling a runtime function that reads the respective
+/// element/data segments directly. This class provides the pattern-matching
+/// logic.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeSetupSequenceDetector {
@@ -816,8 +837,8 @@ pub struct PrototypeSetupSequenceDetector {
     pub global_offset_: u32,
     pub final_call_position_: u32,
     pub final_call_pc_: *const u8,
-    // Collects certain constants found while detecting the right sequence,
-    // to be emitted into the fast-path code.
+    /// Collects certain constants found while detecting the right sequence,
+    /// to be emitted into the fast-path code.
     pub recorded_constants_: __Cr_array_b7f31<u32, 9>,
 }
 
@@ -865,6 +886,9 @@ impl PrototypeSetupSequenceDetector {
 
     #[inline]
     pub unsafe fn DetectSequence(this: *mut Self, cache_state: *mut LiftoffAssembler_CacheState) -> bool {
+        // Look back: we must just have gotten two i32 constants (probably via
+        // i32.const, but as long as they're on the value stack we don't care
+        // how they got there).
         let start1 = SmallVector_LiftoffVarState_be21::end(&raw mut (*cache_state).stack_state.base).offset(-2)
             as *const LiftoffVarState;
         if !(*start1).is_const() {
@@ -1021,8 +1045,12 @@ impl PrototypeSetupSequenceDetector {
             if length > segment_length.wrapping_sub(start) {
                 return false;
             }
-        } else if segment_index >= (*(*this).module_).num_declared_data_segments {
-            return false;
+        } else {
+            if segment_index >= (*(*this).module_).num_declared_data_segments {
+                return false;
+            }
+            // We can't inspect the segment yet, because it comes after the code
+            // section and we might be streaming.
         }
         if length > WasmArray::MaxLength(element_type.base.value_kind_size() as u32) as u32 {
             return false;
@@ -1036,7 +1064,7 @@ impl PrototypeSetupSequenceDetector {
         if Decoder::consume_u8(this as *mut Decoder, c"uint8_t".as_ptr()) as i32 != kExprI32Const as i32 {
             return false;
         }
-        *record = Decoder::consume_i32v(this as *mut Decoder, *PrototypeSetupSequenceDetector_kNoTrace.p()) as u32;
+        *record = Decoder::consume_i32v(this as *mut Decoder, *PrototypeSetupSequenceDetector_kNoTrace.p()) as u32; // Constant value.
         true
     }
 
@@ -1103,13 +1131,13 @@ pub struct LiftoffCompiler {
     pub return_label_: Label,
     pub return_label_state_: LiftoffAssembler_CacheState,
     pub falls_through_to_implicit_return_: bool,
-    // Used for merging code generation of subsequent operations (via look-ahead).
-    // Set by the first opcode, reset by the second.
+    /// Used for merging code generation of subsequent operations (via look-ahead).
+    /// Set by the first opcode, reset by the second.
     pub outstanding_op_: WasmOpcode,
-    // End of a longer optimized sequence identified via lookahead. Is nullptr
-    // when we're not currently in the middle of such a sequence.
+    /// End of a longer optimized sequence identified via lookahead. Is nullptr
+    /// when we're not currently in the middle of such a sequence.
     pub prototype_setup_end_: *mut LiftoffCompiler_FastPathEndState,
-    // {supported_types_} is updated in {MaybeBailoutForUnsupportedType}.
+    /// {supported_types_} is updated in {MaybeBailoutForUnsupportedType}.
     pub supported_types_: EnumSet<u8, i32>,
     pub descriptor_: *mut CallDescriptor,
     pub env_: *mut CompilationEnv,
@@ -1118,52 +1146,52 @@ pub struct LiftoffCompiler {
     pub for_debugging_: ForDebugging,
     pub bailout_reason_: LiftoffBailoutReason,
     pub func_index_: i32,
-    // For both OOL code lists, the OutOfLineCode objects themselves are placed
-    // in the zone directly, to prevent them from moving, so that pointers to
-    // their contained Labels are stable.
+    /// For both OOL code lists, the OutOfLineCode objects themselves are placed
+    /// in the zone directly, to prevent them from moving, so that pointers to
+    /// their contained Labels are stable.
     pub out_of_line_code_: ZoneVector<*mut LiftoffCompiler_OutOfLineCode>,
     pub out_of_line_code_without_safepoints_: ZoneVector<*mut LiftoffCompiler_OutOfLineCode>,
     pub source_position_table_builder_: SourcePositionTableBuilder,
     pub trapping_instructions_: ZoneVector<TrappingInstructionData>,
-    // Zone used to store information during compilation. The result will be
-    // stored independently, such that this zone can die together with the
-    // LiftoffCompiler after compilation.
+    /// Zone used to store information during compilation. The result will be
+    /// stored independently, such that this zone can die together with the
+    /// LiftoffCompiler after compilation.
     pub zone_: *mut Zone,
     pub safepoint_table_builder_: SafepointTableBuilder,
-    // The pc offset of the instructions to reserve the stack frame. Needed to
-    // patch the actually needed stack size in the end.
+    /// The pc offset of the instructions to reserve the stack frame. Needed to
+    /// patch the actually needed stack size in the end.
     pub pc_offset_stack_frame_construction_: u32,
-    // For emitting breakpoint, we store a pointer to the position of the next
-    // breakpoint, and a pointer after the list of breakpoints as end marker.
-    // A single breakpoint at offset 0 indicates that we should prepare the
-    // function for stepping by flooding it with breakpoints.
+    /// For emitting breakpoint, we store a pointer to the position of the next
+    /// breakpoint, and a pointer after the list of breakpoints as end marker.
+    /// A single breakpoint at offset 0 indicates that we should prepare the
+    /// function for stepping by flooding it with breakpoints.
     pub next_breakpoint_ptr_: *const i32,
     pub next_breakpoint_end_: *const i32,
-    // Manages code coverage instrumentation.
+    /// Manages code coverage instrumentation.
     pub coverage_instrumentation_: unique_ptr_3f92,
-    // Introduce dead breakpoints to ensure that the calculation of the return
-    // address in OSR is correct when active frames are paused at removed
-    // breakpoints.
+    /// Introduce dead breakpoints to ensure that the calculation of the return
+    /// address in OSR is correct when active frames are paused at removed
+    /// breakpoints.
     pub next_dead_breakpoint_ptr_: *const i32,
     pub next_dead_breakpoint_end_: *const i32,
-    // Remember whether the did function-entry break checks (for "hook on function
-    // call" and "break on entry" a.k.a. instrumentation breakpoint). This happens
-    // at the first breakable opcode in the function (if compiling for debugging).
+    /// Remember whether the did function-entry break checks (for "hook on function
+    /// call" and "break on entry" a.k.a. instrumentation breakpoint). This happens
+    /// at the first breakable opcode in the function (if compiling for debugging).
     pub did_function_entry_break_checks_: bool,
     pub handlers_: ZoneVector<LiftoffCompiler_HandlerInfo>,
     pub handler_table_offset_: i32,
-    // Current number of exception refs on the stack.
+    /// Current number of exception refs on the stack.
     pub num_exceptions_: i32,
-    // Updated during compilation on every "call", "call_indirect", and "call_ref"
-    // instruction.
-    // Holds the call target, or for "call_indirect" and "call_ref" the sentinels
-    // {FunctionTypeFeedback::kCallIndirect} / {FunctionTypeFeedback::kCallRef}.
-    // After compilation, this is transferred into {WasmModule::type_feedback}.
+    /// Updated during compilation on every "call", "call_indirect", and "call_ref"
+    /// instruction.
+    /// Holds the call target, or for "call_indirect" and "call_ref" the sentinels
+    /// {FunctionTypeFeedback::kCallIndirect} / {FunctionTypeFeedback::kCallRef}.
+    /// After compilation, this is transferred into {WasmModule::type_feedback}.
     pub encountered_call_instructions_: vector_BigO,
-    // Pointer to information passed from the fuzzer. The pointer will be
-    // embedded in generated code, which will update the value at runtime.
+    /// Pointer to information passed from the fuzzer. The pointer will be
+    /// embedded in generated code, which will update the value at runtime.
     pub max_steps_: *mut i32,
-    // Information for deopt'ed code.
+    /// Information for deopt'ed code.
     pub deopt_info_bytecode_offset_: u32,
     pub deopt_location_kind_: LocationKindForDeopt,
     pub frame_description_: unique_ptr_LiftoffFrameDescriptionForDeopt,
@@ -1181,16 +1209,16 @@ impl LiftoffCompiler {
         LiftoffAssembler::dtor(&raw mut (*this).asm_);
     }
 
-    // Some constants for tier-up checks.
-    // In general we use the number of executed machine code bytes as an estimate
-    // of how much time was spent in this function.
-    // - {kTierUpCostForCheck} is the cost for checking for the tier-up itself,
-    //   which is added to the PC distance on every tier-up check. This cost is
-    //   for loading the tiering budget, subtracting from one entry in the array,
-    //   and the conditional branch if the value is negative.
-    // - {kTierUpCostForFunctionEntry} reflects the cost for calling the frame
-    //   setup stub in the function prologue (the time is spent in another code
-    //   object and hence not reflected in the PC distance).
+    /// Some constants for tier-up checks.
+    /// In general we use the number of executed machine code bytes as an estimate
+    /// of how much time was spent in this function.
+    /// - {kTierUpCostForCheck} is the cost for checking for the tier-up itself,
+    ///   which is added to the PC distance on every tier-up check. This cost is
+    ///   for loading the tiering budget, subtracting from one entry in the array,
+    ///   and the conditional branch if the value is negative.
+    /// - {kTierUpCostForFunctionEntry} reflects the cost for calling the frame
+    ///   setup stub in the function prologue (the time is spent in another code
+    ///   object and hence not reflected in the PC distance).
     pub const kTierUpCostForCheck: i32 = 20;
 
     pub const kTierUpCostForFunctionEntry: i32 = 40;
@@ -1255,7 +1283,7 @@ pub struct LiftoffCompiler_Control {
     pub label_state: LiftoffAssembler_CacheState,
     pub label: MovableLabel,
     pub try_info: *mut LiftoffCompiler_TryInfo,
-    // Number of exceptions on the stack below this control.
+    /// Number of exceptions on the stack below this control.
     pub num_exceptions: i32,
 }
 
@@ -1340,8 +1368,8 @@ impl LiftoffCompiler_MostlySmallValueKindSig_MakeKinds_Lambda {
     pub unsafe fn call(this: *const Self, type_: ValueType) -> ValueKind { type_.base.kind() }
 }
 
-// For debugging, we need to spill registers before a trap or a stack check to
-// be able to inspect them.
+/// For debugging, we need to spill registers before a trap or a stack check to
+/// be able to inspect them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffCompiler_SpilledRegistersForInspection {
@@ -1389,7 +1417,7 @@ pub struct LiftoffCompiler_OutOfLineCode {
     pub cached_mem_start: Register,
     pub cached_mem_index: i32,
     pub safepoint_info: *mut LiftoffCompiler_OutOfLineSafepointInfo,
-    // These two pointers will only be used for debug code:
+    /// These two pointers will only be used for debug code:
     pub spilled_registers: *mut LiftoffCompiler_SpilledRegistersForInspection,
     pub debug_sidetable_entry_builder: *mut DebugSideTableBuilder_EntryBuilder,
 }
@@ -1412,7 +1440,7 @@ impl LiftoffCompiler_OutOfLineCode {
         }
     }
 
-    // Named constructors, adding the allocated object to {list}:
+    /// Named constructors, adding the allocated object to {list}:
     #[inline]
     pub unsafe fn Trap(
         zone: *mut Zone,
@@ -1557,6 +1585,7 @@ impl LiftoffCompiler {
             &raw mut (*this).out_of_line_code_,
             4,
         );
+        // If there are no breakpoints, both pointers should be nullptr.
         if (*v8_flags.p()).wasm_code_coverage.to_bool() {
             unique_ptr_3f92::__Cr_op_assign_T_93b4f(
                 &raw mut (*this).coverage_instrumentation_,
@@ -1781,6 +1810,17 @@ impl LiftoffCompiler_ParameterProcessor {
         (*this).input_idx_ = Self::kFirstInputIdx;
         while Self::NextParam(this) {
             let mut reg = Self::LoadToReg(this, (*this).param_regs_);
+            // The sandbox's function signature checks don't care to distinguish
+            // i32 and i64 primitives. That's usually fine, but in a few cases
+            // i32 parameters with non-zero upper halves can violate security-
+            // relevant invariants, so we explicitly clear them here.
+            // 'clear_i32_upper_half' is empty on LoongArch64, MIPS64 and riscv64,
+            // because they will explicitly zero-extend their lower halves before
+            // using them for memory accesses anyway.
+            // In addition, the generic js-to-wasm wrapper does a sign-extension
+            // of i32 parameters, so clearing the upper half is required for
+            // correctness in this case.
+
             if (*this).kind_ == kI32 && (*this).location_.IsRegister() {
                 LiftoffAssembler::clear_i32_upper_half(&raw mut (*(*this).compiler_).asm_, reg.gp());
             }
@@ -1864,7 +1904,7 @@ impl LiftoffCompiler_ParameterProcessor {
         reg
     }
 
-    // Input 0 is the code target, 1 is the instance data.
+    /// Input 0 is the code target, 1 is the instance data.
     pub const kFirstInputIdx: u32 = 2;
 }
 
@@ -1947,6 +1987,8 @@ impl LiftoffCompiler {
         if budget_used > max_budget_use {
             budget_used = max_budget_use;
         }
+        // We should always decrement the budget, and we don't expect integer
+        // overflows in the budget calculation.
         let spilled_regs: *mut LiftoffCompiler_SpilledRegistersForInspection =
             std::ptr::null_mut::<LiftoffCompiler_SpilledRegistersForInspection>();
         let safepoint_info = Zone::internal_New_T_102_41a51::<LiftoffCompiler_OutOfLineSafepointInfo>(
@@ -2086,6 +2128,7 @@ impl LiftoffCompiler {
             return;
         }
         // Input 0 is the call target, the trusted instance data is at 1.
+        // Check that {kWasmImplicitArgRegister} matches our call descriptor.
         LiftoffAssembler_CacheState::SetInstanceCacheRegister(
             LiftoffAssembler::cache_state(&raw mut (*this).asm_),
             kWasmImplicitArgRegister,
@@ -2149,6 +2192,7 @@ impl LiftoffCompiler {
             let mut param_idx = num_params;
             while param_idx < LiftoffAssembler::num_locals(&raw const (*this).asm_) {
                 let kind = LiftoffAssembler::local_kind(&raw mut (*this).asm_, param_idx);
+                // Anything which is not i32, i64, f32, or f64 requires spilling.
                 LiftoffAssembler::PushConstant(&raw mut (*this).asm_, kind, 0);
                 param_idx = param_idx.wrapping_add(1);
             }
@@ -2162,6 +2206,8 @@ impl LiftoffCompiler {
         if (*this).for_debugging_ != 0 {
             LiftoffAssembler::ResetOSRTarget(&raw mut (*this).asm_);
             if !(*this).max_steps_.is_null() {
+                // Generate the single OOL code to jump to if {max_steps_} have been
+                // executed.
                 // This trap is never intercepted (e.g. by a debugger), so we do not
                 // need safepoint information (which would be difficult to compute if
                 // the OOL code is shared).
@@ -2197,7 +2243,9 @@ impl LiftoffCompiler {
             )
             .gp();
             let instance = LiftoffRegList::set(&raw mut pinned, Self::LoadInstanceIntoRegister(this, pinned, scratch));
+            // Load the map.
             MacroAssembler::LoadMap(&raw mut (*this).asm_ as *mut MacroAssembler, scratch, instance);
+            // Load the instance type.
             LiftoffAssembler::Load(
                 &raw mut (*this).asm_,
                 LiftoffRegister::new_Register(scratch),
@@ -2259,6 +2307,7 @@ impl LiftoffCompiler {
                     &raw mut (*(*ool).spilled_registers).entries,
                 ),
             ) {
+                // We should not push and spill the same register.
                 LiftoffAssembler::Spill_i32_LiftoffRegister_ValueKind(
                     &raw mut (*this).asm_,
                     (*entry).offset,
@@ -2438,6 +2487,8 @@ impl LiftoffCompiler {
             ZoneVector::<*mut LiftoffCompiler_OutOfLineCode>::begin(&raw mut (*this).out_of_line_code_),
             ZoneVector::<*mut LiftoffCompiler_OutOfLineCode>::end(&raw mut (*this).out_of_line_code_),
         ) {
+            // For correctness and security, it's not a big deal if we put an OOL
+            // entry into the wrong list, but memory efficiency would suffer.
             Self::GenerateOutOfLineCode(this, ool);
         }
         // Group all OOL blocks without safepoint information at the end, so that
@@ -2450,6 +2501,8 @@ impl LiftoffCompiler {
                 &raw mut (*this).out_of_line_code_without_safepoints_,
             ),
         ) {
+            // For correctness and security, it's not a big deal if we put an OOL
+            // entry into the wrong list, but memory efficiency would suffer.
             Self::GenerateOutOfLineCode(this, ool);
         }
         LiftoffAssembler::PatchPrepareStackFrame(
@@ -2515,6 +2568,7 @@ impl LiftoffCompiler {
         }
     }
 
+    /// Load the length of a string, which will be used as steps.
     #[inline(always)]
     pub unsafe fn FuzzerChargeStringLength(
         this: *mut Self,
@@ -2529,6 +2583,8 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
+        // is_signed
+        // trapping
         Self::LoadObjectField(
             this,
             decoder,
@@ -2544,6 +2600,7 @@ impl LiftoffCompiler {
         Self::FuzzerChargeSteps_LiftoffRegister(this, decoder, length_reg, kI32, pinned);
     }
 
+    /// Use steps in `steps_reg` with value kind `kind`.
     #[inline(always)]
     pub unsafe fn FuzzerChargeSteps_LiftoffRegister(
         this: *mut Self,
@@ -2563,6 +2620,7 @@ impl LiftoffCompiler {
         Self::CheckMaxSteps(this, decoder, steps_done, pinned);
     }
 
+    /// Load steps from stack position `stack_idx`.
     #[inline(always)]
     pub unsafe fn FuzzerChargeSteps(
         this: *mut Self,
@@ -2585,6 +2643,8 @@ impl LiftoffCompiler {
         Self::FuzzerChargeSteps_LiftoffRegister(this, decoder, reg, kind, pinned);
     }
 
+    /// This is the bottlenectk that all other functions above call in order to
+    /// perform the actual check.
     #[inline(never)]
     pub unsafe fn CheckMaxSteps(
         this: *mut Self,
@@ -2610,6 +2670,8 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
         opcode: WasmOpcode,
     ) {
+        // If OSR is triggered during a builtin call, it must be consumed by
+        // {MaybeOSR} before the next instruction.
         LiftoffAssembler::AssertOSREmpty(&raw mut (*this).asm_);
         if (*v8_flags.p()).wasm_code_coverage.to_bool() && opcode != kExprLoop {
             // Coverage instrumention for 'loop' instructions is emitted in Loop().
@@ -2651,6 +2713,7 @@ impl LiftoffCompiler {
         let mut has_breakpoint = false;
         if !(*this).next_breakpoint_ptr_.is_null() {
             if *(*this).next_breakpoint_ptr_ == 0 {
+                // A single breakpoint at offset 0 indicates stepping.
                 has_breakpoint = true;
             } else {
                 while (*this).next_breakpoint_ptr_ != (*this).next_breakpoint_end_
@@ -2680,6 +2743,7 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
             .gp();
+            // Check the "hook on function call" flag. If set, trigger a break.
             LiftoffAssembler::LoadFromInstance(
                 &raw mut (*this).asm_,
                 flag,
@@ -2715,6 +2779,7 @@ impl LiftoffCompiler {
                     no_reg,
                     frozen,
                 );
+                // Check if we should stop on "script entry".
                 LiftoffAssembler::LoadFromInstance(
                     &raw mut (*this).asm_,
                     flag,
@@ -2751,6 +2816,10 @@ impl LiftoffCompiler {
         if has_breakpoint {
             Self::EmitBreakpoint(this, decoder);
         } else if has_dead_breakpoint {
+            // A frame is paused at this position, but the breakpoint was removed.
+            // Adding a dead breakpoint here ensures that the source position exists,
+            // and that the offset to the return address is the same as in the old
+            // code.
             let mut cont = Label::new();
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut cont);
             Self::EmitBreakpoint(this, decoder);
@@ -2794,7 +2863,10 @@ impl LiftoffCompiler {
                 WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_at(decoder, 0)
                     as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
             )
-        {}
+        {
+            // Decoder stack and liftoff stack have to be in sync if current code
+            // path is reachable.
+        }
         // Add a single check, so that the fast path can be inlined while
         // {EmitDebuggingInfo} stays outlined.
         if (*this).for_debugging_ != 0 {
@@ -2853,8 +2925,18 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
         loop_: *mut LiftoffCompiler_Control,
     ) {
+        // Before entering a loop, spill all locals to the stack, in order to free
+        // the cache registers, and to avoid unnecessarily reloading stack values
+        // into registers at branches.
+        //
+        // Note: We experimented with implementing better strategies here, involving
+        // pre-analysis of the function, to eliminate redundant per-iteration
+        // reloads of loop-invariant locals. But the added complexity did not
+        // significantly improve performance; the current strategy works well enough
+        // and a pre-pass is not worth it.
         LiftoffAssembler::SpillLocals(&raw mut (*this).asm_);
         LiftoffAssembler::SpillLoopArgs(&raw mut (*this).asm_, (*loop_).base.start_merge.arity as i32);
+        // Loop labels bind at the beginning of the block.
         Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*loop_).label));
         // Save the current cache state for the merge when jumping to this loop.
         LiftoffAssembler_CacheState::Split(
@@ -2883,7 +2965,7 @@ impl LiftoffCompiler {
         Self::PushControl(this, block);
     }
 
-    // Load the property in {kReturnRegister0}.
+    /// Load the property in {kReturnRegister0}.
     #[inline]
     pub unsafe fn GetExceptionProperty(
         this: *mut Self,
@@ -2925,6 +3007,8 @@ impl LiftoffCompiler {
         values: base_Vector_02473<ValueBase_NoValidationTag>,
     ) {
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*block).label));
+        // This is the last use of this label. Reuse the field for the label of the
+        // next catch block, and jump there if the tag does not match.
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut (*(*block).try_info).catch_label);
         Label::Unuse(&raw mut (*(*block).try_info).catch_label);
         Label::UnuseNear(&raw mut (*(*block).try_info).catch_label);
@@ -3019,6 +3103,9 @@ impl LiftoffCompiler {
                 let mut uncaught = Label::new();
                 LiftoffAssembler_CacheState::Split(initial_state, LiftoffAssembler::cache_state(&raw mut (*this).asm_));
                 let state_merged_explicitly = FreezeCacheState::new(&raw mut (*this).asm_);
+                // If the tag is undefined, this is not a wasm exception. Go to a
+                // different block to process the JS exception. Otherwise compare it
+                // with the expected tag.
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm_,
                     kEqual,
@@ -3068,8 +3155,12 @@ impl LiftoffCompiler {
                 // block?
                 let exception = LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 0, pinned);
                 LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, exception);
+                // The exception is now on the stack twice: once as an implicit operand
+                // for rethrow, and once as the "unpacked" value.
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, end_state);
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
+                // Case 3: Either a wasm exception with a mismatching tag, or a JS
+                // exception but the expected tag is not JSTag.
                 Assembler::bind(&raw mut (*this).asm_.base, &raw mut uncaught);
                 LiftoffAssembler_CacheState::Steal(LiftoffAssembler::cache_state(&raw mut (*this).asm_), initial_state);
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_state);
@@ -3089,6 +3180,8 @@ impl LiftoffCompiler {
                 caught_tag.gp(),
                 frozen,
             );
+            // The tags don't match, merge the current state into the catch state
+            // and jump to the next handler.
             LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_state);
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_label);
             Assembler::bind(&raw mut (*this).asm_.base, &raw mut caught);
@@ -3237,6 +3330,8 @@ impl LiftoffCompiler {
         catch_case: *const CatchCase,
         values: base_Vector_02473<ValueBase_NoValidationTag>,
     ) {
+        // This is the last use of this label. Reuse the field for the label of the
+        // next catch block, and jump there if the tag does not match.
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut (*(*block).try_info).catch_label);
         Label::Unuse(&raw mut (*(*block).try_info).catch_label);
         Label::UnuseNear(&raw mut (*(*block).try_info).catch_label);
@@ -3347,6 +3442,9 @@ impl LiftoffCompiler {
                 let mut uncaught = Label::new();
                 LiftoffAssembler_CacheState::Split(initial_state, LiftoffAssembler::cache_state(&raw mut (*this).asm_));
                 let state_merged_explicitly = FreezeCacheState::new(&raw mut (*this).asm_);
+                // If the tag is undefined, this is not a wasm exception. Go to a
+                // different block to process the JS exception. Otherwise compare it
+                // with the expected tag.
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm_,
                     kEqual,
@@ -3365,6 +3463,7 @@ impl LiftoffCompiler {
                     caught_tag.gp(),
                     state_merged_explicitly,
                 );
+                // Case 1: A wasm exception with a matching tag.
                 Self::GetExceptionValues(
                     this,
                     decoder,
@@ -3389,10 +3488,18 @@ impl LiftoffCompiler {
                     js_tag.gp(),
                     state_merged_explicitly,
                 );
+                // Case 2: A JS exception, and the expected tag is JSTag.
+                // TODO(thibaudm): Can we avoid some state splitting/stealing by
+                // reserving this register earlier and not modifying the state in this
+                // block?
                 let exception = LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 0, pinned);
                 LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRefNull, exception);
+                // The exception is now on the stack twice: once as an implicit operand
+                // for rethrow, and once as the "unpacked" value.
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, end_state);
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
+                // Case 3: Either a wasm exception with a mismatching tag, or a JS
+                // exception but the expected tag is not JSTag.
                 Assembler::bind(&raw mut (*this).asm_.base, &raw mut uncaught);
                 LiftoffAssembler_CacheState::Steal(LiftoffAssembler::cache_state(&raw mut (*this).asm_), initial_state);
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_state);
@@ -3412,6 +3519,8 @@ impl LiftoffCompiler {
                 caught_tag.gp(),
                 frozen,
             );
+            // The tags don't match, merge the current state into the catch state
+            // and jump to the next handler.
             LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_state);
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut (*(*block).try_info).catch_label);
             Assembler::bind(&raw mut (*this).asm_.base, &raw mut caught);
@@ -3426,6 +3535,7 @@ impl LiftoffCompiler {
             );
         }
         if (*catch_case).kind == kCatchRef {
+            // Append the exception on the operand stack.
             let rc = reg_class_for(kRefNull);
             let reg = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, rc, pinned);
             LiftoffAssembler::Fill(&raw mut (*this).asm_, reg, exn.offset(), kRefNull);
@@ -3477,7 +3587,7 @@ impl LiftoffCompiler {
         Self::EmitLandingPad(this, decoder, pc_offset);
     }
 
-    // LINT.IfChange
+    /// LINT.IfChange
     #[inline]
     pub unsafe fn ContNew(
         this: *mut Self,
@@ -3494,6 +3604,8 @@ impl LiftoffCompiler {
             Self::unsupported(this, decoder, kWasmfx, c"unimplemented Liftoff instruction: cont.new".as_ptr());
         }
     }
+
+    // LINT.ThenChange(/test/mjsunit/wasm/compilation-hints/hints-and-deopts.js)
 
     #[inline]
     pub unsafe fn ContBind(
@@ -3542,6 +3654,7 @@ impl LiftoffCompiler {
         cont: *mut ValueBase_NoValidationTag,
         tag_params: *mut ValueBase_NoValidationTag,
     ) {
+        // "Resume" bails out before this can be reached.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -3630,8 +3743,8 @@ impl LiftoffCompiler {
         }
     }
 
-    // Before emitting the conditional branch, {will_freeze} will be initialized
-    // to prevent cache state changes in conditionally executed code.
+    /// Before emitting the conditional branch, {will_freeze} will be initialized
+    /// to prevent cache state changes in conditionally executed code.
     #[inline]
     pub unsafe fn JumpIfFalse(
         this: *mut Self,
@@ -3783,9 +3896,12 @@ impl LiftoffCompiler {
             if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::reachable(
                 c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
             ) {
+                // Merge the if state into the end state.
                 LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*c).label_state);
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*c).label));
             }
+            // Merge the else state into the end state. Set this state as the current
+            // state first so helper functions know which registers are in use.
             Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*(*c).else_state).label));
             LiftoffAssembler_CacheState::Steal(
                 LiftoffAssembler::cache_state(&raw mut (*this).asm_),
@@ -3799,6 +3915,9 @@ impl LiftoffCompiler {
         } else if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::reachable(
             c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
         ) {
+            // No merge yet at the end of the if, but we need to create a merge for
+            // the both arms of this if. Thus init the merge point from the current
+            // state, then merge the else state into that.
             {
                 rt::local!(t_1, LiftoffAssembler_CacheState);
                 LiftoffAssembler::MergeIntoNewState(
@@ -3812,6 +3931,8 @@ impl LiftoffCompiler {
                 LiftoffAssembler_CacheState::wasm_op_assign_CacheState_ref_29966(&raw mut (*c).label_state, t_1);
             }
             LiftoffAssembler::emit_jump(&raw mut (*this).asm_, MovableLabel::get(&raw mut (*c).label));
+            // Merge the else state into the end state. Set this state as the current
+            // state first so helper functions know which registers are in use.
             Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*(*c).else_state).label));
             LiftoffAssembler_CacheState::Steal(
                 LiftoffAssembler::cache_state(&raw mut (*this).asm_),
@@ -3823,6 +3944,7 @@ impl LiftoffCompiler {
                 &raw mut (*c).label_state,
             );
         } else {
+            // No merge needed, just continue with the else state.
             Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*(*c).else_state).label));
             LiftoffAssembler_CacheState::Steal(
                 LiftoffAssembler::cache_state(&raw mut (*this).asm_),
@@ -3843,6 +3965,7 @@ impl LiftoffCompiler {
                     c as *mut wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
                 )
             {
+                // Drop the implicit exception ref.
                 LiftoffAssembler::DropExceptionValueAtOffset(
                     &raw mut (*this).asm_,
                     LiftoffAssembler::num_locals(&raw const (*this).asm_)
@@ -3850,6 +3973,7 @@ impl LiftoffCompiler {
                         .wrapping_add((*c).num_exceptions as u32) as i32,
                 );
             }
+            // Else we did not enter the catch state, continue with the current state.
         } else {
             if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::reachable(
                 c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
@@ -3887,6 +4011,7 @@ impl LiftoffCompiler {
         if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::is_loop(
             c as *const wasm_ControlBase_e00a7<ValueBase_NoValidationTag>,
         ) {
+            // A loop just falls through.
             return;
         }
         if wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::is_onearmed_if(
@@ -3914,14 +4039,16 @@ impl LiftoffCompiler {
                 LiftoffAssembler::cache_state(&raw mut (*this).asm_),
                 &raw mut (*c).label_state,
             );
+        } else {
+            // No merge, just continue with our current state.
         }
         if !(*MovableLabel::get(&raw mut (*c).label)).is_bound() {
             Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut (*c).label));
         }
     }
 
-    // Call a C function (with default C calling conventions). Returns the
-    // register holding the result if any.
+    /// Call a C function (with default C calling conventions). Returns the
+    /// register holding the result if any.
     #[inline]
     pub unsafe fn GenerateCCall(
         this: *mut Self,
@@ -3946,6 +4073,7 @@ impl LiftoffCompiler {
         args: initializer_list<LiftoffVarState>,
         ext_ref: ExternalReference,
     ) {
+        // Before making a call, spill all cache registers.
         LiftoffAssembler::SpillAllRegisters(&raw mut (*this).asm_);
         // Store arguments on our stack, then align the stack for calling to C.
         let mut param_bytes: i32 = 0;
@@ -3975,8 +4103,8 @@ impl LiftoffCompiler {
         LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda::<N>::call(&raw const fn_, args, args_3);
     }
 
-    // Convert {LiftoffRegister} to {AssemblerRegisterConverter}, other types stay
-    // unchanged.
+    /// Convert {LiftoffRegister} to {AssemblerRegisterConverter}, other types stay
+    /// unchanged.
     #[inline]
     pub unsafe fn ConvertAssemblerArg<T: Copy>(this: *mut Self, t: T) -> T { t }
 
@@ -3986,9 +4114,9 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn EmitUnOp<const src_kind: u8>(
+    pub unsafe fn EmitUnOp<const SRC_KIND: u8>(
         this: *mut Self,
-        fn_: LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<src_kind>,
+        fn_: LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<SRC_KIND>,
     ) {
         let src_rc = kFpReg;
         let result_rc = kFpReg;
@@ -4010,12 +4138,12 @@ impl LiftoffCompiler {
                 LiftoffRegList::new(),
             )
         };
-        Self::CallEmitFn::<src_kind>(this, fn_, dst, src);
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, src_kind, dst);
+        Self::CallEmitFn::<SRC_KIND>(this, fn_, dst, src);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, SRC_KIND, dst);
     }
 
     #[inline]
-    pub unsafe fn local_EmitUnOp_member_2625_d33ab<const src_kind: u8>(this: *mut Self, fn_: rt::MemberFn) {
+    pub unsafe fn local_EmitUnOp_member_2625_d33ab<const SRC_KIND: u8>(this: *mut Self, fn_: rt::MemberFn) {
         let src_rc = kFpReg;
         let result_rc = kFpReg;
         let src = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new());
@@ -4037,11 +4165,11 @@ impl LiftoffCompiler {
             )
         };
         Self::CallEmitFn_member_80c0(this, fn_, dst, src);
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, src_kind, dst);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, SRC_KIND, dst);
     }
 
     #[inline]
-    pub unsafe fn local_EmitUnOp_member_2625_ec5f5<const N: u8, const M: u8, const result_kind: u8>(
+    pub unsafe fn local_EmitUnOp_member_2625_ec5f5<const N: u8, const M: u8, const RESULT_KIND: u8>(
         this: *mut Self,
         fn_: rt::MemberFn,
     ) {
@@ -4066,25 +4194,25 @@ impl LiftoffCompiler {
             )
         };
         Self::CallEmitFn_member_38c2(this, fn_, dst, src);
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, result_kind, dst);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, RESULT_KIND, dst);
     }
 
     #[inline]
-    pub unsafe fn EmitFloatUnOpWithCFallback<const kind: u8>(
+    pub unsafe fn EmitFloatUnOpWithCFallback<const KIND: u8>(
         this: *mut Self,
         emit_fn: rt::MemberFn,
         fallback_fn: Option<unsafe fn() -> ExternalReference>,
     ) {
         let emit_with_c_fallback =
-            LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda::<kind> { this_: this, emit_fn, fallback_fn };
-        Self::EmitUnOp::<kind>(this, emit_with_c_fallback);
+            LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda::<KIND> { this_: this, emit_fn, fallback_fn };
+        Self::EmitUnOp::<KIND>(this, emit_with_c_fallback);
     }
 
     #[inline]
     pub unsafe fn local_EmitTypeConversion_WasmFullDecoder_NoValidationTag_LiftoffCompiler_8d26f<
         const N: u8,
         const M: u8,
-        const dst_kind: u8,
+        const DST_KIND: u8,
     >(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
@@ -4118,7 +4246,7 @@ impl LiftoffCompiler {
         __Cr___optional_destruct_base_48189::<LiftoffCompiler_OolTrapLabel>::reset(
             &raw mut trap.base.base.base.base.base.base,
         );
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, dst_kind, dst);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, DST_KIND, dst);
     }
 
     #[inline]
@@ -4169,7 +4297,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn local_EmitBinOp_member_2909_4891f<const src_kind: u8>(this: *mut Self, fn_: rt::MemberFn) {
+    pub unsafe fn local_EmitBinOp_member_2909_4891f<const SRC_KIND: u8>(this: *mut Self, fn_: rt::MemberFn) {
         let rhs = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new());
         let lhs = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new_LiftoffRegister(rhs));
         let dst: LiftoffRegister = if local_LiftoffCompiler_EmitBinOp_src_rc_2910_fd915
@@ -4192,7 +4320,7 @@ impl LiftoffCompiler {
             )
         };
         Self::CallEmitFn_member_ae85(this, fn_, dst, lhs, rhs);
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, src_kind, dst);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, SRC_KIND, dst);
     }
 
     #[inline]
@@ -4256,7 +4384,7 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn local_EmitBinOp_member_2909_fdb21<const N: u8, const M: u8, const src_kind: u8>(
+    pub unsafe fn local_EmitBinOp_member_2909_fdb21<const N: u8, const M: u8, const SRC_KIND: u8>(
         this: *mut Self,
         fn_: rt::MemberFn,
     ) {
@@ -4276,11 +4404,11 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, M, LiftoffRegList::new())
         };
         Self::CallEmitFn_member_4e58(this, fn_, dst, lhs, rhs);
-        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, src_kind, dst);
+        LiftoffAssembler::PushRegister(&raw mut (*this).asm_, SRC_KIND, dst);
     }
 
     #[inline]
-    pub unsafe fn EmitI32CmpOp<const opcode: u32>(
+    pub unsafe fn EmitI32CmpOp<const OPCODE: u32>(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
     ) {
@@ -4288,7 +4416,7 @@ impl LiftoffCompiler {
             || Decoder::lookahead(decoder as *mut Decoder, 1, kExprIf as u8))
             && (*this).for_debugging_ == 0
         {
-            (*this).outstanding_op_ = opcode;
+            (*this).outstanding_op_ = OPCODE;
             return;
         }
         Self::local_EmitBinOp_EmitFnWithFirstArg_member_Condition_2909_8492f(
@@ -4299,7 +4427,7 @@ impl LiftoffCompiler {
                     LiftoffAssembler::emit_i32_set_cond_plain
                         as unsafe fn(*mut LiftoffAssembler, Condition, u8, u8, u8),
                 ),
-                GetCompareCondition(opcode),
+                GetCompareCondition(OPCODE),
             ),
         );
     }
@@ -4921,8 +5049,8 @@ impl LiftoffCompiler {
     }
 }
 
-// Wrap a {LiftoffRegister} with implicit conversions to {Register} and
-// {DoubleRegister}.
+/// Wrap a {LiftoffRegister} with implicit conversions to {Register} and
+/// {DoubleRegister}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffCompiler_AssemblerRegisterConverter {
@@ -5145,13 +5273,13 @@ impl LiftoffCompiler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<const kind: u8> {
+pub struct LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<const KIND: u8> {
     pub this_: *mut LiftoffCompiler,
     pub emit_fn: rt::MemberFn,
     pub fallback_fn: Option<unsafe fn() -> ExternalReference>,
 }
 
-impl<const kind: u8> LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<kind> {
+impl<const KIND: u8> LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<KIND> {
     #[inline]
     pub unsafe fn call(this: *const Self, dst: LiftoffRegister, src: LiftoffRegister) {
         if (*this).emit_fn.get::<unsafe fn(*mut LiftoffAssembler, u8, u8) -> bool, _>(&raw mut (*(*this).this_).asm_)(
@@ -5166,9 +5294,9 @@ impl<const kind: u8> LiftoffCompiler_EmitFloatUnOpWithCFallback_Lambda<kind> {
             (*this).this_,
             &raw const dst,
             kVoid,
-            kind,
+            KIND,
             initializer_list::<LiftoffVarState> {
-                __begin_: &[LiftoffVarState::new_LiftoffRegister(kind, src, 0)] as *const [LiftoffVarState; 1]
+                __begin_: &[LiftoffVarState::new_LiftoffRegister(KIND, src, 0)] as *const [LiftoffVarState; 1]
                     as *const LiftoffVarState,
                 __size_: 1,
             },
@@ -5996,6 +6124,8 @@ impl LiftoffCompiler {
             },
             LiftoffRegList::new(),
         );
+        // As the value in the {null} register is only the tagged pointer part,
+        // we may only compare 32 bits, not the full pointer size.
         LiftoffAssembler::emit_i32_set_cond(
             &raw mut (*this).asm_,
             if opcode == kExprRefIsNull { kEqual } else { kNotEqual },
@@ -6402,6 +6532,8 @@ impl LiftoffCompiler {
             kExprI64Popcnt => {
                 Self::EmitUnOp_2_2_0_Lambda(this, LiftoffCompiler_UnOp_Lambda_2832 { this_: this });
             }
+            // We abuse ref.as_non_null, which isn't otherwise used in this switch, as
+            // a sentinel for the negation of ref.is_null.
             kExprRefIsNull | kExprRefAsNonNull => {
                 Self::EmitIsNull(this, opcode, (*value).type_);
             }
@@ -6533,6 +6665,7 @@ impl LiftoffCompiler_UnOp_Lambda_2832 {
             },
             ExternalReference::wasm_word64_popcnt(),
         );
+        // Now zero-extend the result to i64.
         LiftoffAssembler::emit_type_conversion(
             &raw mut (*(*this).this_).asm_,
             kExprI64UConvertI32,
@@ -7160,8 +7293,8 @@ pub const local_LiftoffCompiler_EmitBinOp_result_rc_2911_ea01f: RegClass = kFpRe
 pub const local_LiftoffCompiler_EmitBinOp_result_rc_2911_952bc: RegClass = kGpReg;
 
 impl LiftoffCompiler {
-    // We do not use EmitBinOp for Swizzle because in the no-avx case, we have the
-    // additional constraint that dst does not alias the mask.
+    /// We do not use EmitBinOp for Swizzle because in the no-avx case, we have the
+    /// additional constraint that dst does not alias the mask.
     #[inline]
     pub unsafe fn EmitI8x16Swizzle(this: *mut Self, relaxed: bool) {
         let mask = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new());
@@ -8357,6 +8490,8 @@ impl LiftoffCompiler {
         );
         match opcode {
             kExprI64Add128 => {
+                // TODO(491766259): Check if high sections are 0 constants and
+                // fall back to simpler add + set carry bit.
                 LiftoffAssembler::emit_i64_add128(
                     &raw mut (*this).asm_,
                     dest_low.gp(),
@@ -8540,6 +8675,7 @@ impl LiftoffCompiler {
         arg: *const ValueBase_NoValidationTag,
         result: *mut ValueBase_NoValidationTag,
     ) {
+        // The decoder only calls this function if the type is nullable.
         let mut pinned = LiftoffRegList::new();
         let obj = LiftoffRegList::set_LiftoffRegister(
             &raw mut pinned,
@@ -8594,10 +8730,10 @@ impl LiftoffCompiler {
 pub struct LiftoffCompiler_TraceFunctionExit {
     pub compiler_: *mut LiftoffCompiler,
     pub asm_: *mut LiftoffAssembler,
-    // Saving and unfreezing the current cache state to allow spills is safe
-    // because we're about to emit a function exit; callers who will see the
-    // restored cache state will only deal with control flow that didn't exit
-    // from the function.
+    /// Saving and unfreezing the current cache state to allow spills is safe
+    /// because we're about to emit a function exit; callers who will see the
+    /// restored cache state will only deal with control flow that didn't exit
+    /// from the function.
     pub saved_state_: SaveAndUnfreezeCacheState,
 }
 
@@ -8615,6 +8751,7 @@ impl LiftoffCompiler_TraceFunctionExit {
             LiftoffAssembler::cache_state((*this).asm_),
             (*compiler).zone_,
         );
+        // Before making the runtime call, spill all cache registers.
         LiftoffAssembler::SpillAllRegisters((*this).asm_);
         // Store the return value if there is exactly one. Multiple return values
         // are not handled yet.
@@ -8899,9 +9036,9 @@ impl LiftoffCompiler {
         .wrapping_sub(kHeapObjectTag);
     }
 
-    // Loads the tagged buffer (ByteArray or FixedArray) and the offset from that
-    // tagged address (no need to subtract kHeapObjectTag; this makes the
-    // generated code more compact).
+    /// Loads the tagged buffer (ByteArray or FixedArray) and the offset from that
+    /// tagged address (no need to subtract kHeapObjectTag; this makes the
+    /// generated code more compact).
     #[inline]
     pub unsafe fn GetBufferAndOffsetForImportedMutableGlobal(
         this: *mut Self,
@@ -8916,6 +9053,8 @@ impl LiftoffCompiler {
             Self::LoadInstanceIntoRegister(this, pinned, buffer),
             WasmTrustedInstanceData::kImportedMutableGlobalsBuffersOffset as i32,
         );
+        // Load the global-specific `FixedArray` from the
+        // `imported_mutable_globals_buffers` `FixedArray`.
         LiftoffAssembler::LoadTaggedPointer(
             &raw mut (*this).asm_,
             buffer,
@@ -8928,6 +9067,7 @@ impl LiftoffCompiler {
             std::ptr::null_mut::<u32>(),
             false,
         );
+        // Load the offset of the global within its buffer.
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             offset,
@@ -9502,6 +9642,11 @@ impl LiftoffCompiler {
                     WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
                     jump_distance,
                 );
+            } else {
+                // To estimate time spent in this function more accurately, we could
+                // increment the tiering budget on forward jumps. However, we don't
+                // know the jump distance yet; using a blanket value has been tried
+                // and found to not make a difference.
             }
         }
         if (*wasm_ControlBase_e00a7::<ValueBase_NoValidationTag>::br_merge(
@@ -9606,8 +9751,8 @@ impl LiftoffCompiler {
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut cont_false);
     }
 
-    // Generate a branch table case, potentially reusing previously generated
-    // stack transfer code.
+    /// Generate a branch table case, potentially reusing previously generated
+    /// stack transfer code.
     #[inline]
     pub unsafe fn GenerateBrCase(
         this: *mut Self,
@@ -9633,8 +9778,8 @@ impl LiftoffCompiler {
         }
     }
 
-    // Generate a branch table for input in [min, max).
-    // TODO(wasm): Generate a real branch table (like TF TableSwitch).
+    /// Generate a branch table for input in [min, max).
+    /// TODO(wasm): Generate a real branch table (like TF TableSwitch).
     #[inline]
     pub unsafe fn GenerateBrTable(
         this: *mut Self,
@@ -9892,10 +10037,10 @@ impl LiftoffCompiler {
     pub const kCheckAlignment: LiftoffCompiler_AlignmentCheck = true;
     pub const kDontCheckAlignment: LiftoffCompiler_AlignmentCheck = false;
 
-    // Returns the GP {index} register holding the ptrsized index.
-    // Note that the {index} will typically not be pinned, but the returned
-    // register will be pinned by the caller. This avoids one pinned register if
-    // {full_index} is a pair.
+    /// Returns the GP {index} register holding the ptrsized index.
+    /// Note that the {index} will typically not be pinned, but the returned
+    /// register will be pinned by the caller. This avoids one pinned register if
+    /// {full_index} is a pair.
     #[inline]
     pub unsafe fn BoundsCheckMem(
         this: *mut Self,
@@ -9908,6 +10053,7 @@ impl LiftoffCompiler {
         force_check: LiftoffCompiler_ForceCheck,
         check_alignment: LiftoffCompiler_AlignmentCheck,
     ) -> Register {
+        // The decoder ensures that the access is not statically OOB.
         let bounds_checks = (*memory).bounds_checks;
         // After bounds checking, we know that the index must be ptrsize, hence only
         // look at the lower word on 32-bit systems (the high word is bounds-checked
@@ -9934,6 +10080,9 @@ impl LiftoffCompiler {
         if use_trap_handler {
             if WasmMemory::is_memory64(memory) {
                 let trap = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapMemOutOfBounds);
+                // Bounds check `index` against `max_mem_size - end_offset`, such that
+                // at runtime `index + end_offset` will be < `max_mem_size`, where the
+                // trap handler can handle out-of-bound accesses.
                 LiftoffAssembler::set_trap_on_oob_mem64(
                     &raw mut (*this).asm_,
                     index_ptrsize,
@@ -9941,6 +10090,8 @@ impl LiftoffCompiler {
                     trap.label(),
                 );
             }
+            // With trap handlers we should not have a register pair as input (we
+            // would only return the lower half).
             return index_ptrsize;
         }
         LiftoffRegList::set(&raw mut pinned, index_ptrsize);
@@ -9993,6 +10144,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::LoadFullPointer(&raw mut (*this).asm_, mem_size.gp(), mem_size.gp(), buffer_offset);
         }
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*memory).is_shared) {
+            // mem_size holds the address of the atomic byte_length_; dereference it.
             LiftoffAssembler::LoadFullPointer(&raw mut (*this).asm_, mem_size.gp(), mem_size.gp(), 0);
         }
         // {for_debugging_} needs spill slots in out of line code.
@@ -10051,6 +10203,12 @@ impl LiftoffCompiler {
         let trap = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapUnalignedAccess);
         let align_mask = access_size.wrapping_sub(1);
         if (offset & align_mask as usize) == 0 {
+            // If {offset} is aligned, we can produce faster code.
+
+            // TODO(ahaas): On Intel, the "test" instruction implicitly computes the
+            // AND of two operands. We could introduce a new variant of
+            // {emit_cond_jump} to use the "test" instruction without the "and" here.
+            // Then we can also avoid using the temp register here.
             LiftoffAssembler::emit_i32_andi(&raw mut (*this).asm_, address, index, align_mask as i32);
             LiftoffAssembler::emit_cond_jump(
                 &raw mut (*this).asm_,
@@ -10062,6 +10220,7 @@ impl LiftoffCompiler {
                 *LiftoffCompiler_OolTrapLabel::frozen(&raw const trap),
             );
         } else {
+            // For alignment checks we only look at the lower 32-bits in {offset}.
             LiftoffAssembler::emit_i32_addi(&raw mut (*this).asm_, address, index, offset as i32);
             LiftoffAssembler::emit_i32_andi(&raw mut (*this).asm_, address, address, align_mask as i32);
             LiftoffAssembler::emit_cond_jump(
@@ -10150,6 +10309,7 @@ impl LiftoffCompiler {
         offset: usize,
         position: i32,
     ) {
+        // Before making the runtime call, spill all cache registers.
         LiftoffAssembler::SpillAllRegisters(&raw mut (*this).asm_);
         let mut pinned = LiftoffRegList::new();
         if index.base.op_ne(no_reg.base) {
@@ -10177,6 +10337,8 @@ impl LiftoffCompiler {
                 );
             }
         } else {
+            // The offset is actually a 32-bits number when 'kNeedI64RegPair'
+            // is true, so we just do 32-bits operations on it under memory64.
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, effective_offset, {
                 rt::local!(v_2, WasmValue);
                 WasmValue::ctor_u32(v_2, offset as u32);
@@ -10196,12 +10358,14 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
+        // Allocate stack slot for MemoryTracingInfo.
         LiftoffAssembler::AllocateStackSlot(&raw mut (*this).asm_, info.gp(), size_of::<MemoryTracingInfo>() as u32);
         // Reuse the {effective_offset} register for all information to be stored in
         // the MemoryTracingInfo struct.
         let data = effective_offset;
         // Now store all information into the MemoryTracingInfo struct.
         if kSystemPointerSize == 8 && !WasmMemory::is_memory64(memory) {
+            // Zero-extend the effective offset to u64.
             rt::check!(
                 LiftoffAssembler::emit_type_conversion(
                     &raw mut (*this).asm_,
@@ -10313,6 +10477,7 @@ impl LiftoffCompiler {
             index_slot.i32_const() as u32 as usize
         };
         let effective_offset = index.wrapping_add(*offset);
+        // overflow
         if effective_offset < index
             || !IsInBounds_usize(effective_offset, access_size as usize, (*memory).min_memory_size)
         {
@@ -10351,6 +10516,8 @@ impl LiftoffCompiler {
 
     #[inline(never)]
     pub unsafe fn GetMemoryStart_Slow(this: *mut Self, memory_index: i32, pinned: LiftoffRegList) -> Register {
+        // This method should only be called if we cannot use the cached memory
+        // start.
         LiftoffAssembler_CacheState::ClearCachedMemStartRegister(LiftoffAssembler::cache_state(&raw mut (*this).asm_));
         let memory_start =
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned).gp();
@@ -10685,6 +10852,8 @@ impl LiftoffCompiler {
         if type_.value() == StoreType::kF32StoreF16 && !LiftoffAssembler::supports_f16_mem_access(&raw mut (*this).asm_)
         {
             type_ = StoreType::new(StoreType::kI32Store16);
+            // {value} was loaded into an FP register above, so it cannot alias with
+            // {i16}.
             let i16_ = LiftoffRegList::set_LiftoffRegister(
                 &raw mut pinned,
                 LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(
@@ -10934,6 +11103,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::kNative,
             );
         }
+        // Convert bytes to pages.
         LiftoffAssembler::emit_ptrsize_shri(
             &raw mut (*this).asm_,
             mem_size.gp(),
@@ -10946,6 +11116,7 @@ impl LiftoffCompiler {
                 kGpReg,
                 LiftoffRegList::new_LiftoffRegister(mem_size),
             );
+            // The high word is always 0 on 32-bit systems.
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, high_word, {
                 rt::local!(v_1, WasmValue);
                 WasmValue::ctor_u32(v_1, 0);
@@ -10988,6 +11159,8 @@ impl LiftoffCompiler {
         );
         let mut done = Label::new();
         if WasmMemory::is_memory64((*imm).memory) {
+            // If the high word is not 0, this will always fail (would grow by
+            // >=256TB). The int32_t value will be sign-extended below.
             LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
                 rt::local!(v_1, WasmValue);
                 WasmValue::ctor_i32(v_1, -1);
@@ -11043,6 +11216,11 @@ impl LiftoffCompiler {
             LiftoffAssembler::Move_Register(&raw mut (*this).asm_, result.gp(), kReturnRegister0, kI32);
         }
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut done);
+        // Note: The called runtime function will update the
+        // {WasmEngine::had_nondeterminism_} flag if growing failed
+        // nondeterministically. So we do not have to handle this here by looking at
+        // the return value.
+
         if WasmMemory::is_memory64((*imm).memory) {
             let mut result64 = result;
             if kNeedI64RegPair {
@@ -11175,8 +11353,8 @@ impl LiftoffCompiler {
         core::mem::forget(_values);
     }
 
-    // Call this after emitting a runtime call that can show up in a stack trace
-    // (e.g. because it can trap).
+    /// Call this after emitting a runtime call that can show up in a stack trace
+    /// (e.g. because it can trap).
     #[inline]
     pub unsafe fn RegisterDebugSideTableEntry(
         this: *mut Self,
@@ -11247,6 +11425,7 @@ impl LiftoffCompiler {
             call_jump_mode::kCall,
         );
         if !(*this).prototype_setup_end_.is_null() {
+            // Emit the end merge of the if/else split we materialized.
             LiftoffAssembler::MergeFullStackWith(&raw mut (*this).asm_, &raw mut (*(*this).prototype_setup_end_).state);
             LiftoffAssembler_CacheState::Steal(
                 LiftoffAssembler::cache_state(&raw mut (*this).asm_),
@@ -11256,7 +11435,7 @@ impl LiftoffCompiler {
                 &raw mut (*this).asm_.base,
                 MovableLabel::get(&raw mut (*(*this).prototype_setup_end_).label),
             );
-            (*this).prototype_setup_end_ = std::ptr::null_mut::<LiftoffCompiler_FastPathEndState>();
+            (*this).prototype_setup_end_ = std::ptr::null_mut::<LiftoffCompiler_FastPathEndState>(); // Done with this sequence.
         }
     }
 
@@ -11377,6 +11556,7 @@ impl LiftoffCompiler {
         Self::BrOrRet(this, decoder, depth);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut cont_false);
         if !pass_null_along_branch {
+            // We popped the value earlier, must push it back now.
             LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, ref_);
         }
     }
@@ -14304,8 +14484,8 @@ impl LiftoffCompiler_SimdOp_Lambda {
     }
 }
 
-// There is no helper for an instruction with 3 SIMD operands
-// and we do not expect to add any more, so inlining it here.
+/// There is no helper for an instruction with 3 SIMD operands
+/// and we do not expect to add any more, so inlining it here.
 pub const LiftoffCompiler_SimdOp_res_rc: RegClass = kFpReg;
 
 impl LiftoffCompiler {
@@ -14925,9 +15105,9 @@ pub const local_LiftoffCompiler_EmitSimdReplaceLaneOp_src2_rc_6012_43a73: RegCla
 
 pub const LiftoffCompiler_EmitSimdReplaceLaneOp_result_rc: RegClass = kFpReg;
 
-// On backends which need fp pair, src1_rc and result_rc end up being
-// kFpRegPair, which is != kFpReg, but we still want to pin src2 when it is
-// kFpReg, since it can overlap with those pairs.
+/// On backends which need fp pair, src1_rc and result_rc end up being
+/// kFpRegPair, which is != kFpReg, but we still want to pin src2 when it is
+/// kFpReg, since it can overlap with those pairs.
 pub const LiftoffCompiler_EmitSimdReplaceLaneOp_pin_src2: bool = false;
 
 impl LiftoffCompiler {
@@ -15375,6 +15555,7 @@ impl LiftoffCompiler {
         if all_zeroes {
             LiftoffAssembler::emit_s128_xor(&raw mut (*this).asm_, dst, dst, dst);
         } else if all_ones {
+            // Any SIMD eq will work, i32x4 is efficient on all archs.
             LiftoffAssembler::emit_i32x4_eq(&raw mut (*this).asm_, dst, dst, dst);
         } else {
             LiftoffAssembler::emit_s128_const(&raw mut (*this).asm_, dst, &raw const (*imm).value as *const u8);
@@ -15805,9 +15986,17 @@ impl LiftoffCompiler {
         // If we return from the throwing code normally, just skip over the handler.
         let mut skip_handler = Label::new();
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut skip_handler);
+        // Handler: merge into the catch state, and jump to the catch body.
         Assembler::bind(&raw mut (*this).asm_.base, MovableLabel::get(&raw mut handler));
         MacroAssembler::ExceptionHandler(&raw mut (*this).asm_ as *mut MacroAssembler);
         if (*this).for_debugging_ != 0 {
+            // Any pending OSR target was computed for the call's return continuation
+            // and is stale on the exception path; clear it so we keep executing the
+            // catch body in this code object.
+            // We might miss breakpoint updates by staying in the old code.
+            // TODO(thibaudm): Get the exception handler address in the new code and
+            // jump to it. Maybe by using a second OSR slot on top of kOSRTargetSlot,
+            // specifically for exceptional returns.
             LiftoffAssembler::ResetOSRTarget(&raw mut (*this).asm_);
         }
         LiftoffAssembler::PushException(&raw mut (*this).asm_);
@@ -15846,6 +16035,7 @@ impl LiftoffCompiler {
         }
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut (*(*current_try).try_info).catch_label);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut skip_handler);
+        // Drop the exception.
         LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
     }
 
@@ -15896,6 +16086,8 @@ impl LiftoffCompiler {
         // register.
         let values_array = LiftoffRegister::new_Register(kReturnRegister0);
         LiftoffRegList::set_LiftoffRegister(&raw mut pinned, values_array);
+        // Now store the exception values in the FixedArray. Do this from last to
+        // first value, such that we can just pop them from the value stack.
         let mut index = encoded_size;
         let sig = (*(*imm).tag).sig;
         let mut param_idx = Signature::<ValueType>::parameter_count(sig);
@@ -15904,6 +16096,7 @@ impl LiftoffCompiler {
             Self::StoreExceptionValue(this, type_, values_array.gp(), &raw mut index, pinned);
             param_idx = param_idx.wrapping_sub(1);
         }
+        // Load the exception tag.
         let exception_tag = LiftoffRegList::set_LiftoffRegister(
             &raw mut pinned,
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
@@ -15989,7 +16182,7 @@ impl LiftoffCompiler {
             SmallVector_LiftoffVarState_be21::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
-            );
+            ); // Pop index.
         } else {
             let full_index = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned);
             index = Self::BoundsCheckMem(
@@ -16060,7 +16253,7 @@ impl LiftoffCompiler {
             SmallVector_LiftoffVarState_be21::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
-            );
+            ); // Pop index.
         } else {
             let full_index = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, LiftoffRegList::new());
             index = Self::BoundsCheckMem(
@@ -16151,7 +16344,7 @@ impl LiftoffCompiler {
             SmallVector_LiftoffVarState_be21::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
-            );
+            ); // Pop index.
         } else {
             let full_index = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned);
             index = Self::BoundsCheckMem(
@@ -16213,7 +16406,7 @@ impl LiftoffCompiler {
             SmallVector_LiftoffVarState_be21::pop_back(
                 &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                 1,
-            );
+            ); // Pop index.
         } else {
             let full_index = LiftoffAssembler::PopToRegister(&raw mut (*this).asm_, pinned);
             index = Self::BoundsCheckMem(
@@ -16256,13 +16449,13 @@ impl LiftoffCompiler {
     ) {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(builtin);
         let call_descriptor = Linkage::GetStubCallDescriptor(
-            (*this).zone_,
-            &raw const interface_descriptor,
-            interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            /* zone */ (*this).zone_,
+            /* descriptor */ &raw const interface_descriptor,
+            /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
-        );
+        ); // stub call mode
         LiftoffAssembler::PrepareBuiltinCall(&raw mut (*this).asm_, sig, call_descriptor, params);
         if position != kNoSourcePosition {
             SourcePositionTableBuilder::AddPosition(
@@ -16327,6 +16520,8 @@ impl LiftoffCompiler {
             );
         }
         LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
+        // We put the result on the value stack so that it gets preserved across
+        // a potential GC that may get triggered by the BigInt allocation below.
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, LiftoffRegister::new_Register(kReturnRegister0));
         let expected: Register = if kind == kI32 {
             LiftoffAssembler::PeekToRegister(&raw mut (*this).asm_, 1, LiftoffRegList::new()).gp()
@@ -16438,6 +16633,7 @@ impl LiftoffCompiler {
                 WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
             );
         }
+        // Pop parameters from the value stack.
         LiftoffAssembler::DropValues(&raw mut (*this).asm_, 3);
         Self::RegisterDebugSideTableEntry(this, decoder, DebugSideTableBuilder::kDidSpill);
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kI32, LiftoffRegister::new_Register(kReturnRegister0));
@@ -17572,6 +17768,7 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
         ref_: *const ValueBase_NoValidationTag,
     ) {
+        // Overapproximate a release fence with an acquire-release fence.
         LiftoffAssembler::AtomicFence(&raw mut (*this).asm_, atomic_memory_order::kAcqRel);
     }
 
@@ -17609,6 +17806,10 @@ impl LiftoffCompiler {
         if *explicit_check {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*struct_object).type_);
         }
+        // Skip the non-atomic implementation special case on ia32 as it is not needed
+        // (ia32 doesn't require any alignment for these operation) and there are only
+        // painfully few registers available on ia32.
+
         if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*field).struct_imm.shared)
             && field_kind == kI64
         {
@@ -17970,6 +18171,8 @@ impl LiftoffCompiler {
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if kind == kI64 {
+            // Put the timeout BigInt on the value stack so that it gets preserved
+            // across a potential GC triggered by the BigInt allocation below.
             LiftoffAssembler::PushRegister(
                 &raw mut (*this).asm_,
                 kRef,
@@ -17998,6 +18201,7 @@ impl LiftoffCompiler {
                 );
             }
             timeout = LiftoffAssembler::PopVarState(&raw mut (*this).asm_);
+            // Replace untagged expected_value with allocated BigInt:
             LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
             expected_value =
                 LiftoffVarState::new_LiftoffRegister(kRef, LiftoffRegister::new_Register(kReturnRegister0), 0);
@@ -18096,6 +18300,8 @@ impl LiftoffCompiler {
             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
         );
         if kind == kI64 {
+            // Put the timeout BigInt on the value stack so that it gets preserved
+            // across a potential GC triggered by the BigInt allocation below.
             LiftoffAssembler::PushRegister(
                 &raw mut (*this).asm_,
                 kRef,
@@ -18124,6 +18330,7 @@ impl LiftoffCompiler {
                 );
             }
             timeout = LiftoffAssembler::PopVarState(&raw mut (*this).asm_);
+            // Replace untagged expected_value with allocated BigInt:
             LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
             expected_value =
                 LiftoffVarState::new_LiftoffRegister(kRef, LiftoffRegister::new_Register(kReturnRegister0), 0);
@@ -18296,6 +18503,10 @@ impl LiftoffCompiler {
             LiftoffAssembler::emit_i32_shli(&raw mut (*this).asm_, index.gp(), index.gp(), elem_size_shift);
         }
         let offset = WasmArray::HeaderSize((*(*imm).array_type).base.is_shared()).wrapping_sub(kHeapObjectTag);
+        // Skip the non-atomic implementation special case on ia32 as it is not
+        // needed (ia32 doesn't require any alignment for these operation) and there
+        // are only painfully few registers available on ia32.
+
         if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*array_obj).type_.base.is_shared()) && elem_kind == kI64
         {
             // On some architectures atomic operations require aligned accesses while
@@ -18617,9 +18828,9 @@ impl LiftoffCompiler {
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, elem_kind, result_reg);
     }
 
-    // Pop a VarState and if needed transform it to an intptr.
-    // When truncating from u64 to u32, the {*high_word} is updated to contain
-    // the ORed combination of all high words.
+    /// Pop a VarState and if needed transform it to an intptr.
+    /// When truncating from u64 to u32, the {*high_word} is updated to contain
+    /// the ORed combination of all high words.
     #[inline]
     pub unsafe fn PopIndexToVarState(
         this: *mut Self,
@@ -18649,13 +18860,13 @@ impl LiftoffCompiler {
         LiftoffVarState::new_LiftoffRegister(kIntPtrKind, reg, 0)
     }
 
-    // This is a helper function that traps with TableOOB if any bit is set in
-    // `high_word`. It is meant to be used after `PopIndexToVarState()` to check
-    // if the conversion was valid.
-    // Note that this is suboptimal as we add an OOL code for this special
-    // condition, and there's also another conditional trap in the caller builtin.
-    // However, it only applies for the rare case of 32-bit platforms with
-    // table64.
+    /// This is a helper function that traps with TableOOB if any bit is set in
+    /// `high_word`. It is meant to be used after `PopIndexToVarState()` to check
+    /// if the conversion was valid.
+    /// Note that this is suboptimal as we add an OOL code for this special
+    /// condition, and there's also another conditional trap in the caller builtin.
+    /// However, it only applies for the rare case of 32-bit platforms with
+    /// table64.
     #[inline]
     pub unsafe fn CheckHighWordEmptyForTableType(
         this: *mut Self,
@@ -18665,11 +18876,11 @@ impl LiftoffCompiler {
     ) {
     }
 
-    // Same as {PopIndexToVarState}, but can take a VarState in the middle of the
-    // stack without popping it.
-    // For 64-bit values on 32-bit systems, the resulting VarState will contain a
-    // single register whose value will be kMaxUint32 if the high word had any
-    // bits set.
+    /// Same as {PopIndexToVarState}, but can take a VarState in the middle of the
+    /// stack without popping it.
+    /// For 64-bit values on 32-bit systems, the resulting VarState will contain a
+    /// single register whose value will be kMaxUint32 if the high word had any
+    /// bits set.
     #[inline]
     pub unsafe fn IndexToVarStateSaturating(
         this: *mut Self,
@@ -18702,8 +18913,8 @@ impl LiftoffCompiler {
         LiftoffVarState::new_LiftoffRegister(kIntPtrKind, reg, 0)
     }
 
-    // Same as {PopIndexToVarState}, but saturates 64-bit values on 32-bit
-    // platforms like {IndexToVarStateSaturating}.
+    /// Same as {PopIndexToVarState}, but saturates 64-bit values on 32-bit
+    /// platforms like {IndexToVarStateSaturating}.
     #[inline]
     pub unsafe fn PopIndexToVarStateSaturating(this: *mut Self, pinned: *mut LiftoffRegList) -> LiftoffVarState {
         let result = Self::IndexToVarStateSaturating(this, 0, pinned);
@@ -18825,6 +19036,7 @@ impl LiftoffCompiler {
         Self::FuzzerChargeSteps(this, decoder, 0, LiftoffRegList::new());
         let mut mem_offsets_high_word = no_reg;
         let mut pinned = LiftoffRegList::new();
+        // The type of {size} is the min of {src} and {dst} (where {kI32 < kI64}).
         let size = Self::PopIndexToVarState(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let src = Self::PopIndexToVarState(this, &raw mut mem_offsets_high_word, &raw mut pinned);
         let dst = Self::PopIndexToVarState(this, &raw mut mem_offsets_high_word, &raw mut pinned);
@@ -18835,6 +19047,8 @@ impl LiftoffCompiler {
             LiftoffAssembler::LoadInstanceDataFromFrame(&raw mut (*this).asm_, instance_data);
         }
         LiftoffRegList::set(&raw mut pinned, instance_data);
+        // TODO(crbug.com/41480344): The stack state in the OOL code should reflect
+        // the state before popping any values (for a better debugging experience).
         if !Is64() && mem_offsets_high_word.base.op_ne(no_reg.base) {
             // If any high word has bits set, jump to the OOB trap.
             let trap = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapMemOutOfBounds);
@@ -19183,6 +19397,8 @@ impl LiftoffCompiler {
         imm: *const TableIndexImmediate,
         p3: *mut ValueBase_NoValidationTag,
     ) {
+        // We have to look up instance->tables[table_index].length.
+
         let mut pinned = LiftoffRegList::new();
         // Get the number of calls array address.
         let tables = LiftoffRegList::set_LiftoffRegister(
@@ -19777,6 +19993,7 @@ impl LiftoffCompiler {
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
                         LiftoffVarState::new_LiftoffRegister(kRef, rtt, 0),
+                        /* length */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
@@ -19935,6 +20152,7 @@ impl LiftoffCompiler {
             array_length.gp(),
             *LiftoffCompiler_OolTrapLabel::frozen(&raw const trap),
         );
+        // Guard against overflow.
         LiftoffAssembler::emit_cond_jump(
             &raw mut (*this).asm_,
             kUnsignedGreaterThan,
@@ -20198,6 +20416,7 @@ impl LiftoffCompiler {
         let kLengthOffset = (offset_of!(WasmArray, length_) - kHeapObjectTag as usize) as i32;
         let implicit_null_check =
             (*array_obj).type_.base.is_nullable() && (*this).null_check_strategy_ == null_check_strategy::kTrapHandler;
+        // is_signed
         Self::LoadObjectField(
             this,
             decoder,
@@ -20228,6 +20447,8 @@ impl LiftoffCompiler {
         // TODO(14034): Unify implementation with TF: Implement this with
         // GenerateCCallWithStackBuffer. Remove runtime function and builtin in
         // wasm.tq.
+        // Builtin parameter order:
+        // [dst_index, src_index, length, dst, src].
         {
             rt::local!(t_1, FixedSizeSignature_ValueKind_0_5);
             internal_FixedSizeSignature_bf14f::<ValueKind>::Params_ValueKind_2bf9(
@@ -20359,6 +20580,7 @@ impl LiftoffCompiler {
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
             LiftoffAssembler::AtomicFence(&raw mut (*this).asm_, atomic_memory_order::kAcqRel);
         }
+        // Push the array onto the stack.
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, array);
     }
 
@@ -20433,6 +20655,9 @@ impl LiftoffCompiler {
                     PrototypeSetupSequenceDetector::function_index(matcher),
                 )
                 .wrapping_sub(kHeapObjectTag);
+                // TODO(clemensb): Introduce `LoadTaggedPointerWithoutDecompressing`
+                // and use it here and elsewhere where we only compare the loaded
+                // value against another reference or Smi.
                 LiftoffAssembler::LoadTaggedPointer(
                     &raw mut (*this).asm_,
                     actual,
@@ -20457,6 +20682,7 @@ impl LiftoffCompiler {
                     expected.gp(),
                     merges_managed_manually,
                 );
+                // Now we're in the "if"-block for the fast path.
                 let buffer = tmp1;
                 LiftoffAssembler::AllocateStackSlot(
                     &raw mut (*this).asm_,
@@ -20544,6 +20770,7 @@ impl LiftoffCompiler {
                 let stack_depth =
                     LiftoffAssembler_CacheState::stack_height(LiftoffAssembler::cache_state(&raw mut (*this).asm_))
                         .wrapping_sub(num_locals);
+                // The decoder has already dropped start/length and pushed the array.
                 {
                     rt::local!(t_3, LiftoffAssembler_CacheState);
                     LiftoffAssembler::MergeIntoNewState(
@@ -20568,6 +20795,8 @@ impl LiftoffCompiler {
                     LiftoffAssembler::cache_state(&raw mut (*this).asm_),
                     &raw mut (*else_state).state,
                 );
+                // Now we're in the "else"-block for the regular path. The {call}
+                // instruction at the end of the sequence will emit the final merge.
             }
         }
         let mut pinned = LiftoffRegList::new();
@@ -20591,23 +20820,26 @@ impl LiftoffCompiler {
                 t_5 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
-                        LiftoffVarState::new_i32(kI32, (*segment_imm).index as i32, 0),
+                        /* segment */ LiftoffVarState::new_i32(kI32, (*segment_imm).index as i32, 0),
+                        /* offset */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
+                        /* length */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-1),
-                        LiftoffVarState::new_LiftoffRegister(kSmiKind, is_element_reg, 0),
-                        LiftoffVarState::new_LiftoffRegister(kRef, rtt, 0),
+                        /* is_element */ LiftoffVarState::new_LiftoffRegister(kSmiKind, is_element_reg, 0),
+                        /* rtt */ LiftoffVarState::new_LiftoffRegister(kRef, rtt, 0),
                     ] as *const [LiftoffVarState; 5] as *const LiftoffVarState,
                     __size_: 5,
                 },
                 WasmFullDecoder_NoValidationTag_LiftoffCompiler::position(decoder),
             );
         }
+        // Pop parameters from the value stack.
         LiftoffAssembler::DropValues(&raw mut (*this).asm_, 2);
         Self::RegisterDebugSideTableEntry(this, decoder, DebugSideTableBuilder::kDidSpill);
         Self::MaybeOSR(this);
@@ -20841,8 +21073,8 @@ impl LiftoffCompiler {
     pub const kNullSucceeds: LiftoffCompiler_NullSucceeds = true;
     pub const kNullFails: LiftoffCompiler_NullSucceeds = false;
 
-    // Falls through on match (=successful type check).
-    // Returns the register containing the object.
+    /// Falls through on match (=successful type check).
+    /// Returns the register containing the object.
     #[inline]
     pub unsafe fn SubtypeCheck(
         this: *mut Self,
@@ -20872,7 +21104,7 @@ impl LiftoffCompiler {
                 *frozen,
             );
         }
-        let tmp1 = scratch_null;
+        let tmp1 = scratch_null; // Done with null checks.
         // Add Smi check if the source type may store a Smi (i31ref or JS Smi).
         if obj_type.base.can_be_i31() {
             LiftoffAssembler::emit_smi_check(
@@ -20884,6 +21116,8 @@ impl LiftoffCompiler {
             );
         }
         MacroAssembler::LoadMap(&raw mut (*this).asm_ as *mut MacroAssembler, tmp1, obj_reg);
+        // {tmp1} now holds the object's map.
+
         // We need to do one of three things:
         // (1) Compare only the object's map against the target RTT. That's
         //     appropriate for any of these cases:
@@ -20911,6 +21145,7 @@ impl LiftoffCompiler {
             LiftoffAssembler::emit_cond_jump(&raw mut (*this).asm_, kNotEqual, no_match, kRef, tmp1, rtt_reg, *frozen);
         } else {
             if !compare_last_super {
+                // Check for rtt equality.
                 LiftoffAssembler::emit_cond_jump(
                     &raw mut (*this).asm_,
                     kEqual,
@@ -20922,6 +21157,7 @@ impl LiftoffCompiler {
                 );
             }
             if is_cast_from_any {
+                // Check for map being a map for a wasm object (struct or array).
                 LiftoffAssembler::Load(
                     &raw mut (*this).asm_,
                     LiftoffRegister::new_Register(scratch2),
@@ -20999,6 +21235,7 @@ impl LiftoffCompiler {
                         *frozen,
                     );
                 }
+                // Load the candidate list slot into {tmp1}.
                 LiftoffAssembler::LoadTaggedPointer(
                     &raw mut (*this).asm_,
                     tmp1,
@@ -21013,6 +21250,7 @@ impl LiftoffCompiler {
             }
             LiftoffAssembler::emit_cond_jump(&raw mut (*this).asm_, kNotEqual, no_match, kRef, tmp1, rtt_reg, *frozen);
         }
+        // Fall through to {match}.
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
     }
 
@@ -21069,6 +21307,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut return_false);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -21193,6 +21432,9 @@ impl LiftoffCompiler {
             | generic_kind::kNoWaitqueue => {
                 Self::EmitIsNull(this, kExprRefIsNull, (*obj).type_);
             }
+            // These may never need a cast as they are either implicitly convertible
+            // or never convertible for any given type.
+            // Internal-only sentinels.
             generic_kind::kAny
             | generic_kind::kFunc
             | generic_kind::kExtern
@@ -21206,6 +21448,7 @@ impl LiftoffCompiler {
             | generic_kind::kStringViewWtf8
             | generic_kind::kStringViewWtf16
             | generic_kind::kStringViewIter => {
+                // Not type testable.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -21235,7 +21478,7 @@ impl LiftoffCompiler {
         result: *mut ValueBase_NoValidationTag,
     ) {
         if (*v8_flags.p()).wasm_assume_ref_cast_succeeds.to_bool() {
-            LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1);
+            LiftoffAssembler::DropValues(&raw mut (*this).asm_, 1); // Drop the descriptor, pretend it was consumed.
             return;
         }
         let rtt = Self::GetRttFromDescriptorOnStack(this, decoder, desc);
@@ -21404,6 +21647,9 @@ impl LiftoffCompiler {
             | generic_kind::kNoWaitqueue => {
                 Self::AssertNullTypecheck(this, decoder, obj, result_val);
             }
+            // These may never need a cast as they are either implicitly convertible
+            // or never convertible for any given type.
+            // Internal-only sentinels.
             generic_kind::kAny
             | generic_kind::kFunc
             | generic_kind::kExtern
@@ -21417,6 +21663,7 @@ impl LiftoffCompiler {
             | generic_kind::kStringViewWtf8
             | generic_kind::kStringViewWtf16
             | generic_kind::kStringViewIter => {
+                // Not castable.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -21757,8 +22004,18 @@ impl LiftoffCompiler {
             | generic_kind::kNoExn
             | generic_kind::kNoCont
             | generic_kind::kNoWaitqueue => {
-                Self::BrOnNull(this, decoder, obj, depth, true, std::ptr::null_mut::<ValueBase_NoValidationTag>());
+                Self::BrOnNull(
+                    this,
+                    decoder,
+                    obj,
+                    depth,
+                    /* pass_null_along_branch */ true,
+                    std::ptr::null_mut::<ValueBase_NoValidationTag>(),
+                );
             }
+            // These may never need a cast as they are either implicitly convertible
+            // or never convertible for any given type.
+            // Internal sentinels.
             generic_kind::kAny
             | generic_kind::kFunc
             | generic_kind::kExtern
@@ -21772,6 +22029,7 @@ impl LiftoffCompiler {
             | generic_kind::kStringViewWtf8
             | generic_kind::kStringViewWtf16
             | generic_kind::kStringViewIter => {
+                // Not castable.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -21852,8 +22110,18 @@ impl LiftoffCompiler {
             | generic_kind::kNoExn
             | generic_kind::kNoCont
             | generic_kind::kNoWaitqueue => {
-                Self::BrOnNonNull(this, decoder, obj, std::ptr::null_mut::<ValueBase_NoValidationTag>(), depth, false);
+                Self::BrOnNonNull(
+                    this,
+                    decoder,
+                    obj,
+                    std::ptr::null_mut::<ValueBase_NoValidationTag>(),
+                    depth,
+                    /* drop_null_on_fallthrough */ false,
+                );
             }
+            // These may never need a cast as they are either implicitly convertible
+            // or never convertible for any given type.
+            // Internal sentinels.
             generic_kind::kAny
             | generic_kind::kFunc
             | generic_kind::kExtern
@@ -21867,6 +22135,7 @@ impl LiftoffCompiler {
             | generic_kind::kStringViewWtf8
             | generic_kind::kStringViewWtf16
             | generic_kind::kStringViewIter => {
+                // Not castable.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -21902,11 +22171,15 @@ impl LiftoffCompiler_TypeCheck {
         (*this).no_match_trap = no_match_trap;
         (*this).trap = __Cr_optional_15d95::<LiftoffCompiler_OolTrapLabel>::__Cr_new_0c043();
         (*this).null_succeeds = null_succeeds;
+        // Either a non-trapping no_match label needs to be provided or a builtin
+        // to trap with in case the type check fails.
     }
 
+    /// After {Initialize}.
     #[inline]
     pub unsafe fn null_reg(this: *mut Self) -> Register { (*this).tmp }
 
+    /// After {LoadInstanceType}.
     #[inline]
     pub unsafe fn instance_type(this: *mut Self) -> Register { (*this).tmp }
 }
@@ -22004,7 +22277,7 @@ impl LiftoffCompiler {
         );
     }
 
-    // Abstract type checkers. They all fall through on match.
+    /// Abstract type checkers. They all fall through on match.
     #[inline]
     pub unsafe fn StructCheck(this: *mut Self, check: *mut LiftoffCompiler_TypeCheck, frozen: *const FreezeCacheState) {
         let mut match_ = Label::new();
@@ -22070,6 +22343,8 @@ impl LiftoffCompiler {
             instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
             *frozen,
         );
+        // This will look weird in disassembly, but we want to prioritize the
+        // fast path (non-descriptor object, successful cast).
         LiftoffAssembler::emit_i32_cond_jumpi(
             &raw mut (*this).asm_,
             kNotEqual,
@@ -22128,6 +22403,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -22172,6 +22448,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -22216,6 +22493,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -22260,6 +22538,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -22304,6 +22583,7 @@ impl LiftoffCompiler {
             WasmValue::ctor_i32(v_1, 1);
             *v_1
         });
+        // TODO(jkummerow): Emit near jumps on platforms that have them.
         LiftoffAssembler::emit_jump(&raw mut (*this).asm_, &raw mut done);
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut no_match);
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result, {
@@ -23038,10 +23318,12 @@ impl LiftoffCompiler {
                 t_1 as *const Signature<u8>,
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
+                        /* start */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
+                        /* end */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
@@ -23167,10 +23449,12 @@ impl LiftoffCompiler {
                 initializer_list::<LiftoffVarState> {
                     __begin_: &[
                         array_var,
+                        /* start */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
                         .offset(-2),
+                        /* end */
                         *SmallVector_LiftoffVarState_be21::end(
                             &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state.base,
                         )
@@ -23291,6 +23575,8 @@ impl LiftoffCompiler {
         Self::MaybeEmitNullCheck(this, decoder, string_reg.gp(), pinned, (*str_).type_);
         Self::FuzzerChargeStringLength(this, decoder, string_reg, pinned);
         let value = LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned);
+        // is_signed
+        // trapping
         Self::LoadObjectField(
             this,
             decoder,
@@ -23638,6 +23924,7 @@ impl LiftoffCompiler {
             Self::LoadNullValueForCompare(this, null.gp(), pinned, kWasmStringRef.base.to_ValueType());
         }
         let frozen = FreezeCacheState::new(&raw mut (*this).asm_);
+        // If values pointer-equal, result is 1.
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, result_reg, {
             rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(v_1, 1);
@@ -23682,6 +23969,12 @@ impl LiftoffCompiler {
                 );
             }
         }
+        // Ending the frozen state here is fine, because we already spilled the
+        // rest of the cache, and the subsequent runtime call will reset the cache
+        // state anyway.
+        // Operands are pointer-distinct and neither is null; call out to the
+        // runtime.
+
         // Slow path is linear in string length.
         Self::FuzzerChargeStringLength(this, decoder, a_reg, pinned);
         Self::FuzzerChargeStringLength(this, decoder, b_reg, pinned);
@@ -24653,7 +24946,9 @@ impl LiftoffCompiler {
                     TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(vector_slot)
                         .wrapping_sub(kHeapObjectTag),
                 );
+                // Warning: {vector} may be clobbered by {IncrementSmi}!
             }
+            // A direct call within this module just gets the current instance.
             LiftoffAssembler::PrepareCall(
                 &raw mut (*this).asm_,
                 sig as *const Signature<u8>,
@@ -24735,6 +25030,7 @@ impl LiftoffCompiler {
         let mut dispatch_table = ScopedTempRegister::new_TempRegisterScope_ref(&raw mut temps, kGpReg);
         let _dispatch_table = rt::guard(&raw mut dispatch_table);
         if (*imm).table_imm.base.index == 0 {
+            // Load the dispatch table directly.
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 ScopedTempRegister::gp_reg(&raw const dispatch_table),
@@ -24768,6 +25064,9 @@ impl LiftoffCompiler {
             let out_of_bounds = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapTableOutOfBounds);
             if statically_oob {
                 LiftoffAssembler::emit_jump(&raw mut (*this).asm_, out_of_bounds.label());
+                // This case is unlikely to happen in production. Thus we just continue
+                // generating code afterwards, to make sure that the stack is in a
+                // consistent state for following instructions.
             } else if needs_dynamic_size {
                 LiftoffAssembler::Load(
                     &raw mut (*this).asm_,
@@ -24793,6 +25092,7 @@ impl LiftoffCompiler {
                 } else {
                     let mut comparison_type = kI32;
                     if Is64() && WasmTable::is_table64(table) {
+                        // {index_reg} is a uintptr, so do a ptrsize comparison.
                         LiftoffAssembler::emit_u32_to_uintptr(
                             &raw mut (*this).asm_,
                             ScopedTempRegister::gp_reg(&raw const table_size),
@@ -24847,6 +25147,9 @@ impl LiftoffCompiler {
             // indexes anyway.
             if statically_oob { kHeapObjectTag } else { WasmDispatchTable::OffsetOf(index_slot.i32_const()) }
         } else {
+            // TODO(clemensb): Produce better code for this (via more specialized
+            // platform-specific methods?).
+
             let mut entry_offset = index_reg;
             // After this computation we don't need the index register any more. If
             // there is no other user we can overwrite it.
@@ -24888,6 +25191,7 @@ impl LiftoffCompiler {
         if needs_type_check || needs_null_check {
             let mut real_sig_id = ScopedTempRegister::new_TempRegisterScope_ref(&raw mut temps, kGpReg);
             let _real_sig_id = rt::guard(&raw mut real_sig_id);
+            // Load the signature from the dispatch table.
             LiftoffAssembler::Load(
                 &raw mut (*this).asm_,
                 ScopedTempRegister::reg(&raw const real_sig_id),
@@ -24909,6 +25213,7 @@ impl LiftoffCompiler {
             let null_func = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapNullFunc);
             let sig_mismatch = Self::AddOutOfLineTrap(this, decoder, builtin::ThrowWasmTrapFuncSigMismatch);
             if !needs_type_check {
+                // Only check for -1 (nulled table entry).
                 LiftoffAssembler::emit_i32_cond_jumpi(
                     &raw mut (*this).asm_,
                     kEqual,
@@ -25016,6 +25321,9 @@ impl LiftoffCompiler {
                 );
                 let mut formal_rtt = ScopedTempRegister::new_TempRegisterScope_ref(&raw mut temps, kGpReg);
                 let _formal_rtt = rt::guard(&raw mut formal_rtt);
+                // Instead of {pinned}, we use {kGpCacheRegList} as the list of pinned
+                // registers, to prevent any attempt to cache the instance, which would
+                // be incompatible with the {FREEZE_STATE} that is in effect here.
                 LiftoffAssembler::LoadTaggedPointerFromInstance(
                     &raw mut (*this).asm_,
                     ScopedTempRegister::gp_reg(&raw const formal_rtt),
@@ -25194,6 +25502,7 @@ impl LiftoffCompiler {
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
         adapt_shadow_stack_pc_offset: u32,
     ) {
+        // V8_ENABLE_CET_SHADOW_STACK
         {
             rt::temp!(t_1, LiftoffFrameDescriptionForDeopt);
             rt::temp!(t_3, unique_ptr_LiftoffFrameDescriptionForDeopt);
@@ -25328,6 +25637,11 @@ impl LiftoffCompiler {
             target_reg = LiftoffRegister::new_Register(kReturnRegister0).gp();
             implicit_arg_reg = kReturnRegister1;
         } else {
+            // v8_flags.wasm_inlining
+            // Non-feedback-collecting version.
+            // Executing a write barrier needs temp registers; doing this on a
+            // conditional branch confuses the LiftoffAssembler's register management.
+            // Spill everything up front to work around that.
             LiftoffAssembler::SpillAllRegisters(&raw mut (*this).asm_);
             let mut pinned = LiftoffRegList::new();
             let func_ref = LiftoffRegList::set_LiftoffRegister(
@@ -25355,6 +25669,8 @@ impl LiftoffCompiler {
                 (offset_of!(WasmFuncRef, trusted_internal_) - kHeapObjectTag as usize) as i32,
                 kWasmInternalFunctionTrustedPointerTag,
             );
+            // Load the implicit argument (WasmTrustedInstanceData or WasmImportData)
+            // and target.
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 implicit_arg_reg,
@@ -25367,7 +25683,10 @@ impl LiftoffCompiler {
                 internal_function,
                 offset_of!(WasmInternalFunction, call_target_) as i32,
             );
-        }
+            // Now the call target is in {target_reg} and the first parameter
+            // (WasmTrustedInstanceData or WasmImportData) is in
+            // {implicit_arg_reg}.
+        } // v8_flags.wasm_inlining
         LiftoffAssembler::PrepareCall(
             &raw mut (*this).asm_,
             sig as *const Signature<u8>,
@@ -25413,10 +25732,10 @@ impl LiftoffCompiler {
         );
     }
 
-    // Stores the null value representation in the passed register.
-    // If pointer compression is active, only the compressed tagged pointer
-    // will be stored. Any operations with this register therefore must
-    // not compare this against 64 bits using quadword instructions.
+    /// Stores the null value representation in the passed register.
+    /// If pointer compression is active, only the compressed tagged pointer
+    /// will be stored. Any operations with this register therefore must
+    /// not compare this against 64 bits using quadword instructions.
     #[inline]
     pub unsafe fn LoadNullValueForCompare(this: *mut Self, null: Register, pinned: LiftoffRegList, type_: ValueType) {
         let value: u32 =
@@ -25597,6 +25916,8 @@ impl LiftoffCompiler {
         } else {
             // Primitive kind.
             let load_type = LoadType::ForValueKind(kind, is_signed);
+            // TODO(mliedtke): Can we emit something better if the memory order is
+            // acqrel?
             LiftoffAssembler::AtomicLoad(
                 &raw mut (*this).asm_,
                 dst,
@@ -25993,6 +26314,10 @@ impl LiftoffCompiler {
         );
     }
 
+    /// Return a register holding the instance, populating the "cached instance"
+    /// register if possible. If no free register is available, the cache is not
+    /// set and we use {fallback} instead. This can be freely overwritten by the
+    /// caller then.
     #[inline(always)]
     pub unsafe fn LoadInstanceIntoRegister(this: *mut Self, pinned: LiftoffRegList, fallback: Register) -> Register {
         let mut instance = (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).cached_instance_data;
@@ -26291,22 +26616,24 @@ pub unsafe fn GenerateLiftoffDebugSideTable(code: *const WasmCode) -> unique_ptr
 
 pub static GenerateLiftoffDebugSideTable_kSteppingBreakpoints: rt::Const<[i32; 1]> = rt::Const::new(rt::zeroed());
 
-// Further information about a location for a deopt: A call_ref can either be
-// just an inline call (that didn't cause a deopt) with a deopt happening within
-// the inlinee or it could be the deopt point itself. This changes whether the
-// relevant stackstate is the one before the call or after the call.
+/// Further information about a location for a deopt: A call_ref can either be
+/// just an inline call (that didn't cause a deopt) with a deopt happening within
+/// the inlinee or it could be the deopt point itself. This changes whether the
+/// relevant stackstate is the one before the call or after the call.
 pub type LocationKindForDeopt = u8;
 pub mod location_kind_for_deopt {
     pub const kNone: u8 = 0;
+    /// The location is the point of an eager deopt.
     pub const kEagerDeopt: u8 = 1;
+    /// The loation is an inlined call, not a deopt.
     pub const kInlinedCall: u8 = 2;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiftoffOptions {
-    // func_index is non-optional. Make it const with no default value to force
-    // assigning a value to this field on aggregate initialization.
+    /// func_index is non-optional. Make it const with no default value to force
+    /// assigning a value to this field on aggregate initialization.
     pub func_index: i32,
     pub for_debugging: ForDebugging,
     pub counter_updates: *mut DelayedCounterUpdates,

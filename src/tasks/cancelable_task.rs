@@ -38,12 +38,23 @@ impl CancelableTaskManager {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
+        // It is required that {CancelAndWait} is called before the manager object is
+        // destroyed. This guarantees that all tasks managed by this
+        // {CancelableTaskManager} are either canceled or finished their execution
+        // when the {CancelableTaskManager} dies.
         rt::check!((*this).canceled_, V8_Fatal, c"canceled_");
         Mutex::dtor(&raw mut (*this).mutex_);
         ConditionVariable::dtor(&raw mut (*this).cancelable_tasks_barrier_);
         unordered_map_usize_Cancelable_ptr::__Cr_dtor_0fbf7(&raw mut (*this).cancelable_tasks_);
     }
 
+    /// Registers a new cancelable {task}. Returns the unique {id} of the task that
+    /// can be used to try to abort a task by calling {Abort}.
+    /// If {Register} is called after {CancelAndWait}, then the task will be
+    /// aborted immediately.
+    /// {Register} should only be called by the thread which owns the
+    /// {CancelableTaskManager}, or by a task which is managed by the
+    /// {CancelableTaskManager}.
     pub unsafe fn Register(this: *mut Self, task: *mut Cancelable) -> usize {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).canceled_ {
@@ -54,6 +65,7 @@ impl CancelableTaskManager {
         }
         (*this).task_id_counter_ = (*this).task_id_counter_.wrapping_add(1);
         let id = (*this).task_id_counter_;
+        // Id overflows are not supported.
         let _cmp = CmpNEImpl_usize_usize(Self::kInvalidTaskId, id);
         rt::check!(_cmp, V8_Fatal, c"kInvalidTaskId != id");
         rt::check!(!(*this).canceled_, V8_Fatal, c"!canceled_");
@@ -64,6 +76,8 @@ impl CancelableTaskManager {
         id
     }
 
+    /// Only called by {Cancelable} destructor. The task is done with executing,
+    /// but needs to be removed.
     pub unsafe fn RemoveFinishedTask(this: *mut Self, id: usize) {
         let _cmp = CmpNEImpl_usize_usize(Self::kInvalidTaskId, id);
         rt::check!(_cmp, V8_Fatal, c"kInvalidTaskId != id");
@@ -75,6 +89,7 @@ impl CancelableTaskManager {
         ConditionVariable::NotifyOne(&raw mut (*this).cancelable_tasks_barrier_);
     }
 
+    /// Try to abort running a task identified by {id}.
     pub unsafe fn TryAbort(this: *mut Self, id: usize) -> TryAbortResult {
         let _cmp = CmpNEImpl_usize_usize(Self::kInvalidTaskId, id);
         rt::check!(_cmp, V8_Fatal, c"kInvalidTaskId != id");
@@ -100,6 +115,8 @@ impl CancelableTaskManager {
         try_abort_result::kTaskRemoved
     }
 
+    /// Cancels all remaining registered tasks and waits for tasks that are
+    /// already running. This disallows subsequent Register calls.
     pub unsafe fn CancelAndWait(this: *mut Self) {
         // Clean up all cancelable fore- and background tasks. Tasks are canceled on
         // the way if possible, i.e., if they have not started yet.  After each round
@@ -129,6 +146,15 @@ impl CancelableTaskManager {
         }
     }
 
+    /// Tries to cancel all remaining registered tasks. The return value indicates
+    /// whether
+    ///
+    /// 1) No tasks were registered (kTaskRemoved), or
+    ///
+    /// 2) There is at least one remaining task that couldn't be cancelled
+    /// (kTaskRunning), or
+    ///
+    /// 3) All registered tasks were cancelled (kTaskAborted).
     pub unsafe fn TryAbortAll(this: *mut Self) -> TryAbortResult {
         // Clean up all cancelable fore- and background tasks. Tasks are canceled on
         // the way if possible, i.e., if they have not started yet.
@@ -181,12 +207,12 @@ impl CancelableIdleTask {
     }
 }
 
-// The possible outcomes of trying to abort a job are:
-// (1) The task is already finished running or was canceled before and
-//     thus has been removed from the manager.
-// (2) The task is currently running and cannot be canceled anymore.
-// (3) The task is not yet running (or finished) so it is canceled and
-//     removed.
+/// The possible outcomes of trying to abort a job are:
+/// (1) The task is already finished running or was canceled before and
+///     thus has been removed from the manager.
+/// (2) The task is currently running and cannot be canceled anymore.
+/// (3) The task is not yet running (or finished) so it is canceled and
+///     removed.
 pub type TryAbortResult = i32;
 pub mod try_abort_result {
     pub const kTaskRemoved: i32 = 0;
@@ -194,17 +220,17 @@ pub mod try_abort_result {
     pub const kTaskAborted: i32 = 2;
 }
 
-// Keeps track of cancelable tasks. It is possible to register and remove tasks
-// from any fore- and background task/thread.
+/// Keeps track of cancelable tasks. It is possible to register and remove tasks
+/// from any fore- and background task/thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CancelableTaskManager {
-    // To mitigate the ABA problem, the api refers to tasks through an id.
+    /// To mitigate the ABA problem, the api refers to tasks through an id.
     pub task_id_counter_: usize,
-    // A set of cancelable tasks that are currently registered.
+    /// A set of cancelable tasks that are currently registered.
     pub cancelable_tasks_: unordered_map_usize_Cancelable_ptr,
-    // Mutex and condition variable enabling concurrent register and removing, as
-    // well as waiting for background tasks on {CancelAndWait}.
+    /// Mutex and condition variable enabling concurrent register and removing, as
+    /// well as waiting for background tasks on {CancelAndWait}.
     pub cancelable_tasks_barrier_: ConditionVariable,
     pub mutex_: Mutex,
     pub canceled_: bool,
@@ -251,20 +277,20 @@ impl Cancelable {
         (*this).id_ = CancelableTaskManager::Register(parent, this);
     }
 
-    // Never invoke after handing over the task to the platform! The reason is
-    // that {Cancelable} is used in combination with {v8::Task} and handed to
-    // a platform. This step transfers ownership to the platform, which destroys
-    // the task after running it. Since the exact time is not known, we cannot
-    // access the object after handing it to a platform.
+    /// Never invoke after handing over the task to the platform! The reason is
+    /// that {Cancelable} is used in combination with {v8::Task} and handed to
+    /// a platform. This step transfers ownership to the platform, which destroys
+    /// the task after running it. Since the exact time is not known, we cannot
+    /// access the object after handing it to a platform.
     #[inline]
     pub unsafe fn id(this: *mut Self) -> usize { (*this).id_ }
 }
 
-// Identifies the state a cancelable task is in:
-// |kWaiting|: The task is scheduled and waiting to be executed. {TryRun} will
-//   succeed.
-// |kCanceled|: The task has been canceled. {TryRun} will fail.
-// |kRunning|: The task is currently running and cannot be canceled anymore.
+/// Identifies the state a cancelable task is in:
+/// |kWaiting|: The task is scheduled and waiting to be executed. {TryRun} will
+///   succeed.
+/// |kCanceled|: The task has been canceled. {TryRun} will fail.
+/// |kRunning|: The task is currently running and cannot be canceled anymore.
 pub type Cancelable_Status = u32;
 impl Cancelable {
     pub const kWaiting: Cancelable_Status = 0;
@@ -276,8 +302,8 @@ impl Cancelable {
         Self::CompareExchangeStatus(this, Self::kWaiting, Self::kRunning, previous)
     }
 
-    // Use {CancelableTaskManager} to abort a task that has not yet been
-    // executed.
+    /// Use {CancelableTaskManager} to abort a task that has not yet been
+    /// executed.
     #[inline]
     pub unsafe fn Cancel(this: *mut Self) -> bool {
         Self::CompareExchangeStatus(this, Self::kWaiting, Self::kCanceled, std::ptr::null_mut::<Cancelable_Status>())
@@ -305,7 +331,7 @@ impl Cancelable {
     }
 }
 
-// Multiple inheritance can be used because Task is a pure interface.
+/// Multiple inheritance can be used because Task is a pure interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CancelableTask {
@@ -358,7 +384,7 @@ impl CancelableTask {
         Cancelable::dtor(this as *mut Cancelable);
     }
 
-    // Task overrides.
+    /// Task overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         if Cancelable::TryRun(this as *mut Cancelable, std::ptr::null_mut::<Cancelable_Status>()) {
@@ -367,7 +393,7 @@ impl CancelableTask {
     }
 }
 
-// Multiple inheritance can be used because IdleTask is a pure interface.
+/// Multiple inheritance can be used because IdleTask is a pure interface.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CancelableIdleTask {
@@ -422,7 +448,7 @@ impl CancelableIdleTask {
         Cancelable::dtor(this as *mut Cancelable);
     }
 
-    // IdleTask overrides.
+    /// IdleTask overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self, deadline_in_seconds: f64) {
         if Cancelable::TryRun(this as *mut Cancelable, std::ptr::null_mut::<Cancelable_Status>()) {

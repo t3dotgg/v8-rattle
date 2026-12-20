@@ -19,6 +19,8 @@
 
 use crate::imports::{__fxstat, __xstat};
 
+// Inlined versions of the real stat and mknod functions.
+
 #[inline]
 pub unsafe fn stat(__path: *const i8, __statbuf: *mut crate::lib::x86_64_linux_gnu::bits::stat::stat) -> i32 {
     __xstat(1, __path, __statbuf)

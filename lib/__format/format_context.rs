@@ -17,10 +17,10 @@ use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__locale_dir::locale::locale;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_locale_0};
 
-// *
-// Helper to create a basic_format_context.
-//
-// This is needed since the constructor is private.
+/// *
+/// Helper to create a basic_format_context.
+///
+/// This is needed since the constructor is private.
 pub unsafe fn __format_context_create_63bd(
     ret: *mut format_context,
     __out_it: back_insert_iterator<__output_buffer_i8>,
@@ -35,15 +35,15 @@ pub unsafe fn __format_context_create_63bd(
 pub struct format_context {
     pub __out_it_: back_insert_iterator<__output_buffer_i8>,
     pub __args_: basic_format_args_format_context,
-    // The Standard doesn't specify how the locale is stored.
-    // [format.context]/6
-    // std::locale locale();
-    //   Returns: The locale passed to the formatting function if the latter
-    //   takes one, and std::locale() otherwise.
-    // This is done by storing the locale of the constructor in this optional. If
-    // locale() is called and the optional has no value the value will be created.
-    // This allows the implementation to lazily create the locale.
-    // TODO FMT Validate whether lazy creation is the best solution.
+    /// The Standard doesn't specify how the locale is stored.
+    /// [format.context]/6
+    /// std::locale locale();
+    ///   Returns: The locale passed to the formatting function if the latter
+    ///   takes one, and std::locale() otherwise.
+    /// This is done by storing the locale of the constructor in this optional. If
+    /// locale() is called and the optional has no value the value will be created.
+    /// This allows the implementation to lazily create the locale.
+    /// TODO FMT Validate whether lazy creation is the best solution.
     pub __loc_: __Cr_optional_695cf<locale, __optional_move_base_locale_0>,
 }
 
@@ -91,6 +91,7 @@ impl format_context {
         (*this).__out_it_ = __it;
     }
 
+    /// Note: the Standard doesn't specify the required constructors.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,

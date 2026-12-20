@@ -94,6 +94,17 @@ use crate::lib::tuple::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MakePolymorphicMatcher_MatchesRegexMatcher;
 
+// To implement a matcher Foo for type T, define:
+//   1. a class FooMatcherMatcher that implements the matcher interface:
+//     using is_gtest_matcher = void;
+//     bool MatchAndExplain(const T&, std::ostream*) const;
+//       (MatchResultListener* can also be used instead of std::ostream*)
+//     void DescribeTo(std::ostream*) const;
+//     void DescribeNegationTo(std::ostream*) const;
+//
+//   2. a factory function that creates a Matcher<T> object from a
+//      FooMatcherMatcher.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatchResultListener_vtable {
@@ -122,16 +133,16 @@ pub static MatchResultListener_VTABLE: rt::Const<(rt::VTable<MatchResultListener
     },));
 
 impl MatchResultListener {
-    // Creates a listener object with the given underlying ostream.  The
-    // listener does not own the ostream, and does not dereference it
-    // in the constructor or destructor.
+    /// Creates a listener object with the given underlying ostream.  The
+    /// listener does not own the ostream, and does not dereference it
+    /// in the constructor or destructor.
     #[inline]
     pub unsafe fn new(os: *mut ostream) -> Self {
         Self { vptr: &raw const MatchResultListener_VTABLE.0.0.slots as *const rt::Table, stream_: os }
     }
 
-    // Streams x to the underlying ostream; does nothing if the ostream
-    // is NULL.
+    /// Streams x to the underlying ostream; does nothing if the ostream
+    /// is NULL.
     #[inline]
     pub unsafe fn op_shl<const N: usize>(this: *mut Self, x: *const [i8; N]) -> *mut Self {
         if !(*this).stream_.is_null() {
@@ -172,23 +183,24 @@ impl MatchResultListener {
         this
     }
 
-    // Returns the underlying ostream.
+    /// Returns the underlying ostream.
     #[inline]
     pub unsafe fn stream(this: *mut Self) -> *mut ostream { (*this).stream_ }
 
-    // Returns true if and only if the listener is interested in an explanation
-    // of the match result.  A matcher's MatchAndExplain() method can use
-    // this information to avoid generating the explanation when no one
-    // intends to hear it.
+    /// Returns true if and only if the listener is interested in an explanation
+    /// of the match result.  A matcher's MatchAndExplain() method can use
+    /// this information to avoid generating the explanation when no one
+    /// intends to hear it.
     #[inline]
     pub unsafe fn IsInterested(this: *const Self) -> bool { !(*this).stream_.is_null() }
 
+    /// Makes this class abstract.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// An instance of a subclass of this knows how to describe itself as a
-// matcher.
+/// An instance of a subclass of this knows how to describe itself as a
+/// matcher.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherDescriberInterface_vtable {
@@ -228,12 +240,12 @@ impl MatcherDescriberInterface {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Describes the negation of this matcher to an ostream.  For
-    // example, if the description of this matcher is "is greater than
-    // 7", the negated description could be "is not greater than 7".
-    // You are not required to override this when implementing
-    // MatcherInterface, but it is highly advised so that your matcher
-    // can produce good error messages.
+    /// Describes the negation of this matcher to an ostream.  For
+    /// example, if the description of this matcher is "is greater than
+    /// 7", the negated description could be "is not greater than 7".
+    /// You are not required to override this when implementing
+    /// MatcherInterface, but it is highly advised so that your matcher
+    /// can produce good error messages.
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"not (".as_ptr());
@@ -242,7 +254,7 @@ impl MatcherDescriberInterface {
     }
 }
 
-// The implementation of a matcher.
+/// The implementation of a matcher.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherInterface<T> {
@@ -268,7 +280,7 @@ pub type MatcherInterface_span_i32_ref = MatcherInterface<*const __Cr_span_af3c9
 
 pub type MatcherInterface_span_i32_ref_vtable = MatcherInterface_vtable<*const __Cr_span_af3c9<i32, *mut i32>>;
 
-// A match result listener that ignores the explanation.
+/// A match result listener that ignores the explanation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DummyMatchResultListener {
@@ -419,9 +431,9 @@ impl SharedPayload<EqMatcher<string>> {
     }
 }
 
-// An internal class for implementing Matcher<T>, which will derive
-// from it.  We put functionalities common to all Matcher<T>
-// specializations here to avoid code duplication.
+/// An internal class for implementing Matcher<T>, which will derive
+/// from it.  We put functionalities common to all Matcher<T>
+/// specializations here to avoid code duplication.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherBase<T, U> {
@@ -641,8 +653,8 @@ pub type MatcherBase_Handle_HeapObject = MatcherBase<Handle<HeapObject>, Handle<
 pub type MatcherBase_Handle_HeapObject_vtable = MatcherBase_vtable<Handle<HeapObject>, Handle<HeapObject>>;
 
 impl<T: Copy, U: Copy> MatcherBase<T, U> {
-    // Returns true if and only if the matcher matches x; also explains the
-    // match result to 'listener'.
+    /// Returns true if and only if the matcher matches x; also explains the
+    /// match result to 'listener'.
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, x: *const U, listener: *mut MatchResultListener) -> bool {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -663,7 +675,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
         rt::known((*(*this).vtable_).match_and_explain)(this, x, listener)
     }
 
-    // Returns true if and only if this matcher matches x.
+    /// Returns true if and only if this matcher matches x.
     #[inline]
     pub unsafe fn Matches(this: *const Self, x: *const U) -> bool {
         let mut dummy = DummyMatchResultListener::new();
@@ -697,7 +709,7 @@ impl<T: Copy, U: Copy> MatcherBase<T, U> {
 }
 
 impl MatcherBase<*const string, string> {
-    // Describes this matcher to an ostream.
+    /// Describes this matcher to an ostream.
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_16874(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -718,7 +730,7 @@ impl MatcherBase<*const string, string> {
         rt::known((*(*this).vtable_).describe)(this, os, false);
     }
 
-    // Describes the negation of this matcher to an ostream.
+    /// Describes the negation of this matcher to an ostream.
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_62e5b(this: *const Self, os: *mut ostream) {
         if !IsTrue(!(*this).vtable_.is_null()) {
@@ -760,6 +772,7 @@ impl MatcherBase<*const string, string> {
         (*this).base.vptr = &raw const MatcherBase_string_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<*const string, string>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<*const string>);
+        // NOLINT
         Self::internal_Init_EqMatcher_string_EqMatcher_string_ref_439_eea9b(this, m);
     }
 
@@ -783,7 +796,7 @@ impl MatcherBase<*const string, string> {
         MatcherDescriberInterface::dtor(this as *mut MatcherDescriberInterface);
     }
 
-    // If the implementation uses a listener, call that.
+    /// If the implementation uses a listener, call that.
     #[inline]
     pub unsafe fn MatchAndExplainImpl_ValuePolicy_EqMatcher_string_0_MatcherBase_string_ref_ref(
         m: *const Self,
@@ -911,6 +924,7 @@ impl MatcherBase_string_view_ref {
         (*this).base.vptr = &raw const MatcherBase_string_view_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_string_view_ref_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_string_view_ref_Buffer);
+        // NOLINT
         Self::internal_Init_EqMatcher_string_EqMatcher_string_ref_439_db947(this, m);
     }
 
@@ -1049,6 +1063,7 @@ impl MatcherBase<string, string> {
         (*this).base.vptr = &raw const MatcherBase_string_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_VTable<string, string>>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_Buffer<string>);
+        // NOLINT
         Self::internal_Init_EqMatcher_string_EqMatcher_string_ref_439_2842e(this, m);
     }
 
@@ -1178,6 +1193,7 @@ impl MatcherBase_string_view {
         (*this).base.vptr = &raw const MatcherBase_string_view_VTABLE.0.0.slots as *const rt::Table;
         (*this).vtable_ = std::ptr::null::<MatcherBase_string_view_VTable>();
         (*this).buffer_ = rt::zeroed!(MatcherBase_string_view_Buffer);
+        // NOLINT
         Self::internal_Init_EqMatcher_string_EqMatcher_string_ref_439_d5b14(this, m);
     }
 
@@ -1251,9 +1267,9 @@ impl MatcherBase_string_view {
 }
 
 impl<T: Copy> MatcherBase<*const T, T> {
-    // Returns the describer for this matcher object; retains ownership
-    // of the describer, which is only guaranteed to be alive when
-    // this matcher object is alive.
+    /// Returns the describer for this matcher object; retains ownership
+    /// of the describer, which is only guaranteed to be alive when
+    /// this matcher object is alive.
     #[inline]
     pub unsafe fn GetDescriber(this: *const Self) -> *const MatcherDescriberInterface {
         if (*this).vtable_.is_null() {
@@ -1268,10 +1284,10 @@ impl<T: Copy> MatcherBase<*const T, T> {
 pub struct MatcherBase_VTable<T, U> {
     pub match_and_explain: Option<unsafe fn(*const MatcherBase<T, U>, *const U, *mut MatchResultListener) -> bool>,
     pub describe: Option<unsafe fn(*const MatcherBase<T, U>, *mut ostream, bool)>,
-    // Returns the captured object if it implements the interface, otherwise
-    // returns the MatcherBase itself.
+    /// Returns the captured object if it implements the interface, otherwise
+    /// returns the MatcherBase itself.
     pub get_describer: Option<unsafe fn(*const MatcherBase<T, U>) -> *const MatcherDescriberInterface>,
-    // Called on shared instances when the reference count reaches 0.
+    /// Called on shared instances when the reference count reaches 0.
     pub shared_destroy: Option<unsafe fn(*mut SharedPayloadBase)>,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -1506,7 +1522,7 @@ pub static MatcherBase_string_GetVTable_ValuePolicy_EqMatcher_string_0_kVTable: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatcherBase_Buffer<T> {
-    // Add some types to give Buffer some common alignment/size use cases.
+    /// Add some types to give Buffer some common alignment/size use cases.
     pub ptr: *mut rt::c_void,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -1518,7 +1534,7 @@ impl<T: Copy> MatcherBase_Buffer<T> {
     #[inline(always)]
     pub unsafe fn i(&self) -> *mut isize { &raw const *self as *mut isize }
 
-    // And add one for the out-of-line cases.
+    /// And add one for the out-of-line cases.
     #[inline(always)]
     pub unsafe fn shared(&self) -> *mut *mut SharedPayloadBase { &raw const *self as *mut *mut SharedPayloadBase }
 }
@@ -1878,10 +1894,10 @@ impl<T: Copy, U: Copy> internal_MatcherBase_ValuePolicy_88fbf<T, *const MatcherI
     }
 }
 
-// A Matcher<T> is a copyable and IMMUTABLE (except by assignment)
-// object that can check whether a value of type T matches.  The
-// implementation of Matcher<T> is just a std::shared_ptr to const
-// MatcherInterface<T>.  Don't inherit from Matcher!
+/// A Matcher<T> is a copyable and IMMUTABLE (except by assignment)
+/// object that can check whether a value of type T matches.  The
+/// implementation of Matcher<T> is just a std::shared_ptr to const
+/// MatcherInterface<T>.  Don't inherit from Matcher!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Matcher<A0, T> {
@@ -2163,9 +2179,9 @@ pub type Matcher_StoreRepresentation_vtable =
 
 pub type Matcher_Status_vtable = Matcher_vtable<Status, Matcher<Status, Status>>;
 
-// The following two specializations allow the user to write str
-// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string
-// matcher is expected.
+/// The following two specializations allow the user to write str
+/// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string
+/// matcher is expected.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Matcher_string_ref {
@@ -2335,9 +2351,9 @@ impl Matcher_string {
     }
 }
 
-// The following two specializations allow the user to write str
-// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string_view
-// matcher is expected.
+/// The following two specializations allow the user to write str
+/// instead of Eq(str) and "foo" instead of Eq("foo") when a std::string_view
+/// matcher is expected.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Matcher_string_view_ref {
@@ -2475,18 +2491,18 @@ impl Matcher_string_view {
     }
 }
 
-// The PolymorphicMatcher class template makes it easy to implement a
-// polymorphic matcher (i.e. a matcher that can match values of more
-// than one type, e.g. Eq(n) and NotNull()).
-//
-// To define a polymorphic matcher, a user should provide an Impl
-// class that has a DescribeTo() method and a DescribeNegationTo()
-// method, and define a member function (or member function template)
-//
-//   bool MatchAndExplain(const Value& value,
-//                        MatchResultListener* listener) const;
-//
-// See the definition of NotNull() for a complete example.
+/// The PolymorphicMatcher class template makes it easy to implement a
+/// polymorphic matcher (i.e. a matcher that can match values of more
+/// than one type, e.g. Eq(n) and NotNull()).
+///
+/// To define a polymorphic matcher, a user should provide an Impl
+/// class that has a DescribeTo() method and a DescribeNegationTo()
+/// method, and define a member function (or member function template)
+///
+///   bool MatchAndExplain(const Value& value,
+///                        MatchResultListener* listener) const;
+///
+/// See the definition of NotNull() for a complete example.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PolymorphicMatcher<Impl> {
@@ -2517,28 +2533,28 @@ pub struct PolymorphicMatcher_MonomorphicImpl_vtable<Impl, T> {
         unsafe fn(*const PolymorphicMatcher_MonomorphicImpl<Impl, T>, T, *mut MatchResultListener) -> bool,
 }
 
-// Creates a polymorphic matcher from its implementation.  This is
-// easier to use than the PolymorphicMatcher<Impl> constructor as it
-// doesn't require you to explicitly write the template argument, e.g.
-//
-//   MakePolymorphicMatcher(foo);
-// vs
-//   PolymorphicMatcher<TypeOfFoo>(foo);
+/// Creates a polymorphic matcher from its implementation.  This is
+/// easier to use than the PolymorphicMatcher<Impl> constructor as it
+/// doesn't require you to explicitly write the template argument, e.g.
+///
+///   MakePolymorphicMatcher(foo);
+/// vs
+///   PolymorphicMatcher<TypeOfFoo>(foo);
 #[inline]
 pub unsafe fn MakePolymorphicMatcher<Impl: Copy>(impl_: Impl) -> PolymorphicMatcher<Impl> {
     PolymorphicMatcher::<Impl>::new(impl_)
 }
 
-// Implements a matcher that compares a given value with a
-// pre-supplied value using one of the ==, <=, <, etc, operators.  The
-// two values being compared don't have to have the same type.
-//
-// The matcher defined here is polymorphic (for example, Eq(5) can be
-// used to match an int, a short, a double, etc).  Therefore we use
-// a template type conversion operator in the implementation.
-//
-// The following template definition assumes that the Rhs parameter is
-// a "bare" type (i.e. neither 'const T' nor 'T&').
+/// Implements a matcher that compares a given value with a
+/// pre-supplied value using one of the ==, <=, <, etc, operators.  The
+/// two values being compared don't have to have the same type.
+///
+/// The matcher defined here is polymorphic (for example, Eq(5) can be
+/// used to match an int, a short, a double, etc).  Therefore we use
+/// a template type conversion operator in the implementation.
+///
+/// The following template definition assumes that the Rhs parameter is
+/// a "bare" type (i.e. neither 'const T' nor 'T&').
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ComparisonBase<Rhs> {
@@ -2725,9 +2741,9 @@ impl<Rhs: Copy> EqMatcher<Rhs> {
     pub unsafe fn NegatedDesc() -> *const i8 { c"isn't equal to".as_ptr() }
 }
 
-// Implements polymorphic matchers MatchesRegex(regex) and
-// ContainsRegex(regex), which can be used as a Matcher<T> as long as
-// T can be converted to a string.
+/// Implements polymorphic matchers MatchesRegex(regex) and
+/// ContainsRegex(regex), which can be used as a Matcher<T> as long as
+/// T can be converted to a string.
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2790,17 +2806,17 @@ impl MatchesRegexMatcher {
     }
 }
 
-// Matches a string that contains regular expression 'regex'.
-// The matcher takes ownership of 'regex'.
+/// Matches a string that contains regular expression 'regex'.
+/// The matcher takes ownership of 'regex'.
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn ContainsRegex(regex: *const RE) -> PolymorphicMatcher<MatchesRegexMatcher> {
     MakePolymorphicMatcher_MatchesRegexMatcher(&rt::scoped(MatchesRegexMatcher::new_RE_ptr(regex, false)).0)
 }
 
-// Creates a polymorphic matcher that matches anything equal to x.
-// Note: if the parameter of Eq() were declared as const T&, Eq("foo")
-// wouldn't compile.
+/// Creates a polymorphic matcher that matches anything equal to x.
+/// Note: if the parameter of Eq() were declared as const T&, Eq("foo")
+/// wouldn't compile.
 #[inline]
 pub unsafe fn Eq<T: Copy>(x: T) -> EqMatcher<T> { EqMatcher::<T>::new(x) }
 

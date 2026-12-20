@@ -10,6 +10,9 @@ use crate::include::cppgc::internal::member_storage::{
 use crate::test_::unittests::heap::cppgc::member_unittest::MemberTest_CompressedPointerFindCandidates_Test_TestBody_Lambda_call_Lambda;
 
 impl CompressedPointer {
+    /// For a given memory `address`, this method iterates all possible pointers
+    /// that can be reasonably recovered with the current compression scheme and
+    /// passes them to `callback`.
     #[inline(always)]
     pub unsafe fn internal_VisitPossiblePointers_Lambda_void_ptr_Lambda_200_cd63e(
         address: *const rt::c_void,

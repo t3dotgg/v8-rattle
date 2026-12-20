@@ -229,6 +229,8 @@ pub unsafe fn IsWasmNullNoSpaceCheck(obj: Tagged_HeapObject) -> bool {
     obj.base.ptr() as u32 == crate::static_roots::WasmNull
 }
 
+/// A wrapper around IsHole to make it easier to distinguish from specific hole
+/// checks (e.g. IsTheHole).
 #[inline(always)]
 pub unsafe fn IsAnyHole(obj: Tagged_Object) -> bool {
     let mut ho = Tagged_HeapObject::new();
@@ -272,7 +274,7 @@ pub unsafe fn IsWasmNull_Tagged_HeapObject(mut obj: Tagged_HeapObject) -> bool {
     false
 }
 
-// Returns true if {obj} is entirely unmapped, so even its map cannot be read.
+/// Returns true if {obj} is entirely unmapped, so even its map cannot be read.
 #[inline]
 pub unsafe fn IsInaccessible(obj: Tagged_HeapObject) -> bool {
     // For now, only WasmNull has an inaccessible map, so this function only

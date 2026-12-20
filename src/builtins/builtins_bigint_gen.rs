@@ -32,6 +32,7 @@ use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
 
+/// https://tc39.es/proposal-bigint/#sec-to-big-int64
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntToI64Assembler {
@@ -47,6 +48,7 @@ impl BigIntToI64Assembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
     }
 
     pub unsafe fn GenerateBigIntToI64Impl(this: *mut Self) {
@@ -95,6 +97,7 @@ impl BigIntToI64Assembler {
         index: BigIntToI64Descriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -104,6 +107,7 @@ impl BigIntToI64Assembler {
         index: BigIntToI64Descriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -113,6 +117,7 @@ impl BigIntToI64Assembler {
 
 impl Generate {
     pub unsafe fn BigIntToI64(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         rt::local!(assembler, BigIntToI64Assembler);
         BigIntToI64Assembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -127,6 +132,7 @@ impl Generate {
     }
 }
 
+/// https://tc39.es/proposal-bigint/#sec-to-big-int64
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntToI32PairAssembler {
@@ -142,6 +148,7 @@ impl BigIntToI32PairAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
     }
 
     pub unsafe fn GenerateBigIntToI32PairImpl(this: *mut Self) {
@@ -191,6 +198,7 @@ impl BigIntToI32PairAssembler {
         index: BigIntToI32PairDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -200,6 +208,7 @@ impl BigIntToI32PairAssembler {
         index: BigIntToI32PairDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -209,6 +218,7 @@ impl BigIntToI32PairAssembler {
 
 impl Generate {
     pub unsafe fn BigIntToI32Pair(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-bigint/#sec-to-big-int64
         rt::local!(assembler, BigIntToI32PairAssembler);
         BigIntToI32PairAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -222,7 +232,9 @@ impl Generate {
         BigIntToI32PairAssembler::GenerateBigIntToI32PairImpl(assembler);
     }
 
+    /// https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     pub unsafe fn I64ToBigInt(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         rt::local!(assembler, I64ToBigIntAssembler);
         I64ToBigIntAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -267,6 +279,7 @@ impl I64ToBigIntAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     }
 
     #[inline]
@@ -274,6 +287,7 @@ impl I64ToBigIntAssembler {
         this: *mut Self,
         index: I64ToBigIntDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
@@ -282,7 +296,9 @@ impl I64ToBigIntAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     pub unsafe fn I32PairToBigInt(state: *mut CodeAssemblerState) {
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         rt::local!(assembler, I32PairToBigIntAssembler);
         I32PairToBigIntAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -329,6 +345,7 @@ impl I32PairToBigIntAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
     }
 
     #[inline]
@@ -336,6 +353,7 @@ impl I32PairToBigIntAssembler {
         this: *mut Self,
         index: I32PairToBigIntDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // https://tc39.es/proposal-bigint/#sec-bigint-constructor-number-value
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 

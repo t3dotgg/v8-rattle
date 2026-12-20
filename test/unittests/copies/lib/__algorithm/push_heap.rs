@@ -38,7 +38,7 @@ pub unsafe fn __sift_up_fbc2(
                 RegexpDFA_State_StateTransition::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                     RegexpDFA_State_StateTransition,
                 >(__last));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             loop {
                 RegexpDFA_State_StateTransition::op_assign(
                     __last,
@@ -78,7 +78,7 @@ pub unsafe fn __sift_up_3176(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__last),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             loop {
                 pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
                     __last,

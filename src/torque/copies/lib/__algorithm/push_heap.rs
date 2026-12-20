@@ -32,7 +32,7 @@ pub unsafe fn __sift_up_dde2(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             loop {
                 string::__Cr_op_assign_string_ref_7549b(
                     __last,

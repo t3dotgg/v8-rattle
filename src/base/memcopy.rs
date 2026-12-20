@@ -7,6 +7,7 @@
 use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
+/// Copy memory area to disjoint memory area.
 #[inline(always)]
 pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
     // Fast path for small sizes. The compiler will expand the `memcpy()` for
@@ -129,14 +130,14 @@ pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
     }
 }
 
-// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
+/// Helper to replicate an integral `value` across all bytes of a uintptr_t word.
 #[inline]
 pub unsafe fn ReplicateValueWord_u32(value: u32) -> usize {
     let kMultiplier: usize = usize::MAX / u32::MAX as usize;
     (value as usize).wrapping_mul(kMultiplier)
 }
 
-// Fills `destination` with `count` `value`s.
+/// Fills `destination` with `count` `value`s.
 #[inline(always)]
 pub unsafe fn Relaxed_Memset_u32(mut destination: *mut u32, value: u32, mut count: usize) {
     let kElementsPerWord: usize = size_of::<usize>() / size_of::<u32>();

@@ -14,9 +14,9 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/errno_saver.h
 
-// `ErrnoSaver` captures the value of `errno` upon construction and restores it
-// upon deletion.  It is used in low-level code and must be super fast.  Do not
-// add instrumentation, even in debug modes.
+/// `ErrnoSaver` captures the value of `errno` upon construction and restores it
+/// upon deletion.  It is used in low-level code and must be super fast.  Do not
+/// add instrumentation, even in debug modes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ErrnoSaver {

@@ -112,6 +112,7 @@ pub unsafe fn CanInlinePropertyAccess(map: MapRef, access_mode: AccessMode) -> b
         if MapRef::is_dictionary_map(&raw const map) {
             return false;
         }
+        // TODO(verwaest): Allowlist contexts to which we have access.
         return !MapRef::has_named_interceptor(&raw const map) && !MapRef::is_access_check_needed(&raw const map);
     }
     if MapRef::IsAnyWasmObjectMap(&raw const map) {
@@ -157,6 +158,7 @@ impl ElementAccessInfo {
         );
     }
 
+    /// For Proxy-on-Prototype mode.
     pub unsafe fn ctor_MapRef(
         this: *mut Self,
         map: MapRef,
@@ -178,10 +180,8 @@ impl ElementAccessInfo {
 }
 
 impl PropertyAccessInfo {
-    // static
     pub unsafe fn Invalid(ret: *mut Self, zone: *mut Zone) { Self::ctor(ret, zone); }
 
-    // static
     pub unsafe fn NotFound(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef, holder: OptionalRef<JSObjectRef>) {
         Self::compiler_ctor_Zone_ptr_Kind_OptionalJSObjectRef_ZoneVector_Ma_e5efb(
             ret,
@@ -198,7 +198,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn DataField(
         ret: *mut Self,
         broker: *mut JSHeapBroker,
@@ -234,7 +233,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn FastDataConstant(
         ret: *mut Self,
         zone: *mut Zone,
@@ -269,7 +267,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn FastAccessorConstant(
         ret: *mut Self,
         zone: *mut Zone,
@@ -278,6 +275,7 @@ impl PropertyAccessInfo {
         constant: OptionalRef<ObjectRef>,
         api_holder: OptionalRef<JSObjectRef>,
     ) {
+        // name
         Self::ctor_Zone_ptr_Kind_OptionalJSObjectRef_OptionalObjec(
             ret,
             zone,
@@ -296,7 +294,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn ModuleExport(
         ret: *mut Self,
         zone: *mut Zone,
@@ -304,6 +301,9 @@ impl PropertyAccessInfo {
         cell: CellRef,
         holder: OptionalRef<JSObjectRef>,
     ) {
+        // constant
+        // api_holder
+        // name
         Self::ctor_Zone_ptr_Kind_OptionalJSObjectRef_OptionalObjec(
             ret,
             zone,
@@ -322,7 +322,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn StringLength(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef) {
         Self::compiler_ctor_Zone_ptr_Kind_OptionalJSObjectRef_ZoneVector_Ma_e5efb(
             ret,
@@ -339,7 +338,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn StringWrapperLength(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef) {
         Self::compiler_ctor_Zone_ptr_Kind_OptionalJSObjectRef_ZoneVector_Ma_e5efb(
             ret,
@@ -356,7 +354,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn TypedArrayLength(ret: *mut Self, zone: *mut Zone, receiver_map: MapRef) {
         Self::compiler_ctor_Zone_ptr_Kind_OptionalJSObjectRef_ZoneVector_Ma_e5efb(
             ret,
@@ -374,7 +371,6 @@ impl PropertyAccessInfo {
         Self::set_elements_kind(ret, MapRef::elements_kind(&raw const receiver_map));
     }
 
-    // static
     pub unsafe fn DictionaryDataField(
         ret: *mut Self,
         zone: *mut Zone,
@@ -400,7 +396,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn DictionaryProtoDataConstant(
         ret: *mut Self,
         zone: *mut Zone,
@@ -426,7 +421,6 @@ impl PropertyAccessInfo {
         );
     }
 
-    // static
     pub unsafe fn DictionaryProtoAccessorConstant(
         ret: *mut Self,
         zone: *mut Zone,
@@ -765,6 +759,7 @@ impl AccessInfoFactory {
         if IsCustomElementsReceiverInstanceType(MapRef::instance_type(&raw const map)) {
             return true;
         }
+        // Ruled out by non-"custom elements" receiver type:
         if MapRef::is_extensible(&raw const map) {
             return true;
         }
@@ -787,6 +782,7 @@ impl AccessInfoFactory {
         if IsSpecialReceiverInstanceType(MapRef::instance_type(&raw const map)) {
             return true;
         }
+        // Ruled out by non-"special" receiver type:
         if MapRef::is_extensible(&raw const map) {
             return true;
         }
@@ -802,18 +798,18 @@ impl AccessInfoFactory {
         }
     }
 
-    // Determines whether the given {obj}, which is the "target" of a Proxy,
-    // meets the requirements for inlining the get/set traps of that Proxy.
-    // Specifically, consider steps 8 and 9 of
-    // https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-get-p-receiver
-    //
-    //   8. Let targetDesc be ? target.[[GetOwnProperty]](P).
-    //   9. If targetDesc is not undefined and targetDesc.[[Configurable]] is
-    //      false, then...
-    //
-    // Since this is a fast path, we don't want to spend time on these checks or
-    // even emit code to perform them, so we require a target for which we can
-    // statically prove that *any* [[GetOwnProperty]] lookup will return undefined.
+    /// Determines whether the given {obj}, which is the "target" of a Proxy,
+    /// meets the requirements for inlining the get/set traps of that Proxy.
+    /// Specifically, consider steps 8 and 9 of
+    /// https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-get-p-receiver
+    ///
+    ///   8. Let targetDesc be ? target.[[GetOwnProperty]](P).
+    ///   9. If targetDesc is not undefined and targetDesc.[[Configurable]] is
+    ///      false, then...
+    ///
+    /// Since this is a fast path, we don't want to spend time on these checks or
+    /// even emit code to perform them, so we require a target for which we can
+    /// statically prove that *any* [[GetOwnProperty]] lookup will return undefined.
     pub unsafe fn ObjectIsSuitableProxyTarget(
         this: *const Self,
         key_type: AccessInfoFactory_KeyType,
@@ -844,6 +840,13 @@ impl AccessInfoFactory {
             CompilationDependencies::DependOnStableMap(Self::dependencies(this), map);
             return true;
         }
+        // TODO(jkummerow): Instead of requiring "NumberOfOwnDescriptors() == 0" as
+        // above, we could also allow stable maps where all fields are configurable.
+        //
+        // If there is a use case for it, we could also easily support the pristine
+        // Array.prototype or Object.prototype when key_type == kIndex by depending
+        // on the NoElementsProtector.
+
         // This target object is not (yet?) supported.
         false
     }
@@ -1081,6 +1084,7 @@ impl AccessInfoFactory {
                     prototype = MapRef::prototype(&raw const proto_map, Self::broker(this));
                     continue;
                 }
+                // Nothing else can occur on prototype chains.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
@@ -1260,6 +1264,8 @@ impl AccessInfoFactory {
                     return;
                 }
                 field_map = maybe_field_map;
+                // field_type can only be inferred from field_map if it is stable and we
+                // add a stability dependency. This happens on use in the access builder.
             }
         } else {
             rt::check!(details_representation.IsTagged(), V8_Fatal, c"details_representation.IsTagged()");
@@ -1406,6 +1412,7 @@ pub unsafe fn AccessorAccessInfoHelper(
         return;
     }
     if access_mode == access_mode::kHas {
+        // kHas is not supported for dictionary mode objects.
         // HasProperty checks don't call getter/setters, existence is sufficient.
         PropertyAccessInfo::FastAccessorConstant(
             ret,
@@ -1624,6 +1631,10 @@ impl AccessInfoFactory {
     ) -> bool {
         if MapRef::is_dictionary_map(&raw const map) {
             if !maybe_holder.has_value() {
+                // TODO(v8:11457) In this situation, we have a dictionary mode prototype
+                // as a receiver. Consider other means of obtaining the holder in this
+                // situation.
+
                 // Without the holder, we can't get the property details.
                 return false;
             }
@@ -1656,6 +1667,7 @@ impl AccessInfoFactory {
                     );
             }
         } else if IsWasmObject_InstanceType(MapRef::instance_type(&raw const map)) {
+            // Skip to prototypes.
             return true;
         } else {
             let descriptors =
@@ -1743,6 +1755,7 @@ impl AccessInfoFactory {
         handler: OptionalRef<ObjectRef>,
     ) {
         rt::check!(NameRef::IsUniqueName(&raw const name), V8_Fatal, c"name.IsUniqueName()");
+        // Dictionary property const tracking is unsupported with concurrent inlining.
         rt::local!(mumd_scope, JSHeapBroker_MapUpdaterGuardIfNeeded);
         JSHeapBroker_MapUpdaterGuardIfNeeded::ctor(mumd_scope, Self::broker(this));
         let _mumd_scope = rt::guard(mumd_scope);
@@ -1854,6 +1867,8 @@ impl AccessInfoFactory {
                     return;
                 }
                 if dictionary_prototype_on_chain {
+                    // If V8_DICT_PROPERTY_CONST_TRACKING_BOOL was disabled, then a
+                    // dictionary prototype would have caused a bailout earlier.
                     // TODO(v8:11248) We have a fast mode holder, but there was a dictionary
                     // mode prototype earlier on the chain. Note that seeing a fast mode
                     // prototype even though V8_DICT_PROPERTY_CONST_TRACKING is enabled
@@ -1913,6 +1928,7 @@ impl AccessInfoFactory {
                     return;
                 }
             }
+            // The property wasn't found on {map}. Look on the prototype if appropriate.
             // Don't search on the prototype chain for special indices in case of
             // integer indexed exotic objects (see ES6 section 9.4.5).
             if MapRef::IsJSTypedArrayMap(&raw const map) && ObjectRef::IsString(&raw const name.base.base) {
@@ -1989,9 +2005,20 @@ impl AccessInfoFactory {
                 Self::Invalid(ret, this);
                 return;
             }
+            // Successful lookup on prototype chain needs to guarantee that all the
+            // prototypes up to the holder have stable maps, except for dictionary-mode
+            // prototypes. We currently do this by taking a
+            // DependOnStablePrototypeChains dependency in the caller.
+            //
+            // TODO(jgruber): This is brittle and easy to miss. Consider a refactor
+            // that moves the responsibility of taking the dependency into
+            // AccessInfoFactory.
         }
     }
 
+    /// Merge the given {infos} to a single one and record any dependencies. If the
+    /// merge is not possible, the result has kind {kInvalid} and no dependencies
+    /// are recorded.
     pub unsafe fn FinalizePropertyAccessInfosAsOne(
         ret: *mut PropertyAccessInfo,
         this: *const Self,
@@ -2029,6 +2056,10 @@ impl PropertyAccessInfo {
 }
 
 impl AccessInfoFactory {
+    /// Merge as many of the given {infos} as possible and record any dependencies.
+    /// Return false iff any of them was invalid, in which case no dependencies are
+    /// recorded.
+    /// TODO(neis): Make access_mode part of access info?
     pub unsafe fn FinalizePropertyAccessInfos(
         this: *const Self,
         access_infos: *mut ZoneVector<PropertyAccessInfo>,
@@ -2459,12 +2490,18 @@ impl AccessInfoFactory {
                     return;
                 }
                 field_map = maybe_field_map;
+                // field_type can only be inferred from field_map if it is stable and we
+                // add a stability dependency. This happens on use in the access builder.
             }
         }
         ZoneVector::<*const CompilationDependency>::internal_push_back_T_ed28d(
             &raw mut unrecorded_dependencies,
             &mut CompilationDependencies::TransitionDependencyOffTheRecord(Self::dependencies(this), transition_map),
         );
+        // Transitioning stores *may* store to const fields. The resulting
+        // DataConstant access infos can be distinguished from later, i.e. redundant,
+        // stores to the same constant field by the presence of a transition map.
+
         let constness = MapRef::GetPropertyDetails(&raw const transition_map, (*this).broker_, number).constness();
         match constness {
             property_constness::kConst => {
@@ -2522,7 +2559,7 @@ impl AccessInfoFactory {
     }
 }
 
-// This class encapsulates all information required to access a certain element.
+/// This class encapsulates all information required to access a certain element.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ElementAccessInfo {
@@ -2588,14 +2625,17 @@ impl ElementAccessInfo {
         ZoneVector::<MapRef>::internal_push_back_T_8c5cf(&raw mut (*this).transition_sources_, &raw const map);
     }
 
-    // Indicates whether this {ElementAccessInfo} is for the standard case
-    // where elements are directly on the receiver, or the special case where
-    // Proxy traps found on the prototype chain are handling the access.
+    /// Indicates whether this {ElementAccessInfo} is for the standard case
+    /// where elements are directly on the receiver, or the special case where
+    /// Proxy traps found on the prototype chain are handling the access.
     #[inline]
-    pub unsafe fn is_proxy_on_prototype(this: *const Self) -> bool { (*this).accessor_.has_value() }
+    pub unsafe fn is_proxy_on_prototype(this: *const Self) -> bool {
+        // Either both of {accessor_} and {target_} must be present, or neither.
+        (*this).accessor_.has_value()
+    }
 
-    // Only for Proxy-on-Prototype mode: records whether the Proxy trap expects
-    // string keys or integer keys.
+    /// Only for Proxy-on-Prototype mode: records whether the Proxy trap expects
+    /// string keys or integer keys.
     #[inline]
     pub unsafe fn string_keys(this: *const Self) -> bool { (*this).string_keys_ }
 
@@ -2606,18 +2646,18 @@ impl ElementAccessInfo {
     pub unsafe fn target(this: *const Self) -> OptionalRef<ObjectRef> { (*this).target_ }
 }
 
-// This class encapsulates all information required to access a certain
-// object property, either on the object itself or on the prototype chain.
+/// This class encapsulates all information required to access a certain
+/// object property, either on the object itself or on the prototype chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyAccessInfo {
-    // Members used for fast and dictionary mode holders:
+    /// Members used for fast and dictionary mode holders:
     pub kind_: PropertyAccessInfo_Kind,
     pub lookup_start_object_maps_: ZoneVector<MapRef>,
     pub constant_: OptionalRef<ObjectRef>,
     pub holder_: OptionalRef<JSObjectRef>,
     pub api_holder_: OptionalRef<JSObjectRef>,
-    // Members only used for fast mode holders:
+    /// Members only used for fast mode holders:
     pub unrecorded_dependencies_: ZoneVector<*const CompilationDependency>,
     pub transition_map_: OptionalRef<MapRef>,
     pub field_index_: FieldIndex,
@@ -2625,10 +2665,10 @@ pub struct PropertyAccessInfo {
     pub field_type_: Type,
     pub field_owner_map_: OptionalRef<MapRef>,
     pub field_map_: OptionalRef<MapRef>,
-    // Members only used for dictionary mode holders:
+    /// Members only used for dictionary mode holders:
     pub dictionary_index_: InternalIndex,
     pub name_: OptionalRef<NameRef>,
-    // Members only used for kTypedArrayLength:
+    /// Members only used for kTypedArrayLength:
     pub elements_kind_: ElementsKind,
 }
 
@@ -2775,7 +2815,7 @@ impl PropertyAccessInfo {
     #[inline]
     pub unsafe fn kind(this: *const Self) -> PropertyAccessInfo_Kind { (*this).kind_ }
 
-    // The object where the property definition was found.
+    /// The object where the property definition was found.
     #[inline]
     pub unsafe fn holder(this: *const Self) -> OptionalRef<JSObjectRef> {
         // TODO(neis): There was a CHECK here that tries to protect against
@@ -2822,7 +2862,7 @@ impl PropertyAccessInfo {
     pub unsafe fn elements_kind(this: *const Self) -> ElementsKind { (*this).elements_kind_ }
 }
 
-// Factory class for {ElementAccessInfo}s and {PropertyAccessInfo}s.
+/// Factory class for {ElementAccessInfo}s and {PropertyAccessInfo}s.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessInfoFactory {

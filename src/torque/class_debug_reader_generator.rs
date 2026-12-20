@@ -48,7 +48,7 @@ pub type TypeStorage = u32;
 pub const kAsStoredInHeap: TypeStorage = 0;
 pub const kUncompressed: TypeStorage = 1;
 
-// An iterator for use in ValueTypeFieldsRange.
+/// An iterator for use in ValueTypeFieldsRange.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTypeFieldIterator {
@@ -145,8 +145,8 @@ impl ValueTypeFieldIterator {
     pub unsafe fn op_ne(self, other: Self) -> bool { !self.op_eq(other) }
 }
 
-// A way to iterate over the fields of structs or bitfield structs. For other
-// types, the iterators returned from begin() and end() are immediately equal.
+/// A way to iterate over the fields of structs or bitfield structs. For other
+/// types, the iterators returned from begin() and end() are immediately equal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTypeFieldsRange {
@@ -188,8 +188,8 @@ impl ValueTypeFieldsRange {
     }
 }
 
-// A convenient way to keep track of several different ways that we might need
-// to represent a field's type in the generated C++.
+/// A convenient way to keep track of several different ways that we might need
+/// to represent a field's type in the generated C++.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugFieldType {
@@ -229,10 +229,10 @@ impl DebugFieldType {
         )
     }
 
-    // Returns the type that should be used for this field's value within code
-    // that is compiled as part of the debug helper library. In particular, this
-    // simplifies any tagged type to a plain uintptr_t because the debug helper
-    // compiles without most of the V8 runtime code.
+    /// Returns the type that should be used for this field's value within code
+    /// that is compiled as part of the debug helper library. In particular, this
+    /// simplifies any tagged type to a plain uintptr_t because the debug helper
+    /// compiles without most of the V8 runtime code.
     #[inline]
     pub unsafe fn GetValueType(ret: *mut string, this: *const Self, storage: TypeStorage) {
         if rt::ok!(Self::IsTagged(this)) {
@@ -259,11 +259,11 @@ impl DebugFieldType {
         }
     }
 
-    // Returns the type that should be used to represent a field's type to
-    // debugging tools that have full V8 symbols. The types returned from this
-    // method are resolveable in the v8::internal namespace and may refer to
-    // object types that are not included in the compilation of the debug helper
-    // library.
+    /// Returns the type that should be used to represent a field's type to
+    /// debugging tools that have full V8 symbols. The types returned from this
+    /// method are resolveable in the v8::internal namespace and may refer to
+    /// object types that are not included in the compilation of the debug helper
+    /// library.
     #[inline]
     pub unsafe fn GetOriginalType(ret: *mut string, this: *const Self, storage: TypeStorage) {
         if Type::StructSupertype((*this).name_and_type_.type_).__Cr_to_bool_const_b2e93() {
@@ -321,11 +321,11 @@ impl DebugFieldType {
         ));
     }
 
-    // Returns a C++ expression that evaluates to a string (type `const char*`)
-    // containing the name of the field's type. The types returned from this
-    // method are resolveable in the v8::internal namespace and may refer to
-    // object types that are not included in the compilation of the debug helper
-    // library.
+    /// Returns a C++ expression that evaluates to a string (type `const char*`)
+    /// containing the name of the field's type. The types returned from this
+    /// method are resolveable in the v8::internal namespace and may refer to
+    /// object types that are not included in the compilation of the debug helper
+    /// library.
     #[inline]
     pub unsafe fn GetTypeString(ret: *mut string, this: *const Self, storage: TypeStorage) {
         if rt::ok!(Self::IsTagged(this)) || TypeBase::IsStructType((*this).name_and_type_.type_ as *const TypeBase) {
@@ -389,7 +389,7 @@ impl DebugFieldType {
         }
     }
 
-    // Returns the field's size in bytes.
+    /// Returns the field's size in bytes.
     #[inline]
     pub unsafe fn GetSize(this: *const Self) -> usize {
         rt::local!(opt_size, __Cr_optional_695cf<tuple_usize_string, __optional_move_base_tuple_usize_string_0>);
@@ -425,7 +425,7 @@ impl DebugFieldType {
         )
     }
 
-    // Returns the name of the function for getting this field's address.
+    /// Returns the name of the function for getting this field's address.
     #[inline]
     pub unsafe fn GetAddressGetter(ret: *mut string, this: *mut Self) {
         {
@@ -446,13 +446,13 @@ impl DebugFieldType {
     }
 }
 
-// Emits a function to get the address of a field within a class, based on the
-// member variable {address_}, which is a tagged pointer. Example
-// implementation:
-//
-// uintptr_t TqFixedArray::GetObjectsAddress() const {
-//   return address_ - i::kHeapObjectTag + 16;
-// }
+/// Emits a function to get the address of a field within a class, based on the
+/// member variable {address_}, which is a tagged pointer. Example
+/// implementation:
+///
+/// uintptr_t TqFixedArray::GetObjectsAddress() const {
+///   return address_ - i::kHeapObjectTag + 16;
+/// }
 pub unsafe fn GenerateFieldAddressAccessor(
     field: *const Field,
     class_name: *const string,
@@ -495,34 +495,34 @@ pub unsafe fn GenerateFieldAddressAccessor(
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"}\n".as_ptr());
 }
 
-// Emits a function to get the value of a field, or the value from an indexed
-// position within an array field, based on the member variable {address_},
-// which is a tagged pointer, and the parameter {accessor}, a function pointer
-// that allows for fetching memory from the debuggee. The returned result
-// includes both a "validity", indicating whether the memory could be fetched,
-// and the fetched value. If the field contains tagged data, then these
-// functions call EnsureDecompressed to expand compressed data. Example:
-//
-// Value<uintptr_t> TqMap::GetPrototypeValue(d::MemoryAccessor accessor) const {
-//   i::Tagged_t value{};
-//   d::MemoryAccessResult validity = accessor(
-//       GetPrototypeAddress(),
-//       reinterpret_cast<uint8_t*>(&value),
-//       sizeof(value));
-//   return {validity, EnsureDecompressed(value, address_)};
-// }
-//
-// For array fields, an offset parameter is included. Example:
-//
-// Value<uintptr_t> TqFixedArray::GetObjectsValue(d::MemoryAccessor accessor,
-//                                                size_t offset) const {
-//   i::Tagged_t value{};
-//   d::MemoryAccessResult validity = accessor(
-//       GetObjectsAddress() + offset * sizeof(value),
-//       reinterpret_cast<uint8_t*>(&value),
-//       sizeof(value));
-//   return {validity, EnsureDecompressed(value, address_)};
-// }
+/// Emits a function to get the value of a field, or the value from an indexed
+/// position within an array field, based on the member variable {address_},
+/// which is a tagged pointer, and the parameter {accessor}, a function pointer
+/// that allows for fetching memory from the debuggee. The returned result
+/// includes both a "validity", indicating whether the memory could be fetched,
+/// and the fetched value. If the field contains tagged data, then these
+/// functions call EnsureDecompressed to expand compressed data. Example:
+///
+/// Value<uintptr_t> TqMap::GetPrototypeValue(d::MemoryAccessor accessor) const {
+///   i::Tagged_t value{};
+///   d::MemoryAccessResult validity = accessor(
+///       GetPrototypeAddress(),
+///       reinterpret_cast<uint8_t*>(&value),
+///       sizeof(value));
+///   return {validity, EnsureDecompressed(value, address_)};
+/// }
+///
+/// For array fields, an offset parameter is included. Example:
+///
+/// Value<uintptr_t> TqFixedArray::GetObjectsValue(d::MemoryAccessor accessor,
+///                                                size_t offset) const {
+///   i::Tagged_t value{};
+///   d::MemoryAccessResult validity = accessor(
+///       GetObjectsAddress() + offset * sizeof(value),
+///       reinterpret_cast<uint8_t*>(&value),
+///       sizeof(value));
+///   return {validity, EnsureDecompressed(value, address_)};
+/// }
 pub unsafe fn GenerateFieldValueAccessor(
     field: *const Field,
     class_name: *const string,
@@ -650,62 +650,62 @@ pub unsafe fn GenerateFieldValueAccessor(
     op_shl_char_traits_i8_i8_ptr(cc_contents, c"}\n".as_ptr());
 }
 
-// Emits a portion of the member function GetProperties that is responsible for
-// adding data about the current field to a result vector called "result".
-// Example output:
-//
-// std::vector<std::unique_ptr<StructProperty>> prototype_struct_field_list;
-// result.push_back(std::make_unique<ObjectProperty>(
-//     "prototype",                                     // Field name
-//     "v8::internal::HeapObject",                      // Field type
-//     "v8::internal::HeapObject",                      // Decompressed type
-//     GetPrototypeAddress(),                           // Field address
-//     1,                                               // Number of values
-//     8,                                               // Size of value
-//     std::move(prototype_struct_field_list),          // Struct fields
-//     d::PropertyKind::kSingle));                      // Field kind
-//
-// In builds with pointer compression enabled, the field type for tagged values
-// is "v8::internal::TaggedValue" (a four-byte class) and the decompressed type
-// is a normal Object subclass that describes the expanded eight-byte type.
-//
-// If the field is an array, then its length is fetched from the debuggee. This
-// could fail if the debuggee has incomplete memory, so the "validity" from that
-// fetch is used to determine the result PropertyKind, which will say whether
-// the array's length is known.
-//
-// If the field's type is a struct, then a local variable is created and filled
-// with descriptions of each of the struct's fields. The type and decompressed
-// type in the ObjectProperty are set to the empty string, to indicate to the
-// caller that the struct fields vector should be used instead.
-//
-// The following example is an array of structs, so it uses both of the optional
-// components described above:
-//
-// std::vector<std::unique_ptr<StructProperty>> descriptors_struct_field_list;
-// descriptors_struct_field_list.push_back(std::make_unique<StructProperty>(
-//     "key",                                // Struct field name
-//     "v8::internal::PrimitiveHeapObject",  // Struct field type
-//     "v8::internal::PrimitiveHeapObject",  // Struct field decompressed type
-//     0,                                    // Byte offset within struct data
-//     0,                                    // Bitfield size (0=not a bitfield)
-//     0));                                  // Bitfield shift
-// // The line above is repeated for other struct fields. Omitted here.
-// // Fetch the slice.
-// auto indexed_field_slice_descriptors =
-//     TqDebugFieldSliceDescriptorArrayDescriptors(accessor, address_);
-// if (indexed_field_slice_descriptors.validity == d::MemoryAccessResult::kOk) {
-//   result.push_back(std::make_unique<ObjectProperty>(
-//     "descriptors",                                 // Field name
-//     "",                                            // Field type
-//     "",                                            // Decompressed type
-//     address_ - i::kHeapObjectTag +
-//     std::get<1>(indexed_field_slice_descriptors.value), // Field address
-//     std::get<2>(indexed_field_slice_descriptors.value), // Number of values
-//     12,                                            // Size of value
-//     std::move(descriptors_struct_field_list),      // Struct fields
-//     GetArrayKind(indexed_field_slice_descriptors.validity)));  // Field kind
-// }
+/// Emits a portion of the member function GetProperties that is responsible for
+/// adding data about the current field to a result vector called "result".
+/// Example output:
+///
+/// std::vector<std::unique_ptr<StructProperty>> prototype_struct_field_list;
+/// result.push_back(std::make_unique<ObjectProperty>(
+///     "prototype",                                     // Field name
+///     "v8::internal::HeapObject",                      // Field type
+///     "v8::internal::HeapObject",                      // Decompressed type
+///     GetPrototypeAddress(),                           // Field address
+///     1,                                               // Number of values
+///     8,                                               // Size of value
+///     std::move(prototype_struct_field_list),          // Struct fields
+///     d::PropertyKind::kSingle));                      // Field kind
+///
+/// In builds with pointer compression enabled, the field type for tagged values
+/// is "v8::internal::TaggedValue" (a four-byte class) and the decompressed type
+/// is a normal Object subclass that describes the expanded eight-byte type.
+///
+/// If the field is an array, then its length is fetched from the debuggee. This
+/// could fail if the debuggee has incomplete memory, so the "validity" from that
+/// fetch is used to determine the result PropertyKind, which will say whether
+/// the array's length is known.
+///
+/// If the field's type is a struct, then a local variable is created and filled
+/// with descriptions of each of the struct's fields. The type and decompressed
+/// type in the ObjectProperty are set to the empty string, to indicate to the
+/// caller that the struct fields vector should be used instead.
+///
+/// The following example is an array of structs, so it uses both of the optional
+/// components described above:
+///
+/// std::vector<std::unique_ptr<StructProperty>> descriptors_struct_field_list;
+/// descriptors_struct_field_list.push_back(std::make_unique<StructProperty>(
+///     "key",                                // Struct field name
+///     "v8::internal::PrimitiveHeapObject",  // Struct field type
+///     "v8::internal::PrimitiveHeapObject",  // Struct field decompressed type
+///     0,                                    // Byte offset within struct data
+///     0,                                    // Bitfield size (0=not a bitfield)
+///     0));                                  // Bitfield shift
+/// // The line above is repeated for other struct fields. Omitted here.
+/// // Fetch the slice.
+/// auto indexed_field_slice_descriptors =
+///     TqDebugFieldSliceDescriptorArrayDescriptors(accessor, address_);
+/// if (indexed_field_slice_descriptors.validity == d::MemoryAccessResult::kOk) {
+///   result.push_back(std::make_unique<ObjectProperty>(
+///     "descriptors",                                 // Field name
+///     "",                                            // Field type
+///     "",                                            // Decompressed type
+///     address_ - i::kHeapObjectTag +
+///     std::get<1>(indexed_field_slice_descriptors.value), // Field address
+///     std::get<2>(indexed_field_slice_descriptors.value), // Number of values
+///     12,                                            // Size of value
+///     std::move(descriptors_struct_field_list),      // Struct fields
+///     GetArrayKind(indexed_field_slice_descriptors.validity)));  // Field kind
+/// }
 pub unsafe fn GenerateGetPropsChunkForField(
     field: *const Field,
     get_props_impl: *mut ostream,
@@ -910,39 +910,39 @@ pub unsafe fn GenerateGetPropsChunkForField(
     }
 }
 
-// For any Torque-defined class Foo, this function generates a class TqFoo which
-// allows for convenient inspection of objects of type Foo in a crash dump or
-// time travel session (where we can't just run the object printer). The
-// generated class looks something like this:
-//
-// class TqFoo : public TqParentOfFoo {
-//  public:
-//   // {address} is an uncompressed tagged pointer.
-//   inline TqFoo(uintptr_t address) : TqParentOfFoo(address) {}
-//
-//   // Creates and returns a list of this object's properties.
-//   std::vector<std::unique_ptr<ObjectProperty>> GetProperties(
-//       d::MemoryAccessor accessor) const override;
-//
-//   // Returns the name of this class, "v8::internal::Foo".
-//   const char* GetName() const override;
-//
-//   // Visitor pattern; implementation just calls visitor->VisitFoo(this).
-//   void Visit(TqObjectVisitor* visitor) const override;
-//
-//   // Returns whether Foo is a superclass of the other object's type.
-//   bool IsSuperclassOf(const TqObject* other) const override;
-//
-//   // Field accessors omitted here (see other comments above).
-// };
-//
-// Four output streams are written:
-//
-// h_contents:  A header file which gets the class definition above.
-// cc_contents: A cc file which gets implementations of that class's members.
-// visitor:     A stream that is accumulating the definition of the class
-//              TqObjectVisitor. Each class Foo gets its own virtual method
-//              VisitFoo in TqObjectVisitor.
+/// For any Torque-defined class Foo, this function generates a class TqFoo which
+/// allows for convenient inspection of objects of type Foo in a crash dump or
+/// time travel session (where we can't just run the object printer). The
+/// generated class looks something like this:
+///
+/// class TqFoo : public TqParentOfFoo {
+///  public:
+///   // {address} is an uncompressed tagged pointer.
+///   inline TqFoo(uintptr_t address) : TqParentOfFoo(address) {}
+///
+///   // Creates and returns a list of this object's properties.
+///   std::vector<std::unique_ptr<ObjectProperty>> GetProperties(
+///       d::MemoryAccessor accessor) const override;
+///
+///   // Returns the name of this class, "v8::internal::Foo".
+///   const char* GetName() const override;
+///
+///   // Visitor pattern; implementation just calls visitor->VisitFoo(this).
+///   void Visit(TqObjectVisitor* visitor) const override;
+///
+///   // Returns whether Foo is a superclass of the other object's type.
+///   bool IsSuperclassOf(const TqObject* other) const override;
+///
+///   // Field accessors omitted here (see other comments above).
+/// };
+///
+/// Four output streams are written:
+///
+/// h_contents:  A header file which gets the class definition above.
+/// cc_contents: A cc file which gets implementations of that class's members.
+/// visitor:     A stream that is accumulating the definition of the class
+///              TqObjectVisitor. Each class Foo gets its own virtual method
+///              VisitFoo in TqObjectVisitor.
 pub unsafe fn GenerateClassDebugReader(
     type_: *const ClassType,
     h_contents: *mut ostream,
@@ -1298,7 +1298,7 @@ impl ImplementationVisitor {
             {
                 rt::local!(range_2, vector_const_ClassType_ptr);
                 TypeOracle::GetClasses(range_2);
-                let ___range3 = rt::guard(range_2);
+                let _range_2 = rt::guard(range_2);
                 for type_ in rt::values(
                     vector_const_ClassType_ptr::begin(range_2).__i_,
                     vector_const_ClassType_ptr::end(range_2).__i_,

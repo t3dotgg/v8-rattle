@@ -12,22 +12,22 @@ use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::CustomSpaceForTest;
 
-// *
-// Base class custom spaces should directly inherit from. The class inheriting
-// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
-// indices need for form a sequence starting at 0.
-//
-// Example:
-// \code
-// class CustomSpace1 : public CustomSpace<CustomSpace1> {
-// public:
-//  static constexpr CustomSpaceIndex kSpaceIndex = 0;
-// };
-// class CustomSpace2 : public CustomSpace<CustomSpace2> {
-// public:
-//  static constexpr CustomSpaceIndex kSpaceIndex = 1;
-// };
-// \endcode
+/// *
+/// Base class custom spaces should directly inherit from. The class inheriting
+/// from `CustomSpace` must define `kSpaceIndex` as unique space index. These
+/// indices need for form a sequence starting at 0.
+///
+/// Example:
+/// \code
+/// class CustomSpace1 : public CustomSpace<CustomSpace1> {
+/// public:
+///  static constexpr CustomSpaceIndex kSpaceIndex = 0;
+/// };
+/// class CustomSpace2 : public CustomSpace<CustomSpace2> {
+/// public:
+///  static constexpr CustomSpaceIndex kSpaceIndex = 1;
+/// };
+/// \endcode
 pub static cppgc_CustomSpace_CompactableCustomSpace_VTABLE_96197: rt::Const<(
     rt::VTable<CustomSpace_vtable<CompactableCustomSpace>>,
 )> = rt::Const::new((rt::VTable {
@@ -395,7 +395,7 @@ impl CustomSpace<NotCompactableCustomSpace> {
     }
 }
 
-// *
-// Compaction is only supported on spaces that manually manage slots
-// recording.
+/// *
+/// Compaction is only supported on spaces that manually manage slots
+/// recording.
 pub const kSupportsCompaction: bool = false;

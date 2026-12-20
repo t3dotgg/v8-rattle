@@ -194,6 +194,7 @@ impl function_fn {
         __policy_func::<unsafe fn(*const __policy_storage) -> bool>::__function_dtor_0bffb(&raw mut (*this).__f_);
     }
 
+    /// function invocation:
     #[inline]
     pub unsafe fn call(this: *const Self) -> MessageLoopBehavior {
         __policy_func::<unsafe fn(*const __policy_storage) -> bool>::__function_call_const_50f8f(

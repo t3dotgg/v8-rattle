@@ -39,6 +39,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// Tests don't work when --optimize-for-size is set.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagePromotionTest {
@@ -237,6 +239,8 @@ impl PagePromotionTest_PagePromotion_NewToOld_Test {
                 threshold_bytes,
             );
             rt::check!(_cmp, V8_Fatal, c"to_be_promoted_page->live_bytes() >= threshold_bytes");
+            // Actual checks: The page is in new space first, but is moved to old space
+            // during a full GC.
             let this_2 = Heap::new_space(heap) as *const NewSpace;
             rt::check!(
                 ((**(this_2 as *const *const NewSpace_vtable)).ContainsSlow)(

@@ -238,25 +238,25 @@ use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneAllocator};
 
-// Helper class to allocate memory using an Allocator in an exception safe
-// manner.
-//
-// The intended usage of this class is as follows:
-//
-// 0
-// 1     __allocation_guard<SomeAllocator> guard(alloc, 10);
-// 2     do_some_initialization_that_may_throw(guard.__get());
-// 3     save_allocated_pointer_in_a_noexcept_operation(guard.__release_ptr());
-// 4
-//
-// If line (2) throws an exception during initialization of the memory, the
-// guard's destructor will be called, and the memory will be released using
-// Allocator deallocation. Otherwise, we release the memory from the guard on
-// line (3) in an operation that can't throw -- after that, the guard is not
-// responsible for the memory anymore.
-//
-// This is similar to a unique_ptr, except it's easier to use with a
-// custom allocator.
+/// Helper class to allocate memory using an Allocator in an exception safe
+/// manner.
+///
+/// The intended usage of this class is as follows:
+///
+/// 0
+/// 1     __allocation_guard<SomeAllocator> guard(alloc, 10);
+/// 2     do_some_initialization_that_may_throw(guard.__get());
+/// 3     save_allocated_pointer_in_a_noexcept_operation(guard.__release_ptr());
+/// 4
+///
+/// If line (2) throws an exception during initialization of the memory, the
+/// guard's destructor will be called, and the memory will be released using
+/// Allocator deallocation. Otherwise, we release the memory from the guard on
+/// line (3) in an operation that can't throw -- after that, the guard is not
+/// responsible for the memory anymore.
+///
+/// This is similar to a unique_ptr, except it's easier to use with a
+/// custom allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __allocation_guard<_Alloc, T> {
@@ -879,6 +879,7 @@ impl<T: Copy> __allocation_guard<ZoneAllocator<T>, T> {
 impl<_Alloc: Copy, T: Copy> __allocation_guard<_Alloc, T> {
     #[inline]
     pub unsafe fn __release_ptr(this: *mut Self) -> *mut T {
+        // not called __release() because it's a keyword in objective-c++
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = std::ptr::null_mut::<T>();
         tmp

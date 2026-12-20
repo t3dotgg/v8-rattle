@@ -21,7 +21,11 @@ pub struct DecoderTraits_Utf8Decoder {
 
 impl DecoderTraits_Utf8Decoder {
     #[inline]
-    pub unsafe fn IsInvalidSurrogatePair(lead: u32, trail: u32) -> bool { false }
+    pub unsafe fn IsInvalidSurrogatePair(lead: u32, trail: u32) -> bool {
+        // The DfaDecoder will only ever decode Unicode scalar values, and all
+        // sequences of USVs are valid.
+        false
+    }
 
     pub const kAllowIncompleteSequences: bool = true;
 }
@@ -49,7 +53,11 @@ pub struct DecoderTraits_StrictUtf8Decoder {
 
 impl DecoderTraits_StrictUtf8Decoder {
     #[inline]
-    pub unsafe fn IsInvalidSurrogatePair(lead: u32, trail: u32) -> bool { false }
+    pub unsafe fn IsInvalidSurrogatePair(lead: u32, trail: u32) -> bool {
+        // The DfaDecoder will only ever decode Unicode scalar values, and all
+        // sequences of USVs are valid.
+        false
+    }
 
     pub const kAllowIncompleteSequences: bool = false;
 }
@@ -463,10 +471,10 @@ impl<Decoder: Copy> Utf8DecoderBase<Decoder> {
     pub unsafe fn utf16_length(self) -> i32 { self.utf16_length_ }
 }
 
-// The return value may point to the first aligned word containing the first
-// non-one-byte character, rather than directly to the non-one-byte character.
-// If the return value is >= the passed length, the entire string was
-// one-byte.
+/// The return value may point to the first aligned word containing the first
+/// non-one-byte character, rather than directly to the non-one-byte character.
+/// If the return value is >= the passed length, the entire string was
+/// one-byte.
 #[inline]
 pub unsafe fn NonAsciiStart(mut chars: *const u8, length: u32) -> u32 {
     let start = chars;
@@ -479,6 +487,7 @@ pub unsafe fn NonAsciiStart(mut chars: *const u8, length: u32) -> u32 {
             }
             chars = chars.add(1);
         }
+        // Check aligned words.
         let non_one_byte_mask = kUintptrAllBitsSet / 0xFF * 0x80;
         while chars.add(size_of::<usize>()) <= limit {
             if (*(chars as *const usize) & non_one_byte_mask) != 0 {
@@ -526,15 +535,15 @@ impl Utf8Decoder {
         Utf8DecoderBase::<Self>::internal_ctor_Vector_const_u8_43832(this as *mut Utf8DecoderBase<Self>, data);
     }
 
-    // This decoder never fails; an invalid byte sequence decodes to U+FFFD and
-    // then the decode continues.
+    /// This decoder never fails; an invalid byte sequence decodes to U+FFFD and
+    /// then the decode continues.
     #[inline]
     pub unsafe fn is_invalid(self) -> bool { false }
 }
 
-// Like Utf8Decoder above, except that instead of replacing invalid sequences
-// with U+FFFD, we have a separate Encoding::kInvalid state, and we also accept
-// isolated surrogates.
+/// Like Utf8Decoder above, except that instead of replacing invalid sequences
+/// with U+FFFD, we have a separate Encoding::kInvalid state, and we also accept
+/// isolated surrogates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Wtf8Decoder {
@@ -551,8 +560,8 @@ impl Wtf8Decoder {
     pub unsafe fn is_invalid(self) -> bool { self.base.encoding_ == utf8_decoder_base_encoding::kInvalid }
 }
 
-// Like Utf8Decoder above, except that instead of replacing invalid sequences
-// with U+FFFD, we have a separate Encoding::kInvalid state.
+/// Like Utf8Decoder above, except that instead of replacing invalid sequences
+/// with U+FFFD, we have a separate Encoding::kInvalid state.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrictUtf8Decoder {

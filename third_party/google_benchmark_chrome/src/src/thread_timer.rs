@@ -6,15 +6,18 @@ use crate::third_party::google_benchmark_chrome::src::src::timers::{ChronoClockN
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTimer {
-    // should the thread, or the process, time be measured?
+    /// should the thread, or the process, time be measured?
     pub measure_process_cpu_time: bool,
+    /// Is the timer running
     pub running_: bool,
+    /// If running_
     pub start_real_time_: f64,
+    /// If running_
     pub start_cpu_time_: f64,
-    // Accumulated time so far (does not contain current slice if running_)
+    /// Accumulated time so far (does not contain current slice if running_)
     pub real_time_used_: f64,
     pub cpu_time_used_: f64,
-    // Manually set iteration time. User sets this with SetIterationTime(seconds).
+    /// Manually set iteration time. User sets this with SetIterationTime(seconds).
     pub manual_time_used_: f64,
 }
 
@@ -33,12 +36,16 @@ impl ThreadTimer {
     }
 
     #[inline]
-    pub unsafe fn Create() -> Self { Self::new(false) }
+    pub unsafe fn Create() -> Self {
+        Self::new(/* measure_process_cpu_time_= */ false)
+    }
 
     #[inline]
-    pub unsafe fn CreateProcessCpuTime() -> Self { Self::new(true) }
+    pub unsafe fn CreateProcessCpuTime() -> Self {
+        Self::new(/* measure_process_cpu_time_= */ true)
+    }
 
-    // Called by each thread
+    /// Called by each thread
     #[inline]
     pub unsafe fn StartTimer(this: *mut Self) {
         (*this).running_ = true;
@@ -46,7 +53,7 @@ impl ThreadTimer {
         (*this).start_cpu_time_ = Self::ReadCpuTimerOfChoice(this);
     }
 
-    // Called by each thread
+    /// Called by each thread
     #[inline]
     pub unsafe fn StopTimer(this: *mut Self) {
         GetNullLogInstance();
@@ -57,28 +64,28 @@ impl ThreadTimer {
         (*this).cpu_time_used_ += rt::max(Self::ReadCpuTimerOfChoice(this) - (*this).start_cpu_time_, 0.0f64);
     }
 
-    // Called by each thread
+    /// Called by each thread
     #[inline]
     pub unsafe fn SetIterationTime(this: *mut Self, seconds: f64) { (*this).manual_time_used_ += seconds; }
 
     #[inline]
     pub unsafe fn running(this: *const Self) -> bool { (*this).running_ }
 
-    // REQUIRES: timer is not running
+    /// REQUIRES: timer is not running
     #[inline]
     pub unsafe fn real_time_used(this: *const Self) -> f64 {
         GetNullLogInstance();
         (*this).real_time_used_
     }
 
-    // REQUIRES: timer is not running
+    /// REQUIRES: timer is not running
     #[inline]
     pub unsafe fn cpu_time_used(this: *const Self) -> f64 {
         GetNullLogInstance();
         (*this).cpu_time_used_
     }
 
-    // REQUIRES: timer is not running
+    /// REQUIRES: timer is not running
     #[inline]
     pub unsafe fn manual_time_used(this: *const Self) -> f64 {
         GetNullLogInstance();

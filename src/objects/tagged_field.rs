@@ -125,7 +125,8 @@ use crate::src::wasm::wasm_objects::{
 };
 
 impl<T: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<MainCage>> {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn internal_tagged_to_full_u32_b6ae5(tagged_value: u32) -> usize {
         V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(tagged_value)
@@ -643,7 +644,6 @@ impl TaggedMember_Smi {
 }
 
 impl<T: Copy, U: Copy> TaggedMember<T, V8HeapCompressionSchemeImpl<U>> {
-    // static
     #[inline]
     pub unsafe fn full_to_tagged(value: usize) -> u32 { V8HeapCompressionSchemeImpl::<U>::CompressObject(value) }
 
@@ -1659,7 +1659,6 @@ impl SmiBitFieldMember<DebugInfo_Flags> {
 }
 
 impl<T: Copy, const kFieldOffset: i32, CompressionScheme: Copy> TaggedField<T, kFieldOffset, CompressionScheme> {
-    // static
     #[inline]
     pub unsafe fn internal_address_Tagged_HeapObject_i32_3f4f1<const N: usize>(
         host: Tagged_HeapObject,
@@ -1668,7 +1667,6 @@ impl<T: Copy, const kFieldOffset: i32, CompressionScheme: Copy> TaggedField<T, k
         host.address().wrapping_add(N).wrapping_add(offset as usize)
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_location_Tagged_HeapObject_i32_560d9<const N: usize>(
         host: Tagged_HeapObject,
@@ -1691,13 +1689,11 @@ impl<T: Copy, U: Copy> TaggedField<T, 0, V8HeapCompressionSchemeImpl<U>> {
 }
 
 impl<T: Copy, const kFieldOffset: i32> TaggedField<T, kFieldOffset, V8HeapCompressionSchemeImpl<MainCage>> {
-    // static
     #[inline]
     pub unsafe fn internal_tagged_to_full_u32_8deab(tagged_value: u32) -> usize {
         V8HeapCompressionSchemeImpl::<MainCage>::internal_DecompressTagged_u32_2e3ea(tagged_value)
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_load_Tagged_HeapObject_i32_bc127<const N: usize>(
         host: Tagged_HeapObject,
@@ -1709,7 +1705,6 @@ impl<T: Copy, const kFieldOffset: i32> TaggedField<T, kFieldOffset, V8HeapCompre
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn store<const N: usize>(host: Tagged_HeapObject, value: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
         Self::Relaxed_Store::<N>(host, value);
@@ -1742,13 +1737,11 @@ impl<T: Copy> TaggedField<T, 0, V8HeapCompressionSchemeImpl<TrustedCage>> {
 }
 
 impl<T: Copy, const kFieldOffset: i32, U: Copy> TaggedField<T, kFieldOffset, V8HeapCompressionSchemeImpl<U>> {
-    // static
     #[inline]
     pub unsafe fn internal_full_to_tagged_usize_bc9a3(value: usize) -> u32 {
         V8HeapCompressionSchemeImpl::<U>::CompressObject(value)
     }
 
-    // static
     #[inline]
     pub unsafe fn Relaxed_Store<const N: usize>(
         host: Tagged_HeapObject,
@@ -1774,7 +1767,6 @@ impl TaggedField_Object_20_25a8 {
         Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_3d5f5(value))
     }
 
-    // static
     #[inline]
     pub unsafe fn Release_Store_Tagged_Object(host: Tagged_HeapObject, value: Tagged_Object) {
         let ptr = value.base.ptr();
@@ -1797,7 +1789,6 @@ impl TaggedField_e74b {
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn internal_Relaxed_Load_Tagged_HeapObject_i32_92dae(
         host: Tagged_HeapObject,
@@ -1830,7 +1821,6 @@ impl TaggedField_Object {
         Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value as u32))
     }
 
-    // static
     #[inline]
     pub unsafe fn Acquire_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
         let value =
@@ -1839,7 +1829,6 @@ impl TaggedField_Object {
         Tagged_Object::new_usize(Self::internal_tagged_to_full_u32_8deab(value as u32))
     }
 
-    // static
     #[inline]
     pub unsafe fn SeqCst_Load(host: Tagged_HeapObject, offset: i32) -> Tagged_Object {
         let value =
@@ -1874,7 +1863,6 @@ impl<const kFieldOffset: i32> TaggedField<Object, kFieldOffset, V8HeapCompressio
 }
 
 impl<T: Copy> TaggedField<Object, 0, V8HeapCompressionSchemeImpl<T>> {
-    // static
     #[inline]
     pub unsafe fn store_Tagged_HeapObject_i32_Tagged_Object(
         host: Tagged_HeapObject,
@@ -1884,7 +1872,6 @@ impl<T: Copy> TaggedField<Object, 0, V8HeapCompressionSchemeImpl<T>> {
         Self::Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(host, offset, value);
     }
 
-    // static
     #[inline]
     pub unsafe fn Relaxed_Store_Tagged_HeapObject_i32_Tagged_Object(
         host: Tagged_HeapObject,
@@ -1939,7 +1926,8 @@ impl TaggedField_JSAny {
 }
 
 impl TaggedField_MapWord {
-    // static
+    /// Note: Use these *_Map_Word methods only when loading a MapWord from a
+    /// MapField.
     #[inline]
     pub unsafe fn Relaxed_Load_Map_Word(host: Tagged_HeapObject) -> MapWord {
         let value =
@@ -1947,7 +1935,6 @@ impl TaggedField_MapWord {
         MapWord::new(Self::internal_tagged_to_full_u32_8deab(value as u32))
     }
 
-    // static
     #[inline]
     pub unsafe fn Relaxed_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
         AsAtomicImpl::<i32>::Relaxed_Store_u32(
@@ -1956,7 +1943,6 @@ impl TaggedField_MapWord {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn Acquire_Load_No_Unpack(host: Tagged_HeapObject, offset: i32) -> MapWord {
         let value =
@@ -1965,7 +1951,6 @@ impl TaggedField_MapWord {
         MapWord::new(Self::internal_tagged_to_full_u32_8deab(value as u32))
     }
 
-    // static
     #[inline]
     pub unsafe fn Release_Store_Map_Word(host: Tagged_HeapObject, value: MapWord) {
         let ptr = value.ptr();
@@ -1975,7 +1960,6 @@ impl TaggedField_MapWord {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn Relaxed_CompareAndSwap(host: Tagged_HeapObject, old: MapWord, value: MapWord) -> u32 {
         let old_value = Self::internal_full_to_tagged_usize_bc9a3(old.ptr());
@@ -2070,11 +2054,14 @@ impl JSDispatchHandleMember {
         )
     }
 
+    /// Resets the handle to kNullJSDispatchHandle. No write barrier (matches the
+    /// semantics of clearing a dispatch handle on a dying object).
     #[inline]
     pub unsafe fn Relaxed_Clear(this: *mut Self) {
         __atomic_base_ForceState_0::store(&raw mut (*this).storage_.base.base, 0, memory_order_relaxed);
     }
 
+    /// Stores a new handle and emits the JSDispatchHandle write barrier.
     #[inline]
     pub unsafe fn Release_Store(
         this: *mut Self,
@@ -2480,8 +2467,8 @@ pub type TaggedMember_39a5 = TaggedMember<WasmTrustedInstanceData, V8HeapCompres
 
 pub type TaggedMember_WeakArrayList = TaggedMember<WeakArrayList, V8HeapCompressionSchemeImpl<MainCage>>;
 
-// Stores a BitFieldGroup<Group, uint32_t> as a Smi. The bits must fit in
-// 31 bits. Torque uses SmiTagged<GroupName>, where GroupName extends uint31.
+/// Stores a BitFieldGroup<Group, uint32_t> as a Smi. The bits must fit in
+/// 31 bits. Torque uses SmiTagged<GroupName>, where GroupName extends uint31.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmiBitFieldMember<Group> {
@@ -2529,11 +2516,17 @@ impl UnalignedValueMember<Float64, 8> {
 impl UnalignedValueMember<HashSeed_Data, 32> {
     #[inline]
     pub unsafe fn address_const(this: *const Self) -> *const HashSeed_Data {
+        // Only safe to call when the storage was aligned after all by careful
+        // heap allocation.
         &raw const (*this).storage_ as *const HashSeed_Data
     }
 
     #[inline]
-    pub unsafe fn address(this: *mut Self) -> *mut HashSeed_Data { &raw mut (*this).storage_ as *mut HashSeed_Data }
+    pub unsafe fn address(this: *mut Self) -> *mut HashSeed_Data {
+        // Only safe to call when the storage was aligned after all by careful
+        // heap allocation.
+        &raw mut (*this).storage_ as *mut HashSeed_Data
+    }
 }
 
 #[repr(C)]
@@ -2586,11 +2579,11 @@ impl UnalignedDoubleMember {
     }
 }
 
-// JSDispatchHandleMember stores a 32-bit JSDispatchHandle as a member of a
-// HeapObject subclass. Explicit padding must be added to the containing
-// class on builds with kTaggedSize == 8.
-//
-// Use HeapObject::AllocateAndInstallJSDispatchHandle() to install the handle.
+/// JSDispatchHandleMember stores a 32-bit JSDispatchHandle as a member of a
+/// HeapObject subclass. Explicit padding must be added to the containing
+/// class on builds with kTaggedSize == 8.
+///
+/// Use HeapObject::AllocateAndInstallJSDispatchHandle() to install the handle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDispatchHandleMember {
@@ -2604,11 +2597,14 @@ impl JSDispatchHandleMember {
     }
 }
 
-// This helper static class represents a tagged field of type T at offset
-// kFieldOffset inside some host HeapObject.
-// For full-pointer mode this type adds no overhead but when pointer
-// compression is enabled such class allows us to use proper decompression
-// function depending on the field type.
+// OFFSET_OF_DATA_START(T) returns the offset of the FLEXIBLE_ARRAY_MEMBER of
+// the class T.
+
+/// This helper static class represents a tagged field of type T at offset
+/// kFieldOffset inside some host HeapObject.
+/// For full-pointer mode this type adds no overhead but when pointer
+/// compression is enabled such class allows us to use proper decompression
+/// function depending on the field type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TaggedField<T, const kFieldOffset: i32, CompressionScheme> {

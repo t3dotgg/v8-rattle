@@ -19,7 +19,7 @@ pub struct __fn {
 }
 
 impl __fn {
-    // 2.3   Otherwise, if `E1` and `E2` are lvalues of the same type `T` that models...
+    /// 2.3   Otherwise, if `E1` and `E2` are lvalues of the same type `T` that models...
     #[inline]
     pub unsafe fn call_i32(self, __x: *mut i32, __y: *mut i32) { *__y = __Cr_exchange_T_T_42_637ed::<i32>(__x, *__y); }
 

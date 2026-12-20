@@ -24,6 +24,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 
 #[inline]
 pub unsafe fn begin_iterator_range_const_bool_ptr(__c: iterator_range<*const bool>) -> *const bool {
+    // --------
     __c.base_begin_const_9c209()
 }
 
@@ -31,54 +32,72 @@ pub unsafe fn begin_iterator_range_const_bool_ptr(__c: iterator_range<*const boo
 pub unsafe fn begin_ZoneVector_Entry(
     __c: *mut ZoneVector<BytecodeGenerator_ControlScope_DeferredCommands_Entry>,
 ) -> *mut BytecodeGenerator_ControlScope_DeferredCommands_Entry {
+    // --------
     ZoneVector::<BytecodeGenerator_ControlScope_DeferredCommands_Entry>::begin(__c)
 }
 
 #[inline]
 pub unsafe fn begin_array_ExternalPointerTag_0(__c: array_ExternalPointerTag_0) -> __wrap_iter<*const u16> {
+    // --------
     __c.begin()
 }
 
 #[inline]
 pub unsafe fn begin_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterator_u8_7503 {
+    // --------
     set_u8::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<u8, u8>>(__c)
 }
 
 #[inline]
 pub unsafe fn begin_25ce(__c: *const SmallVector_const_BasicBlock_ptr_16) -> *const *const BasicBlock {
+    // --------
     SmallVector_const_BasicBlock_ptr_16::begin_const(__c)
 }
 
 #[inline]
 pub unsafe fn begin_ZoneCompactSet_MapRef(__c: *const ZoneCompactSet<MapRef>) -> ZoneCompactSet_MapRef_const_iterator {
+    // --------
     ZoneCompactSet::<MapRef>::begin(__c)
 }
 
 #[inline]
-pub unsafe fn begin_Uses(__c: Node_Uses) -> Node_Uses_const_iterator { __c.begin() }
+pub unsafe fn begin_Uses(__c: Node_Uses) -> Node_Uses_const_iterator {
+    // --------
+    __c.begin()
+}
 
 #[inline]
 pub unsafe fn end_iterator_range_const_bool_ptr(__c: iterator_range<*const bool>) -> *const bool {
+    // --------
     __c.base_end_const_3780d()
 }
 
 #[inline]
-pub unsafe fn end_array_ExternalPointerTag_0(__c: array_ExternalPointerTag_0) -> __wrap_iter<*const u16> { __c.end() }
+pub unsafe fn end_array_ExternalPointerTag_0(__c: array_ExternalPointerTag_0) -> __wrap_iter<*const u16> {
+    // --------
+    __c.end()
+}
 
 #[inline]
 pub unsafe fn end_set_ElementsKind(__c: *const set_u8) -> __tree_const_iterator_u8_7503 {
+    // --------
     set_u8::__Cr_end_const_3a711::<__Cr___tree_node_51565<u8, u8>>(__c)
 }
 
 #[inline]
 pub unsafe fn end_3c02(__c: *const SmallVector_const_BasicBlock_ptr_16) -> *const *const BasicBlock {
+    // --------
     SmallVector_const_BasicBlock_ptr_16::end_const(__c)
 }
 
 #[inline]
 pub unsafe fn end_ZoneCompactSet_MapRef(__c: *const ZoneCompactSet<MapRef>) -> ZoneCompactSet_MapRef_const_iterator {
+    // --------
     ZoneCompactSet::<MapRef>::end(__c)
 }
 
 #[inline]
-pub unsafe fn end_Uses(__c: Node_Uses) -> Node_Uses_const_iterator { __c.end() }
+pub unsafe fn end_Uses(__c: Node_Uses) -> Node_Uses_const_iterator {
+    // --------
+    __c.end()
+}

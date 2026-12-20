@@ -188,6 +188,11 @@ impl ObjectAllocator {
         (*this).allocation_timeout_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
     }
 
+    /// Called from the fast path LAB allocation when the LAB capacity cannot fit
+    /// the allocation or a large object is requested. Use out parameter as
+    /// `V8_PRESERVE_MOST` cannot handle non-void return values.
+    ///
+    /// Prefer using `OutOfLineAllocate()`.
     pub unsafe fn OutOfLineAllocateGCSafePoint(
         this: *mut Self,
         space: *mut NormalPageSpace,
@@ -211,6 +216,7 @@ impl ObjectAllocator {
         }
     }
 
+    /// Raw allocation, does not emit safepoint for conservative GC.
     pub unsafe fn OutOfLineAllocateImpl(
         this: *mut Self,
         space: *mut NormalPageSpace,
@@ -219,6 +225,7 @@ impl ObjectAllocator {
         mut gcinfo: u16,
         may_contain_mixins: ObjectAllocator_MayContainMixins,
     ) -> *mut rt::c_void {
+        // Out-of-line allocation allows for checking this is all situations.
         rt::check!(!Self::in_disallow_gc_scope(this), V8_Fatal, c"!in_disallow_gc_scope()");
         // If this allocation is big enough, allocate a large object.
         if size >= kLargeObjectSizeThreshold {
@@ -628,8 +635,8 @@ pub struct ObjectAllocator {
     pub oom_handler_: *mut FatalOutOfMemoryHandler,
     pub garbage_collector_: *mut GarbageCollector,
     pub allocation_sampler_: *mut AllocationSampler,
-    // Specifies how many allocations should be performed until triggering a
-    // garbage collection.
+    /// Specifies how many allocations should be performed until triggering a
+    /// garbage collection.
     pub allocation_timeout_: __Cr_optional_15d95<i32>,
 }
 
@@ -795,7 +802,8 @@ impl ObjectAllocator {
         )
     }
 
-    // static
+    /// Returns the initially tried SpaceType to allocate an object of |size| bytes
+    /// on. Returns the largest regular object size bucket for large objects.
     #[inline]
     pub unsafe fn GetInitialSpaceIndexForSize(size: usize) -> RawHeap_RegularSpaceType {
         if size < 64 {

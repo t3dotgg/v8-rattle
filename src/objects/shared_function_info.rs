@@ -155,6 +155,10 @@ use crate::src::wasm::wasm_objects::{
 use rt::offset_of;
 
 impl PreparseData {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, data_length: i32, children_length: i32) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).preparse_data_map());
@@ -168,7 +172,6 @@ impl PreparseData {
         Self::clear_padding(this);
     }
 
-    // static
     #[inline]
     pub unsafe fn SizeFor(data_length: i32, children_length: i32) -> i32 {
         Self::OffsetOfDataStart_PreparseData()
@@ -181,6 +184,7 @@ impl PreparseData {
         Self::OffsetOfDataStart_PreparseData().wrapping_add(Self::ChildrenOffsetInData(Self::data_length(this)))
     }
 
+    /// Clear uninitialized padding space.
     #[inline]
     pub unsafe fn clear_padding(this: *mut Self) {
         let data_end_offset = Self::data_length(this).wrapping_mul(size_of::<u8>() as i32);
@@ -311,6 +315,8 @@ impl InterpreterData {
 }
 
 impl SharedFunctionInfo {
+    /// [name_or_scope_info]: Function name string, kNoSharedNameSentinel or
+    /// ScopeInfo.
     #[inline]
     pub unsafe fn name_or_scope_info(
         this: *const Self,
@@ -321,6 +327,8 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// [name_or_scope_info]: Function name string, kNoSharedNameSentinel or
+    /// ScopeInfo.
     #[inline]
     pub unsafe fn set_name_or_scope_info(
         this: *mut Self,
@@ -336,11 +344,13 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// [script]: the Script from which the function originates, or undefined.
     #[inline]
     pub unsafe fn script_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_HeapObject {
         TaggedMember_HeapObject::internal_Acquire_Load_const_a54b7(&raw const (*this).script_)
     }
 
+    /// [script]: the Script from which the function originates, or undefined.
     #[inline]
     pub unsafe fn set_script(this: *mut Self, value: Tagged_HeapObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
         TaggedMember_HeapObject::Release_Store_Tagged_HeapObject(
@@ -351,6 +361,9 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// Use `raw_script` if deserialization of this SharedFunctionInfo may still
+    /// be in progress and thus the `script` field still equal to
+    /// Smi::uninitialized_deserialization_value.
     #[inline]
     pub unsafe fn raw_script(this: *const Self, p1: AcquireLoadTag) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -358,6 +371,23 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// For the sandbox, the function's data is split across two fields, with the
+    /// "trusted" part containing a trusted pointer and the regular/untrusted part
+    /// containing a tagged pointer. In that case, code accessing the data field
+    /// will first load the trusted data field. If that is empty (i.e.
+    /// kNullTrustedPointerHandle), it will then load the regular field. With
+    /// that, the only racy transition would be a tagged -> trusted transition
+    /// (one thread may first read the empty trusted pointer, then another thread
+    /// transitions to the trusted field, clearing the tagged field, and then the
+    /// first thread continues to load the tagged field). As such, this transition
+    /// is only allowed on the main thread. From a GC perspective, both fields
+    /// always contain a valid value and so can be processed unconditionally.
+    /// Only one of these two fields should be in use at any time and the other
+    /// field should be cleared. As such, when setting these fields use
+    /// SetTrustedData() and SetUntrustedData() which automatically clear the
+    /// inactive field.
+    /// TODO(chromium:1490564): try to merge these two fields back together, for
+    /// example by moving all data objects into trusted space.
     #[inline]
     pub unsafe fn SetTrustedData(
         this: *mut Self,
@@ -402,11 +432,17 @@ impl SharedFunctionInfo {
         !TrustedPointerMember::<ExposedTrustedObject>::is_empty(&raw const (*this).trusted_function_data_)
     }
 
+    /// Some code may encounter unreachable unusable objects and needs to skip
+    /// over them without crashing.
+    /// If we end up needing to check for this condition in many places, it might
+    /// be easier to instead clear the trusted pointer of these SFIs as they are
+    /// anyway unusable (and should always be unreachable as well).
     #[inline]
     pub unsafe fn HasUnpublishedTrustedData(this: *const Self, isolate: IsolateForSandbox) -> bool {
         TrustedPointerMember::<ExposedTrustedObject>::is_unpublished(&raw const (*this).trusted_function_data_, isolate)
     }
 
+    /// Helper function for use when a specific data type is expected.
     #[inline]
     pub unsafe fn internal_GetTrustedData_IsolateForSandbox_const_219_a25f1<T: Copy, const N: u16>(
         this: *const Self,
@@ -466,6 +502,8 @@ impl SharedFunctionInfo {
         TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).untrusted_function_data_)
     }
 
+    /// TODO(jgruber): Remove these overloads and pass the kAcquireLoad tag
+    /// explicitly.
     #[inline]
     pub unsafe fn script(this: *const Self) -> Tagged_HeapObject { Self::script_AcquireLoadTag(this, kAcquireLoad) }
 
@@ -495,6 +533,8 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// [outer scope info | feedback metadata] Shared storage for outer scope info
+    /// (on uncompiled functions) and feedback metadata (on compiled functions).
     #[inline]
     pub unsafe fn raw_outer_scope_info_or_feedback_metadata(
         this: *const Self,
@@ -502,6 +542,8 @@ impl SharedFunctionInfo {
         Self::outer_scope_info_or_feedback_metadata(this)
     }
 
+    /// [outer scope info | feedback metadata] Shared storage for outer scope info
+    /// (on uncompiled functions) and feedback metadata (on compiled functions).
     #[inline]
     pub unsafe fn set_raw_outer_scope_info_or_feedback_metadata(
         this: *mut Self,
@@ -519,7 +561,7 @@ impl SharedFunctionInfo {
         TaggedMember_92bb::internal_Acquire_Load_const_f16c1(&raw const (*this).outer_scope_info_or_feedback_metadata_)
     }
 
-    // Primitive header accessors.
+    /// Primitive header accessors.
     #[inline]
     pub unsafe fn length(this: *const Self) -> u16 { (*this).length_ }
 
@@ -599,19 +641,39 @@ impl SharedFunctionInfo {
         param_count.wrapping_sub(kJSArgcReceiverSlots as u16)
     }
 
+    /// [internal formal parameter count]: The declared number of parameters.
+    /// For subclass constructors, also includes new.target.
+    ///
+    /// NOTE: SharedFunctionInfo objects are located inside the sandbox, so an
+    /// attacker able to corrupt in-sandbox memory can change this field
+    /// arbitrarily. As such, it is not safe to use this field for invoking a
+    /// JSFunction or computing the size of stack frames (or similar use-cases
+    /// that involve accessing out-of-sandbox memory such as the stack). Instead,
+    /// for such purposes, a trusted parameter count must be used, the source of
+    /// which depends on the concrete use case. For example, a (trusted) parameter
+    /// count can be obtained from a BytecodeArray (e.g. for interpreting
+    /// bytecode), a Code object (e.g. for deoptimizing optimized code), or the
+    /// JSDispatchTable (e.g. for invoking a JSFunction).
     #[inline]
     pub unsafe fn set_internal_formal_parameter_count(this: *mut Self, value: i32) {
         Self::set_formal_parameter_count(this, value as u16);
     }
 
+    /// The offset of the 'function' token in the script source relative to the
+    /// start position. Can return kFunctionTokenOutOfRange if offset doesn't
+    /// fit in 16 bits.
     #[inline]
     pub unsafe fn raw_function_token_offset(this: *const Self) -> u16 { Self::function_token_offset(this) }
 
+    /// The offset of the 'function' token in the script source relative to the
+    /// start position. Can return kFunctionTokenOutOfRange if offset doesn't
+    /// fit in 16 bits.
     #[inline]
     pub unsafe fn set_raw_function_token_offset(this: *mut Self, value: u16) {
         Self::set_function_token_offset(this, value);
     }
 
+    /// [flags] Bit field containing various flags about the function.
     #[inline]
     pub unsafe fn flags(this: *const Self, p1: RelaxedLoadTag) -> SharedFunctionInfo_Flags {
         __Cr___atomic_base_Flags_0_f7ff6::__Cr_load_memory_order_const_a0a8f(
@@ -620,6 +682,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// [flags] Bit field containing various flags about the function.
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: SharedFunctionInfo_Flags, p2: RelaxedStoreTag) {
         __Cr___atomic_base_Flags_0_f7ff6::store(&raw mut (*this).flags_.base, value, memory_order_relaxed);
@@ -638,6 +701,7 @@ impl SharedFunctionInfo {
         __atomic_base_i32_0::store(&raw mut (*this).function_literal_id_.base.base, value, memory_order_relaxed);
     }
 
+    /// For ease of use of the BITFIELD macro.
     #[inline]
     pub unsafe fn relaxed_flags(this: *const Self) -> SharedFunctionInfo_Flags { Self::flags(this, kRelaxedLoad) }
 
@@ -652,6 +716,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_flags2(this: *mut Self, value: SharedFunctionInfo_Flags2) { (*this).flags2_ = value; }
 
+    /// Returns true if the function has shared name.
     #[inline]
     pub unsafe fn HasSharedName(this: *const Self) -> bool {
         let value = Self::name_or_scope_info(this, kAcquireLoad).base;
@@ -667,6 +732,7 @@ impl SharedFunctionInfo {
         value.base.op_ne::<1>(Self::kNoSharedNameSentinel.base)
     }
 
+    /// [name]: Returns shared name if it exists or an empty string otherwise.
     #[inline]
     pub unsafe fn Name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         if !Self::HasSharedName(this) {
@@ -735,6 +801,8 @@ impl SharedFunctionInfo {
         ScopeInfo::is_script_scope(info.op_arrow()) && ScopeInfo::ContextLocalCount(info.op_arrow()) > 0
     }
 
+    /// Get the abstract code associated with the function, which will either be
+    /// a Code object or a BytecodeArray.
     #[inline]
     pub unsafe fn abstract_code(
         this: *mut Self,
@@ -755,6 +823,9 @@ impl SharedFunctionInfo {
         }
     }
 
+    /// The position of the 'function' token in the script source. Can return
+    /// kNoSourcePosition if raw_function_token_offset() returns
+    /// kFunctionTokenOutOfRange.
     #[inline]
     pub unsafe fn function_token_position(this: *const Self) -> i32 {
         let offset = Self::raw_function_token_offset(this) as i32;
@@ -775,6 +846,7 @@ impl SharedFunctionInfo {
         true
     }
 
+    /// Returns the first value that applies (see enum definition for the order).
     pub unsafe fn GetInlineability_Isolate(
         this: *const Self,
         code_kind: CodeKind,
@@ -860,6 +932,8 @@ impl SharedFunctionInfo {
         Self::kIsInlineable
     }
 
+    /// True if the outer class scope contains a private brand for
+    /// private instance methods.
     #[inline]
     pub unsafe fn class_scope_has_private_brand(this: *const Self) -> bool {
         Self::flags2(this).base.internal_get_const_64_cda1d::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }>()
@@ -910,6 +984,7 @@ impl SharedFunctionInfo {
         Self::set_flags2(this, Self::flags2(this).base.internal_with_bool_const_70_ce303::<7, { BitField_bool_7_1_u8::base_kMask_96ccf }, { base_kShift_0b8df }>(value));
     }
 
+    /// How the function appears in source text.
     #[inline]
     pub unsafe fn set_syntax_kind(this: *mut Self, value: FunctionSyntaxKind) {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_T_const_70_87755::<7, 3, { BitField_FunctionSyntaxKind_7_3::base_kMask_c13f7 }, { base_kShift_0b8df }>(value));
@@ -920,6 +995,7 @@ impl SharedFunctionInfo {
         Self::relaxed_flags(this).base.internal_get_const_64_83407::<7, 3, { BitField_FunctionSyntaxKind_7_3::base_kMask_c13f7 }, { base_kShift_0b8df }>()
     }
 
+    /// Indicates if this function can be lazy compiled.
     #[inline]
     pub unsafe fn allows_lazy_compilation(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<12, { BitField_bool_12_1::base_kMask_30aef }>()
@@ -930,6 +1006,7 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<12, { BitField_bool_12_1::base_kMask_30aef }, { base_kShift_46c08 }>(value));
     }
 
+    /// True if the function has any duplicated parameter names.
     #[inline]
     pub unsafe fn has_duplicate_parameters(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<11, { BitField_bool_11_1::base_kMask_6d536 }>()
@@ -940,6 +1017,10 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<11, { BitField_bool_11_1::base_kMask_6d536 }, { base_kShift_59609 }>(value));
     }
 
+    /// Indicates whether the function is a native function.
+    /// These needs special treatment in .call and .apply since
+    /// null passed as the receiver should not be translated to the
+    /// global object.
     #[inline]
     pub unsafe fn native(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<5, { BitField_bool_5_1::base_kMask_1b288 }>()
@@ -957,6 +1038,10 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// This class constructor needs to call out to an instance fields
+    /// initializer. This flag is set when creating the
+    /// SharedFunctionInfo as a reminder to emit the initializer call
+    /// when generating code later.
     #[inline]
     pub unsafe fn requires_instance_members_initializer(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<22, { BitField_bool_22_1::base_kMask_ff123 }>()
@@ -967,6 +1052,10 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<22, { BitField_bool_22_1::base_kMask_ff123 }, { base_kShift_a1b38 }>(value));
     }
 
+    /// Indicates that the function was created by the Function function.
+    /// Though it's anonymous, toString should treat it as if it had the name
+    /// "anonymous".  We don't set the name itself so that the system does not
+    /// see a binding for it.
     #[inline]
     pub unsafe fn name_should_print_as_anonymous(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<24, { BitField_bool_24_1::base_kMask_19afd }>()
@@ -977,6 +1066,7 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<24, { BitField_bool_24_1::base_kMask_19afd }, { base_kShift_caed2 }>(value));
     }
 
+    /// Indicates that the function has been reported for binary code coverage.
     #[inline]
     pub unsafe fn has_reported_binary_coverage(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<25, { BitField_bool_25_1::base_kMask_c768b }>()
@@ -987,6 +1077,7 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<25, { BitField_bool_25_1::base_kMask_c768b }, { base_kShift_65137 }>(value));
     }
 
+    /// Is this function a top-level function (scripts, evals).
     #[inline]
     pub unsafe fn is_toplevel(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<26, { BitField_bool_26_1::base_kMask_f0dde }>()
@@ -997,6 +1088,9 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<26, { BitField_bool_26_1::base_kMask_f0dde }, { base_kShift_39a91 }>(value));
     }
 
+    /// [properties_are_final]: This bit is used to track if we have finished
+    /// parsing its properties. The properties final bit is only used by
+    /// class constructors to handle lazily parsed properties.
     #[inline]
     pub unsafe fn properties_are_final(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<27, { BitField_bool_27_1::base_kMask_d522e }>()
@@ -1007,6 +1101,8 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<27, { BitField_bool_27_1::base_kMask_d522e }, { base_kShift_5b854 }>(value));
     }
 
+    /// Indicates that the private name lookups inside the function skips the
+    /// closest outer class scope.
     #[inline]
     pub unsafe fn private_name_lookup_skips_outer_class(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<28, { BitField_bool_28_1::base_kMask_687a3 }>()
@@ -1017,6 +1113,7 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<28, { BitField_bool_28_1::base_kMask_687a3 }, { base_kShift_c1c55 }>(value));
     }
 
+    /// Indicates that the function is a hoisted-in-context declaration.
     #[inline]
     pub unsafe fn is_hoisted_in_context(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<29, { BitField_bool_29_1::base_kMask_1d1c1 }>()
@@ -1027,6 +1124,7 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<29, { BitField_bool_29_1::base_kMask_1d1c1 }, { base_kShift_445f6 }>(value));
     }
 
+    /// Indicates that a class initializer's enclosing scope allowed await.
     #[inline]
     pub unsafe fn class_initializer_allows_await(this: *const Self) -> bool {
         Self::relaxed_flags(this).base.internal_get_const_64_fa84f::<30, { BitField_bool_30_1::base_kMask_4f662 }>()
@@ -1037,6 +1135,9 @@ impl SharedFunctionInfo {
         Self::set_relaxed_flags(this, Self::relaxed_flags(this).base.internal_with_bool_const_70_691bb::<30, { BitField_bool_30_1::base_kMask_4f662 }, { base_kShift_ef6c2 }>(value));
     }
 
+    /// Indicates whether optimizations have been disabled for this shared function
+    /// info. If we cannot optimize the function we disable optimization to avoid
+    /// spending time attempting to optimize it again.
     #[inline]
     pub unsafe fn optimization_disabled(this: *const Self, kind: CodeKind) -> bool {
         match kind {
@@ -1051,11 +1152,13 @@ impl SharedFunctionInfo {
         IsTerminalBailoutReason(Self::disabled_optimization_reason(this))
     }
 
+    /// The reason why optimization was disabled.
     #[inline]
     pub unsafe fn disabled_optimization_reason(this: *const Self) -> BailoutReason {
         Self::flags(this, kRelaxedLoad).disabled_optimization_reason()
     }
 
+    /// Indicates the language mode.
     #[inline]
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
         construct_language_mode(Self::flags(this, kRelaxedLoad).is_strict())
@@ -1063,6 +1166,8 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn set_language_mode(this: *mut Self, language_mode: LanguageMode) {
+        // We only allow language mode transitions that set the same language mode
+        // again or go up in the chain:
         Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_is_strict(is_strict(language_mode)), kRelaxedStore);
     }
 
@@ -1081,6 +1186,7 @@ impl SharedFunctionInfo {
         Self::UpdateFunctionMapIndex(this);
     }
 
+    /// Indicates whether the source is implicitly wrapped in a function.
     #[inline]
     pub unsafe fn is_wrapped(this: *const Self) -> bool { Self::syntax_kind(this) == function_syntax_kind::kWrapped }
 
@@ -1089,6 +1195,11 @@ impl SharedFunctionInfo {
         Self::flags(this, kRelaxedLoad).construct_as_builtin()
     }
 
+    /// Determines and sets the ConstructAsBuiltinBit in |flags|, based on the
+    /// |function_data|. Must be called when creating the SFI after other fields
+    /// are initialized. The ConstructAsBuiltinBit determines whether
+    /// JSBuiltinsConstructStub or JSConstructStubGeneric should be called to
+    /// construct this function.
     #[inline]
     pub unsafe fn CalculateConstructAsBuiltin(this: *mut Self) {
         let mut uses_builtins_construct_stub = false;
@@ -1117,6 +1228,8 @@ impl SharedFunctionInfo {
         __atomic_base_u16_0::store(&raw mut (*this).age_.base.base, value, memory_order_relaxed);
     }
 
+    /// Replaces the current age with a new value if the current value matches the
+    /// one expected. Returns the value before this operation.
     #[inline]
     pub unsafe fn CompareExchangeAge(this: *mut Self, mut expected_age: u16, new_age: u16) -> u16 {
         __atomic_base_u16_0::compare_exchange_strong(
@@ -1128,6 +1241,8 @@ impl SharedFunctionInfo {
         expected_age
     }
 
+    /// Defines the index in a native context of closure's map instantiated using
+    /// this shared function info.
     #[inline]
     pub unsafe fn function_map_index(this: *const Self) -> i32 {
         // Note: Must be kept in sync with the FastNewClosure builtin.
@@ -1136,20 +1251,26 @@ impl SharedFunctionInfo {
         index
     }
 
+    /// Defines the index in a native context of closure's map instantiated using
+    /// this shared function info.
     #[inline]
     pub unsafe fn set_function_map_index(this: *mut Self, mut index: i32) {
         index = index.wrapping_sub(Context::FIRST_FUNCTION_MAP_INDEX);
         Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_function_map_index(index as u32), kRelaxedStore);
     }
 
+    /// Recalculates the |map_index| value after modifications of this shared info.
     #[inline]
     pub unsafe fn UpdateFunctionMapIndex(this: *mut Self) {
         let map_index = Context::FunctionMapIndex(Self::kind(this), Self::HasSharedName(this));
         Self::set_function_map_index(this, map_index);
     }
 
+    /// Set the formal parameter count so the function code will be
+    /// called without using argument adaptor frames.
     #[inline]
     pub unsafe fn DontAdaptArguments(this: *mut Self) {
+        // TODO(leszeks): Revise this DCHECK now that the code field is gone.
         if Self::HasBuiltinId(this) {
             let builtin = Self::builtin_id(this);
             if Builtins::KindOf(builtin) == Builtins::TFJ {
@@ -1195,6 +1316,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// Deprecated, use the ACQUIRE version instead.
     #[inline]
     pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
         Self::scope_info_AcquireLoadTag(this, kAcquireLoad)
@@ -1248,6 +1370,7 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// Set scope_info without moving the existing name onto the ScopeInfo.
     #[inline]
     pub unsafe fn set_raw_scope_info(
         this: *mut Self,
@@ -1264,6 +1387,8 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// [outer scope info] The outer scope info, needed to lazily parse this
+    /// function.
     #[inline]
     pub unsafe fn outer_scope_info(this: *const Self) -> Tagged_Union_ScopeInfo_TheHole {
         internal_Cast_T_SourceLocation_520_aa431::<Union_ScopeInfo_5fcd, internal_Union_e13b5<ScopeInfo, TheHole>>(
@@ -1272,6 +1397,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// Get the outer scope info whether this function is compiled or not.
     #[inline]
     pub unsafe fn HasOuterScopeInfo(this: *const Self) -> bool {
         let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
@@ -1354,6 +1480,8 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// [outer scope info] The outer scope info, needed to lazily parse this
+    /// function.
     #[inline]
     pub unsafe fn set_outer_scope_info(this: *mut Self, value: Tagged_Union_ScopeInfo_TheHole, mode: WriteBarrierMode) {
         Self::set_raw_outer_scope_info_or_feedback_metadata(
@@ -1365,6 +1493,8 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// [feedback metadata] Metadata template for feedback vectors of instances of
+    /// this function.
     #[inline]
     pub unsafe fn HasFeedbackMetadata(this: *const Self) -> bool {
         let raw = Self::raw_outer_scope_info_or_feedback_metadata(this);
@@ -1410,12 +1540,19 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// Returns if this function has been compiled yet. Note: with bytecode
+    /// flushing, any GC after this call is made could cause the function
+    /// to become uncompiled. If you need to ensure the function remains compiled
+    /// for some period of time, use IsCompiledScope instead.
     #[inline]
     pub unsafe fn is_compiled(this: *const Self) -> bool {
         Self::GetUntrustedData(this).base.op_ne::<1>(Smi::internal_FromEnum_T_92_7a213(builtin::CompileLazy).base)
             && !Self::HasUncompiledData(this, GetCurrentIsolateForSandbox())
     }
 
+    /// Returns an IsCompiledScope which reports whether the function is compiled,
+    /// and if compiled, will avoid the function becoming uncompiled while it is
+    /// held.
     #[inline]
     pub unsafe fn is_compiled_scope_Isolate(this: *const Self, isolate: *mut Isolate) -> IsCompiledScope {
         IsCompiledScope::new_Tagged_SharedFunctionInfo(
@@ -1569,6 +1706,9 @@ impl IsBaselineCompiledScope {
 }
 
 impl SharedFunctionInfo {
+    /// Returns `false` if formal parameters include rest parameters, optional
+    /// parameters, or destructuring parameters.
+    /// TODO(caitp): make this a flag set during parsing
     #[inline]
     pub unsafe fn has_simple_parameters(this: *const Self) -> bool {
         ScopeInfo::HasSimpleParameters(Self::scope_info_AcquireLoadTag(this, kAcquireLoad).op_arrow())
@@ -1636,6 +1776,7 @@ impl SharedFunctionInfo {
         this: *const Self,
         isolate: *mut Isolate,
     ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+        // Can only be used during GC when all threads are halted.
         Self::GetBytecodeArrayInternal(this, isolate)
     }
 
@@ -1703,6 +1844,8 @@ impl SharedFunctionInfo {
         bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
         isolate: IsolateForSandbox,
     ) {
+        // We don't allow setting the active bytecode array on baseline-optimized
+        // functions. They should have been flushed earlier.
         if Self::HasInterpreterData(this, isolate) {
             InterpreterData::set_bytecode_array(
                 Self::interpreter_data(this, isolate).op_arrow(),
@@ -1714,6 +1857,9 @@ impl SharedFunctionInfo {
         }
     }
 
+    /// Sets the bytecode for this SFI. This is only allowed when this SFI has not
+    /// yet been compiled or if it has been "uncompiled", or in other words when
+    /// there is no existing bytecode yet.
     #[inline]
     pub unsafe fn set_bytecode_array(
         this: *mut Self,
@@ -1728,6 +1874,7 @@ impl SharedFunctionInfo {
         );
     }
 
+    /// Like set_bytecode_array but allows overwriting existing bytecode.
     #[inline]
     pub unsafe fn overwrite_bytecode_array(
         this: *mut Self,
@@ -1867,6 +2014,9 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn HasWasmResumeData(this: *const Self) -> bool { IsWasmResumeData(Self::GetUntrustedData(this)) }
 
+    /// Note: The accessors below will read a trusted pointer; when accessing it
+    /// again, you must assume that it might have been swapped out e.g. by a
+    /// concurrently running worker.
     #[inline]
     pub unsafe fn wasm_function_data(this: *const Self) -> internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject> {
         // TODO(saelo): It would be nicer if the caller provided an
@@ -1902,6 +2052,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// builtin corresponds to the auto-generated Builtin enum.
     #[inline]
     pub unsafe fn HasBuiltinId(this: *const Self) -> bool {
         let data = Self::GetUntrustedData(this);
@@ -1911,6 +2062,9 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn builtin_id(this: *const Self) -> Builtin {
         let id = Smi::ToInt(Self::GetUntrustedData(this));
+        // The builtin id is read from the heap and so must be assumed to be
+        // untrusted in the sandbox attacker model. As it is considered trusted by
+        // e.g. `GetCode` (when fetching the code for this SFI), we validate it here.
         rt::check!(Builtins::IsBuiltinId(id), V8_Fatal, c"Builtins::IsBuiltinId(id)");
         Builtins::FromInt(id)
     }
@@ -1976,6 +2130,8 @@ impl SharedFunctionInfo {
         IsUncompiledDataWithoutPreparseData(Self::GetTrustedData(this, isolate).base)
     }
 
+    /// Clear out pre-parsed scope data from UncompiledDataWithPreparseData,
+    /// turning it into UncompiledDataWithoutPreparseData.
     #[inline]
     pub unsafe fn ClearPreparseData(this: *mut Self, isolate: IsolateForSandbox) {
         let data = Self::uncompiled_data_with_preparse_data(this, isolate);
@@ -2011,6 +2167,7 @@ impl SharedFunctionInfo {
             ),
             kReleaseStore,
         );
+        // Ensure that the clear was successful.
     }
 }
 
@@ -2040,6 +2197,10 @@ impl UncompiledData {
 }
 
 impl SharedFunctionInfo {
+    /// The inferred_name is inferred from variable or property assignment of this
+    /// function. It is used to facilitate debugging and profiling of JavaScript
+    /// code written in OO style, where almost all functions are anonymous but are
+    /// assigned to object properties.
     #[inline]
     pub unsafe fn HasInferredName(this: *mut Self) -> bool {
         let scope_info = Self::name_or_scope_info(this, kAcquireLoad).base;
@@ -2083,6 +2244,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// Whether this function is defined in user-provided JavaScript code.
     #[inline]
     pub unsafe fn IsUserJavaScript(this: *const Self) -> bool {
         let script_obj = Tagged_Object::new_TaggedImpl_1_usize(Self::script(this).base);
@@ -2096,6 +2258,11 @@ impl SharedFunctionInfo {
         Script::IsUserJavaScript(script.op_arrow())
     }
 
+    /// Tells whether this function should be subject to debugging, e.g. for
+    /// - scope inspection
+    /// - internal break points
+    /// - coverage and type profile
+    /// - error stack trace
     #[inline]
     pub unsafe fn IsSubjectToDebugging(this: *const Self) -> bool {
         if Self::HasWasmExportedFunctionData(this, GetCurrentIsolateForSandbox()) {
@@ -2130,6 +2297,7 @@ impl SharedFunctionInfo {
         Self::flags(this, kRelaxedLoad).is_class_constructor()
     }
 
+    /// Whether or not the number of expected properties may change.
     #[inline]
     pub unsafe fn set_are_properties_final(this: *mut Self, value: bool) {
         if Self::is_class_constructor(this) {
@@ -2137,6 +2305,7 @@ impl SharedFunctionInfo {
         }
     }
 
+    /// Whether or not the number of expected properties may change.
     #[inline]
     pub unsafe fn are_properties_final(this: *const Self) -> bool {
         let bit = Self::properties_are_final(this);
@@ -2319,6 +2488,10 @@ impl SharedFunctionInfo {
         hash_combine_i32_i32(start_pos, &raw const script_id) as u32
     }
 
+    /// Initializes the SharedFunctionInfo after allocation. Leaves the
+    /// SharedFunctionInfo in a state where it is safe for the GC to visit it.
+    ///
+    /// Important: These constructors MUST not allocate.
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, unique_id: i32) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).shared_function_info_map());
         (*this).trusted_function_data_ = TrustedPointerMember::<ExposedTrustedObject>::new();
@@ -2387,15 +2560,17 @@ impl SharedFunctionInfo {
         Self::CopyFrom(this, other, isolate);
     }
 
-    // LINT.IfChange(GetSharedFunctionInfoCode)
+    /// LINT.IfChange(GetSharedFunctionInfoCode)
     pub unsafe fn GetCode(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
         if Self::HasTrustedData(this) {
             let trusted_data = Self::GetTrustedData(this, IsolateForSandbox::new_Isolate(isolate));
             if IsBytecodeArray(trusted_data.base) {
+                // Having a bytecode array means we are a compiled, interpreted function.
                 return Builtins::code(Isolate::builtins(isolate), builtin::InterpreterEntryTrampoline);
             }
             let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
             if TryCast_Tagged_Code_ptr::<TrustedObject>(trusted_data, &raw mut code) {
+                // Having baseline Code means we are a compiled, baseline function.
                 let _cmp = CmpEQImpl_CodeKind_CodeKind(Code::kind(code.op_arrow()), code_kind::BASELINE);
                 rt::check!(_cmp, V8_Fatal, c"code->kind() == CodeKind::BASELINE");
                 return code;
@@ -2405,15 +2580,22 @@ impl SharedFunctionInfo {
                 return code;
             }
             if IsUncompiledData(trusted_data.base) {
+                // Having uncompiled data (with or without scope) means we need to
+                // compile.
                 return Builtins::code(Isolate::builtins(isolate), builtin::CompileLazy);
             }
+            // Wasm functions (WasmExportedFunction and WasmCapiFunction) install their
+            // wrapper code directly into the JSDispatchTable at creation time (and on
+            // tier-up), rather than storing it on the SharedFunctionInfo.
             rt::check!(!IsWasmFunctionData(trusted_data.base), V8_Fatal, c"!IsWasmFunctionData(trusted_data)");
         } else {
             let untrusted_data = Self::GetUntrustedData(this);
             if HeapObject::IsSmi_Object(untrusted_data) {
+                // Holding a Smi means we are a builtin.
                 return Builtins::code(Isolate::builtins(isolate), Self::builtin_id(this));
             }
             if IsFunctionTemplateInfo(untrusted_data) {
+                // Having a function template info means we are an API function.
                 return Builtins::code(Isolate::builtins(isolate), builtin::HandleApiCallOrConstruct);
             }
             if IsWasmResumeData(untrusted_data) {
@@ -2436,6 +2618,8 @@ impl SharedFunctionInfo {
 }
 
 impl SharedFunctionInfo_ScriptIterator {
+    // LINT.ThenChange(/src/codegen/code-stub-assembler.cc:GetSharedFunctionInfoCode)
+
     pub unsafe fn ctor_Isolate_ptr(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2484,6 +2668,7 @@ impl SharedFunctionInfo_ScriptIterator {
         internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new()
     }
 
+    /// Reset the iterator to run on |script|.
     pub unsafe fn Reset(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2542,6 +2727,9 @@ impl SharedFunctionInfo {
         Self::set_script(this, script_object, kReleaseStore, UPDATE_WRITE_BARRIER);
     }
 
+    /// Copy the data from another SharedFunctionInfo. Used for copying data into
+    /// and out of a placeholder SharedFunctionInfo, for off-thread compilation
+    /// which is not allowed to touch a main-thread-visible SharedFunctionInfo.
     pub unsafe fn CopyFrom(
         this: *mut Self,
         other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -2590,12 +2778,14 @@ impl SharedFunctionInfo {
         Self::set_feedback_slot(this, Self::feedback_slot(other.op_arrow()));
     }
 
+    /// All DebugInfo accessors forward to the Debug object which stores DebugInfo
+    /// objects in a sidetable.
     pub unsafe fn HasDebugInfo(this: *const Self, isolate: *mut Isolate) -> bool {
         Debug::HasDebugInfo(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
     }
 
-    // Needs to be kept in sync with Scope::UniqueIdInScript and
-    // ScopeInfo::UniqueIdInScript.
+    /// Needs to be kept in sync with Scope::UniqueIdInScript and
+    /// ScopeInfo::UniqueIdInScript.
     pub unsafe fn UniqueIdInScript(this: *const Self) -> i32 {
         // Script scopes start "before" the script to avoid clashing with a scope that
         // starts on character 0.
@@ -2648,6 +2838,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// The function's name if it is non-empty, otherwise the inferred name.
     pub unsafe fn DebugNameCStr(this: *const Self) -> unique_ptr_i8_array {
         if Self::HasWasmExportedFunctionData(this, GetCurrentIsolateForSandbox()) {
             return WasmExportedFunction::GetDebugName(WasmInternalFunction::sig(
@@ -2664,7 +2855,6 @@ impl SharedFunctionInfo {
         String_::ToCString(function_name.op_arrow(), std::ptr::null_mut::<usize>())
     }
 
-    // static
     pub unsafe fn DebugName(
         isolate: *mut Isolate,
         shared: DirectHandle<Self>,
@@ -2707,6 +2897,7 @@ impl SharedFunctionInfo {
         internal_handle_T_Isolate_ptr_72_3c72b::<String_>(function_name, isolate)
     }
 
+    /// Used for flags such as --turbo-filter.
     pub unsafe fn PassesFilter(this: *mut Self, raw_filter: *const i8) -> bool {
         // Filters are almost always "*", so check for that and exit quickly.
         if *raw_filter.add(0) as u8 == b'*' && *raw_filter.add(1) == 0 {
@@ -2720,6 +2911,7 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// [source code]: Source code for the function.
     pub unsafe fn HasSourceCode(this: *const Self) -> bool {
         !IsUndefined_Tagged_HeapObject(Self::script(this))
             && !IsUndefined_Tagged_HeapObject(
@@ -2747,6 +2939,8 @@ impl SharedFunctionInfo {
             ) > 0
     }
 
+    /// Discard the compiled metadata. If called during GC then
+    /// |gc_notify_updated_slot| should be used to record any slot updates.
     pub unsafe fn DiscardCompiledMetadata(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2799,9 +2993,9 @@ impl SharedFunctionInfo {
                 );
             }
         }
+        // TODO(rmcilroy): Possibly discard ScopeInfo here as well.
     }
 
-    // static
     pub unsafe fn DiscardCompiled(isolate: *mut Isolate, shared_info: DirectHandle<Self>) {
         let inferred_name_val = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
             Self::inferred_name(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -2858,7 +3052,6 @@ impl SharedFunctionInfo {
         }
     }
 
-    // static
     pub unsafe fn GetSourceCode(isolate: *mut Isolate, shared: DirectHandle<Self>) -> DirectHandle<Object> {
         if !Self::HasSourceCode(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
@@ -2888,7 +3081,6 @@ impl SharedFunctionInfo {
         ))
     }
 
-    // static
     pub unsafe fn GetSourceCodeHarmony(isolate: *mut Isolate, shared: DirectHandle<Self>) -> Handle<Object> {
         if !Self::HasSourceCode(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return Handle::<Object>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
@@ -2982,10 +3174,11 @@ impl SharedFunctionInfo {
         )
     }
 
+    /// Source size of this function.
     pub unsafe fn SourceSize(this: *mut Self) -> i32 { Self::EndPosition(this).wrapping_sub(Self::StartPosition(this)) }
 }
 
-// Output the source code without any allocation in the heap.
+/// Output the source code without any allocation in the heap.
 pub unsafe fn op_shl_SourceCodeOf_ref(os: *mut ostream, v: *const SourceCodeOf) -> *mut ostream {
     let s = (*v).value;
     // For some native functions there is no source.
@@ -3032,6 +3225,8 @@ pub unsafe fn op_shl_SourceCodeOf_ref(os: *mut ostream, v: *const SourceCodeOf) 
 }
 
 impl SharedFunctionInfo {
+    /// Disable (further) attempted optimization of all functions sharing this
+    /// shared function info.
     pub unsafe fn DisableOptimization(this: *mut Self, isolate: *mut Isolate, reason: BailoutReason) {
         Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_disabled_optimization_reason(reason), kRelaxedStore);
         // Code should be the lazy compilation stub or else interpreted.
@@ -3063,7 +3258,8 @@ impl SharedFunctionInfo {
         }
     }
 
-    // static
+    /// Initialize a SharedFunctionInfo from a parsed or preparsed function
+    /// literal.
     pub unsafe fn InitFromFunctionLiteral_Isolate(isolate: *mut Isolate, lit: *mut FunctionLiteral, is_toplevel: bool) {
         let raw_sfi = FunctionLiteral::shared_function_info(lit).internal_op_deref_const_a21ff();
         // When adding fields here, make sure DeclarationScope::AnalyzePartially is
@@ -3080,6 +3276,7 @@ impl SharedFunctionInfo {
         Self::set_syntax_kind(raw_sfi.op_arrow(), FunctionLiteral::syntax_kind(lit));
         Self::set_allows_lazy_compilation(raw_sfi.op_arrow(), FunctionLiteral::AllowsLazyCompilation(lit));
         Self::set_language_mode(raw_sfi.op_arrow(), FunctionLiteral::language_mode(lit));
+        // FunctionKind must have already been set.
         Self::set_requires_instance_members_initializer(
             raw_sfi.op_arrow(),
             FunctionLiteral::requires_instance_members_initializer(lit),
@@ -3159,6 +3356,7 @@ impl SharedFunctionInfo {
         Self::set_syntax_kind(raw_sfi.op_arrow(), FunctionLiteral::syntax_kind(lit));
         Self::set_allows_lazy_compilation(raw_sfi.op_arrow(), FunctionLiteral::AllowsLazyCompilation(lit));
         Self::set_language_mode(raw_sfi.op_arrow(), FunctionLiteral::language_mode(lit));
+        // FunctionKind must have already been set.
         Self::set_requires_instance_members_initializer(
             raw_sfi.op_arrow(),
             FunctionLiteral::requires_instance_members_initializer(lit),
@@ -3272,6 +3470,7 @@ impl SharedFunctionInfo {
         estimate as u16
     }
 
+    /// Updates the expected number of properties based on estimate from parser.
     pub unsafe fn UpdateExpectedNofPropertiesFromEstimate(this: *mut Self, literal: *mut FunctionLiteral) {
         // Limit actual estimate to fit in a 8 bit field, we will never allocate
         // more than this in any case.
@@ -3296,6 +3495,8 @@ impl SharedFunctionInfo {
         Self::set_are_properties_final(this, true);
     }
 
+    /// Sets the FunctionTokenOffset field based on the given token position and
+    /// start position.
     pub unsafe fn SetFunctionTokenPosition(this: *mut Self, function_token_position: i32, start_position: i32) {
         let mut offset: i32 = if function_token_position == kNoSourcePosition {
             0
@@ -3392,7 +3593,6 @@ impl SharedFunctionInfo {
         Self::set_flags2(this, Self::flags2(this).with_cached_tiering_decision(decision));
     }
 
-    // static
     pub unsafe fn EnsureBytecodeArrayAvailable(
         isolate: *mut Isolate,
         shared_info: Handle<Self>,
@@ -3417,7 +3617,6 @@ impl SharedFunctionInfo {
         }
     }
 
-    // static
     pub unsafe fn EnsureSourcePositionsAvailable(mut isolate: *mut Isolate, shared_info: DirectHandle<Self>) {
         if Self::CanCollectSourcePosition(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
             let mut exception_scope =
@@ -3430,7 +3629,9 @@ impl SharedFunctionInfo {
         }
     }
 
-    // static
+    /// Sets the bytecode in {shared}'s DebugInfo as the bytecode to
+    /// be returned by following calls to GetActiveBytecodeArray. Stores a
+    /// reference to the original bytecode in the DebugInfo.
     pub unsafe fn InstallDebugBytecode(shared: DirectHandle<Self>, isolate: *mut Isolate) {
         let original_bytecode_array = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
             Self::GetBytecodeArray_Isolate(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate),
@@ -3460,7 +3661,8 @@ impl SharedFunctionInfo {
         }
     }
 
-    // static
+    /// Removes the debug bytecode and restores the original bytecode to be
+    /// returned by following calls to GetActiveBytecodeArray.
     pub unsafe fn UninstallDebugBytecode(
         shared: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
         isolate: *mut Isolate,
@@ -3477,7 +3679,6 @@ impl SharedFunctionInfo {
         DebugInfo::clear_debug_bytecode_array(debug_info.op_arrow());
     }
 
-    // static
     pub unsafe fn EnsureOldForTesting(sfi: internal_Tagged_c3d49<Self, Tagged_HeapObject>) {
         Self::set_age(sfi.op_arrow(), Self::kMaxAge);
     }
@@ -3658,11 +3859,11 @@ pub struct InterpreterData {
 pub struct SharedFunctionInfo {
     pub base: HeapObject,
     pub trusted_function_data_: TrustedPointerMember<ExposedTrustedObject>,
-    // Set the function data to the "illegal" builtin by default. Ideally we'd use
-    // some sort of "uninitialized" marker here, but it's cheaper to use a valid
-    // builtin and avoid having to do uninitialized checks elsewhere.
+    /// Set the function data to the "illegal" builtin by default. Ideally we'd use
+    /// some sort of "uninitialized" marker here, but it's cheaper to use a valid
+    /// builtin and avoid having to do uninitialized checks elsewhere.
     pub untrusted_function_data_: TaggedMember_Object,
-    // Set the name to the no-name sentinel, this can be updated later.
+    /// Set the name to the no-name sentinel, this can be updated later.
     pub name_or_scope_info_: TaggedMember_Union_Smi_String__ScopeInfo,
     pub outer_scope_info_or_feedback_metadata_: TaggedMember_92bb,
     pub script_: TaggedMember_HeapObject,
@@ -3671,8 +3872,8 @@ pub struct SharedFunctionInfo {
     pub function_token_offset_: u16,
     pub expected_nof_properties_: u8,
     pub flags2_: SharedFunctionInfo_Flags2,
-    // All flags default to false or 0, except ConstructAsBuiltinBit just because
-    // we're using the kIllegal builtin.
+    /// All flags default to false or 0, except ConstructAsBuiltinBit just because
+    /// we're using the kIllegal builtin.
     pub flags_: __Cr_atomic_d82f7<SharedFunctionInfo_Flags, __Cr___atomic_base_Flags_0_f7ff6>,
     pub function_literal_id_: atomic_i32,
     pub unique_id_: i32,
@@ -3818,6 +4019,7 @@ pub struct SharedFunctionInfo_Lambda {
 
 pub type SharedFunctionInfo_Inlineability = u32;
 impl SharedFunctionInfo {
+    /// Different reasons for not being inlineable:
     pub const kHasNoScript: SharedFunctionInfo_Inlineability = 0;
     pub const kNeedsBinaryCoverage: SharedFunctionInfo_Inlineability = 1;
     pub const kIsBuiltin: SharedFunctionInfo_Inlineability = 2;
@@ -3826,6 +4028,7 @@ impl SharedFunctionInfo {
     pub const kExceedsBytecodeLimit: SharedFunctionInfo_Inlineability = 5;
     pub const kMayContainBreakPoints: SharedFunctionInfo_Inlineability = 6;
     pub const kHasOptimizationDisabled: SharedFunctionInfo_Inlineability = 7;
+    /// Actually inlineable!
     pub const kIsInlineable: SharedFunctionInfo_Inlineability = 8;
 }
 
@@ -3837,7 +4040,7 @@ pub struct SharedFunctionInfo_ScriptIterator {
 }
 
 impl SharedFunctionInfo {
-    // Constants.
+    /// Constants.
     pub const kMaximumFunctionTokenOffset: i32 = kMaxUInt16 - 1;
 
     pub const kFunctionTokenOutOfRange: u16 = 65535;
@@ -3858,7 +4061,7 @@ impl SharedFunctionInfoWrapper {
     pub const kSize: i32 = size_of::<Self>() as i32;
 }
 
-// Printing support.
+/// Printing support.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceCodeOf {
@@ -3873,9 +4076,9 @@ impl SourceCodeOf {
     }
 }
 
-// IsCompiledScope enables a caller to check if a function is compiled, and
-// ensure it remains compiled (i.e., doesn't have it's bytecode flushed) while
-// the scope is retained.
+/// IsCompiledScope enables a caller to check if a function is compiled, and
+/// ensure it remains compiled (i.e., doesn't have it's bytecode flushed) while
+/// the scope is retained.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsCompiledScope {
@@ -3898,9 +4101,9 @@ impl IsCompiledScope {
     pub unsafe fn is_compiled(self) -> bool { self.is_compiled_ }
 }
 
-// IsBaselineCompiledScope enables a caller to check if a function is baseline
-// compiled, and ensure it remains compiled (i.e., doesn't have it's baseline
-// code flushed) while the scope is retained.
+/// IsBaselineCompiledScope enables a caller to check if a function is baseline
+/// compiled, and ensure it remains compiled (i.e., doesn't have it's baseline
+/// code flushed) while the scope is retained.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsBaselineCompiledScope {

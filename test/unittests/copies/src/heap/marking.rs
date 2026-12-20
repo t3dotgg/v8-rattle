@@ -17,6 +17,9 @@ impl MarkingBitmap {
         SeqCst_MemoryFence();
     }
 
+    /// Sets all bits in the range [start_index, end_index). If the access is
+    /// atomic, the cells at the boundary of the range are updated with atomic
+    /// compare and swap operation. The inner cells are updated with relaxed write.
     #[inline]
     pub unsafe fn SetRange_1(this: *mut Self, start_index: u32, mut end_index: u32) {
         if start_index >= end_index {

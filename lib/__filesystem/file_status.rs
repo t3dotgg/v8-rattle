@@ -23,7 +23,7 @@ impl file_status {
     #[inline]
     pub unsafe fn new(__ft: file_type, __prms: perms) -> Self { Self { __ft_: __ft, __prms_: __prms } }
 
-    // observers
+    /// observers
     #[inline]
     pub unsafe fn type_(this: *const Self) -> file_type { (*this).__ft_ }
 }

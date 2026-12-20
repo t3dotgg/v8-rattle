@@ -34,6 +34,10 @@ use crate::src::objects::templates::ObjectTemplateInfo;
 use crate::src::utils::allocation::GetArrayBufferPageAllocator;
 
 impl WasmMemoryMapDescriptor {
+    // `sys/mman.h defines `MAP_TYPE`, but `MAP_TYPE` also gets defined within V8.
+    // Since we don't need `sys/mman.h`'s `MAP_TYPE`, we undefine it immediately
+    // after the `#include`.
+
     pub unsafe fn ctor(this: *mut Self, fd: i32, size: usize, fd_ownership: WasmMemoryMapDescriptor_FdOwnership) {
         *(this as *mut Object_Wrappable) = Object_Wrappable::new();
         (*this).base.base.vptr = &raw const WasmMemoryMapDescriptor_VTABLE.0.0.slots as *const rt::Table;
@@ -56,9 +60,11 @@ impl WasmMemoryMapDescriptor {
         Object_Wrappable::dtor(this as *mut Object_Wrappable);
     }
 
+    /// Trace method for Oilpan garbage collection.
     pub unsafe fn Trace(this: *const Self, visitor: *mut Visitor) {}
 
-    // static
+    /// Creates a wrapped JSObject encapsulating the WasmMemoryMapDescriptor C++
+    /// object.
     pub unsafe fn NewFromFileDescriptor(
         isolate: *mut Isolate,
         mut fd: i32,
@@ -95,7 +101,6 @@ impl WasmMemoryMapDescriptor {
         wrapper
     }
 
-    // static
     pub unsafe fn NewFromAnonymous(isolate: *mut Isolate, length: usize, wrapper: Local<Object>) -> MaybeLocal<Object> {
         rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
         let fd = memfd_create(c"wasm_memory_map_descriptor".as_ptr(), 1);
@@ -115,6 +120,8 @@ impl WasmMemoryMapDescriptor {
         ))
     }
 
+    /// Returns the number of bytes that got mapped into the WebAssembly.Memory, or
+    /// 0 if an error occurred.
     pub unsafe fn Map(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -189,6 +196,7 @@ impl WasmMemoryMapDescriptor {
         size
     }
 
+    /// Returns `false` if an error occurred, otherwise `true`.
     pub unsafe fn Unmap(this: *mut Self, isolate: *mut Isolate) -> bool {
         rt::check!((*v8_flags.p()).wasm_memory_control.to_bool(), V8_Fatal, c"v8_flags.wasm_memory_control");
         if (*this).mapped_memory_.base.base.IsEmpty() {
@@ -207,6 +215,8 @@ impl WasmMemoryMapDescriptor {
             memory.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         );
         let _backing_store = rt::guard(&raw mut backing_store);
+        // The following checks already passed during `MapDescriptor`, and they should
+        // still pass.
         rt::check!(
             !crate::src::wasm::wasm_objects::WasmMemoryObject::is_memory64(
                 memory.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -256,14 +266,14 @@ impl WasmMemoryMapDescriptor {
 pub struct WasmMemoryMapDescriptor {
     pub base: Object_Wrappable,
     pub file_descriptor_: i32,
-    // After mapping the file descriptor, we store the offset and size so that we
-    // can unmap the memory at the same position.
+    /// After mapping the file descriptor, we store the offset and size so that we
+    /// can unmap the memory at the same position.
     pub offset_: usize,
     pub size_: usize,
-    // When the MemoryMapDescriptor was created from an anonymous file descriptor,
-    // we should close the file descriptor in the destructor.
+    /// When the MemoryMapDescriptor was created from an anonymous file descriptor,
+    /// we should close the file descriptor in the destructor.
     pub fd_ownership_: WasmMemoryMapDescriptor_FdOwnership,
-    // Weak reference to the mapped WasmMemoryObject.
+    /// Weak reference to the mapped WasmMemoryObject.
     pub mapped_memory_: Global<WasmMemoryObject>,
 }
 
@@ -300,7 +310,7 @@ pub mod wasm_memory_map_descriptor_fd_ownership {
 }
 
 impl WasmMemoryMapDescriptor {
-    // Accessors.
+    /// Accessors.
     #[inline]
     pub unsafe fn file_descriptor(this: *const Self) -> i32 { (*this).file_descriptor_ }
 }

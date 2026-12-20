@@ -51,67 +51,67 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator,
 };
 
-// -----------------------------------------------------------------------------
-// absl::node_hash_set
-// -----------------------------------------------------------------------------
-//
-// An `absl::node_hash_set<T>` is an unordered associative container which
-// has been optimized for both speed and memory footprint in most common use
-// cases. Its interface is similar to that of `std::unordered_set<T>` with the
-// following notable differences:
-//
-// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
-//   `insert()`, provided that the set is provided a compatible heterogeneous
-//   hashing function and equality operator. See below for details.
-// * Contains a `capacity()` member function indicating the number of element
-//   slots (open, deleted, and empty) within the hash set.
-// * Returns `void` from the `erase(iterator)` overload.
-//
-// By default, `node_hash_set` uses the `absl::Hash` hashing framework.
-// All fundamental and Abseil types that support the `absl::Hash` framework have
-// a compatible equality operator for comparing insertions into `node_hash_set`.
-// If your type is not yet supported by the `absl::Hash` framework, see
-// absl/hash/hash.h for information on extending Abseil hashing to user-defined
-// types.
-//
-// Using `absl::node_hash_set` at interface boundaries in dynamically loaded
-// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
-// be randomized across dynamically loaded libraries.
-//
-// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
-// parameters can be used or `T` should have public inner types
-// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
-// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
-// well-formed. Both types are basically functors:
-// * `Hash` should support `size_t operator()(U val) const` that returns a hash
-// for the given `val`.
-// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
-// if `lhs` is equal to `rhs`.
-//
-// In most cases `T` needs only to provide the `absl_container_hash`. In this
-// case `std::equal_to<void>` will be used instead of `eq` part.
-//
-// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
-//  * Iteration takes O(capacity) time, not O(size).
-//  * erase() slows down begin() and ++iterator.
-//  * Capacity only shrinks on rehash() or clear() -- not on erase().
-//
-// Example:
-//
-//   // Create a node hash set of three strings
-//   absl::node_hash_set<std::string> ducks =
-//     {"huey", "dewey", "louie"};
-//
-//   // Insert a new element into the node hash set
-//   ducks.insert("donald");
-//
-//   // Force a rehash of the node hash set
-//   ducks.rehash(0);
-//
-//   // See if "dewey" is present
-//   if (ducks.contains("dewey")) {
-//     std::cout << "We found dewey!" << std::endl;
-//   }
+/// -----------------------------------------------------------------------------
+/// absl::node_hash_set
+/// -----------------------------------------------------------------------------
+///
+/// An `absl::node_hash_set<T>` is an unordered associative container which
+/// has been optimized for both speed and memory footprint in most common use
+/// cases. Its interface is similar to that of `std::unordered_set<T>` with the
+/// following notable differences:
+///
+/// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
+///   `insert()`, provided that the set is provided a compatible heterogeneous
+///   hashing function and equality operator. See below for details.
+/// * Contains a `capacity()` member function indicating the number of element
+///   slots (open, deleted, and empty) within the hash set.
+/// * Returns `void` from the `erase(iterator)` overload.
+///
+/// By default, `node_hash_set` uses the `absl::Hash` hashing framework.
+/// All fundamental and Abseil types that support the `absl::Hash` framework have
+/// a compatible equality operator for comparing insertions into `node_hash_set`.
+/// If your type is not yet supported by the `absl::Hash` framework, see
+/// absl/hash/hash.h for information on extending Abseil hashing to user-defined
+/// types.
+///
+/// Using `absl::node_hash_set` at interface boundaries in dynamically loaded
+/// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
+/// be randomized across dynamically loaded libraries.
+///
+/// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
+/// parameters can be used or `T` should have public inner types
+/// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
+/// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
+/// well-formed. Both types are basically functors:
+/// * `Hash` should support `size_t operator()(U val) const` that returns a hash
+/// for the given `val`.
+/// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
+/// if `lhs` is equal to `rhs`.
+///
+/// In most cases `T` needs only to provide the `absl_container_hash`. In this
+/// case `std::equal_to<void>` will be used instead of `eq` part.
+///
+/// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
+///  * Iteration takes O(capacity) time, not O(size).
+///  * erase() slows down begin() and ++iterator.
+///  * Capacity only shrinks on rehash() or clear() -- not on erase().
+///
+/// Example:
+///
+///   // Create a node hash set of three strings
+///   absl::node_hash_set<std::string> ducks =
+///     {"huey", "dewey", "louie"};
+///
+///   // Insert a new element into the node hash set
+///   ducks.insert("donald");
+///
+///   // Force a rehash of the node hash set
+///   ducks.rehash(0);
+///
+///   // See if "dewey" is present
+///   if (ducks.contains("dewey")) {
+///     std::cout << "We found dewey!" << std::endl;
+///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_hash_set_Item_hash_Item_3d6d {
@@ -131,58 +131,58 @@ impl node_hash_set_Item_hash_Item_3d6d {
         );
     }
 
-    // Constructors and Assignment Operators
-    //
-    // A node_hash_set supports the same overload set as `std::unordered_set`
-    // for construction and assignment:
-    //
-    // *  Default constructor
-    //
-    //    // No allocation for the table's elements is made.
-    //    absl::node_hash_set<std::string> set1;
-    //
-    // * Initializer List constructor
-    //
-    //   absl::node_hash_set<std::string> set2 =
-    //       {{"huey"}, {"dewey"}, {"louie"}};
-    //
-    // * Copy constructor
-    //
-    //   absl::node_hash_set<std::string> set3(set2);
-    //
-    // * Copy assignment operator
-    //
-    //   // Hash functor and Comparator are copied as well
-    //   absl::node_hash_set<std::string> set4;
-    //   set4 = set3;
-    //
-    // * Move constructor
-    //
-    //   // Move is guaranteed efficient
-    //   absl::node_hash_set<std::string> set5(std::move(set4));
-    //
-    //   // After the move, set4 is in a valid but unspecified state. The only
-    //   // operations guaranteed to be safe on a moved-from set are destruction,
-    //   // assignment, and clear(). Any other operation (e.g. size(), empty(),
-    //   // iteration) results in undefined behavior.
-    //
-    // * Move assignment operator
-    //
-    //   // May be efficient if allocators are compatible
-    //   absl::node_hash_set<std::string> set6;
-    //   set6 = std::move(set5);
-    //
-    //   // Same moved-from guarantees apply to set5 after this operation.
-    //
-    // * Range constructor
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::node_hash_set<std::string> set7(v.begin(), v.end());
-    //
-    // * from_range constructor (C++23)
-    //
-    //   std::vector<std::string> v = {"a", "b"};
-    //   absl::node_hash_set<std::string> set8(std::from_range, v);
+    /// Constructors and Assignment Operators
+    ///
+    /// A node_hash_set supports the same overload set as `std::unordered_set`
+    /// for construction and assignment:
+    ///
+    /// *  Default constructor
+    ///
+    ///    // No allocation for the table's elements is made.
+    ///    absl::node_hash_set<std::string> set1;
+    ///
+    /// * Initializer List constructor
+    ///
+    ///   absl::node_hash_set<std::string> set2 =
+    ///       {{"huey"}, {"dewey"}, {"louie"}};
+    ///
+    /// * Copy constructor
+    ///
+    ///   absl::node_hash_set<std::string> set3(set2);
+    ///
+    /// * Copy assignment operator
+    ///
+    ///   // Hash functor and Comparator are copied as well
+    ///   absl::node_hash_set<std::string> set4;
+    ///   set4 = set3;
+    ///
+    /// * Move constructor
+    ///
+    ///   // Move is guaranteed efficient
+    ///   absl::node_hash_set<std::string> set5(std::move(set4));
+    ///
+    ///   // After the move, set4 is in a valid but unspecified state. The only
+    ///   // operations guaranteed to be safe on a moved-from set are destruction,
+    ///   // assignment, and clear(). Any other operation (e.g. size(), empty(),
+    ///   // iteration) results in undefined behavior.
+    ///
+    /// * Move assignment operator
+    ///
+    ///   // May be efficient if allocators are compatible
+    ///   absl::node_hash_set<std::string> set6;
+    ///   set6 = std::move(set5);
+    ///
+    ///   // Same moved-from guarantees apply to set5 after this operation.
+    ///
+    /// * Range constructor
+    ///
+    ///   std::vector<std::string> v = {"a", "b"};
+    ///   absl::node_hash_set<std::string> set7(v.begin(), v.end());
+    ///
+    /// * from_range constructor (C++23)
+    ///
+    ///   std::vector<std::string> v = {"a", "b"};
+    ///   absl::node_hash_set<std::string> set8(std::from_range, v);
     #[inline]
     pub unsafe fn new() -> Self {
         Self { base: raw_hash_set_NodeHashSetPolicy_Item_hash_Item::container_internal_new_53b1d() }

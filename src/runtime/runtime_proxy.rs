@@ -97,14 +97,14 @@ pub unsafe fn __RT_impl_Runtime_GetPropertyWithReceiver(args: Arguments<0>, isol
         DirectHandle::<JSAny>::new_T_669::<JSReceiver>(holder),
         LookupIterator::DEFAULT,
     );
-    let mut result__ = Handle::<Object>::new();
-    let isolate__ = isolate;
-    if !Object::GetProperty(it, false).internal_To_T_const_80_722a3(&raw mut result__) {
+    let mut result = Handle::<Object>::new();
+    let isolate_2 = isolate;
+    if !Object::GetProperty(it, false).internal_To_T_const_80_722a3(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_2e33d()
+    result.internal_op_deref_const_2e33d()
 }
 
 pub unsafe fn Runtime_SetPropertyWithReceiver(
@@ -173,16 +173,16 @@ pub unsafe fn __RT_impl_Runtime_CheckProxyGetSetTrapResult(args: Arguments<0>, i
     let target = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
     let trap_result = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let access_kind = NumberToInt64(args.op_index(3));
-    let mut result__ = DirectHandle::<JSAny>::new();
-    let isolate__ = isolate;
+    let mut result = DirectHandle::<JSAny>::new();
+    let isolate_2 = isolate;
     if !JSProxy::CheckGetSetTrapResult(isolate, name, target, trap_result, access_kind as JSProxy_AccessKind)
-        .internal_To_T_const_289_0bbc7(&raw mut result__)
+        .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_8c205().base
+    result.internal_op_deref_const_8c205().base
 }
 
 pub unsafe fn Runtime_CheckProxyHasTrapResult(

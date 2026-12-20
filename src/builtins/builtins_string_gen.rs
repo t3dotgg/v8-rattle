@@ -138,6 +138,7 @@ impl StringBuiltinsAssembler {
         string: TNode<String_>,
         string_instance_type: TNode<Word32T>,
     ) -> TNode<RawPtrT> {
+        // Compute the effective offset of the first character.
         rt::local!(var_data, TypedCodeAssemblerVariable<RawPtrT>);
         TypedCodeAssemblerVariable::<RawPtrT>::ctor::<{ PhiMachineRepresentationOf_RawPtrT }>(
             var_data,
@@ -361,6 +362,9 @@ impl StringBuiltinsAssembler {
         result
     }
 
+    /// Torque wrapper methods for CallSearchStringRaw for each combination of
+    /// search and subject character widths (char8/char16). This is a workaround
+    /// for Torque's current lack of support for extern macros with generics.
     pub unsafe fn SearchOneByteStringInTwoByteString(
         this: *mut Self,
         subject_ptr: TNode<RawPtrT>,
@@ -594,6 +598,8 @@ impl StringBuiltinsAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _start = rt::guard(start);
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, start);
         let lhs = TypedCodeAssemblerVariable::<String_>::value(var_left);
@@ -689,6 +695,8 @@ impl StringBuiltinsAssembler {
         if_not_equal: *mut CodeAssemblerLabel,
         if_indirect: *mut CodeAssemblerLabel,
     ) {
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         // Combine the instance types into a single 16-bit value, so we can check
         // both of them at once.
         let both_instance_types = CodeAssembler::Word32Or_TNode_Word32T(
@@ -1940,6 +1948,8 @@ impl StringBuiltinsAssembler_StringAdd_Lambda {
 }
 
 impl StringBuiltinsAssembler {
+    /// Check if |string| is an indirect (thin or flat cons) string type that can
+    /// be dereferenced by DerefIndirectString.
     pub unsafe fn BranchIfCanDerefIndirectString(
         this: *mut Self,
         string: TNode<String_>,
@@ -1997,6 +2007,9 @@ impl StringBuiltinsAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, cannot_deref);
     }
 
+    /// Allocate an appropriate one- or two-byte ConsString with the first and
+    /// second parts specified by |left| and |right|.
+    /// Unpack an indirect (thin or flat cons) string type.
     pub unsafe fn DerefIndirectString(
         this: *mut Self,
         var_string: *mut TypedCodeAssemblerVariable<String_>,
@@ -2012,6 +2025,8 @@ impl StringBuiltinsAssembler {
         );
     }
 
+    /// Check if |var_string| has an indirect (thin or flat cons) string type, and
+    /// unpack it if so.
     pub unsafe fn MaybeDerefIndirectString(
         this: *mut Self,
         var_string: *mut TypedCodeAssemblerVariable<String_>,
@@ -2034,6 +2049,8 @@ impl StringBuiltinsAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, did_deref);
     }
 
+    /// Check if |var_left| or |var_right| has an indirect (thin or flat cons)
+    /// string type, and unpack it/them if so. Fall through if nothing was done.
     pub unsafe fn MaybeDerefIndirectStrings(
         this: *mut Self,
         var_left: *mut TypedCodeAssemblerVariable<String_>,
@@ -2069,6 +2086,7 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, did_nothing_left);
         Self::MaybeDerefIndirectString(this, var_right, right_instance_type, did_something, didnt_do_anything);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, didnt_do_anything);
+        // Fall through if neither string was an indirect string.
     }
 
     pub unsafe fn DerefIndirectString_TNode_String_(
@@ -2375,6 +2393,9 @@ impl StringBuiltinsAssembler {
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, chunk_loop);
+        // Try skipping over chunks of kChunkSize identical characters.
+        // This depends on padding (between strings' lengths and the actual end
+        // of the heap object) being zeroed out.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, chunk_loop);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -2651,6 +2672,9 @@ impl StringBuiltinsAssembler {
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, chunk_loop);
+        // Try skipping over chunks of kChunkSize identical characters.
+        // This depends on padding (between strings' lengths and the actual end
+        // of the heap object) being zeroed out.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, chunk_loop);
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -3146,6 +3170,8 @@ impl StringEqualAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_007cb.p() }),
         );
         let length = Self::UncheckedParameter_IntPtrT(this, StringEqualDescriptor::kLength);
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         StringBuiltinsAssembler::GenerateStringEqual(this as *mut StringBuiltinsAssembler, left, right, length);
     }
 
@@ -3501,7 +3527,17 @@ impl StringGreaterThanOrEqualAssembler {
 }
 
 impl Generate {
+    /// Duplicate of string builtins for wasm. The only difference is that these
+    /// builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
+    /// instrumented to check if they are running on a secondary stack and switch
+    /// back to the central stack before calling a runtime function or a JS builtin
+    /// if needed.
     pub unsafe fn WasmJSStringEqual(state: *mut CodeAssemblerState) {
+        // Duplicate of string builtins for wasm. The only difference is that these
+        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
+        // instrumented to check if they are running on a secondary stack and switch
+        // back to the central stack before calling a runtime function or a JS builtin
+        // if needed.
         rt::local!(assembler, WasmJSStringEqualAssembler);
         WasmJSStringEqualAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -3540,6 +3576,8 @@ impl WasmJSStringEqualAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_19aef.p() }),
         );
         let length = Self::UncheckedParameter_IntPtrT(this, StringEqualDescriptor::kLength);
+        // Callers must handle the case where {lhs} and {rhs} refer to the same
+        // String object.
         StringBuiltinsAssembler::GenerateStringEqual(this as *mut StringBuiltinsAssembler, left, right, length);
     }
 
@@ -3549,6 +3587,11 @@ impl WasmJSStringEqualAssembler {
         index: StringEqualDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<String_> {
+        // Duplicate of string builtins for wasm. The only difference is that these
+        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
+        // instrumented to check if they are running on a secondary stack and switch
+        // back to the central stack before calling a runtime function or a JS builtin
+        // if needed.
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3557,12 +3600,22 @@ impl WasmJSStringEqualAssembler {
         this: *mut Self,
         index: StringEqualDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // Duplicate of string builtins for wasm. The only difference is that these
+        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
+        // instrumented to check if they are running on a secondary stack and switch
+        // back to the central stack before calling a runtime function or a JS builtin
+        // if needed.
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // Duplicate of string builtins for wasm. The only difference is that these
+        // builtins are listed in WASM_BUILTIN_LIST. Builtins in this list are
+        // instrumented to check if they are running on a secondary stack and switch
+        // back to the central stack before calling a runtime function or a JS builtin
+        // if needed.
     }
 
     #[inline]
@@ -3715,7 +3768,11 @@ impl WasmStringCompareAssembler {
 }
 
 impl Generate {
+    /// NOTE: This needs to be kept in sync with the Turboshaft implementation in
+    /// `builtins-string-tsa.cc`.
     pub unsafe fn StringFromCodePointAt(state: *mut CodeAssemblerState) {
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         rt::local!(assembler, StringFromCodePointAtAssembler);
         StringFromCodePointAtAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -3774,12 +3831,16 @@ impl StringFromCodePointAtAssembler {
         index: StringAtAsStringDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<String_> {
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
     }
 
     #[inline]
@@ -3787,6 +3848,8 @@ impl StringFromCodePointAtAssembler {
         this: *mut Self,
         index: StringAtAsStringDescriptor_ParameterIndices,
     ) -> TNode<IntPtrT> {
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -3795,7 +3858,19 @@ impl StringFromCodePointAtAssembler {
 }
 
 impl Generate {
+    // -----------------------------------------------------------------------------
+    // ES6 section 21.1 String Objects
+
+    /// https://tc39.es/ecma262/#sec-string.fromcharcode
+    /// NOTE: This needs to be kept in sync with the Turboshaft implementation in
+    /// `builtins-string-tsa.cc`.
     pub unsafe fn StringFromCharCode(state: *mut CodeAssemblerState) {
+        // -----------------------------------------------------------------------------
+        // ES6 section 21.1 String Objects
+
+        // https://tc39.es/ecma262/#sec-string.fromcharcode
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         rt::local!(assembler, StringFromCharCodeAssembler);
         StringFromCharCodeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4016,12 +4091,24 @@ impl StringFromCharCodeAssembler {
         index: Builtin_StringFromCharCode_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // -----------------------------------------------------------------------------
+        // ES6 section 21.1 String Objects
+
+        // https://tc39.es/ecma262/#sec-string.fromcharcode
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // -----------------------------------------------------------------------------
+        // ES6 section 21.1 String Objects
+
+        // https://tc39.es/ecma262/#sec-string.fromcharcode
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
     }
 
     #[inline]
@@ -4029,6 +4116,12 @@ impl StringFromCharCodeAssembler {
         this: *mut Self,
         index: Builtin_StringFromCharCode_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // -----------------------------------------------------------------------------
+        // ES6 section 21.1 String Objects
+
+        // https://tc39.es/ecma262/#sec-string.fromcharcode
+        // NOTE: This needs to be kept in sync with the Turboshaft implementation in
+        // `builtins-string-tsa.cc`.
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -4303,6 +4396,7 @@ impl StringBuiltinsAssembler {
         dollar_ix
     }
 
+    /// https://tc39.es/ecma262/#sec-getsubstitution
     pub unsafe fn GetSubstitution(
         this: *mut Self,
         context: TNode<Context>,
@@ -4324,6 +4418,14 @@ impl StringBuiltinsAssembler {
         rt::local!(out, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(out, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _out = rt::guard(out);
+        // In this primitive implementation we simply look for the next '$' char in
+        // {replace_string}. If it doesn't exist, we can simply return
+        // {replace_string} itself. If it does, then we delegate to
+        // String::GetSubstitution, passing in the index of the first '$' to avoid
+        // repeated scanning work.
+        // TODO(jgruber): Possibly extend this in the future to handle more complex
+        // cases without runtime calls.
+
         let dollar_index = Self::IndexOfDollarChar(this, context, replace_string);
         CodeAssembler::Branch_TNode_IntegralT(
             &raw mut (*this).base.base_CodeAssembler,
@@ -4364,7 +4466,9 @@ impl StringBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-string.prototype.replace
     pub unsafe fn StringPrototypeReplace(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-string.prototype.replace
         rt::local!(assembler, StringPrototypeReplaceAssembler);
         StringPrototypeReplaceAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4476,6 +4580,8 @@ impl StringPrototypeReplaceAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
+        // Convert {receiver} and {search} to strings.
+
         let subject_string = CodeStubAssembler::ToString_Inline(
             &raw mut (*this).base.base,
             context,
@@ -4596,6 +4702,10 @@ impl StringPrototypeReplaceAssembler {
             );
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
+        // TODO(jgruber): Extend StringIndexOf to handle two-byte strings and
+        // longer substrings - we can handle up to 8 chars (one-byte) / 4 chars
+        // (2-byte).
+
         let match_start_index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
@@ -4726,6 +4836,8 @@ impl StringPrototypeReplaceAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
+        // Compute the string to replace with.
+
         rt::local!(if_iscallablereplace, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             if_iscallablereplace,
@@ -4853,6 +4965,7 @@ impl StringPrototypeReplaceAssembler {
         index: Builtin_StringPrototypeReplace_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-string.prototype.replace
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -4862,12 +4975,14 @@ impl StringPrototypeReplaceAssembler {
         index: Builtin_StringPrototypeReplace_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-string.prototype.replace
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-string.prototype.replace
     }
 
     #[inline]
@@ -4931,7 +5046,9 @@ impl StringPrototypeReplaceAssembler_GenerateStringPrototypeReplaceImpl_Lambda_1
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-string.prototype.matchAll
     pub unsafe fn StringPrototypeMatchAll(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-string.prototype.matchAll
         rt::local!(assembler, StringPrototypeMatchAllAssembler);
         StringPrototypeMatchAllAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5161,6 +5278,9 @@ impl StringPrototypeMatchAllAssembler {
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
             );
+            //   a. Let matcher be ? GetMethod(regexp, %Symbol.matchAll%).
+            //   b. If matcher is not undefined, then
+            //     i. Return ? Call(matcher, regexp, « O »).
             CodeStubAssembler::Bind(&raw mut (*this).base.base, maybe_call_matcher);
             let if_regexp_call = StringPrototypeMatchAllAssembler_GenerateStringPrototypeMatchAllImpl_Lambda_1523 {
                 this_: this,
@@ -5243,6 +5363,7 @@ impl StringPrototypeMatchAllAssembler {
         index: Builtin_StringPrototypeMatchAll_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-string.prototype.matchAll
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5252,12 +5373,14 @@ impl StringPrototypeMatchAllAssembler {
         index: Builtin_StringPrototypeMatchAll_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-string.prototype.matchAll
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-string.prototype.matchAll
     }
 
     #[inline]
@@ -5556,6 +5679,9 @@ pub struct StringBuiltinsAssembler_StringToArray_Lambda_1602 {
 impl StringBuiltinsAssembler_StringToArray_Lambda_1602 {
     #[inline]
     pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
+        // TODO(jkummerow): Implement a CSA version of
+        // DisallowGarbageCollection and use that to guard
+        // ToDirectStringAssembler.PointerToData().
         let char_code = CodeAssembler::Load_Uint8T_TNode_WordT(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             (*(*this).string_data).to_Node_ptr(),
@@ -5582,7 +5708,9 @@ impl StringBuiltinsAssembler_StringToArray_Lambda_1602 {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-string.prototype.split
     pub unsafe fn StringPrototypeSplit(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-string.prototype.split
         rt::local!(assembler, StringPrototypeSplitAssembler);
         StringPrototypeSplitAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5692,6 +5820,8 @@ impl StringPrototypeSplitAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
+        // String and integer conversions.
+
         let subject_string = CodeStubAssembler::ToString_Inline(
             &raw mut (*this).base.base,
             TNode::<Context>::new_T::<NativeContext>(context),
@@ -5923,12 +6053,14 @@ impl StringPrototypeSplitAssembler {
         index: Builtin_StringPrototypeSplit_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<NativeContext> {
+        // https://tc39.es/ecma262/#sec-string.prototype.split
         CodeAssembler::Parameter_NativeContext(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         StringBuiltinsAssembler::ctor(this as *mut StringBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-string.prototype.split
     }
 
     #[inline]
@@ -5936,6 +6068,7 @@ impl StringPrototypeSplitAssembler {
         this: *mut Self,
         index: Builtin_StringPrototypeSplit_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-string.prototype.split
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base_CodeAssembler, index)
     }
 
@@ -6105,9 +6238,9 @@ impl StringSubstringAssembler {
 }
 
 impl StringBuiltinsAssembler {
-    // Return the |word32| codepoint at {index}. Supports SeqStrings and
-    // ExternalStrings.
-    // TODO(v8:9880): Use UintPtrT here.
+    /// Return the |word32| codepoint at {index}. Supports SeqStrings and
+    /// ExternalStrings.
+    /// TODO(v8:9880): Use UintPtrT here.
     pub unsafe fn LoadSurrogatePairAt(
         this: *mut Self,
         string: TNode<String_>,
@@ -6220,8 +6353,10 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, handle_surrogate_pair);
         let lead = TypedCodeAssemblerVariable::<Int32T>::value(var_result);
         let trail = TypedCodeAssemblerVariable::<Int32T>::value(var_trail);
+        // Check that this path is only taken if a surrogate pair is found
         match encoding {
             unicode_encoding::UTF16 => {
+                // Need to swap the order for big-endian platforms
                 TypedCodeAssemblerVariable::<Int32T>::op_assign(
                     var_result,
                     CodeAssembler::Word32Or_TNode_Int32T(
@@ -6342,6 +6477,8 @@ impl StringBuiltinsAssembler {
         );
         let source_data =
             Self::DirectStringData(this, source, TNode::<Word32T>::new_T::<Uint16T>(source_instance_type));
+        // The destination string is a freshly allocated TwoByteSeqString, and so is
+        // always direct.
         let dest_data = Self::DirectStringData(
             this,
             dest,
@@ -6404,7 +6541,14 @@ impl StringBuiltinsAssembler {
         );
     }
 
-    // LINT.IfChange
+    /// Copies |character_count| elements from |from_string| to |to_string|
+    /// starting at the |from_index|'th character. |from_string| and |to_string|
+    /// can either be one-byte strings or two-byte strings, although if
+    /// |from_string| is two-byte, then |to_string| must be two-byte.
+    /// |from_index|, |to_index| and |character_count| must be intptr_ts s.t. 0 <=
+    /// |from_index| <= |from_index| + |character_count| <= from_string.length and
+    /// 0 <= |to_index| <= |to_index| + |character_count| <= to_string.length.
+    /// LINT.IfChange
     pub unsafe fn CopyStringCharacters_RawPtrT(
         this: *mut Self,
         mut from_string: TNode<RawPtrT>,
@@ -6688,12 +6832,14 @@ impl<T: Copy> StringBuiltinsAssembler_CopyStringCharacters_Lambda<T> {
 }
 
 impl StringBuiltinsAssembler {
-    // A wrapper around CopyStringCharacters which determines the correct string
-    // encoding, allocates a corresponding sequential string, and then copies the
-    // given character range using CopyStringCharacters.
-    // |from_string| must be a sequential string.
-    // 0 <= |from_index| <= |from_index| + |character_count| < from_string.length.
-    // |character_count| > 0.
+    // LINT.ThenChange(/src/builtins/builtins-string-tsa-inl.h)
+
+    /// A wrapper around CopyStringCharacters which determines the correct string
+    /// encoding, allocates a corresponding sequential string, and then copies the
+    /// given character range using CopyStringCharacters.
+    /// |from_string| must be a sequential string.
+    /// 0 <= |from_index| <= |from_index| + |character_count| < from_string.length.
+    /// |character_count| > 0.
     pub unsafe fn AllocAndCopyStringCharacters_RawPtrT(
         this: *mut Self,
         mut from: TNode<RawPtrT>,
@@ -6742,6 +6888,7 @@ impl StringBuiltinsAssembler {
             two_byte_sequential,
             branch_hint::kNone,
         );
+        // The subject string is a sequential one-byte string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, one_byte_sequential);
         let result = TNode::<String_>::new_T::<SeqOneByteString>(
             TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
@@ -6770,6 +6917,7 @@ impl StringBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<String_>::op_assign(var_result, result);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
+        // The subject string is a sequential two-byte string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, two_byte_sequential);
         {
             // Check if the to-be-copied range happens to contain only one-byte
@@ -7108,6 +7256,7 @@ impl StringBuiltinsAssembler {
             two_byte_sequential,
             branch_hint::kNone,
         );
+        // The subject string is a sequential one-byte string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, one_byte_sequential);
         let result = TNode::<String_>::new_T::<SeqOneByteString>(
             TorqueGeneratedExportedMacrosAssembler::AllocateNonEmptySeqOneByteString(
@@ -7136,6 +7285,7 @@ impl StringBuiltinsAssembler {
         );
         TypedCodeAssemblerVariable::<String_>::op_assign(var_result, result);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
+        // The subject string is a sequential two-byte string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, two_byte_sequential);
         {
             // Check if the to-be-copied range happens to contain only one-byte
@@ -7505,7 +7655,11 @@ impl<T: Copy> StringBuiltinsAssembler_AllocAndCopyStringCharacters_Lambda_2087<T
 }
 
 impl StringBuiltinsAssembler {
-    // TODO(v8:9880): Use UintPtrT here.
+    /// Return a new string object which holds a substring containing the range
+    /// [from,to[ of string.
+    /// TODO(v8:9880): Fix implementation to use UintPtrT arguments and drop
+    /// IntPtrT version once all callers use UintPtrT version.
+    /// TODO(v8:9880): Use UintPtrT here.
     pub unsafe fn SubString(
         this: *mut Self,
         string: TNode<String_>,
@@ -7534,6 +7688,8 @@ impl StringBuiltinsAssembler {
         let _runtime = rt::guard(runtime);
         let substr_length = CodeAssembler::IntPtrSub_TNode_IntPtrT(&raw mut (*this).base.base_CodeAssembler, to, from);
         let string_length = CodeStubAssembler::LoadStringLengthAsWord(this as *mut CodeStubAssembler, string);
+        // Begin dispatching based on substring length.
+
         rt::local!(original_string_or_invalid_length, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             original_string_or_invalid_length,
@@ -7588,6 +7744,9 @@ impl StringBuiltinsAssembler {
             single_char,
             goto_hint::kNone,
         );
+        // Deal with different string types: update the index if necessary
+        // and extract the underlying string.
+
         let direct_string = ToDirectStringAssembler::TryToDirect(to_direct, runtime);
         let offset = CodeAssembler::IntPtrAdd_TNode_IntPtrT(
             &raw mut (*this).base.base_CodeAssembler,
@@ -7701,6 +7860,7 @@ impl StringBuiltinsAssembler {
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
+        // Handle external string.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, external_string);
         let fake_sequential_string = ToDirectStringAssembler::PointerToString(to_direct, runtime);
         TypedCodeAssemblerVariable::<String_>::op_assign(
@@ -7724,6 +7884,7 @@ impl StringBuiltinsAssembler {
             )),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
+        // Substrings of length 1 are generated through CharCodeAt and FromCharCode.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, single_char);
         let char_code = CodeStubAssembler::StringCharCodeAt(
             this as *mut CodeStubAssembler,
@@ -7753,6 +7914,7 @@ impl StringBuiltinsAssembler {
         // Return the original string (substr_length == string_length).
         TypedCodeAssemblerVariable::<String_>::op_assign(var_result, string);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
+        // Fall back to a runtime call.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, runtime);
         TypedCodeAssemblerVariable::<String_>::op_assign(
             var_result,

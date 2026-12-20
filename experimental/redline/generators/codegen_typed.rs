@@ -362,8 +362,8 @@ pub unsafe fn start_kTypedReceiverRecentChance() {
     );
 }
 
-// True for the types whose values are objects that the model knows well
-// enough to pick them as typed arguments with the high reuse probability.
+/// True for the types whose values are objects that the model knows well
+/// enough to pick them as typed arguments with the high reuse probability.
 pub unsafe fn IsObjectKind(type_: JsType) -> bool {
     match type_ {
         js_type::kUnknown
@@ -378,6 +378,7 @@ pub unsafe fn IsObjectKind(type_: JsType) -> bool {
 }
 
 impl CodeGen {
+    /// `Name`, or `A.B` for a dotted global of the model (`Temporal.PlainDate`).
     pub unsafe fn GlobalPath(this: *mut Self, path: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
         let mut dot = path.find(b'.' as i8, 0);
         let mut e = Id(Self::tree(this), path.__Cr_substr_usize_usize_const_620df(0, dot)) as *mut Expression;
@@ -393,6 +394,8 @@ impl CodeGen {
         e
     }
 
+    /// A visible variable whose type has methods of its own in the model (not
+    /// a plain object or function), or nullptr.
     pub unsafe fn TypedReceiver(this: *mut Self) -> *mut Identifier {
         let mut candidates = vector_const_Variable_ptr::new();
         let _candidates = rt::guard(&raw mut candidates);
@@ -426,6 +429,8 @@ impl CodeGen {
         Id(Self::tree(this), (**vector_const_Variable_ptr::op_index(&raw mut candidates, index)).name)
     }
 
+    /// Values for a typed parameter list. The list can stop at an optional
+    /// parameter, and a rest parameter takes 0 to 2 values.
     pub unsafe fn ArgumentsFor_span_const_ArgSpec(
         ret: *mut __Cr_vector_Expression_ptr_1a37f,
         this: *mut Self,
@@ -454,6 +459,12 @@ impl CodeGen {
         core::mem::forget(_args);
     }
 
+    // --- typed builtin arguments (Fuzzilli: findOrGenerateArguments and
+    // generateTypeInternal, ProgramBuilder.swift:709-1084) ----------------------
+
+    /// A value for one typed parameter: a visible variable of the kind, or a
+    /// new value of the kind. A new value can be an enum string, an options
+    /// bag, or an instance that its typed constructor makes.
     pub unsafe fn ArgumentFor(this: *mut Self, spec_: *const ArgSpec, depth: i32) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         let r = Self::rng(this);
@@ -574,7 +585,7 @@ impl CodeGen {
                 let _elements = rt::guard(&raw mut elements);
                 let mut n = Random::Range(r, 0, Tunable::AsInt(kArgumentIterableMaxElements.p()) as isize) as i32;
                 if (*spec_).type_ == js_type::kPromise && n == 0 {
-                    n = 1;
+                    n = 1; // Promise.any([]) rejects, and nothing handles it.
                 }
                 for _ in 0..n {
                     let mut e = Self::Value(
@@ -807,6 +818,8 @@ impl CodeGen_ArgumentFor_Lambda {
 }
 
 impl CodeGen {
+    /// A new object of a builtin type of the model (`new DataView(buf)`,
+    /// `Temporal.PlainDate.from(...)`, `[].values()`), or nullptr.
     pub unsafe fn Instance(this: *mut Self, type_: JsType, depth: i32) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
         if Self::TooDeep(this) {

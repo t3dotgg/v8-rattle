@@ -53,7 +53,7 @@ use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
 use crate::src::objects::backing_store::BackingStore;
 
-// generic implementation
+/// generic implementation
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___find_generic_T_T_T___identity_ref_51_a41f5(
@@ -337,7 +337,7 @@ pub unsafe fn __find<T: Copy>(
     __Cr___find_generic_T_T_T___identity_ref_51_f15cb::<T>(__first, __last, __value, __proj)
 }
 
-// trivially equality comparable implementations
+/// trivially equality comparable implementations
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___find_T_T_T___identity_ref_123_b0853<T: Copy>(
@@ -346,6 +346,8 @@ pub unsafe fn __Cr___find_T_T_T___identity_ref_123_b0853<T: Copy>(
     __value: *const *const T,
     p4: __identity,
 ) -> *const *const T {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __Cr___find_generic_T_T_T___identity_ref_51_9754b::<T>(__first, __last, __value, proj)
 }
@@ -357,6 +359,8 @@ pub unsafe fn __Cr___find_T_T_T___identity_ref_123_b4a03<_Tp: Copy>(
     __value: _Tp,
     p4: __identity,
 ) -> *const _Tp {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_wmemchr::<_Tp>(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -371,6 +375,8 @@ pub unsafe fn __Cr___find_T_T_T___identity_ref_123_a9817<_Tp: Copy>(
     __value: _Tp,
     p4: __identity,
 ) -> *const _Tp {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_memchr::<_Tp>(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -386,6 +392,8 @@ pub unsafe fn __Cr___find_T_T_T___identity_ref_123_c40a9<T: Copy>(
     __value: *const *mut T,
     p4: __identity,
 ) -> *mut *mut T {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __Cr___find_generic_T_T_T___identity_ref_51_efdeb::<T>(__first, __last, __value, proj)
 }
@@ -398,11 +406,13 @@ pub unsafe fn __find_void_ptr_ptr<T: Copy>(
     __value: *const *mut T,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __Cr___find_generic_T_T_T___identity_ref_51_020a3::<rt::c_void, T>(__first, __last, __value, proj)
 }
 
-// __bit_iterator implementation
+/// __bit_iterator implementation
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___find_bool_T_usize_169_511c5<_Cp: Copy>(
@@ -501,7 +511,7 @@ pub unsafe fn __find_bool_ref<_Cp: Copy>(
     __Cr___find_bool_T_usize_169_511c5::<_Cp>(__first, op_sub::<_Cp>(__last, __first) as usize)
 }
 
-// public API
+/// public API
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn find_bool_ref<T: Copy>(

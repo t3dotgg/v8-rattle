@@ -66,10 +66,10 @@ use crate::src::utils::allocation::VirtualMemory;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector;
 
-// The intention of the base::iterator_range class is to encapsulate two
-// iterators so that the range defined by the iterators can be used like
-// a regular STL container (actually only a subset of the full container
-// functionality is available usually).
+/// The intention of the base::iterator_range class is to encapsulate two
+/// iterators so that the range defined by the iterators can be used like
+/// a regular STL container (actually only a subset of the full container
+/// functionality is available usually).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct iterator_range<ForwardIterator> {
@@ -226,18 +226,18 @@ impl<T: Copy> DerefPtrIterator<T> {
     pub unsafe fn op_eq(self, other: Self) -> bool { self.ptr == other.ptr }
 }
 
-// {Reversed} returns a container adapter usable in a range-based "for"
-// statement for iterating a reversible container in reverse order.
-//
-// Example:
-//
-//   std::vector<int> v = ...;
-//   for (int i : base::Reversed(v)) {
-//     // iterates through v from back to front
-//   }
-//
-// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
-// lifetime of a temporary would not extend to a range-based for loop using it.
+/// {Reversed} returns a container adapter usable in a range-based "for"
+/// statement for iterating a reversible container in reverse order.
+///
+/// Example:
+///
+///   std::vector<int> v = ...;
+///   for (int i : base::Reversed(v)) {
+///     // iterates through v from back to front
+///   }
+///
+/// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
+/// lifetime of a temporary would not extend to a range-based for loop using it.
 pub unsafe fn base_Reversed_T_104_62a3b<T: Copy>(
     t: *const __Cr_vector_a38e9<T, allocator<T>>,
 ) -> iterator_range<reverse_iterator<__wrap_iter<*const T>>> {
@@ -331,9 +331,9 @@ pub unsafe fn base_Reversed_T_104_4e1c9<T: Copy>(t: *mut ZoneVector<T>) -> itera
     make_iterator_range::<reverse_iterator<*mut T>>(__Cr_rbegin_T_50_a94bd::<T>(t), __Cr_rend_T_64_e88bb::<T>(t))
 }
 
-// This overload of `Reversed` is safe even when the argument is a temporary,
-// because we rely on the wrapped iterators instead of the `iterator_range`
-// object itself.
+/// This overload of `Reversed` is safe even when the argument is a temporary,
+/// because we rely on the wrapped iterators instead of the `iterator_range`
+/// object itself.
 pub unsafe fn base_Reversed_T_112_7f517<T: Copy>(
     t: iterator_range<DerefPtrIterator<T>>,
 ) -> iterator_range<reverse_iterator<DerefPtrIterator<T>>> {
@@ -347,8 +347,8 @@ pub unsafe fn base_Reversed_T_112_9e7f9<T: Copy>(t: *const iterator_range<T>) ->
     make_iterator_range::<reverse_iterator<T>>(__Cr_rbegin_T_57_e764d::<T>(t), __Cr_rend_T_71_29dd7::<T>(t))
 }
 
-// TupleIterator is an iterator wrapping around multiple iterators. It is use by
-// the `zip` function below to iterate over multiple containers at once.
+/// TupleIterator is an iterator wrapping around multiple iterators. It is use by
+/// the `zip` function below to iterate over multiple containers at once.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleIterator<Iterators0, Iterators1, T> {

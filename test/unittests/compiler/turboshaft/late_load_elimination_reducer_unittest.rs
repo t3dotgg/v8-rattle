@@ -81,6 +81,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
+// Use like this:
+// V<...> C(my_var) = ...
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest {
@@ -821,6 +824,10 @@ impl LateLoadEliminationReducerTest_Store_Int64_Load_Int64_Test {
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// => Load[Int32]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test {
@@ -865,6 +872,10 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test {
         *(this as *mut *const rt::Table) =
             &raw const LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // => Load[Int32]
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -967,6 +978,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test {
                 return;
             }
         }
+        // The truncation chain should have been eliminated.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_11, string);
@@ -1194,6 +1206,10 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_Test_TestBody_La
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// cannot be optimized because Load[Tagged] has another non-truncating use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test {
@@ -1238,6 +1254,10 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse
         *(this as *mut *const rt::Table) =
             &raw const LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // cannot be optimized because Load[Tagged] has another non-truncating use.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1342,6 +1362,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse
                 return;
             }
         }
+        // The truncation chain should still be present.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_11, string);
@@ -1495,6 +1516,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalUse
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// cannot be optimized because there is another non-truncated Load that is
+/// elminated by LateLoadElimination that adds additional uses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOtherLoad_Test {
@@ -1541,6 +1567,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOthe
                 .0
                 .0
                 .slots as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // cannot be optimized because there is another non-truncated Load that is
+        // elminated by LateLoadElimination that adds additional uses.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1645,6 +1676,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOthe
                 return;
             }
         }
+        // The truncation chain should still be present.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_11, string);
@@ -1932,6 +1964,12 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacingOthe
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// => Load[Int32]
+/// because the other load that is eliminated by LateLoadElimination is also a
+/// truncating load.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLoad_Test {
@@ -1978,6 +2016,12 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLo
                 .0
                 .0
                 .slots as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // => Load[Int32]
+        // because the other load that is eliminated by LateLoadElimination is also a
+        // truncating load.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2082,6 +2126,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLo
                 return;
             }
         }
+        // Both truncation chains should have been eliminated.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_11, string);
@@ -2459,6 +2504,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacingOtherLo
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// cannot be optimized because this load is replaced by another load that has
+/// non-truncated uses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOtherLoad_Test {
@@ -2507,6 +2557,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOth
                 .0
                 .0
                 .slots as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // cannot be optimized because this load is replaced by another load that has
+        // non-truncated uses.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2951,6 +3006,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_ReplacedByOth
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// => Load[Int32]
+/// because the other load that is replacing the load is also a truncating load.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherLoad_Test {
@@ -2997,6 +3057,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherL
                 .0
                 .0
                 .slots as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // => Load[Int32]
+        // because the other load that is replacing the load is also a truncating load.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3101,6 +3166,7 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherL
                 return;
             }
         }
+        // The truncation chains should be eliminated.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_11, string);
@@ -3480,6 +3546,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_Foldable_ReplacedByOtherL
     }
 }
 
+/// TruncateInt64ToInt32(
+///    BitcastTaggedToWordPtrForTagAndSmiBits(
+///        Load[Tagged]))
+/// cannot be optimized because the BitcastTaggedToWordPtrForTagAndSmiBits has an
+/// additional (potentially non-truncating) use.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBitcastUse_Test {
@@ -3529,6 +3600,11 @@ impl LateLoadEliminationReducerTest_Int32TruncatedLoad_NonFoldable_AdditionalBit
                 .0
                 .0
                 .slots as *const rt::Table;
+        // TruncateInt64ToInt32(
+        //    BitcastTaggedToWordPtrForTagAndSmiBits(
+        //        Load[Tagged]))
+        // cannot be optimized because the BitcastTaggedToWordPtrForTagAndSmiBits has an
+        // additional (potentially non-truncating) use.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -4042,7 +4118,8 @@ impl LateLoadEliminationReducerTest_IndexedStore_Invalidates_Offset_On_Other_Obj
             });
             V::<WordWithBits<32>>::new_OpIndex(TestInstance_CaptureHelper::op_assign(t_2.live(), a_1))
         };
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_e646c(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, obj1.base, OptionalOpIndex::new_OpIndex(index.base), AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, 42).base, LoadOp_Kind::TaggedBase(), kRep, kNoWriteBarrier, 0, 2, false, kTrustedPointerNullTag);
+        // Indexed store to obj1 (which may alias obj2).
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Store_OpIndex_OptionalOpIndex_OpIndex_Kind_MemoryRepr_e646c(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, obj1.base, OptionalOpIndex::new_OpIndex(index.base), AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, 42).base, LoadOp_Kind::TaggedBase(), kRep, kNoWriteBarrier, /* offset= */ 0, 2, false, kTrustedPointerNullTag);
         // Second load from obj2 at offset 8.
         let load1: V<WordWithBits<32>> = {
             rt::temp!(t_6, string);
@@ -4269,10 +4346,9 @@ impl LateLoadEliminationReducerTest_FindOrderedHashEntry_Invalidates_String_Firs
                 }
             }
             {
-                let mut t_35 = Operation::Effects(int32_op);
-                let o_34 = &raw mut t_35.produces;
+                let t_35 = Operation::Effects(int32_op);
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0((*o_34).load_heap_memory()),
+                    assertion_result: AssertionResult::new_bool_0(t_35.produces.load_heap_memory()),
                     expected_result: true,
                 };
                 let _gtest_are__7 = rt::guard(&raw mut gtest_are_);
@@ -4713,10 +4789,11 @@ impl WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test {
             this as *mut ReducerTest,
             1,
             &WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_TestBody_Lambda { _empty: 0 },
-            true,
+            /* is_wasm */ true,
         );
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Baseline: load elimination occurs.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -4854,6 +4931,7 @@ impl WasmLateLoadEliminationReducerTest_WasmTriviallyEliminatedLoad_Test_TestBod
             });
             V::<WordWithBits<32>>::new_OpIndex(TestInstance_CaptureHelper::op_assign(t_2.live(), a_1))
         };
+        // Make sure to keep both loads alive.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_01a59(
             &raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base,
             AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(
@@ -4928,7 +5006,7 @@ impl WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test {
             this as *mut ReducerTest,
             1,
             &WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test_TestBody_Lambda { _empty: 0 },
-            true,
+            /* is_wasm */ true,
         );
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -4937,6 +5015,8 @@ impl WasmLateLoadEliminationReducerTest_WasmAtomicsNoElimination_Test {
             string::ctor_0(t_1.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
             TestInstance::GetCapturedAs::<LoadOp, { OperationT::<LoadOp>::turboshaft_opcode_52898 }>(test, t_1.live())
         };
+        // No load elimination for atomics.
+        // TODO(manoskouk): Improve this.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<LoadOp>(
@@ -5132,10 +5212,11 @@ impl WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test {
             this as *mut ReducerTest,
             1,
             &WasmLateLoadEliminationReducerTest_WasmInterveningNonAtomicStore_Test_TestBody_Lambda { _empty: 0 },
-            true,
+            /* is_wasm */ true,
         );
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Baseline: load elimination happens if there exists an intervening store.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -5349,7 +5430,7 @@ impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test {
             this as *mut ReducerTest,
             1,
             &WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test_TestBody_Lambda { _empty: 0 },
-            true,
+            /* is_wasm */ true,
         );
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -5358,6 +5439,7 @@ impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicStore_Test {
             string::ctor_0(t_1.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
             TestInstance::GetCapturedAs::<LoadOp, { OperationT::<LoadOp>::turboshaft_opcode_52898 }>(test, t_1.live())
         };
+        // No load elimination if there exists an intervening atomic store.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<LoadOp>(
@@ -5552,7 +5634,7 @@ impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test {
             this as *mut ReducerTest,
             1,
             &WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test_TestBody_Lambda { _empty: 0 },
-            true,
+            /* is_wasm */ true,
         );
         let _test = rt::guard(test);
         TestInstance::Run_LateLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
@@ -5561,6 +5643,7 @@ impl WasmLateLoadEliminationReducerTest_WasmInterveningAtomicLoad_Test {
             string::ctor_0(t_1.p(), c"load1".as_ptr(), rt::zeroed!(allocator<i8>));
             TestInstance::GetCapturedAs::<LoadOp, { OperationT::<LoadOp>::turboshaft_opcode_52898 }>(test, t_1.live())
         };
+        // No load elimination if there exists an intervening atomic load.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<LoadOp>(
@@ -5784,8 +5867,8 @@ impl WasmLoadEliminationReducerTest {
         unique_ptr_WasmModule::reset_WasmModule_ptr(&raw mut (*this).module_, p_1);
         let mut type_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
             WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            2,
-            false,
+            /* field_count */ 2,
+            /* is_descriptor */ false,
             shared,
         );
         StructTypeBase_BuilderImpl_StructType_ValueType_Zone::AddField(
@@ -5887,6 +5970,7 @@ impl WasmLoadEliminationReducerTest_WasmTriviallyEliminatedStructGet_Test {
         );
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Baseline: Load elimination happens.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -6124,6 +6208,8 @@ impl WasmLoadEliminationReducerTest_WasmAtomicStructGetNoElimination_Test {
                 t_1.live(),
             )
         };
+        // No load elimination for atomics.
+        // TODO(manoskouk): Improve this.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<StructGetOp>(
@@ -6345,6 +6431,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStructSet_Test
                 t_1.live(),
             )
         };
+        // No load elimination for an intervening atomic StructSet.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<StructGetOp>(
@@ -6544,6 +6631,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAto
         ReducerTest::turboshaft_CreateFromGraph_Lambda_i32_Lambda_ref_WasmModule_ptr_FunctionSig_ptr_3_ad68d(test, this as *mut ReducerTest, 1, &WasmLoadEliminationReducerTest_WasmStructGetOnNonSharedStructInterveningAtomicStructSet_Test_TestBody_Lambda { struct_type }, (*this).base.module_.get(), Signature::<ValueType>::Build_Zone(WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>), initializer_list::<ValueType> { __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2] as *const ValueType, __size_: 2 }, initializer_list::<ValueType> { __begin_: &[ValueType::Ref_ModuleTypeIndex(ModuleTypeIndex { base: TypeIndex { index: 0 } }, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false), ref_type_kind::kStruct)] as *const [ValueType; 1] as *const ValueType, __size_: 1 }));
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Load elimination for non-shared struct happens.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -6779,6 +6867,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningStructSetOnFreshStru
         );
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Load elimination happens because `fresh` is non-aliasing.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -6988,8 +7077,8 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStru
         unique_ptr_WasmModule::reset_WasmModule_ptr(&raw mut (*this).base.module_, p_1);
         let mut super_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
             WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            1,
-            false,
+            /* field_count */ 1,
+            /* is_descriptor */ false,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         StructTypeBase_BuilderImpl_StructType_ValueType_Zone::AddField(
@@ -7011,8 +7100,8 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructAfterSupertypeStru
         );
         let mut sub_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
             WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            1,
-            false,
+            /* field_count */ 1,
+            /* is_descriptor */ false,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         StructTypeBase_BuilderImpl_StructType_ValueType_Zone::AddField(
@@ -7640,6 +7729,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructEscapedViaAssertNo
             );
         let casted = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WasmTypeCast_V_Object_OptionalV_Map_WasmTypeCheckConfig_22953(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, annotated, OptionalV::<Map>::new_T::<Map>(V::<Map>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 0))), WasmTypeCheckConfig { from: nullable_struct_ref, to: struct_ref, exactness: kMayBeSubtype });
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_GlobalSet_V_WasmTrustedInstanceData_V_Any_WasmGlobal_ptr_6a1c0(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, V::<WasmTrustedInstanceData>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 0)), V::<Any>::new_T::<Object>(casted), (*this).global);
+        // A StructSet on an arbitrary struct can now alias `fresh`.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_StructSet_V_bf85_V_Any_StructType_ptr_ModuleTypeIndex_i32_2e541(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, V::<Union_WasmStruct_01ff>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 0)), V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, 20)), (*this).struct_type, ModuleTypeIndex { base: TypeIndex { index: 0 } }, 0, kWithNullCheck, __Cr_optional_15d95::<u8>::__Cr_new_7944d(), kNoWriteBarrier, struct_set_op_kind::kAssign);
         let get: V<Any> = {
             rt::temp!(t_3, string);
@@ -7740,6 +7830,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnn
         );
         let _test = rt::guard(test);
         TestInstance::Run_WasmLoadEliminationReducer(test, FlagValues::turboshaft_trace_reduction.to_bool());
+        // Load elimination happens because `fresh` remains non-aliasing.
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_1, string);
@@ -7897,6 +7988,9 @@ impl WasmLoadEliminationReducerTest_WasmStructGetOnFreshStructWithTypeCastAndAnn
             ),
         );
         let casted = AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_WasmTypeCast_V_Object_OptionalV_Map_WasmTypeCheckConfig_22953(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, annotated, OptionalV::<Map>::new_T::<Map>(V::<Map>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 0))), WasmTypeCheckConfig { from: nullable_struct_ref, to: struct_ref, exactness: kMayBeSubtype });
+        // A StructSet on another struct must not invalidate `fresh` because
+        // `IsNull`, `WasmTypeCheck`, `WasmTypeAnnotation`, and `WasmTypeCast`
+        // do not create escaping aliases.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_StructSet_V_bf85_V_Any_StructType_ptr_ModuleTypeIndex_i32_2e541(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, V::<Union_WasmStruct_01ff>::Cast_T::<Object>(TestInstance::GetParameter::<Object>(Asm, 0)), V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Word32Constant_i32_32afa(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, 20)), (*this).struct_type, ModuleTypeIndex { base: TypeIndex { index: 0 } }, 0, kWithNullCheck, __Cr_optional_15d95::<u8>::__Cr_new_7944d(), kNoWriteBarrier, struct_set_op_kind::kAssign);
         let get: V<Any> = {
             rt::temp!(t_3, string);
@@ -8008,6 +8102,7 @@ impl WasmLoadEliminationReducerTest_WasmStructGetInterveningAtomicStore_Test {
                 t_1.live(),
             )
         };
+        // No load elimination for an intervening atomic Store.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1477_f5f5b::<StructGetOp>(

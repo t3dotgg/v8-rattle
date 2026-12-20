@@ -7,8 +7,8 @@
 use crate::include::v8_profiler::CpuProfileNode_LineTick;
 use crate::src::base::unique_array::UniqueArray;
 
-// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
-// analogous to std::dynarray or base::HeapArray in Chromium.
+/// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
+/// analogous to std::dynarray or base::HeapArray in Chromium.
 impl rt::Destroy for UniqueArray<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniqueArray<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>) {

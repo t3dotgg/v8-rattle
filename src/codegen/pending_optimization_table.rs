@@ -34,6 +34,12 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ManualOptimizationTable {
+    /// This function should be called before we mark the function for
+    /// optimization. It should be called when |function| is already compiled and
+    /// has a feedback vector allocated, and it blocks heuristic optimization.
+    ///
+    /// This also holds on to the bytecode strongly, preventing the bytecode from
+    /// being flushed.
     pub unsafe fn MarkFunctionForManualOptimization(
         isolate: *mut Isolate,
         function: DirectHandle<JSFunction>,
@@ -88,6 +94,8 @@ impl ManualOptimizationTable {
         );
     }
 
+    /// Returns true if MarkFunctionForManualOptimization was called with this
+    /// function.
     pub unsafe fn IsMarkedForManualOptimization(
         isolate: *mut Isolate,
         function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
@@ -123,6 +131,7 @@ impl ManualOptimizationTable {
         !IsTheHole(entry.internal_op_deref_const_1a7e3())
     }
 
+    /// Mark a function to disable eager inlining for it in optimizing compilers.
     pub unsafe fn MarkFunctionForDisabledEagerInlining(isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access(isolate)));
         let shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
@@ -161,6 +170,8 @@ impl ManualOptimizationTable {
         );
     }
 
+    /// Returns true if MarkFunctionForDisabledEagerInlining was called with this
+    /// function.
     pub unsafe fn IsMarkedForDisabledEagerInlining(
         isolate: *mut LocalIsolate,
         function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -196,9 +207,9 @@ impl ManualOptimizationTable {
     }
 }
 
-// This class adds the functionality to properly test the optimized code. This
-// is only for use in tests. All these functions should only be called when
-// testing_d8_flag_for_tests is set.
+/// This class adds the functionality to properly test the optimized code. This
+/// is only for use in tests. All these functions should only be called when
+/// testing_d8_flag_for_tests is set.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManualOptimizationTable {

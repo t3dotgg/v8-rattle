@@ -10,6 +10,8 @@ use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
 
+/// Less than / equality comparison functions for sorting / searching for byte
+/// spans.
 pub unsafe fn SpanLessThan_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __Cr_span_af3c9<u8, *const u8>) -> bool {
     let min_size = x.size().min(y.size());
     let r: i32 = if min_size == 0 {
@@ -30,6 +32,8 @@ pub unsafe fn SpanEquals_span_const_u8(x: __Cr_span_af3c9<u8, *const u8>, y: __C
         || rt::memcmp(x.data() as *const rt::c_void, y.data() as *const rt::c_void, len) == 0
 }
 
+/// Less than / equality comparison functions for sorting / searching for byte
+/// spans.
 pub unsafe fn SpanLessThan(x: __Cr_span_af3c9<i8, *const i8>, y: __Cr_span_af3c9<i8, *const i8>) -> bool {
     let min_size = x.size().min(y.size());
     let r: i32 = if min_size == 0 {
@@ -72,8 +76,8 @@ pub unsafe fn SpanFrom_string_ref(v: *const string) -> __Cr_span_af3c9<u8, *cons
     )
 }
 
-// This SpanFrom routine works for std::vector<uint8_t> and
-// std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
+/// This SpanFrom routine works for std::vector<uint8_t> and
+/// std::vector<uint16_t>, but also for base::span<const uint8_t> in Chromium.
 #[inline]
 pub unsafe fn SpanFrom_T<T: Copy>(v: *const __Cr_vector_a38e9<T, allocator<T>>) -> __Cr_span_af3c9<T, *const T> {
     __Cr_span_af3c9::<T, *const T>::__Cr_new_T_usize_439_c8865(

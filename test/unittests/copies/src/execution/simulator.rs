@@ -37,8 +37,8 @@ use crate::src::execution::simulator::{
 use crate::src::objects::code::Code;
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
-// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
-// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
+/// Use this class either as {GeneratedCode<ret, arg1, arg2>} or
+/// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratedCode_i32_void_ptr_d663 {

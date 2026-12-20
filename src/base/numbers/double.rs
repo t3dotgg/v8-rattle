@@ -7,19 +7,19 @@
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::numbers::diy_fp::DiyFp;
 
-// We assume that doubles and uint64_t have the same endianness.
+/// We assume that doubles and uint64_t have the same endianness.
 #[inline]
 pub unsafe fn double_to_uint64(d: f64) -> usize { base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const d) }
 
 #[inline]
 pub unsafe fn uint64_to_double(d64: usize) -> f64 { base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const d64) }
 
-// Helper functions for doubles.
+/// Helper functions for doubles.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Double {
-    // The field d64_ is not marked as const to permit the usage of the copy
-    // constructor.
+    /// The field d64_ is not marked as const to permit the usage of the copy
+    /// constructor.
     pub d64_: usize,
 }
 
@@ -32,6 +32,7 @@ impl Double {
 
     pub const kHiddenBit: usize = 0x0010_0000_0000_0000;
 
+    /// Excludes the hidden bit.
     pub const kPhysicalSignificandSize: i32 = 52;
 
     pub const kSignificandSize: i32 = 53;
@@ -42,12 +43,12 @@ impl Double {
     #[inline]
     pub unsafe fn new_usize(d64: usize) -> Self { Self { d64_: d64 } }
 
-    // The value encoded by this Double must be greater or equal to +0.0.
-    // It must not be special (infinity, or NaN).
+    /// The value encoded by this Double must be greater or equal to +0.0.
+    /// It must not be special (infinity, or NaN).
     #[inline]
     pub unsafe fn AsDiyFp(self) -> DiyFp { DiyFp::new_usize(self.Significand(), self.Exponent()) }
 
-    // The value encoded by this Double must be strictly greater than 0.
+    /// The value encoded by this Double must be strictly greater than 0.
     #[inline]
     pub unsafe fn AsNormalizedDiyFp(self) -> DiyFp {
         let mut f = self.Significand();
@@ -63,11 +64,11 @@ impl Double {
         DiyFp::new_usize(f, e)
     }
 
-    // Returns the double's bit as uint64.
+    /// Returns the double's bit as uint64.
     #[inline]
     pub unsafe fn AsUint64(self) -> usize { self.d64_ }
 
-    // Returns the next greater double. Returns +infinity on input +infinity.
+    /// Returns the next greater double. Returns +infinity on input +infinity.
     #[inline]
     pub unsafe fn NextDouble(self) -> f64 {
         if self.d64_ == Self::kInfinity {
@@ -101,15 +102,15 @@ impl Double {
         if !self.IsDenormal() { significand.wrapping_add(Self::kHiddenBit) } else { significand }
     }
 
-    // Returns true if the double is a denormal.
+    /// Returns true if the double is a denormal.
     #[inline]
     pub unsafe fn IsDenormal(self) -> bool {
         let d64 = self.AsUint64();
         (d64 & Self::kExponentMask) == 0
     }
 
-    // We consider denormals not to be special.
-    // Hence only Infinity and NaN are special.
+    /// We consider denormals not to be special.
+    /// Hence only Infinity and NaN are special.
     #[inline]
     pub unsafe fn IsSpecial(self) -> bool {
         let d64 = self.AsUint64();
@@ -128,10 +129,10 @@ impl Double {
         if (d64 & Self::kSignMask) == 0 { 1 } else { -1 }
     }
 
-    // Returns the two boundaries of this.
-    // The bigger boundary (m_plus) is normalized. The lower boundary has the same
-    // exponent as m_plus.
-    // Precondition: the value encoded by this Double must be greater than 0.
+    /// Returns the two boundaries of this.
+    /// The bigger boundary (m_plus) is normalized. The lower boundary has the same
+    /// exponent as m_plus.
+    /// Precondition: the value encoded by this Double must be greater than 0.
     #[inline]
     pub unsafe fn NormalizedBoundaries(self, out_m_minus: *mut DiyFp, out_m_plus: *mut DiyFp) {
         let v = self.AsDiyFp();

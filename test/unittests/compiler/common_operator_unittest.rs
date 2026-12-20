@@ -65,6 +65,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// -----------------------------------------------------------------------------
+// Shared operators.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedOperator {
@@ -1092,6 +1095,9 @@ pub unsafe fn start_gtest_CommonOperatorTestCommonSharedOperatorTest_dummy_() {
         )
     };
 }
+
+// -----------------------------------------------------------------------------
+// Other operators.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3221,6 +3227,7 @@ impl CommonOperatorTest_IfValue_Test {
                 }
             }
         }
+        // Specific test for a regression in the IfValueParameters operator==.
         rt::check!(
             !op_eq_IfValueParameters_ref(
                 &IfValueParameters::new(0, 0, branch_hint::kNone),

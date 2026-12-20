@@ -81,6 +81,8 @@ use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 
 impl CodeCreateEventRecord {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn UpdateCodeMap(this: *mut Self, instruction_stream_map: *mut InstructionStreamMap) {
         InstructionStreamMap::AddCode(
@@ -190,6 +192,12 @@ impl ReportBuiltinEventRecord {
 }
 
 impl SamplingEventsProcessor {
+    /// Tick sample events are filled directly in the buffer of the circular
+    /// queue (because the structure is of fixed width, but usually not all
+    /// stack frame entries are filled.) This method returns a pointer to the
+    /// next record of the buffer.
+    /// These methods are not thread-safe and should only ever be called by one
+    /// producer (from CpuSampler::SampleStack()). For testing, use AddSample.
     #[inline]
     pub unsafe fn StartTickSample(this: *mut Self) -> *mut TickSample {
         let address = SamplingCircularQueue_TickSampleEventRecord_246::StartEnqueue(&raw mut (*this).ticks_buffer_)
@@ -288,10 +296,10 @@ impl CpuSampler {
             isolate,
             regs,
             TickSample::kIncludeCEntryFrame,
-            true,
-            true,
+            /* update_stats */ true,
+            /* use_simulator_reg_state */ true,
             SamplingEventsProcessor::period((*this).processor_),
-            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
+            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(/* trace_id */ nullopt),
             ProfilerEventsProcessor::ExtractSampleContext((*this).processor_ as *const ProfilerEventsProcessor),
         );
         if (*this).base.is_counting_samples_ && !(*sample).timestamp.base.IsNull() {
@@ -321,6 +329,8 @@ impl ProfilingScope {
             c"isolate_->logger()->AddListener(listener_)"
         );
         let file_logger = Isolate::v8_file_logger((*this).isolate_);
+        // Populate the ProfilerCodeObserver with the initial functions and
+        // callbacks on the heap.
         if !(*v8_flags.p()).prof_browser_mode.to_bool() {
             V8FileLogger::LogCodeObjects(file_logger);
         }
@@ -403,6 +413,9 @@ impl SamplingEventsProcessor {
         (*this).sampler_ = unique_ptr_Sampler::new_165(p_1 as *mut Sampler);
         (*this).period_ = period;
         (*this).use_precise_sampling_ = use_precise_sampling;
+        // Check whether the sampler can be used. If this fails on test bots, the
+        // corresponding test probably needs to be disabled in the sandbox +
+        // hardware support configuration until crbug.com/429173713 is resolved.
         rt::check!(
             HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox(),
             V8_Fatal,
@@ -465,10 +478,10 @@ impl ProfilerEventsProcessor {
             (*this).isolate_,
             regs,
             TickSample::kSkipCEntryFrame,
-            false,
-            false,
+            /* update_stats */ false,
+            /* use_simulator_reg_state */ false,
             TimeDelta::new(),
-            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
+            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(/* trace_id */ nullopt),
             Self::ExtractSampleContext(this),
         );
         LockedQueue::<TickSampleEventRecord>::Enqueue_TickSampleEventRecord(
@@ -477,6 +490,7 @@ impl ProfilerEventsProcessor {
         );
     }
 
+    /// Puts current stack into the tick sample events buffer.
     pub unsafe fn AddCurrentStack(this: *mut Self, update_stats: bool, trace_id: __Cr_optional_15d95<usize>) {
         rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
@@ -504,7 +518,7 @@ impl ProfilerEventsProcessor {
             regs,
             TickSample::kSkipCEntryFrame,
             update_stats,
-            false,
+            /* use_simulator_reg_state */ false,
             TimeDelta::new(),
             trace_id,
             Self::ExtractSampleContext(this),
@@ -515,6 +529,7 @@ impl ProfilerEventsProcessor {
         );
     }
 
+    /// Add a sample into the tick sample events buffer. Used for testing.
     pub unsafe fn AddSample(this: *mut Self, sample: TickSample) {
         rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
@@ -545,6 +560,7 @@ impl ProfilerEventsProcessor {
         Thread::Join(this as *mut Thread);
     }
 
+    /// Called from events processing thread (Run() method.)
     pub unsafe fn ProcessCodeEvent(this: *mut Self) -> bool {
         rt::local!(record, CodeEventsContainer);
         CodeEventsContainer::ctor(record, code_event_record_type::kNoEvent);
@@ -723,6 +739,8 @@ impl SamplingEventsProcessor {
         rt::check!(Thread::StartSynchronously(this as *mut Thread), V8_Fatal, c"StartSynchronously()");
     }
 
+    /// SamplingCircularQueue has stricter alignment requirements than a normal new
+    /// can fulfil, so we need to provide our own new/delete here.
     pub unsafe fn op_new(size: usize) -> *mut rt::c_void { AlignedAllocWithRetry(size, align_of::<Self>()) }
 
     pub unsafe fn op_delete(ptr: *mut rt::c_void) { AlignedFree(ptr); }
@@ -1010,6 +1028,8 @@ impl CpuProfiler {
             &raw mut (*this).profiles_,
             std::ptr::null_mut::<CpuProfilesCollection>(),
         );
+        // We don't currently expect any references to refcounted strings to be
+        // maintained with zero profiles after the code map is cleared.
         unique_ptr_ProfilingScope::__Cr_dtor_16035(&raw mut (*this).profiling_scope_);
         unique_ptr_ProfilerListener::__Cr_dtor_c26aa(&raw mut (*this).profiler_listener_);
         unique_ptr_ProfilerEventsProcessor::__Cr_dtor_1a918(&raw mut (*this).processor_);
@@ -1073,10 +1093,13 @@ impl CpuProfiler {
         ProfilerCodeObserver::ClearCodeMap((*this).code_observer_.op_arrow());
     }
 
+    /// Computes a sampling interval sufficient to accommodate attached profiles.
     pub unsafe fn ComputeSamplingInterval(this: *mut Self) -> TimeDelta {
         CpuProfilesCollection::GetCommonSamplingInterval((*this).profiles_.op_arrow())
     }
 
+    /// Dynamically updates the sampler to use a sampling interval sufficient for
+    /// child profiles.
     pub unsafe fn AdjustSamplingInterval(this: *mut Self) {
         if !(*this).processor_.to_bool() {
             return;
@@ -1089,9 +1112,9 @@ impl CpuProfiler {
         );
     }
 
-    // static
-    // |trace_id| is an optional identifier stored in the sample record used
-    // to associate the sample with a trace event.
+    /// static
+    /// |trace_id| is an optional identifier stored in the sample record used
+    /// to associate the sample with a trace event.
     pub unsafe fn CollectSample_Isolate_ptr(isolate: *mut Isolate, trace_id: __Cr_optional_15d95<usize>) {
         CpuProfilersManager::CallCollectSample(GetProfilersManager(), isolate, trace_id);
     }
@@ -1102,7 +1125,6 @@ impl CpuProfiler {
         }
     }
 
-    // static
     pub unsafe fn GetAllProfilersMemorySize(isolate: *mut Isolate) -> usize {
         CpuProfilersManager::GetAllProfilersMemorySize(GetProfilersManager(), isolate)
     }
@@ -1189,6 +1211,7 @@ impl CpuProfiler {
             }
             Self::AdjustSamplingInterval(this);
             Self::StartProcessorIfNotStarted(this);
+            // after StartProcessorIfNotStarted processor_ must exist.
             // Collect script rundown at the start of profiling if trace category is
             // turned on
             let mut trace_event_unique_category_group_enabled690 =
@@ -1468,7 +1491,7 @@ pub struct ReportBuiltinEventRecord {
     pub builtin: Builtin,
 }
 
-// Signals that a native context's address has changed.
+/// Signals that a native context's address has changed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeContextMoveEventRecord {
@@ -1477,8 +1500,8 @@ pub struct NativeContextMoveEventRecord {
     pub to_address: usize,
 }
 
-// A record type for sending samples from the main thread/signal handler to the
-// profiling thread.
+/// A record type for sending samples from the main thread/signal handler to the
+/// profiling thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TickSampleEventRecord {
@@ -1487,8 +1510,8 @@ pub struct TickSampleEventRecord {
 }
 
 impl TickSampleEventRecord {
-    // The parameterless constructor is used when we dequeue data from
-    // the ticks buffer.
+    /// The parameterless constructor is used when we dequeue data from
+    /// the ticks buffer.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { TickSample::ctor(&raw mut (*this).sample); }
 
@@ -1506,8 +1529,8 @@ pub struct CodeDeleteEventRecord {
     pub entry: *mut CodeEntry,
 }
 
-// A record type for sending code events (e.g. create, move, delete) to the
-// profiling thread.
+/// A record type for sending code events (e.g. create, move, delete) to the
+/// profiling thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEventsContainer {
@@ -1554,8 +1577,8 @@ impl CodeEventsContainer {
     pub unsafe fn ctor(this: *mut Self, type_: CodeEventRecord_Type) { (*(*this).generic()).type_ = type_; }
 }
 
-// Maintains the number of active CPU profilers in an isolate, and routes
-// logging to a given ProfilerListener.
+/// Maintains the number of active CPU profilers in an isolate, and routes
+/// logging to a given ProfilerListener.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilingScope {
@@ -1563,8 +1586,8 @@ pub struct ProfilingScope {
     pub listener_: *mut ProfilerListener,
 }
 
-// This class implements both the profile events processor thread and
-// methods called by event producers: VM and stack sampler threads.
+/// This class implements both the profile events processor thread and
+/// methods called by event producers: VM and stack sampler threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerEventsProcessor {
@@ -1656,7 +1679,10 @@ pub struct SamplingEventsProcessor {
     pub base: ProfilerEventsProcessor,
     pub ticks_buffer_: SamplingCircularQueue_TickSampleEventRecord_246,
     pub sampler_: unique_ptr_Sampler,
+    /// Samples & code events processing period.
     pub period_: TimeDelta,
+    /// Whether or not busy-waiting is used for
+    /// low sampling intervals on Windows.
     pub use_precise_sampling_: bool,
 }
 
@@ -1725,10 +1751,10 @@ impl SamplingEventsProcessor {
     pub unsafe fn period(this: *const Self) -> TimeDelta { (*this).period_ }
 }
 
-// Builds and maintains an InstructionStreamMap tracking code objects on the VM
-// heap. While alive, logs generated code, callbacks, and builtins from the
-// isolate. Redirects events to the profiler events processor when present.
-// CodeEntry lifetime is associated with the given CodeEntryStorage.
+/// Builds and maintains an InstructionStreamMap tracking code objects on the VM
+/// heap. While alive, logs generated code, callbacks, and builtins from the
+/// isolate. Redirects events to the profiler events processor when present.
+/// CodeEntry lifetime is associated with the given CodeEntryStorage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerCodeObserver_vtable {
@@ -1785,39 +1811,39 @@ impl ProfilerCodeObserver {
     #[inline]
     pub unsafe fn weak_code_registry(this: *mut Self) -> *mut WeakCodeRegistry { &raw mut (*this).weak_code_registry_ }
 
-    // Redirects code events to be enqueued on the given events processor.
+    /// Redirects code events to be enqueued on the given events processor.
     #[inline]
     pub unsafe fn set_processor(this: *mut Self, processor: *mut ProfilerEventsProcessor) {
         (*this).processor_ = processor;
     }
 
-    // Stops redirection of code events onto an events processor.
+    /// Stops redirection of code events onto an events processor.
     #[inline]
     pub unsafe fn clear_processor(this: *mut Self) {
         (*this).processor_ = std::ptr::null_mut::<ProfilerEventsProcessor>();
     }
 }
 
-// The CpuProfiler is a sampling CPU profiler for JS frames. It corresponds to
-// v8::CpuProfiler at the API level. It spawns an additional thread which is
-// responsible for triggering samples and then symbolizing the samples with
-// function names. To symbolize on a background thread, the profiler copies
-// metadata about generated code off-heap.
-//
-// Sampling is done using posix signals (except on Windows). The profiling
-// thread sends a signal to the main thread, based on a timer. The signal
-// handler can interrupt the main thread between any arbitrary instructions.
-// This means we are very careful about reading stack values during the signal
-// handler as we could be in the middle of an operation that is modifying the
-// stack.
-//
-// The story on Windows is similar except we use thread suspend and resume.
-//
-// Samples are passed to the profiling thread via a circular buffer. The
-// profiling thread symbolizes the samples by looking up the code pointers
-// against its own list of code objects. The profiling thread also listens for
-// code creation/move/deletion events (from the GC), to maintain its list of
-// code objects accurately.
+/// The CpuProfiler is a sampling CPU profiler for JS frames. It corresponds to
+/// v8::CpuProfiler at the API level. It spawns an additional thread which is
+/// responsible for triggering samples and then symbolizing the samples with
+/// function names. To symbolize on a background thread, the profiler copies
+/// metadata about generated code off-heap.
+///
+/// Sampling is done using posix signals (except on Windows). The profiling
+/// thread sends a signal to the main thread, based on a timer. The signal
+/// handler can interrupt the main thread between any arbitrary instructions.
+/// This means we are very careful about reading stack values during the signal
+/// handler as we could be in the middle of an operation that is modifying the
+/// stack.
+///
+/// The story on Windows is similar except we use thread suspend and resume.
+///
+/// Samples are passed to the profiling thread via a circular buffer. The
+/// profiling thread symbolizes the samples by looking up the code pointers
+/// against its own list of code objects. The profiling thread also listens for
+/// code creation/move/deletion events (from the GC), to maintain its list of
+/// code objects accurately.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfiler {
@@ -1826,11 +1852,11 @@ pub struct CpuProfiler {
     pub logging_mode_: CpuProfilingLoggingMode,
     pub use_precise_sampling_: bool,
     pub sample_context_extractor_: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate) -> *mut rt::c_void>,
-    // Sampling interval to which per-profile sampling intervals will be clamped
-    // to a multiple of, or used as the default if unspecified.
+    /// Sampling interval to which per-profile sampling intervals will be clamped
+    /// to a multiple of, or used as the default if unspecified.
     pub base_sampling_interval_: TimeDelta,
-    // Storage for CodeEntry objects allocated by the profiler. May live for
-    // multiple profiling sessions, independent of heap listener state.
+    /// Storage for CodeEntry objects allocated by the profiler. May live for
+    /// multiple profiling sessions, independent of heap listener state.
     pub code_entries_: CodeEntryStorage,
     pub code_observer_: unique_ptr_ProfilerCodeObserver,
     pub profiles_: unique_ptr_CpuProfilesCollection,

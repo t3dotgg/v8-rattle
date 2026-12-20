@@ -47,6 +47,13 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::{JSAny, Union_Smi_HeapNumber_7edb, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 
+// -----------------------------------------------------------------------------
+// ES6 section 19.1 Object Objects
+
+// -----------------------------------------------------------------------------
+// ES6 section 19.1 Object Objects
+
+/// ES6 section 19.1.3.4 Object.prototype.propertyIsEnumerable ( V )
 pub unsafe fn Builtin_Impl_ObjectPrototypePropertyIsEnumerable(
     args: BuiltinArguments,
     isolate: *mut Isolate,
@@ -54,18 +61,18 @@ pub unsafe fn Builtin_Impl_ObjectPrototypePropertyIsEnumerable(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut object = DirectHandle::<JSReceiver>::new();
     let mut name = DirectHandle::<Name>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToName_Handle(isolate, args.atOrUndefined(isolate, 1)).internal_To_T_const_85_50569(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let maybe = JSReceiver::GetOwnPropertyAttributes_DirectHandle_Name(isolate, object, name);
@@ -94,32 +101,39 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // -----------------------------------------------------------------------------
+        // ES6 section 19.1 Object Objects
+
+        // ES6 section 19.1.3.4 Object.prototype.propertyIsEnumerable ( V )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectPrototypePropertyIsEnumerable(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 19.1.2.3 Object.defineProperties
 pub unsafe fn Builtin_Impl_ObjectDefineProperties(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let properties = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
-    if !JSReceiver::DefineProperties(isolate, target, properties).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
+    if !JSReceiver::DefineProperties(isolate, target, properties).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
     pub unsafe fn ObjectDefineProperties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.3 Object.defineProperties
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectDefineProperties(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 19.1.2.4 Object.defineProperty
 pub unsafe fn Builtin_Impl_ObjectDefineProperty(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
@@ -130,12 +144,13 @@ pub unsafe fn Builtin_Impl_ObjectDefineProperty(args: BuiltinArguments, isolate:
 
 impl CppBuiltin {
     pub unsafe fn ObjectDefineProperty(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.4 Object.defineProperty
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectDefineProperty(args, isolate).base.ptr()
     }
 }
 
-pub unsafe fn ObjectDefineAccessor<const which_accessor: u32>(
+pub unsafe fn ObjectDefineAccessor<const WHICH_ACCESSOR: u32>(
     isolate: *mut Isolate,
     object: DirectHandle<JSAny>,
     mut name: DirectHandle<Object>,
@@ -143,26 +158,26 @@ pub unsafe fn ObjectDefineAccessor<const which_accessor: u32>(
 ) -> Tagged_Object {
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     // 2. If IsCallable(getter) is false, throw a TypeError exception.
     if !IsCallable(accessor.internal_op_deref_const_1a7e3()) {
-        let message: MessageTemplate = if which_accessor == ACCESSOR_GETTER {
+        let message: MessageTemplate = if WHICH_ACCESSOR == ACCESSOR_GETTER {
             message_template::kObjectGetterExpectingFunction
         } else {
             message_template::kObjectSetterExpectingFunction
         };
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message).internal_op_deref_const_a21ff().base.base,
+                Factory::NewTypeError(Isolate::factory(isolate_3), message).internal_op_deref_const_a21ff().base.base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
@@ -171,7 +186,7 @@ pub unsafe fn ObjectDefineAccessor<const which_accessor: u32>(
     // 3. Let desc be PropertyDescriptor{[[Get]]: getter, [[Enumerable]]: true,
     //                                   [[Configurable]]: true}.
     let mut desc = PropertyDescriptor::new();
-    if which_accessor == ACCESSOR_GETTER {
+    if WHICH_ACCESSOR == ACCESSOR_GETTER {
         PropertyDescriptor::set_get(
             &raw mut desc,
             DirectHandle::<Union_Smi_HeapNumber_7edb>::new_T_669::<JSAny>(internal_Cast_T_SourceLocation_520_cef79::<
@@ -194,10 +209,11 @@ pub unsafe fn ObjectDefineAccessor<const which_accessor: u32>(
     }
     PropertyDescriptor::set_enumerable(&raw mut desc, true);
     PropertyDescriptor::set_configurable(&raw mut desc, true);
-    let isolate___3 = isolate;
+    // 4. Let key be ? ToPropertyKey(P).
+    let isolate_4 = isolate;
     if !Object::ToPropertyKey_Object_DirectHandle(isolate, name).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
         );
     }
     // 5. Perform ? DefinePropertyOrThrow(O, key, desc).
@@ -228,18 +244,21 @@ pub unsafe fn ObjectLookupAccessor(
     mut key: DirectHandle<Object>,
     component: AccessorComponent,
 ) -> Tagged_Object {
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_76f8d::<JSAny>(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let isolate___2 = isolate;
+    // TODO(jkummerow/verwaest): PropertyKey(..., bool*) performs a
+    // functionally equivalent conversion, but handles element indices slightly
+    // differently. Does one of the approaches have a performance advantage?
+    let isolate_3 = isolate;
     if !Object::ToPropertyKey_Object_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut key) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     rt::local!(lookup_key, PropertyKey);
@@ -264,10 +283,10 @@ pub unsafe fn ObjectLookupAccessor(
                     if LookupIterator::HasAccess(it) {
                         break 'next;
                     }
-                    let isolate___3 = isolate;
+                    let isolate_4 = isolate;
                     if Isolate::ReportFailedAccessCheck(isolate, LookupIterator::GetHolder::<JSObject>(it)).IsEmpty() {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
                         );
                     }
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -297,12 +316,12 @@ pub unsafe fn ObjectLookupAccessor(
                         );
                     }
                     let mut prototype = DirectHandle_JSPrototype::new();
-                    let isolate___4 = isolate;
+                    let isolate_5 = isolate;
                     if !JSProxy::GetPrototype(LookupIterator::GetHolder::<JSProxy>(it))
                         .internal_To_T_const_289_0bbc7(&raw mut prototype)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
                         );
                     }
                     if IsNull_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
@@ -317,7 +336,10 @@ pub unsafe fn ObjectLookupAccessor(
                         component,
                     );
                 }
-                LookupIterator::WASM_OBJECT => break 'next,
+                LookupIterator::WASM_OBJECT => {
+                    // Continue to the prototype, if present.
+                    break 'next;
+                }
                 LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND | LookupIterator::DATA | LookupIterator::NOT_FOUND => {
                     return Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -330,10 +352,10 @@ pub unsafe fn ObjectLookupAccessor(
                     if JSDeferredModuleNamespace::TriggersEvaluation(it) {
                         let holder = LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it);
                         JSDeferredModuleNamespace::EvaluateModuleSync(isolate, holder);
-                        let isolate___5 = isolate;
-                        if Isolate::has_exception(isolate___5) {
+                        let isolate_6 = isolate;
+                        if Isolate::has_exception(isolate_6) {
                             return Tagged_Object::new_TaggedImpl_1_usize(
-                                ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
                             );
                         }
                         return Tagged_Object::new_TaggedImpl_1_usize(
@@ -378,9 +400,11 @@ pub unsafe fn ObjectLookupAccessor(
     }
 }
 
+/// ES6 B.2.2.2 a.k.a.
+/// https://tc39.es/ecma262/#sec-object.prototype.__defineGetter__
 pub unsafe fn Builtin_Impl_ObjectDefineGetter(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
+    let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0)); // Receiver.
     let name = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let getter = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     ObjectDefineAccessor::<0>(isolate, object, name, getter)
@@ -388,14 +412,18 @@ pub unsafe fn Builtin_Impl_ObjectDefineGetter(args: BuiltinArguments, isolate: *
 
 impl CppBuiltin {
     pub unsafe fn ObjectDefineGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 B.2.2.2 a.k.a.
+        // https://tc39.es/ecma262/#sec-object.prototype.__defineGetter__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectDefineGetter(args, isolate).base.ptr()
     }
 }
 
+/// ES6 B.2.2.3 a.k.a.
+/// https://tc39.es/ecma262/#sec-object.prototype.__defineSetter__
 pub unsafe fn Builtin_Impl_ObjectDefineSetter(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
+    let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0)); // Receiver.
     let name = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let setter = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     ObjectDefineAccessor::<1>(isolate, object, name, setter)
@@ -403,11 +431,15 @@ pub unsafe fn Builtin_Impl_ObjectDefineSetter(args: BuiltinArguments, isolate: *
 
 impl CppBuiltin {
     pub unsafe fn ObjectDefineSetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 B.2.2.3 a.k.a.
+        // https://tc39.es/ecma262/#sec-object.prototype.__defineSetter__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectDefineSetter(args, isolate).base.ptr()
     }
 }
 
+/// ES6 B.2.2.4 a.k.a.
+/// https://tc39.es/ecma262/#sec-object.prototype.__lookupGetter__
 pub unsafe fn Builtin_Impl_ObjectLookupGetter(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
@@ -417,11 +449,15 @@ pub unsafe fn Builtin_Impl_ObjectLookupGetter(args: BuiltinArguments, isolate: *
 
 impl CppBuiltin {
     pub unsafe fn ObjectLookupGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 B.2.2.4 a.k.a.
+        // https://tc39.es/ecma262/#sec-object.prototype.__lookupGetter__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectLookupGetter(args, isolate).base.ptr()
     }
 }
 
+/// ES6 B.2.2.5 a.k.a.
+/// https://tc39.es/ecma262/#sec-object.prototype.__lookupSetter__
 pub unsafe fn Builtin_Impl_ObjectLookupSetter(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
@@ -431,11 +467,14 @@ pub unsafe fn Builtin_Impl_ObjectLookupSetter(args: BuiltinArguments, isolate: *
 
 impl CppBuiltin {
     pub unsafe fn ObjectLookupSetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 B.2.2.5 a.k.a.
+        // https://tc39.es/ecma262/#sec-object.prototype.__lookupSetter__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectLookupSetter(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 19.1.2.5 Object.freeze ( O )
 pub unsafe fn Builtin_Impl_ObjectFreeze(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -458,51 +497,56 @@ pub unsafe fn Builtin_Impl_ObjectFreeze(args: BuiltinArguments, isolate: *mut Is
 
 impl CppBuiltin {
     pub unsafe fn ObjectFreeze(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.5 Object.freeze ( O )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectFreeze(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section B.2.2.1.1 get Object.prototype.__proto__
 pub unsafe fn Builtin_Impl_ObjectPrototypeGetProto(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    let mut result__ = DirectHandle_JSPrototype::new();
-    let isolate___2 = isolate;
-    if !JSReceiver::GetPrototype(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    // 2. Return ? O.[[GetPrototypeOf]]().
+    let mut result = DirectHandle_JSPrototype::new();
+    let isolate_3 = isolate;
+    if !JSReceiver::GetPrototype(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_5a375().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_5a375().base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn ObjectPrototypeGetProto(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section B.2.2.1.1 get Object.prototype.__proto__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectPrototypeGetProto(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section B.2.2.1.2 set Object.prototype.__proto__
 pub unsafe fn Builtin_Impl_ObjectPrototypeSetProto(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be ? RequireObjectCoercible(this value).
     let object = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
     if IsNullOrUndefined(object.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -533,6 +577,8 @@ pub unsafe fn Builtin_Impl_ObjectPrototypeSetProto(args: BuiltinArguments, isola
     }
     let receiver =
         internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(object, SourceLocation::CurrentIfDebug());
+    // 4. Let status be ? O.[[SetPrototypeOf]](proto).
+    // 5. If status is false, throw a TypeError exception.
     if JSReceiver::SetPrototype(isolate, receiver, proto, true, kThrowOnError).v8_IsEmpty_const_ccf13() {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
@@ -544,6 +590,7 @@ pub unsafe fn Builtin_Impl_ObjectPrototypeSetProto(args: BuiltinArguments, isola
 
 impl CppBuiltin {
     pub unsafe fn ObjectPrototypeSetProto(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section B.2.2.1.2 set Object.prototype.__proto__
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectPrototypeSetProto(args, isolate).base.ptr()
     }
@@ -557,16 +604,16 @@ pub unsafe fn GetOwnPropertyKeys(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut keys = DirectHandle::<FixedArray>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
         receiver,
@@ -579,7 +626,7 @@ pub unsafe fn GetOwnPropertyKeys(
     .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -595,6 +642,7 @@ pub unsafe fn GetOwnPropertyKeys(
     )
 }
 
+/// ES6 section 19.1.2.8 Object.getOwnPropertySymbols ( O )
 pub unsafe fn Builtin_Impl_ObjectGetOwnPropertySymbols(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     GetOwnPropertyKeys(isolate, args, SKIP_STRINGS)
 }
@@ -605,11 +653,13 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // ES6 section 19.1.2.8 Object.getOwnPropertySymbols ( O )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectGetOwnPropertySymbols(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 19.1.2.12 Object.isFrozen ( O )
 pub unsafe fn Builtin_Impl_ObjectIsFrozen(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -638,11 +688,13 @@ pub unsafe fn Builtin_Impl_ObjectIsFrozen(args: BuiltinArguments, isolate: *mut 
 
 impl CppBuiltin {
     pub unsafe fn ObjectIsFrozen(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.12 Object.isFrozen ( O )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectIsFrozen(args, isolate).base.ptr()
     }
 }
 
+/// ES6 section 19.1.2.13 Object.isSealed ( O )
 pub unsafe fn Builtin_Impl_ObjectIsSealed(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -671,6 +723,7 @@ pub unsafe fn Builtin_Impl_ObjectIsSealed(args: BuiltinArguments, isolate: *mut 
 
 impl CppBuiltin {
     pub unsafe fn ObjectIsSealed(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.13 Object.isSealed ( O )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectIsSealed(args, isolate).base.ptr()
     }
@@ -683,16 +736,16 @@ pub unsafe fn Builtin_Impl_ObjectGetOwnPropertyDescriptors(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
     let mut keys = DirectHandle::<FixedArray>::new();
-    let isolate___2 = isolate;
+    let isolate_3 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
         receiver,
@@ -705,7 +758,7 @@ pub unsafe fn Builtin_Impl_ObjectGetOwnPropertyDescriptors(
     .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
         );
     }
     let descriptors = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
@@ -769,6 +822,7 @@ impl CppBuiltin {
     }
 }
 
+/// ES6 section 19.1.2.17 Object.seal ( O )
 pub unsafe fn Builtin_Impl_ObjectSeal(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
@@ -791,6 +845,7 @@ pub unsafe fn Builtin_Impl_ObjectSeal(args: BuiltinArguments, isolate: *mut Isol
 
 impl CppBuiltin {
     pub unsafe fn ObjectSeal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        // ES6 section 19.1.2.17 Object.seal ( O )
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_ObjectSeal(args, isolate).base.ptr()
     }

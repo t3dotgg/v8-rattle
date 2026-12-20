@@ -53,22 +53,22 @@
 
 use crate::imports::kPropertyBits;
 
-// ascii_isalnum()
-//
-// Determines whether the given character is an alphanumeric character.
+/// ascii_isalnum()
+///
+/// Determines whether the given character is an alphanumeric character.
 #[inline]
 pub unsafe fn ascii_isalnum(c: u8) -> bool { (*(kPropertyBits.p() as *const u8).offset(c as isize) & 4) != 0 }
 
-// ascii_isspace()
-//
-// Determines whether the given character is a whitespace character (space,
-// tab, vertical tab, formfeed, linefeed, or carriage return).
+/// ascii_isspace()
+///
+/// Determines whether the given character is a whitespace character (space,
+/// tab, vertical tab, formfeed, linefeed, or carriage return).
 #[inline]
 pub unsafe fn ascii_isspace(c: u8) -> bool { (*(kPropertyBits.p() as *const u8).offset(c as isize) & 8) != 0 }
 
-// ascii_isdigit()
-//
-// Determines whether the given character can be represented as a decimal
-// digit character (i.e. {0-9}).
+/// ascii_isdigit()
+///
+/// Determines whether the given character can be represented as a decimal
+/// digit character (i.e. {0-9}).
 #[inline]
 pub unsafe fn ascii_isdigit(c: u8) -> bool { c >= b'0' && c <= b'9' }

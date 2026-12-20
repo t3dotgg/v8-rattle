@@ -25,6 +25,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
+// Check all examples from table 10-1 of "Hacker's Delight".
+
 pub unsafe fn op_shl_u32(os: *mut ostream, mag: *const MagicNumbersForDivision<u32>) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_bool(

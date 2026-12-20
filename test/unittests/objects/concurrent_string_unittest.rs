@@ -9,7 +9,6 @@ use crate::include::v8_primitive::{
     String__ExternalOneByteStringResource, String__ExternalStringResource, String__ExternalStringResourceBase,
     String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
 };
-use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_i32_T_85_f2a71;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_6b22_c6b22, make_unique_T_712, unique_ptr_0965, unique_ptr_687a, unique_ptr_8ab4,
@@ -56,8 +55,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-// Adapted from cctest/test-api.cc, and
-// test/cctest/heap/test-external-string-tracker.cc.
+/// Adapted from cctest/test-api.cc, and
+/// test/cctest/heap/test-external-string-tracker.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestOneByteResource {
@@ -145,7 +144,7 @@ impl TestOneByteResource {
     pub unsafe fn length(this: *const Self) -> usize { (*this).length_ }
 }
 
-// Adapted from cctest/test-api.cc.
+/// Adapted from cctest/test-api.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTwoByteResource {
@@ -317,6 +316,8 @@ impl ConcurrentStringThread {
         );
         let _unparked_scope = rt::scoped(UnparkedScope::new(LocalIsolate::heap(local_isolate)));
         Semaphore::Signal((*this).sema_started_);
+        // Check the three operations we do from the StringRef concurrently: get the
+        // string, the nth character, and convert into a double.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -413,6 +414,7 @@ impl ConcurrentStringThread {
     }
 }
 
+/// Inspect a one byte string, while the main thread externalizes it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectOneByteExternalizing_Test {
@@ -458,6 +460,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectOneByteExternalizing_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Inspect a one byte string, while the main thread externalizes it.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -674,6 +677,9 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
             }
         }
         Semaphore::Wait(sema_started);
+        // Externalize it to a one-byte external string.
+        // We need to use StrDup in this case since the TestOneByteResource will get
+        // ownership of raw_string otherwise.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal_ExternalOneByteStringResource_ptr(
@@ -854,6 +860,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_Test {
     }
 }
 
+/// Inspect a two byte string, while the main thread externalizes it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectTwoByteExternalizing_Test {
@@ -899,6 +906,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectTwoByteExternalizing_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Inspect a two byte string, while the main thread externalizes it.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1127,10 +1135,10 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_Test {
         // match the string content so we copy the array into a NUL-terminated
         // heap buffer that the resource takes ownership of.
         let resource_data = NewArray::<u16>(kLength.wrapping_add(1) as usize);
-        __Cr_copy_n_T_i32_T_85_f2a71::<u16>(
-            ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_byte_array.p() as *const u16,
-            kLength,
+        rt::memmove_inline(
             resource_data,
+            ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_byte_array.p() as *const u16,
+            26usize,
         );
         *resource_data.offset(kLength as isize) = 0;
         {
@@ -1330,6 +1338,8 @@ pub static ConcurrentStringTest_InspectTwoByteExternalizing_Test_TestBody_two_by
         b'9' as u16,
     ]);
 
+/// Inspect a one byte string, while the main thread externalizes it. Same as
+/// InspectOneByteExternalizing, but using thin strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
@@ -1376,6 +1386,8 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Inspect a one byte string, while the main thread externalizes it. Same as
+        // InspectOneByteExternalizing, but using thin strings.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1607,6 +1619,8 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                 }
             }
         }
+        // We now should have an internalized string, and a thin string pointing to
+        // it.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsThinString_Tagged_HeapObject(
@@ -1744,6 +1758,9 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
             }
         }
         Semaphore::Wait(sema_started);
+        // Externalize it to a one-byte external string.
+        // We need to use StrDup in this case since the TestOneByteResource will get
+        // ownership of raw_string otherwise.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::MakeExternal_ExternalOneByteStringResource_ptr(
@@ -1862,6 +1879,7 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
                 }
             }
         }
+        // Check that the thin string is unmodified.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!IsExternalString_Tagged_HeapObject(
@@ -2043,6 +2061,8 @@ impl ConcurrentStringTest_InspectOneByteExternalizing_ThinString_Test {
     }
 }
 
+/// Inspect a two byte string, while the main thread externalizes it. Same as
+/// InspectTwoByteExternalizing, but using thin strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
@@ -2089,6 +2109,8 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Inspect a two byte string, while the main thread externalizes it. Same as
+        // InspectTwoByteExternalizing, but using thin strings.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -2326,10 +2348,10 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
         // match the string content so we copy the array into a NUL-terminated
         // heap buffer that the resource takes ownership of.
         let resource_data = NewArray::<u16>(kLength.wrapping_add(1) as usize);
-        __Cr_copy_n_T_i32_T_85_f2a71::<u16>(
-            ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_TestBody_two_byte_array.p() as *const u16,
-            kLength,
+        rt::memmove_inline(
             resource_data,
+            ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test_TestBody_two_byte_array.p() as *const u16,
+            26usize,
         );
         *resource_data.offset(kLength as isize) = 0;
         {
@@ -2450,6 +2472,7 @@ impl ConcurrentStringTest_InspectTwoByteExternalizing_ThinString_Test {
                 }
             }
         }
+        // Check that the thin string is unmodified.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!IsExternalString_Tagged_HeapObject(

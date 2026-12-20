@@ -306,6 +306,7 @@ impl WasmCapiTest_InstanceFinalization_Test {
                 }
             }
         }
+        // There are two functions per iteration.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -452,10 +453,10 @@ impl WasmCapiTest_InstanceFinalization_Test {
 
 pub const WasmCapiTest_InstanceFinalization_Test_TestBody_kIterations: i32 = 10;
 
-// Verify that (1) all finalizers were called, and (2) they passed the
-// correct host data: the loop above sets {i} as data, and the finalizer
-// callbacks add them all up, so the expected value after three rounds is
-// 3 * sum([0, 1, ..., kIterations - 1]), which per Gauss's formula is:
+/// Verify that (1) all finalizers were called, and (2) they passed the
+/// correct host data: the loop above sets {i} as data, and the finalizer
+/// callbacks add them all up, so the expected value after three rounds is
+/// 3 * sum([0, 1, ..., kIterations - 1]), which per Gauss's formula is:
 pub const WasmCapiTest_InstanceFinalization_Test_TestBody_kExpected: i32 = 3
     * (WasmCapiTest_InstanceFinalization_Test_TestBody_kIterations
         * (WasmCapiTest_InstanceFinalization_Test_TestBody_kIterations - 1)
@@ -597,6 +598,10 @@ impl WasmCapiTest_CapiFunctionLifetimes_Test {
                 ))
                 .0,
             );
+            // TODO(jkummerow): It may or may not be desirable to be able to set
+            // host data even here and have it survive the import/export dance.
+            // We are awaiting resolution of the discussion at:
+            // https://github.com/WebAssembly/wasm-c-api/issues/100
         }
         {
             rt::local!(exports, vec_unique_ptr_Extern_destroyer);

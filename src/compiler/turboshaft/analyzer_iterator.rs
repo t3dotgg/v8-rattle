@@ -69,6 +69,8 @@ impl AnalyzerIterator {
         (*this).curr_.block
     }
 
+    /// Schedule the loop pointed to by the current block (as a backedge)
+    /// to be revisited on the next iteration.
     pub unsafe fn MarkLoopForRevisit(this: *mut Self) {
         let header = (*Operation::Cast_const::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
             (*this).curr_.block,
@@ -82,6 +84,8 @@ impl AnalyzerIterator {
         );
     }
 
+    /// Schedule the loop pointed to by the current block (as a backedge) to be
+    /// revisited on the next iteration but skip the loop header.
     pub unsafe fn MarkLoopForRevisitSkipHeader(this: *mut Self) {
         let header = (*Operation::Cast_const::<GotoOp>(Block::turboshaft_LastOperation_Graph_ref_const_7c866(
             (*this).curr_.block,
@@ -105,22 +109,81 @@ impl AnalyzerIterator {
     }
 }
 
+// AnalyzerIterator provides methods to iterate forward a Graph in a way that is
+// efficient for the SnapshotTable: blocks that are close in the graphs will be
+// visited somewhat consecutively (which means that the SnapshotTable shouldn't
+// have to travel far).
+//
+// To understand why this is important, consider the following graph:
+//
+//                          B1 <------
+//                          |\       |
+//                          | \      |
+//                          |  v     |
+//                          |   B27---
+//                          v
+//                          B2 <------
+//                          |\       |
+//                          | \      |
+//                          |  v     |
+//                          |   B26---
+//                          v
+//                          B3 <------
+//                          |\       |
+//                          | \      |
+//                          |  v     |
+//                          |   B25---
+//                          v
+//                         ...
+//
+// If we iterate its blocks in increasing ID order, then we'll visit B1, B2,
+// B3... and only afterwards will we visit the Backedges. If said backedges can
+// update the loop headers snapshots, then when visiting B25, we'll decide to
+// revisit starting from B3, and will revisit everything after, then same thing
+// for B26 after which we'll start over from B2 (and thus even revisit B3 and
+// B25), etc, leading to a quadratic (in the number of blocks) analysis.
+//
+// Instead, the visitation order offered by AnalyzerIterator is a BFS in the
+// dominator tree (ie, after visiting a node, AnalyzerIterator visit the nodes
+// it dominates), with an subtlety for loops: when a node dominates multiple
+// nodes, successors that are in the same loop as the current node are visited
+// before nodes that are in outer loops.
+// In the example above, the visitation order would thus be B1, B27, B2, B26,
+// B3, B25.
+//
+// The MarkLoopForRevisit method can be used when visiting a backedge to
+// instruct AnalyzerIterator that the loop to which this backedge belongs should
+// be revisited. All of the blocks of this loop will then be revisited.
+//
+// Implementation details for revisitation of loops:
+//
+// In order to avoid visiting loop exits (= blocks whose dominator is in a loop
+// but which aren't themselves in the loop) multiple times, the stack of Blocks
+// to visit contains pairs of "block, generation". Additionally, we have a
+// global {current_generation_} counter, which is incremented when we revisit a
+// loop. When visiting a block, we record in {visited_} that it has been visited
+// at {current_generation_}. When we pop a block from the stack and its
+// "generation" field is less than what is recorded in {visited_}, then we skip
+// it. On the other hand, if its "generation" field is greater than the one
+// recorded in {visited_}, it means that we've revisited a loop since the last
+// time we visited this block, so we should revisit it as well.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnalyzerIterator {
     pub graph_: *const Graph,
     pub loop_finder_: *const LoopFinder,
     pub current_generation_: usize,
-    // The last block returned by Next.
+    /// The last block returned by Next.
     pub curr_: AnalyzerIterator_StackNode,
-    // {visited_} maps BlockIndex to the generation they were visited with. If a
-    // Block has been visited with a generation `n`, then we never want to revisit
-    // it with a generation `k` when `k <= n`.
+    /// {visited_} maps BlockIndex to the generation they were visited with. If a
+    /// Block has been visited with a generation `n`, then we never want to revisit
+    /// it with a generation `k` when `k <= n`.
     pub visited_: FixedBlockSidetable<usize>,
-    // The stack of blocks that are left to visit. We maintain the invariant that
-    // the .back() of {stack_} is never out-dated (ie, its generation is always
-    // greater than the generation for its node recorded in {visited_}), so that
-    // "Next" can simply check whether {stack_} is empty or not.
+    /// The stack of blocks that are left to visit. We maintain the invariant that
+    /// the .back() of {stack_} is never out-dated (ie, its generation is always
+    /// greater than the generation for its node recorded in {visited_}), so that
+    /// "Next" can simply check whether {stack_} is empty or not.
     pub stack_: ZoneVector<AnalyzerIterator_StackNode>,
 }
 

@@ -143,11 +143,17 @@ impl WasmCompileControls {
     pub unsafe fn new() -> Self { Self { MaxWasmBufferSize: u32::MAX, AllowAnySizeForAsync: true } }
 }
 
+/// We need per-isolate controls, because we sometimes run tests in multiple
+/// isolates concurrently. Methods need to hold the accompanying mutex on access.
+/// To avoid upsetting the static initializer count, we lazy initialize this.
 pub static GetPerIsolateWasmControls_object: rt::Global<LeakyObject<WasmCompileControlsMap, 24>> = rt::Global::zeroed();
 
 pub static GetPerIsolateWasmControls_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetPerIsolateWasmControls() -> *mut WasmCompileControlsMap {
+    // We need per-isolate controls, because we sometimes run tests in multiple
+    // isolates concurrently. Methods need to hold the accompanying mutex on access.
+    // To avoid upsetting the static initializer count, we lazy initialize this.
     if GetPerIsolateWasmControls_object_guard.begin() {
         LeakyObject::<WasmCompileControlsMap, 24>::base_ctor_233_05fa0(GetPerIsolateWasmControls_object.p());
         GetPerIsolateWasmControls_object_guard.end();
@@ -176,7 +182,7 @@ pub unsafe fn IsWasmCompileAllowed(
             )) <= (*ctrls).MaxWasmBufferSize as usize)
 }
 
-// Use the compile controls for instantiation, too
+/// Use the compile controls for instantiation, too
 pub unsafe fn IsWasmInstantiateAllowed(
     isolate: *mut crate::include::v8_isolate::Isolate,
     module_or_bytes: Local<Value>,
@@ -239,11 +245,15 @@ pub unsafe fn WasmInstanceOverride_plain(p0: *mut crate::include::v8_isolate::Is
     WasmInstanceOverride(p0, rt::same_bytes(p1))
 }
 
+/// Returns a callable object. The object returns the difference of its two
+/// parameters when it is called.
 pub unsafe fn Runtime_SetWasmCompileControls(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // Returns a callable object. The object returns the difference of its two
+    // parameters when it is called.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_SetWasmCompileControls(args, isolate).base.ptr()
 }
@@ -308,11 +318,15 @@ pub unsafe fn WasmStackSize(isolate: *mut Isolate) -> i32 {
     n
 }
 
+/// TODO(jkummerow): I think this should just iterate the WasmCodePointerTable
+/// directly, not individual dispatch tables.
 pub unsafe fn Runtime_CountUnoptimizedWasmToJSWrapper(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // TODO(jkummerow): I think this should just iterate the WasmCodePointerTable
+    // directly, not individual dispatch tables.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_CountUnoptimizedWasmToJSWrapper(args, isolate).base.ptr()
 }
@@ -425,6 +439,7 @@ pub unsafe fn Runtime_WasmTraceEnter(args_length: i32, args_object: *mut usize, 
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_WasmTraceEnter(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     PrintIndentation(WasmStackSize(isolate));
     // Find the caller wasm frame.
     rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
@@ -466,6 +481,7 @@ pub unsafe fn Runtime_WasmTraceExit(args_length: i32, args_object: *mut usize, i
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_WasmTraceExit(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let return_addr_smi = Cast_Smi_Object_Tagged(args.op_index(0), SourceLocation::CurrentIfDebug());
     PrintIndentation(WasmStackSize(isolate));
     PrintF(c"}".as_ptr(), rt::va!());
@@ -482,6 +498,7 @@ pub unsafe fn __RT_impl_Runtime_WasmTraceExit(args: Arguments<0>, isolate: *mut 
     );
     let sig = (*vector_WasmFunction::op_index_const(&raw const (*module).functions, func_index as usize)).sig;
     let num_returns = Signature::<ValueType>::return_count(sig);
+    // If we have no returns, we should have passed {Smi::zero()}.
     if num_returns == 1 {
         let return_type = Signature::<ValueType>::GetReturn(sig, 0);
         match return_type.base.kind() {
@@ -864,6 +881,7 @@ pub unsafe fn __RT_impl_Runtime_GetWasmExceptionValues(args: Arguments<0>, isola
         } else if !IsSmi_Tagged_Object(value.internal_op_deref_const_1a7e3()) {
             // When fuzzers use this function, don't leak anything that the JS side
             // can't handle.
+            // Probably a stringview_wtf8.
             if IsByteArray(value.internal_op_deref_const_1a7e3())
                 || IsWasmContinuationObject(value.internal_op_deref_const_1a7e3())
                 || IsWasmExceptionPackage(value.internal_op_deref_const_1a7e3())
@@ -1322,10 +1340,10 @@ pub unsafe fn CreateWasmObject(
     }
 }
 
-// In jitless mode we don't support creation of real wasm objects (they require
-// a NativeModule and instantiating that is not supported in jitless), so this
-// function creates a frozen JS object that should behave the same as a wasm
-// object within JS.
+/// In jitless mode we don't support creation of real wasm objects (they require
+/// a NativeModule and instantiating that is not supported in jitless), so this
+/// function creates a frozen JS object that should behave the same as a wasm
+/// object within JS.
 pub unsafe fn CreateDummyWasmLookAlikeForFuzzing(isolate: *mut Isolate) -> Tagged_Object {
     let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObjectWithNullProto(Isolate::factory(
         isolate,
@@ -1350,7 +1368,9 @@ pub unsafe fn CreateDummyWasmLookAlikeForFuzzing(isolate: *mut Isolate) -> Tagge
     Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)
 }
 
+/// Creates a new wasm struct with one i64 (value 0x7AADF00DBAADF00D).
 pub unsafe fn Runtime_WasmStruct(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Creates a new wasm struct with one i64 (value 0x7AADF00DBAADF00D).
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_WasmStruct(args, isolate).base.ptr()
 }
@@ -1373,15 +1393,17 @@ pub unsafe fn __RT_impl_Runtime_WasmStruct(args: Arguments<0>, isolate: *mut Iso
     )
 }
 
-// Recreate with:
-// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
-// let builder = new WasmModuleBuilder();
-// let struct = builder.addStruct([makeField(kWasmI64, false)]);
-// builder.instantiate();
+/// Recreate with:
+/// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
+/// let builder = new WasmModuleBuilder();
+/// let struct = builder.addStruct([makeField(kWasmI64, false)]);
+/// builder.instantiate();
 pub static __RT_impl_Runtime_WasmStruct_wasm_module_bytes: rt::Const<[u8; 17]> =
     rt::Const::new([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 7, 1, 0x50, 0, 0x5f, 1, 0x7e, 0]);
 
+/// Creates a new wasm array of type i64 with one element (0x7AADF00DBAADF00D).
 pub unsafe fn Runtime_WasmArray(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Creates a new wasm array of type i64 with one element (0x7AADF00DBAADF00D).
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_WasmArray(args, isolate).base.ptr()
 }
@@ -1404,11 +1426,11 @@ pub unsafe fn __RT_impl_Runtime_WasmArray(args: Arguments<0>, isolate: *mut Isol
     )
 }
 
-// Recreate with:
-// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
-// let builder = new WasmModuleBuilder();
-// let array = builder.addArray(kWasmI64, false);
-// builder.instantiate();
+/// Recreate with:
+/// d8.file.execute('test/mjsunit/wasm/wasm-module-builder.js');
+/// let builder = new WasmModuleBuilder();
+/// let array = builder.addArray(kWasmI64, false);
+/// builder.instantiate();
 pub static __RT_impl_Runtime_WasmArray_wasm_module_bytes: rt::Const<[u8; 16]> =
     rt::Const::new([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 6, 1, 0x50, 0, 0x5e, 0x7e, 0]);
 
@@ -1590,6 +1612,7 @@ pub unsafe fn Runtime_FreezeWasmLazyCompilation(
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_FreezeWasmLazyCompilation(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // This isn't exposed to fuzzers so doesn't need to handle invalid arguments.
     let instance_object = internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmInstanceObject>(
         args.op_index(0),
         SourceLocation::CurrentIfDebug(),
@@ -1765,11 +1788,18 @@ pub unsafe fn Runtime_CheckIsOnCentralStack(args_length: i32, args_object: *mut 
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_CheckIsOnCentralStack(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // This function verifies that itself, and therefore the JS function that
+    // called it, is running on the central stack. This is used to check that wasm
+    // switches to the central stack to run JS imports.
     rt::check!(Isolate::IsOnCentralStack(isolate), V8_Fatal, c"isolate->IsOnCentralStack()");
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
 }
 
+/// Takes a type index, creates a ValueType for (ref $index) and returns its
+/// raw bit field. Useful for sandbox tests.
 pub unsafe fn Runtime_BuildRefTypeBitfield(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+    // Takes a type index, creates a ValueType for (ref $index) and returns its
+    // raw bit field. Useful for sandbox tests.
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_BuildRefTypeBitfield(args, isolate).base.ptr()
 }
@@ -1812,15 +1842,23 @@ pub unsafe fn __RT_impl_Runtime_BuildRefTypeBitfield(args: Arguments<0>, isolate
     Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(t.base.raw_bit_field() as i32).base)
 }
 
-// Allow fuzzers to generate invalid types, but avoid running into the
-// DCHECK in base::BitField::encode().
+/// Allow fuzzers to generate invalid types, but avoid running into the
+/// DCHECK in base::BitField::encode().
 pub const __RT_impl_Runtime_BuildRefTypeBitfield_kMask: u32 = (1 << ValueTypeBase::kNumIndexBits) - 1;
+
+// The GenerateRandomWasmModule function is only implemented in non-official
+// builds (to save binary size). Hence also skip the runtime function in
+// official builds.
 
 pub unsafe fn Runtime_WasmGenerateRandomModule(
     args_length: i32,
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
+    // The GenerateRandomWasmModule function is only implemented in non-official
+    // builds (to save binary size). Hence also skip the runtime function in
+    // official builds.
+
     let args = Arguments::<0>::new(args_length, args_object);
     __RT_impl_Runtime_WasmGenerateRandomModule(args, isolate).base.ptr()
 }
@@ -1892,6 +1930,8 @@ pub unsafe fn __RT_impl_Runtime_WasmGenerateRandomModule(args: Arguments<0>, iso
                     &raw mut value as *mut rt::c_void,
                     kDoubleSize as usize,
                 );
+            } else {
+                // TODO(14637): Extract bytes from more types.
             }
         }
     }

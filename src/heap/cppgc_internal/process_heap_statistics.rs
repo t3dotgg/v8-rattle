@@ -22,9 +22,9 @@ pub struct ProcessHeapStatisticsUpdater {
     pub _empty: u8,
 }
 
-// Allocation observer implementation for heaps should register to contribute
-// to ProcessHeapStatistics. The heap is responsible for allocating and
-// registering the observer impl with its stats collector.
+/// Allocation observer implementation for heaps should register to contribute
+/// to ProcessHeapStatistics. The heap is responsible for allocating and
+/// registering the observer impl with its stats collector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProcessHeapStatisticsUpdater_AllocationObserverImpl_vtable {
@@ -99,7 +99,7 @@ impl ProcessHeapStatisticsUpdater_AllocationObserverImpl {
 }
 
 impl ProcessHeapStatisticsUpdater {
-    // For cppgc::ProcessHeapStatistics
+    /// For cppgc::ProcessHeapStatistics
     #[inline]
     pub unsafe fn IncreaseTotalAllocatedObjectSize(delta: usize) {
         __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(

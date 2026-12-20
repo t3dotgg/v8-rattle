@@ -38,6 +38,10 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{Union_Smi_FixedArray_Undefined, internal_Union_e13b5};
 
 impl PrototypeInfo {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).prototype_info_map());
@@ -71,7 +75,7 @@ impl PrototypeInfo {
         );
         rt::construct_array(
             &raw mut (*this).cached_handler_ as *mut TaggedMember_Union_Smi_LoadHandler,
-            2usize,
+            rt::len(&raw const (*this).cached_handler_),
             |e_1| *e_1 = TaggedMember_Union_Smi_LoadHandler::new(),
         );
         for i in 0..Self::kCachedHandlerCount as i32 {
@@ -82,6 +86,7 @@ impl PrototypeInfo {
         }
     }
 
+    /// Accessors
     #[inline]
     pub unsafe fn module_namespace(this: *const Self) -> Tagged_0862 {
         (*this).module_namespace_.internal_load_const_f543d()
@@ -154,6 +159,7 @@ impl PrototypeInfo {
         SmiBitFieldMember::<PrototypeInfo_Flags>::internal_store_Flags_9887d(&raw mut (*this).bit_field_, value);
     }
 
+    /// For caching derived maps for Object.create, Reflect.construct and proxies.
     #[inline]
     pub unsafe fn derived_maps(this: *const Self) -> Tagged_Union_WeakArrayList_Undefined {
         (*this).derived_maps_.internal_load_const_f543d()
@@ -236,6 +242,10 @@ impl PrototypeInfo {
         el
     }
 
+    /// Concurrent reader for background compilation. Because a JSGlobalProxy may
+    /// navigate concurrently on the main thread and reuse this PrototypeInfo in a
+    /// new native context, the caller must verify that the returned map belongs to
+    /// the expected native context.
     #[inline]
     pub unsafe fn ObjectCreateMap(this: *mut Self, tag: AcquireLoadTag) -> Tagged_MaybeObject {
         let derived = Self::derived_maps_AcquireLoadTag(this, tag);
@@ -275,7 +285,6 @@ impl PrototypeInfo {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn SetObjectCreateMap(info: DirectHandle<Self>, map: DirectHandle<Map>, isolate: *mut Isolate) {
         if IsUndefined_Tagged_HeapObject(
@@ -351,7 +360,6 @@ impl PrototypeInfo {
         Tagged_MaybeObject::internal_new_50c0a()
     }
 
-    // static
     #[inline]
     pub unsafe fn AddDerivedMap(info: DirectHandle<Self>, to: DirectHandle<Map>, isolate: *mut Isolate) {
         if IsUndefined_Tagged_HeapObject(
@@ -451,7 +459,7 @@ impl PrototypeInfo {
 }
 
 impl PrototypeUsers {
-    // TODO(375937549): Convert index to uint32_t.
+    /// TODO(375937549): Convert index to uint32_t.
     #[inline]
     pub unsafe fn MarkSlotEmpty(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>, index: i32) {
         // Chain the empty slots into a linked list (each empty slot contains the
@@ -499,9 +507,10 @@ impl PrototypeInfo_Flags {
     pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
 }
 
-// Cached most commonly used load-non-existent handlers.
+/// Cached most commonly used load-non-existent handlers.
 pub type PrototypeInfo_CachedHandlerIndex = u32;
 impl PrototypeInfo {
+    /// No access check, no lookup on receiver.
     pub const kLoadNonExistentHandlerDefault: PrototypeInfo_CachedHandlerIndex = 0;
     pub const kLoadNonExistentHandlerWithLookupOnReceiver: PrototypeInfo_CachedHandlerIndex = 1;
     pub const kCachedHandlerCount: PrototypeInfo_CachedHandlerIndex = 2;
@@ -509,8 +518,8 @@ impl PrototypeInfo {
     pub const UNREGISTERED: i32 = -1;
 }
 
-// A growing array with an additional API for marking slots "empty". When adding
-// new elements, we reuse the empty slots instead of growing the array.
+/// A growing array with an additional API for marking slots "empty". When adding
+/// new elements, we reuse the empty slots instead of growing the array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrototypeUsers {

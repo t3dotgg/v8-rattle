@@ -332,10 +332,10 @@ impl _AllocatorDestroyRangeReverse_6ada {
     }
 }
 
-// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
-//
-// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
-// already copied elements are destroyed in reverse order of their construction.
+/// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
+///
+/// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
+/// already copied elements are destroyed in reverse order of their construction.
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
     __alloc: *mut allocator_pair_string_string,
@@ -349,7 +349,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_17d7::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator_pair_string_string>::__Cr_construct_T_T_T_361_b8a59(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -372,7 +372,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_0d2e(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_7652::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator_pair_GenericCallable_ptr_string>::construct_a5df(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -399,7 +399,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7917(
             &raw mut __first2,
         ),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_db93b(
             *__alloc, __first2, __first1,
@@ -430,7 +430,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_0fe5(
             &raw mut __first2,
         ),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __Cr_op_ne_T_T_222_5f9c1::<string>(__first1, __last1) {
         allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_8bd7b(*__alloc, __first2, __first1.__Cr_op_deref_const_390b9());
         reverse_iterator::<__wrap_iter<*mut string>>::__Cr_op_inc_993af(&raw mut __first1);
@@ -455,7 +455,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5cb4(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_2935::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<ClassFieldExpression>>::construct_9e27(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -478,7 +478,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4217(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_9be8::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<ConditionalAnnotation>>::construct_021b(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -505,7 +505,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_Field_bfd6(
             &raw mut __first2,
         ),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<Field>>::construct_Field_Field_ref_0(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -528,7 +528,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_bbd0(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_acf6::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<Instruction>>::construct_allocator_Instruction_ref(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -551,7 +551,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_355d(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_80ea::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<LabelDeclaration>>::construct_LabelDeclaration_109a(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -574,7 +574,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4320(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_8d96::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<TypeChecker>>::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_4281d(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -597,7 +597,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_76ad(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_8d96::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<TypeChecker>>::__Cr_construct_TypeChecker_TypeChecker_ref_0_allocator_TypeChecker_ref_TypeChecker_ptr_TypeC_e0b3b(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -620,7 +620,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_42c8(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_0ac5::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<VisitResult>>::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_afe9c(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -643,7 +643,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_1481(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_0ac5::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<VisitResult>>::__Cr_construct_VisitResult_VisitResult_ref_0_allocator_VisitResult_ref_VisitResult_ptr_Visit_0fe2a(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -666,7 +666,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_1c1f(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_0965::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    let ___guard = rt::guard(&raw mut guard);
+    let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
         allocator_traits::<allocator<TemplateParameter>>::construct_c2bd(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
@@ -991,18 +991,18 @@ pub unsafe fn __uninitialized_allocator_copy_93d0(
     __Cr___rewrap_iter_T_T_75_3dc93::<TemplateParameter>(__first2, result)
 }
 
-// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
-// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
-// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
-//
-// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
-// Postconditions: __result contains the objects from [__first, __last) and
-//                 [__first, __last) doesn't contain any objects
-//
-// The strong exception guarantee is provided if any of the following are true:
-// - is_nothrow_move_constructible<_ValueType>
-// - is_copy_constructible<_ValueType>
-// - __is_trivially_relocatable_v<_ValueType>
+/// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
+/// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
+/// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
+///
+/// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
+/// Postconditions: __result contains the objects from [__first, __last) and
+///                 [__first, __last) doesn't contain any objects
+///
+/// The strong exception guarantee is provided if any of the following are true:
+/// - is_nothrow_move_constructible<_ValueType>
+/// - is_copy_constructible<_ValueType>
+/// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_17a3(
     __alloc: *mut __Cr_allocator_pair_string_JsonValue_033b7,
@@ -1017,7 +1017,7 @@ pub unsafe fn __uninitialized_allocator_relocate_17a3(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_a3a9::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<__Cr_allocator_pair_string_JsonValue_033b7>::construct_4988(*__alloc, __result, iter);
@@ -1043,7 +1043,7 @@ pub unsafe fn __uninitialized_allocator_relocate_ce07(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_0e26::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<Annotation>>::construct_Annotation_Annotation_0(*__alloc, __result, iter);
@@ -1074,7 +1074,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_BitField_BitField_ptr
                 &raw mut __result,
             ),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<BitField>>::construct_BitField_BitField_0(*__alloc, __result, iter);
@@ -1102,7 +1102,7 @@ pub unsafe fn __uninitialized_allocator_relocate_5caa(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_2935::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<ClassFieldExpression>>::construct_cf45(*__alloc, __result, iter);
@@ -1128,7 +1128,7 @@ pub unsafe fn __uninitialized_allocator_relocate_4571(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_9be8::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<ConditionalAnnotation>>::construct_c359(*__alloc, __result, iter);
@@ -1159,7 +1159,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr(
                 &raw mut __result,
             ),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<EnumDescription_Entry>>::__Cr_construct_Entry_Entry_0_allocator_Entry_ref_Entry_ptr_Entry_ref_361_a46bc(*__alloc, __result, iter);
@@ -1187,7 +1187,7 @@ pub unsafe fn __uninitialized_allocator_relocate_2335(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_a9cb::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<EnumDescription>>::construct_EnumDescription_94f3(*__alloc, __result, iter);
@@ -1213,7 +1213,7 @@ pub unsafe fn __uninitialized_allocator_relocate_81f1(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_9d57::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<EnumEntry>>::construct_EnumEntry_EnumEntry_0(*__alloc, __result, iter);
@@ -1244,7 +1244,7 @@ pub unsafe fn __uninitialized_allocator_relocate_allocator_Field_Field_ptr(
                 &raw mut __result,
             ),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<Field>>::construct_Field_Field_0(*__alloc, __result, iter);
@@ -1272,7 +1272,7 @@ pub unsafe fn __uninitialized_allocator_relocate_48f1(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_eb67::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<GlobalContext_KytheInlineMetadata>>::construct_a497(*__alloc, __result, iter);
@@ -1298,7 +1298,7 @@ pub unsafe fn __uninitialized_allocator_relocate_832b(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_acf6::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<Instruction>>::construct_allocator_Instruction_ref(*__alloc, __result, iter);
@@ -1324,7 +1324,7 @@ pub unsafe fn __uninitialized_allocator_relocate_cc8f(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_e252::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<LabelAndTypes>>::construct_LabelAndTypes_LabelAndTypes_0(
@@ -1352,7 +1352,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3d7d(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_80ea::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<LabelDeclaration>>::construct_LabelDeclaration_9a45(*__alloc, __result, iter);
@@ -1378,7 +1378,7 @@ pub unsafe fn __uninitialized_allocator_relocate_0b1b(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_40bd::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<ParseResult>>::construct_ParseResult_ParseResult_0(*__alloc, __result, iter);
@@ -1404,7 +1404,7 @@ pub unsafe fn __uninitialized_allocator_relocate_e4b7(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_d905::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<Signature>>::construct_Signature_Signature_0(*__alloc, __result, iter);
@@ -1430,7 +1430,7 @@ pub unsafe fn __uninitialized_allocator_relocate_882c(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_7fb3::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<TorqueMessage>>::construct_TorqueMessage_TorqueMessage_0(
@@ -1458,7 +1458,7 @@ pub unsafe fn __uninitialized_allocator_relocate_f76b(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_8d96::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<TypeChecker>>::construct_TypeChecker_TypeChecker_0(*__alloc, __result, iter);
@@ -1484,7 +1484,7 @@ pub unsafe fn __uninitialized_allocator_relocate_8053(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_0ac5::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<VisitResult>>::construct_VisitResult_VisitResult_0(*__alloc, __result, iter);
@@ -1510,7 +1510,7 @@ pub unsafe fn __uninitialized_allocator_relocate_35aa(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_ed95::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<Function_Parameter>>::construct_Parameter_Parameter_0(
@@ -1538,7 +1538,7 @@ pub unsafe fn __uninitialized_allocator_relocate_a0b9(
             &raw mut guard,
             _AllocatorDestroyRangeReverse_6ada::new(__alloc, &raw mut destruct_first, &raw mut __result),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
             allocator_traits::<allocator<JsonValue>>::__Cr_construct_JsonValue_JsonValue_0_allocator_JsonValue_ref_JsonValue_ptr_JsonValue_5e5b3(*__alloc, __result, iter);

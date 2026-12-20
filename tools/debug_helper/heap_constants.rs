@@ -19,6 +19,10 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instance_type::InstanceType;
 use crate::tools::debug_helper::debug_helper::HeapAddresses;
 
+// ===== End of generated functions. ===========================================
+
+/// Returns a descriptive string if the given address matches a known object, or
+/// an empty string otherwise.
 pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: *const HeapAddresses) {
     let containing_page = MemoryChunk::address(MemoryChunk::FromAddress(address));
     let offset_in_page = MemoryChunk::AddressToOffset(address) as usize;
@@ -125,6 +129,8 @@ pub unsafe fn FindKnownObject(ret: *mut string, address: usize, heap_addresses: 
     core::mem::forget(_result);
 }
 
+/// Returns information about the instance type of the Map at the given address,
+/// based on the list of known Maps.
 pub unsafe fn FindKnownMapInstanceTypes(
     ret: *mut KnownInstanceType,
     address: usize,

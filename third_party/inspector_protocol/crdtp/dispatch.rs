@@ -40,7 +40,10 @@ use crate::third_party::inspector_protocol::crdtp::span::{
 use crate::third_party::inspector_protocol::crdtp::status::{Status, error};
 
 impl DispatchResponse {
-    // static
+    // =============================================================================
+    // DispatchResponse - Error status and chaining / fall through
+    // =============================================================================
+
     pub unsafe fn Success(ret: *mut Self) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -48,7 +51,6 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
     pub unsafe fn FallThrough(ret: *mut Self) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -56,7 +58,6 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
     pub unsafe fn FallThrough_string(ret: *mut Self, associated_data: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -65,7 +66,7 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Indicates that a message could not be parsed. E.g., malformed JSON.
     pub unsafe fn ParseError(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -74,7 +75,9 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Indicates that a request is lacking required top-level properties
+    /// ('id', 'method'), has top-level properties of the wrong type, or has
+    /// unknown top-level properties.
     pub unsafe fn InvalidRequest(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -83,7 +86,8 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Indicates that a protocol method such as "Page.bringToFront" could not be
+    /// dispatched because it's not known to the (domain) dispatcher.
     pub unsafe fn MethodNotFound(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -92,7 +96,7 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Indicates that the params sent to a domain handler are invalid.
     pub unsafe fn InvalidParams(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -101,7 +105,7 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Used for application level errors, e.g. within protocol agents.
     pub unsafe fn InternalError(ret: *mut Self) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -110,7 +114,7 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Used for application level errors, e.g. within protocol agents.
     pub unsafe fn ServerError(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -119,7 +123,8 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Indicate that session with the id specified in the protocol message
+    /// was not found (e.g. because it has already been detached).
     pub unsafe fn SessionNotFound(ret: *mut Self, message: *mut string) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
@@ -130,9 +135,21 @@ impl DispatchResponse {
 }
 
 impl Dispatchable {
-    // =============================================================================
-    // Dispatchable - a shallow parser for CBOR encoded DevTools messages
-    // =============================================================================
+    /// This constructor parses the |serialized| message. If successful,
+    /// |ok()| will yield |true|, and |Method()|, |SessionId()|, |CallId()|,
+    /// |Params()| can be used to access, the extracted contents. Otherwise,
+    /// |ok()| will yield |false|, and |DispatchError()| can be
+    /// used to send a response or notification to the client.
+    /// |associated_data| would be passed as is to handler methods that were
+    /// configured as those willing to receive it.
+    /// |fallthrough_callback|, if non-empty, will be invoked by the dispatcher
+    /// if no handler was found or if the handler chose to fall through,
+    /// and can be used to pass command to be handled elsewhere.
+    /// Note that in case of an async command, fallthrough_callback may be invoked
+    /// asynchronously.
+    /// =============================================================================
+    /// Dispatchable - a shallow parser for CBOR encoded DevTools messages
+    /// =============================================================================
     pub unsafe fn ctor(
         this: *mut Self,
         serialized: __Cr_span_af3c9<u8, *const u8>,
@@ -160,6 +177,8 @@ impl Dispatchable {
             (*this).status_ = CBORTokenizer::Status(tokenizer);
             return;
         }
+        // We checked for the envelope start byte above, so the tokenizer
+        // must agree here, since it's not an error.
         // Before we enter the envelope, we save the position that we
         // expect to see after we're done parsing the envelope contents.
         // This way we can compare and produce an error if the contents
@@ -176,7 +195,7 @@ impl Dispatchable {
             (*this).status_ = Status::new_Error(error::MESSAGE_MUST_BE_AN_OBJECT, CBORTokenizer::Status(tokenizer).pos);
             return;
         }
-        CBORTokenizer::Next(tokenizer);
+        CBORTokenizer::Next(tokenizer); // Now we should be pointed at the map key.
         while CBORTokenizer::TokenTag(tokenizer) != cbor_token_tag::STOP {
             match CBORTokenizer::TokenTag(tokenizer) {
                 cbor_token_tag::DONE => {
@@ -226,8 +245,12 @@ impl Dispatchable {
         }
     }
 
+    /// Yields true if parsing was successful. This is cheaper than calling
+    /// ::DispatchError().
     pub unsafe fn ok(this: *const Self) -> bool { (*this).status_.ok() }
 
+    /// If !ok(), returns a DispatchResponse with appropriate code and error
+    /// which can be sent to the client as a response or notification.
     pub unsafe fn DispatchError(ret: *mut DispatchResponse, this: *const Self) {
         // TODO(johannes): Replace with DCHECK / similar?
         if (*this).status_.ok() {
@@ -341,6 +364,7 @@ impl Dispatchable {
         true
     }
 
+    /// Takes the fallthrough callback, if any.
     pub unsafe fn TakeFallthroughCallback(ret: *mut __Cr_function_fn_90cbb, this: *mut Self) {
         *ret = __Cr_function_fn_90cbb::__Cr_new_0b0d5();
         let _result = rt::guard(ret);
@@ -348,6 +372,11 @@ impl Dispatchable {
         core::mem::forget(_result);
     }
 
+    /// Takes the fallthrough callback and dispatches it with stored
+    /// call/method/message. The associated_data is passed through to
+    /// the other handling layer (not to be confused with the member
+    /// associated_data which is the one to be passed to handlers
+    /// during current dispatch).
     pub unsafe fn DispatchFallThrough(this: *mut Self, associated_data: *const string) {
         {
             rt::temp!(t_1, __Cr_function_fn_90cbb);
@@ -473,6 +502,17 @@ impl ProtocolError {
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).data_, data);
     }
 }
+
+// =============================================================================
+// Helpers for creating protocol cresponses and notifications.
+// =============================================================================
+
+// The resulting notifications can be sent to a protocol client,
+// usually via a FrontendChannel (see frontend_channel.h).
+
+// =============================================================================
+// Helpers for creating protocol cresponses and notifications.
+// =============================================================================
 
 pub unsafe fn CreateErrorResponse(call_id: i32, dispatch_response: *mut DispatchResponse) -> unique_ptr_Serializable {
     let mut protocol_error = make_unique_ProtocolError_DispatchResponse_0(dispatch_response);
@@ -670,9 +710,9 @@ pub unsafe fn CreateNotification(method: *const i8, mut params: unique_ptr_Seria
 }
 
 impl DomainDispatcher_WeakPtr {
-    // =============================================================================
-    // DomainDispatcher - Dispatching betwen protocol methods within a domain.
-    // =============================================================================
+    /// =============================================================================
+    /// DomainDispatcher - Dispatching betwen protocol methods within a domain.
+    /// =============================================================================
     pub unsafe fn ctor(this: *mut Self, dispatcher: *mut DomainDispatcher) { (*this).dispatcher_ = dispatcher; }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -697,6 +737,7 @@ impl DomainDispatcher_Callback {
         );
     }
 
+    /// |method| must point at static storage (a C++ string literal in practice).
     pub unsafe fn ctor(this: *mut Self, mut backend_impl: unique_ptr_WeakPtr, dispatchable: *mut Dispatchable) {
         let _backend_impl = rt::guard(&raw mut backend_impl);
         (*this).vptr = &raw const DomainDispatcher_Callback_VTABLE.0.0.slots as *const rt::Table;
@@ -768,6 +809,7 @@ impl DomainDispatcher {
         unordered_set_WeakPtr_ptr::__Cr_dtor_eee2f(&raw mut (*this).weak_ptrs_);
     }
 
+    /// Sends a response to the client via the channel.
     pub unsafe fn sendResponse(
         this: *mut Self,
         call_id: i32,
@@ -851,9 +893,10 @@ impl DomainDispatcher {
 }
 
 impl UberDispatcher {
-    // =============================================================================
-    // UberDispatcher - dispatches between domains (backends).
-    // =============================================================================
+    /// |frontend_hannel| can't be nullptr.
+    /// =============================================================================
+    /// UberDispatcher - dispatches between domains (backends).
+    /// =============================================================================
     pub unsafe fn ctor(this: *mut Self, frontend_channel: *mut FrontendChannel) {
         (*this).vptr = &raw const UberDispatcher_VTABLE.0.0.slots as *const rt::Table;
         (*this).frontend_channel_ = frontend_channel;
@@ -876,11 +919,15 @@ pub unsafe fn DotIdx(method: __Cr_span_af3c9<u8, *const u8>) -> usize {
 }
 
 impl UberDispatcher {
+    /// Dispatches the provided |dispatchable| considering all redirects and domain
+    /// handlers registered with this uber dispatcher. Also see |DispatchResult|.
+    /// |dispatchable.ok()| must hold - callers must check this separately and
+    /// deal with errors.
     pub unsafe fn Dispatch(this: *mut Self, dispatchable: *mut Dispatchable) {
         let method = FindByFirst_T::<__Cr_span_af3c9<u8, *const u8>>(
             &raw const (*this).redirects_,
             Dispatchable::Method(dispatchable),
-            Dispatchable::Method(dispatchable),
+            /* default_value= */ Dispatchable::Method(dispatchable),
         );
         let dot_idx = DotIdx(method);
         if dot_idx != kNotFound {
@@ -970,6 +1017,9 @@ impl<T: Copy> FirstLessThan<T> {
 }
 
 impl UberDispatcher {
+    /// Invoked from generated code for wiring domain backends; that is,
+    /// connecting domain handlers to an uber dispatcher.
+    /// See <domain-namespace>::Dispatcher::Wire(UberDispatcher*,Backend*).
     pub unsafe fn WireBackend(
         this: *mut Self,
         domain: __Cr_span_af3c9<u8, *const u8>,
@@ -1009,13 +1059,16 @@ impl UberDispatcher {
     }
 }
 
-// =============================================================================
-// DispatchResponse - Error status and chaining / fall through
-// =============================================================================
+/// =============================================================================
+/// DispatchResponse - Error status and chaining / fall through
+/// =============================================================================
 pub type DispatchCode = i32;
 pub mod dispatch_code {
     pub const SUCCESS: i32 = 1;
     pub const FALL_THROUGH: i32 = 2;
+    /// For historical reasons, these error codes correspond to commonly used
+    /// XMLRPC codes (e.g. see METHOD_NOT_FOUND in
+    /// https://github.com/python/cpython/blob/main/Lib/xmlrpc/client.py).
     pub const PARSE_ERROR: i32 = -32700;
     pub const INVALID_REQUEST: i32 = -32600;
     pub const METHOD_NOT_FOUND: i32 = -32601;
@@ -1025,14 +1078,14 @@ pub mod dispatch_code {
     pub const SESSION_NOT_FOUND: i32 = SERVER_ERROR - 1;
 }
 
-// Information returned by command handlers. Usually returned after command
-// execution attempts.
+/// Information returned by command handlers. Usually returned after command
+/// execution attempts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DispatchResponse {
     pub code_: DispatchCode,
-    // For error responses, a message describing the error.
-    // For fall-through responses, fall-through associated message.
+    /// For error responses, a message describing the error.
+    /// For fall-through responses, fall-through associated message.
     pub message_: string,
 }
 
@@ -1083,8 +1136,12 @@ impl DispatchResponse {
     pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).message_); }
 }
 
-// This parser extracts only the known top-level fields from a CBOR encoded map;
-// method, id, sessionId, and params.
+// =============================================================================
+// Dispatchable - a shallow parser for CBOR encoded DevTools messages
+// =============================================================================
+
+/// This parser extracts only the known top-level fields from a CBOR encoded map;
+/// method, id, sessionId, and params.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Dispatchable {
@@ -1111,30 +1168,30 @@ impl Dispatchable {
         __Cr_function_fn_90cbb::__Cr_dtor_1049c(&raw mut (*this).fallthrough_callback_);
     }
 
-    // The serialized message that we just parsed.
+    /// The serialized message that we just parsed.
     #[inline]
     pub unsafe fn Serialized(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).serialized_ }
 
-    // Top level field: the command to be executed, fully qualified by
-    // domain. E.g. "Page.createIsolatedWorld".
+    /// Top level field: the command to be executed, fully qualified by
+    /// domain. E.g. "Page.createIsolatedWorld".
     #[inline]
     pub unsafe fn Method(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).method_ }
 
-    // Used to identify protocol connections attached to a specific
-    // target. See Target.attachToTarget, Target.setAutoAttach.
+    /// Used to identify protocol connections attached to a specific
+    /// target. See Target.attachToTarget, Target.setAutoAttach.
     #[inline]
     pub unsafe fn SessionId(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).session_id_ }
 
-    // The call id, a sequence number that's used in responses to indicate
-    // the request to which the response belongs.
+    /// The call id, a sequence number that's used in responses to indicate
+    /// the request to which the response belongs.
     #[inline]
     pub unsafe fn CallId(this: *const Self) -> i32 { (*this).call_id_ }
 
     #[inline]
     pub unsafe fn HasCallId(this: *const Self) -> bool { (*this).has_call_id_ }
 
-    // The payload of the request in CBOR format. The |Dispatchable| parser does
-    // not parse into this; it only provides access to its raw contents here.
+    /// The payload of the request in CBOR format. The |Dispatchable| parser does
+    /// not parse into this; it only provides access to its raw contents here.
     #[inline]
     pub unsafe fn Params(this: *const Self) -> __Cr_span_af3c9<u8, *const u8> { (*this).params_ }
 
@@ -1144,11 +1201,15 @@ impl Dispatchable {
     }
 }
 
-// This class is subclassed by |DomainDispatcherImpl|, which we generate per
-// DevTools domain. It contains routines called from the generated code,
-// e.g. ::MaybeReportInvalidParams, which are optimized for small code size.
-// The most important method is ::Dispatch, which implements method dispatch
-// by command name lookup.
+// =============================================================================
+// DomainDispatcher - Dispatching betwen protocol methods within a domain.
+// =============================================================================
+
+/// This class is subclassed by |DomainDispatcherImpl|, which we generate per
+/// DevTools domain. It contains routines called from the generated code,
+/// e.g. ::MaybeReportInvalidParams, which are optimized for small code size.
+/// The most important method is ::Dispatch, which implements method dispatch
+/// by command name lookup.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainDispatcher_vtable {
@@ -1205,9 +1266,9 @@ pub struct DomainDispatcher_Callback {
     pub vptr: *const rt::Table,
     pub backend_impl_: unique_ptr_WeakPtr,
     pub call_id_: i32,
-    // Subclasses of this class are instantiated from generated code which
-    // passes a string literal for the method name to the constructor. So the
-    // storage for |method| is the binary of the running process.
+    /// Subclasses of this class are instantiated from generated code which
+    /// passes a string literal for the method name to the constructor. So the
+    /// storage for |method| is the binary of the running process.
     pub method_: __Cr_span_af3c9<u8, *const u8>,
     pub message_: vector_JsType,
     pub fallthrough_callback_: __Cr_function_fn_90cbb,
@@ -1226,9 +1287,9 @@ pub static DomainDispatcher_Callback_VTABLE: rt::Const<(rt::VTable<DomainDispatc
         },
     },));
 
-// =============================================================================
-// UberDispatcher - dispatches between domains (backends).
-// =============================================================================
+/// =============================================================================
+/// UberDispatcher - dispatches between domains (backends).
+/// =============================================================================
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UberDispatcher_vtable {
@@ -1241,11 +1302,11 @@ pub struct UberDispatcher_vtable {
 pub struct UberDispatcher {
     pub vptr: *const rt::Table,
     pub frontend_channel_: *mut FrontendChannel,
-    // Pairs of ascii strings of the form ("Domain1.method1","Domain2.method2")
-    // indicating that the first element of each pair redirects to the second.
-    // Sorted by first element.
+    /// Pairs of ascii strings of the form ("Domain1.method1","Domain2.method2")
+    /// indicating that the first element of each pair redirects to the second.
+    /// Sorted by first element.
     pub redirects_: vector_pair_span_const_u8_span_const_u8,
-    // Domain dispatcher instances, sorted by their domain name.
+    /// Domain dispatcher instances, sorted by their domain name.
     pub dispatchers_: vector_3d19,
 }
 
@@ -1267,9 +1328,9 @@ pub static UberDispatcher_VTABLE: rt::Const<(rt::VTable<UberDispatcher_vtable>,)
 },));
 
 impl UberDispatcher {
-    // Invoked from generated code for wiring domain backends; that is,
-    // connecting domain handlers to an uber dispatcher.
-    // See <domain-namespace>::Dispatcher::Wire(UberDispatcher*,Backend*).
+    /// Invoked from generated code for wiring domain backends; that is,
+    /// connecting domain handlers to an uber dispatcher.
+    /// See <domain-namespace>::Dispatcher::Wire(UberDispatcher*,Backend*).
     #[inline]
     pub unsafe fn channel(this: *const Self) -> *mut FrontendChannel { (*this).frontend_channel_ }
 }

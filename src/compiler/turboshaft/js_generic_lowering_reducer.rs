@@ -39,6 +39,15 @@ use crate::src::objects::objects::{Object, Object_Conversion, object_conversion}
 use crate::src::objects::smi::Smi;
 use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 
+// JSGenericLowering lowers JS operators to generic builtin calls (possibly with
+// some small inlined fast paths).
+//
+// It should run after SimplifiedLowering, which should have already replaced
+// most of the JS operations with lower levels (Simplified or Machine) more
+// specialized operations. However, SimplifiedLowering won't be able to remove
+// all JS operators; the remaining JS operations will thus be replaced by
+// builtin calls here in JSGenericLowering.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGenericLoweringReducer_eca8 {
@@ -709,6 +718,7 @@ impl JSGenericLoweringReducer_eca8 {
         rt::local!(done, turboshaft_Label_6dde7<Object>);
         turboshaft_Label_6dde7::<Object>::ctor_1927(done, this, kUnknown, SourceLocation::CurrentIfDebug());
         let _done = rt::guard(done);
+        // Avoid builtin call for Smis and HeapNumbers.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_e1747::<Object>(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ObjectIs_V_Object_Kind_InputAssumptions_18f95(&raw mut (*Self::Asm(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, input, object_is_op_kind::kNumber, object_is_op_input_assumptions::kNone), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(input));
         match kind {
             object_conversion::kToNumber => {

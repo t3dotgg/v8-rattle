@@ -7,9 +7,9 @@
 use crate::lib::span::__Cr_span_af3c9;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 
-// Handler interface for parser events emitted by a streaming parser.
-// See cbor::NewCBOREncoder, cbor::ParseCBOR, json::NewJSONEncoder,
-// json::ParseJSON.
+/// Handler interface for parser events emitted by a streaming parser.
+/// See cbor::NewCBOREncoder, cbor::ParseCBOR, json::NewJSONEncoder,
+/// json::ParseJSON.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParserHandler_vtable {

@@ -122,6 +122,7 @@ impl TqFixedArrayBase {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -137,6 +138,7 @@ impl TqFixedArrayBase {
         let _result = rt::guard(ret);
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -279,6 +281,7 @@ impl TqHeapNumber {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetValueAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -294,6 +297,7 @@ impl TqHeapNumber {
         let _result = rt::guard(ret);
         let mut value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _value_struct_field_list = rt::guard(&raw mut value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -335,6 +339,7 @@ impl TqName {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetRawHashFieldAddress(this),
@@ -353,6 +358,7 @@ impl TqName {
         let _result = rt::guard(ret);
         let mut raw_hash_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_hash_field_struct_field_list = rt::guard(&raw mut raw_hash_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -364,6 +370,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -375,6 +382,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -386,6 +394,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -397,6 +406,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<33>(
@@ -408,6 +418,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
@@ -419,6 +430,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut raw_hash_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -430,6 +442,7 @@ impl TqName {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -473,6 +486,7 @@ impl TqString {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -488,6 +502,7 @@ impl TqString {
         let _result = rt::guard(ret);
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -530,6 +545,7 @@ impl TqSymbol {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -559,6 +575,7 @@ impl TqSymbol {
         let _result = rt::guard(ret);
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -570,6 +587,7 @@ impl TqSymbol {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -581,6 +599,7 @@ impl TqSymbol {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
@@ -592,6 +611,7 @@ impl TqSymbol {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -603,6 +623,7 @@ impl TqSymbol {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -661,6 +682,7 @@ impl TqOddball {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetToNumberRawAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -732,6 +754,7 @@ impl TqOddball {
         let _result = rt::guard(ret);
         let mut to_number_raw_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _to_number_raw_struct_field_list = rt::guard(&raw mut to_number_raw_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -1216,6 +1239,7 @@ impl TqJSPromise {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -1227,6 +1251,7 @@ impl TqJSPromise {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -1238,6 +1263,7 @@ impl TqJSPromise {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -1249,6 +1275,7 @@ impl TqJSPromise {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -1260,6 +1287,7 @@ impl TqJSPromise {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -1345,6 +1373,7 @@ impl TqJSFunction {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetDispatchHandleAddress(this),
@@ -1424,6 +1453,7 @@ impl TqJSFunction {
         let _result = rt::guard(ret);
         let mut dispatch_handle_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _dispatch_handle_struct_field_list = rt::guard(&raw mut dispatch_handle_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -1611,6 +1641,7 @@ impl TqForeign {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetForeignAddressAddress(this),
@@ -1629,6 +1660,7 @@ impl TqForeign {
         let _result = rt::guard(ret);
         let mut foreign_address_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _foreign_address_struct_field_list = rt::guard(&raw mut foreign_address_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -1699,6 +1731,7 @@ impl TqJSProxy {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -1744,6 +1777,7 @@ impl TqJSProxy {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -2020,6 +2054,7 @@ impl TqJSAPIObjectWithEmbedderSlots {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCppHeapWrappableAddress(this),
@@ -2038,6 +2073,7 @@ impl TqJSAPIObjectWithEmbedderSlots {
         let _result = rt::guard(ret);
         let mut cpp_heap_wrappable_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _cpp_heap_wrappable_struct_field_list = rt::guard(&raw mut cpp_heap_wrappable_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -2110,6 +2146,7 @@ impl TqJSSpecialObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCppHeapWrappableAddress(this),
@@ -2128,6 +2165,7 @@ impl TqJSSpecialObject {
         let _result = rt::guard(ret);
         let mut cpp_heap_wrappable_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _cpp_heap_wrappable_struct_field_list = rt::guard(&raw mut cpp_heap_wrappable_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -2169,6 +2207,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInstanceSizeInWordsAddress(this),
@@ -2186,6 +2225,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInobjectPropertiesStartOrConstructorFunctionIndexAddress(this),
@@ -2203,6 +2243,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetUsedOrUnusedInstanceSizeInWordsAddress(this),
@@ -2220,6 +2261,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetVisitorIdAddress(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -2234,6 +2276,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: InstanceType = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInstanceTypeAddress(this),
@@ -2251,6 +2294,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitFieldAddress(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -2265,6 +2309,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitField2Address(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -2279,6 +2324,7 @@ impl TqMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitField3Address(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -2393,6 +2439,7 @@ impl TqMap {
         let _result = rt::guard(ret);
         let mut instance_size_in_words_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _instance_size_in_words_struct_field_list = rt::guard(&raw mut instance_size_in_words_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
@@ -2410,6 +2457,7 @@ impl TqMap {
             vector_unique_ptr_StructProperty::new();
         let _inobject_properties_start_or_constructor_function_index_struct_field_list =
             rt::guard(&raw mut inobject_properties_start_or_constructor_function_index_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<56>(
@@ -2426,6 +2474,7 @@ impl TqMap {
         let mut used_or_unused_instance_size_in_words_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _used_or_unused_instance_size_in_words_struct_field_list =
             rt::guard(&raw mut used_or_unused_instance_size_in_words_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<38>(
@@ -2441,6 +2490,7 @@ impl TqMap {
         );
         let mut visitor_id_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _visitor_id_struct_field_list = rt::guard(&raw mut visitor_id_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -2456,6 +2506,7 @@ impl TqMap {
         );
         let mut instance_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _instance_type_struct_field_list = rt::guard(&raw mut instance_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -2471,6 +2522,7 @@ impl TqMap {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -2482,6 +2534,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -2493,6 +2546,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -2504,6 +2558,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -2515,6 +2570,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -2526,6 +2582,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -2537,6 +2594,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -2548,6 +2606,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -2563,6 +2622,7 @@ impl TqMap {
         );
         let mut bit_field2_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field2_struct_field_list = rt::guard(&raw mut bit_field2_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -2574,6 +2634,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -2585,6 +2646,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -2596,6 +2658,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -2611,6 +2674,7 @@ impl TqMap {
         );
         let mut bit_field3_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field3_struct_field_list = rt::guard(&raw mut bit_field3_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -2622,6 +2686,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
@@ -2633,6 +2698,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -2644,6 +2710,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -2655,6 +2722,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -2666,6 +2734,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -2677,6 +2746,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -2688,6 +2758,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -2699,6 +2770,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -2710,6 +2782,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -2721,6 +2794,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<32>(
@@ -2732,6 +2806,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field3_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -2743,6 +2818,7 @@ impl TqMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -3163,6 +3239,7 @@ impl TqTemplateInfo {
         let _result = rt::guard(ret);
         let mut template_info_flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _template_info_flags_struct_field_list = rt::guard(&raw mut template_info_flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -3174,6 +3251,7 @@ impl TqTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
@@ -3185,6 +3263,7 @@ impl TqTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut template_info_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -3473,6 +3552,7 @@ impl TqFunctionTemplateInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -3487,6 +3567,7 @@ impl TqFunctionTemplateInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i16 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<i16>());
@@ -3501,6 +3582,7 @@ impl TqFunctionTemplateInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: InstanceType = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInstanceTypeAddress(this),
@@ -3518,6 +3600,7 @@ impl TqFunctionTemplateInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetExceptionContextAddress(this),
@@ -3535,6 +3618,7 @@ impl TqFunctionTemplateInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCallbackAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -3655,6 +3739,7 @@ impl TqFunctionTemplateInfo {
         );
         let mut flag_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flag_struct_field_list = rt::guard(&raw mut flag_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<32>(
@@ -3666,6 +3751,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -3677,6 +3763,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -3688,6 +3775,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -3699,6 +3787,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -3710,6 +3799,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -3721,6 +3811,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -3732,6 +3823,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -3743,6 +3835,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<43>(
@@ -3754,6 +3847,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flag_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<41>(
@@ -3765,6 +3859,7 @@ impl TqFunctionTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -3780,6 +3875,7 @@ impl TqFunctionTemplateInfo {
         );
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -3795,6 +3891,7 @@ impl TqFunctionTemplateInfo {
         );
         let mut instance_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _instance_type_struct_field_list = rt::guard(&raw mut instance_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -3810,6 +3907,7 @@ impl TqFunctionTemplateInfo {
         );
         let mut exception_context_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _exception_context_struct_field_list = rt::guard(&raw mut exception_context_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -3825,6 +3923,7 @@ impl TqFunctionTemplateInfo {
         );
         let mut callback_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _callback_struct_field_list = rt::guard(&raw mut callback_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -3867,6 +3966,7 @@ impl TqWasmFuncRef {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetTrustedInternalAddress(this),
@@ -3885,6 +3985,7 @@ impl TqWasmFuncRef {
         let _result = rt::guard(ret);
         let mut trusted_internal_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_internal_struct_field_list = rt::guard(&raw mut trusted_internal_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -4231,6 +4332,7 @@ impl TqJSArrayBufferView {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitFieldAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4245,6 +4347,7 @@ impl TqJSArrayBufferView {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetRawByteOffsetAddress(this),
@@ -4262,6 +4365,7 @@ impl TqJSArrayBufferView {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetRawByteLengthAddress(this),
@@ -4295,6 +4399,7 @@ impl TqJSArrayBufferView {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -4306,6 +4411,7 @@ impl TqJSArrayBufferView {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -4317,6 +4423,7 @@ impl TqJSArrayBufferView {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -4332,6 +4439,7 @@ impl TqJSArrayBufferView {
         );
         let mut raw_byte_offset_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_byte_offset_struct_field_list = rt::guard(&raw mut raw_byte_offset_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -4347,6 +4455,7 @@ impl TqJSArrayBufferView {
         );
         let mut raw_byte_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_byte_length_struct_field_list = rt::guard(&raw mut raw_byte_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -4390,6 +4499,7 @@ impl TqJSTypedArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetRawLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<usize>());
@@ -4404,6 +4514,7 @@ impl TqJSTypedArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetExternalPointerAddress(this),
@@ -4439,6 +4550,7 @@ impl TqJSTypedArray {
         let _result = rt::guard(ret);
         let mut raw_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_length_struct_field_list = rt::guard(&raw mut raw_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -4454,6 +4566,7 @@ impl TqJSTypedArray {
         );
         let mut external_pointer_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _external_pointer_struct_field_list = rt::guard(&raw mut external_pointer_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -4614,6 +4727,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4628,6 +4742,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetGetterAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4642,6 +4757,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSetterAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4656,6 +4772,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetQueryAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4670,6 +4787,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDescriptorAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4684,6 +4802,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDeleterAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4698,6 +4817,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetEnumeratorAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4712,6 +4832,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDefinerAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4726,6 +4847,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetIndexOfAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -4740,6 +4862,7 @@ impl TqInterceptorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetIterableToListAddress(this),
@@ -4773,6 +4896,7 @@ impl TqInterceptorInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -4784,6 +4908,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -4795,6 +4920,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -4806,6 +4932,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -4817,6 +4944,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
@@ -4828,6 +4956,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -4839,6 +4968,7 @@ impl TqInterceptorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -4854,6 +4984,7 @@ impl TqInterceptorInfo {
         );
         let mut getter_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _getter_struct_field_list = rt::guard(&raw mut getter_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -4869,6 +5000,7 @@ impl TqInterceptorInfo {
         );
         let mut setter_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _setter_struct_field_list = rt::guard(&raw mut setter_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -4884,6 +5016,7 @@ impl TqInterceptorInfo {
         );
         let mut query_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _query_struct_field_list = rt::guard(&raw mut query_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -4899,6 +5032,7 @@ impl TqInterceptorInfo {
         );
         let mut descriptor_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _descriptor_struct_field_list = rt::guard(&raw mut descriptor_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -4914,6 +5048,7 @@ impl TqInterceptorInfo {
         );
         let mut deleter_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _deleter_struct_field_list = rt::guard(&raw mut deleter_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
@@ -4929,6 +5064,7 @@ impl TqInterceptorInfo {
         );
         let mut enumerator_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _enumerator_struct_field_list = rt::guard(&raw mut enumerator_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -4944,6 +5080,7 @@ impl TqInterceptorInfo {
         );
         let mut definer_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _definer_struct_field_list = rt::guard(&raw mut definer_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
@@ -4959,6 +5096,7 @@ impl TqInterceptorInfo {
         );
         let mut index_of_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _index_of_struct_field_list = rt::guard(&raw mut index_of_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -4974,6 +5112,7 @@ impl TqInterceptorInfo {
         );
         let mut iterable_to_list_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _iterable_to_list_struct_field_list = rt::guard(&raw mut iterable_to_list_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -5194,6 +5333,7 @@ impl TqAccessorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetGetterAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -5208,6 +5348,7 @@ impl TqAccessorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSetterAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -5222,6 +5363,7 @@ impl TqAccessorInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -5267,6 +5409,7 @@ impl TqAccessorInfo {
         );
         let mut getter_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _getter_struct_field_list = rt::guard(&raw mut getter_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -5282,6 +5425,7 @@ impl TqAccessorInfo {
         );
         let mut setter_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _setter_struct_field_list = rt::guard(&raw mut setter_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -5297,6 +5441,7 @@ impl TqAccessorInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -5308,6 +5453,7 @@ impl TqAccessorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -5319,6 +5465,7 @@ impl TqAccessorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -5330,6 +5477,7 @@ impl TqAccessorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -5341,6 +5489,7 @@ impl TqAccessorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -5352,6 +5501,7 @@ impl TqAccessorInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -5764,6 +5914,7 @@ impl TqCallSiteInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCodeObjectAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -5841,6 +5992,7 @@ impl TqCallSiteInfo {
         let _result = rt::guard(ret);
         let mut code_object_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _code_object_struct_field_list = rt::guard(&raw mut code_object_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
@@ -5902,6 +6054,7 @@ impl TqCallSiteInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -5913,6 +6066,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -5924,6 +6078,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -5935,6 +6090,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
@@ -5946,6 +6102,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -5957,6 +6114,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
@@ -5968,6 +6126,7 @@ impl TqCallSiteInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -6076,6 +6235,7 @@ impl TqWeakArrayList {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCapacityAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -6090,6 +6250,7 @@ impl TqWeakArrayList {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -6123,6 +6284,7 @@ impl TqWeakArrayList {
         let _result = rt::guard(ret);
         let mut capacity_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _capacity_struct_field_list = rt::guard(&raw mut capacity_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -6138,6 +6300,7 @@ impl TqWeakArrayList {
         );
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -6205,6 +6368,7 @@ impl TqExposedTrustedObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetSelfTrustedPointerAddress(this),
@@ -6223,6 +6387,7 @@ impl TqExposedTrustedObject {
         let _result = rt::guard(ret);
         let mut self_trusted_pointer_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _self_trusted_pointer_struct_field_list = rt::guard(&raw mut self_trusted_pointer_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<21>(
@@ -6344,6 +6509,7 @@ impl TqBytecodeArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFrameSizeAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -6358,6 +6524,7 @@ impl TqBytecodeArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetParameterSizeAddress(this),
@@ -6375,6 +6542,7 @@ impl TqBytecodeArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetMaxArgumentsAddress(this),
@@ -6392,6 +6560,7 @@ impl TqBytecodeArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetIncomingNewTargetOrGeneratorRegisterAddress(this),
@@ -6410,6 +6579,7 @@ impl TqBytecodeArray {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetBytesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -6503,6 +6673,7 @@ impl TqBytecodeArray {
         );
         let mut frame_size_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _frame_size_struct_field_list = rt::guard(&raw mut frame_size_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -6518,6 +6689,7 @@ impl TqBytecodeArray {
         );
         let mut parameter_size_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _parameter_size_struct_field_list = rt::guard(&raw mut parameter_size_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -6533,6 +6705,7 @@ impl TqBytecodeArray {
         );
         let mut max_arguments_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _max_arguments_struct_field_list = rt::guard(&raw mut max_arguments_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -6549,6 +6722,7 @@ impl TqBytecodeArray {
         let mut incoming_new_target_or_generator_register_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _incoming_new_target_or_generator_register_struct_field_list =
             rt::guard(&raw mut incoming_new_target_or_generator_register_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<42>(
@@ -6567,6 +6741,7 @@ impl TqBytecodeArray {
         let mut indexed_field_slice_bytes =
             TqDebugFieldSliceBytecodeArrayBytes(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_bytes.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
@@ -6617,6 +6792,7 @@ impl TqBytecodeWrapper {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBytecodeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -6632,6 +6808,7 @@ impl TqBytecodeWrapper {
         let _result = rt::guard(ret);
         let mut bytecode_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bytecode_struct_field_list = rt::guard(&raw mut bytecode_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -6674,6 +6851,7 @@ impl TqScriptContextTable {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCapacityAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -6688,6 +6866,7 @@ impl TqScriptContextTable {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -6738,6 +6917,7 @@ impl TqScriptContextTable {
         let _result = rt::guard(ret);
         let mut capacity_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _capacity_struct_field_list = rt::guard(&raw mut capacity_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -6753,6 +6933,7 @@ impl TqScriptContextTable {
         );
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -6865,6 +7046,7 @@ impl TqContextCell {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetStateAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -6879,6 +7061,7 @@ impl TqContextCell {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDoubleValueAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -6924,6 +7107,7 @@ impl TqContextCell {
         );
         let mut state_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _state_struct_field_list = rt::guard(&raw mut state_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -6939,6 +7123,7 @@ impl TqContextCell {
         );
         let mut double_value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _double_value_struct_field_list = rt::guard(&raw mut double_value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -6981,6 +7166,7 @@ impl TqScopeInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -7034,6 +7220,7 @@ impl TqScopeInfo {
         let _result = rt::guard(ret);
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -7045,6 +7232,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
@@ -7056,6 +7244,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -7067,6 +7256,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -7078,6 +7268,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -7089,6 +7280,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<30>(
@@ -7100,6 +7292,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -7111,6 +7304,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -7122,6 +7316,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -7133,6 +7328,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -7144,6 +7340,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -7155,6 +7352,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -7166,6 +7364,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -7177,6 +7376,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -7188,6 +7388,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -7199,6 +7400,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
@@ -7210,6 +7412,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -7221,6 +7424,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -7232,6 +7436,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -7243,6 +7448,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -7254,6 +7460,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -7265,6 +7472,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -7276,6 +7484,7 @@ impl TqScopeInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -7443,6 +7652,7 @@ impl TqByteArray {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetValuesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -7464,6 +7674,7 @@ impl TqByteArray {
         let mut indexed_field_slice_values =
             TqDebugFieldSliceByteArrayValues(accessor, (*this).base.base.base.address_);
         if indexed_field_slice_values.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<7>(
@@ -7675,6 +7886,7 @@ impl TqCppHeapExternalObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCppHeapWrappableAddress(this),
@@ -7693,6 +7905,7 @@ impl TqCppHeapExternalObject {
         let _result = rt::guard(ret);
         let mut cpp_heap_wrappable_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _cpp_heap_wrappable_struct_field_list = rt::guard(&raw mut cpp_heap_wrappable_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -8036,6 +8249,7 @@ impl TqDebugInfo {
         );
         let mut debugger_hints_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _debugger_hints_struct_field_list = rt::guard(&raw mut debugger_hints_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -8047,6 +8261,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -8058,6 +8273,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
@@ -8069,6 +8285,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut debugger_hints_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -8110,6 +8327,7 @@ impl TqDebugInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -8121,6 +8339,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
@@ -8132,6 +8351,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -8143,6 +8363,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -8154,6 +8375,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -8165,6 +8387,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -8176,6 +8399,7 @@ impl TqDebugInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<27>(
@@ -8274,6 +8498,7 @@ impl TqCoverageInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSlotCountAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -8293,6 +8518,7 @@ impl TqCoverageInfo {
         let _result = rt::guard(ret);
         let mut slot_count_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _slot_count_struct_field_list = rt::guard(&raw mut slot_count_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -8308,6 +8534,7 @@ impl TqCoverageInfo {
         );
         let mut slots_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _slots_struct_field_list = rt::guard(&raw mut slots_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -8319,6 +8546,7 @@ impl TqCoverageInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -8330,6 +8558,7 @@ impl TqCoverageInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -8341,6 +8570,7 @@ impl TqCoverageInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut slots_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -8498,6 +8728,7 @@ impl TqStackFrameInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -8916,6 +9147,7 @@ impl TqDescriptorArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfAllDescriptorsAddress(this),
@@ -8933,6 +9165,7 @@ impl TqDescriptorArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfDescriptorsAddress(this),
@@ -8950,6 +9183,7 @@ impl TqDescriptorArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -8984,6 +9218,7 @@ impl TqDescriptorArray {
         let mut number_of_all_descriptors_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_all_descriptors_struct_field_list =
             rt::guard(&raw mut number_of_all_descriptors_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<26>(
@@ -8999,6 +9234,7 @@ impl TqDescriptorArray {
         );
         let mut number_of_descriptors_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_descriptors_struct_field_list = rt::guard(&raw mut number_of_descriptors_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
@@ -9014,6 +9250,7 @@ impl TqDescriptorArray {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -9025,6 +9262,7 @@ impl TqDescriptorArray {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -9210,6 +9448,7 @@ impl TqFeedbackCell {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetDispatchHandleAddress(this),
@@ -9227,6 +9466,7 @@ impl TqFeedbackCell {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInterruptBudgetAddress(this),
@@ -9260,6 +9500,7 @@ impl TqFeedbackCell {
         );
         let mut dispatch_handle_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _dispatch_handle_struct_field_list = rt::guard(&raw mut dispatch_handle_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -9275,6 +9516,7 @@ impl TqFeedbackCell {
         );
         let mut interrupt_budget_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _interrupt_budget_struct_field_list = rt::guard(&raw mut interrupt_budget_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -9388,6 +9630,7 @@ impl TqFeedbackVector {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -9402,6 +9645,7 @@ impl TqFeedbackVector {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInvocationCountAddress(this),
@@ -9419,6 +9663,7 @@ impl TqFeedbackVector {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInvocationCountBeforeStableAddress(this),
@@ -9436,6 +9681,7 @@ impl TqFeedbackVector {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetOsrStateAddress(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -9450,6 +9696,7 @@ impl TqFeedbackVector {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u16>());
@@ -9534,6 +9781,7 @@ impl TqFeedbackVector {
         let _result = rt::guard(ret);
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -9549,6 +9797,7 @@ impl TqFeedbackVector {
         );
         let mut invocation_count_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _invocation_count_struct_field_list = rt::guard(&raw mut invocation_count_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -9565,6 +9814,7 @@ impl TqFeedbackVector {
         let mut invocation_count_before_stable_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _invocation_count_before_stable_struct_field_list =
             rt::guard(&raw mut invocation_count_before_stable_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<31>(
@@ -9580,6 +9830,7 @@ impl TqFeedbackVector {
         );
         let mut osr_state_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _osr_state_struct_field_list = rt::guard(&raw mut osr_state_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -9591,6 +9842,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<28>(
@@ -9602,6 +9854,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
@@ -9613,6 +9866,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut osr_state_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
@@ -9624,6 +9878,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -9639,6 +9894,7 @@ impl TqFeedbackVector {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -9650,6 +9906,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -9661,6 +9918,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<36>(
@@ -9672,6 +9930,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<36>(
@@ -9683,6 +9942,7 @@ impl TqFeedbackVector {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -9792,6 +10052,7 @@ impl TqFeedbackMetadata {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSlotCountAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -9806,6 +10067,7 @@ impl TqFeedbackMetadata {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCreateClosureSlotCountAddress(this),
@@ -9824,6 +10086,7 @@ impl TqFeedbackMetadata {
         let _result = rt::guard(ret);
         let mut slot_count_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _slot_count_struct_field_list = rt::guard(&raw mut slot_count_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -9840,6 +10103,7 @@ impl TqFeedbackMetadata {
         let mut create_closure_slot_count_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _create_closure_slot_count_struct_field_list =
             rt::guard(&raw mut create_closure_slot_count_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<26>(
@@ -9883,6 +10147,7 @@ impl TqTrustedFixedArrayBase {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -9898,6 +10163,7 @@ impl TqTrustedFixedArrayBase {
         let _result = rt::guard(ret);
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -10299,6 +10565,7 @@ impl TqArrayList {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCapacityAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -10313,6 +10580,7 @@ impl TqArrayList {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -10346,6 +10614,7 @@ impl TqArrayList {
         let _result = rt::guard(ret);
         let mut capacity_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _capacity_struct_field_list = rt::guard(&raw mut capacity_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -10361,6 +10630,7 @@ impl TqArrayList {
         );
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -10427,6 +10697,7 @@ impl TqTrustedByteArray {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetValuesAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -10448,6 +10719,7 @@ impl TqTrustedByteArray {
         let mut indexed_field_slice_values =
             TqDebugFieldSliceTrustedByteArrayValues(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_values.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<7>(
@@ -10498,6 +10770,7 @@ impl TqTrustedForeign {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetForeignAddressAddress(this),
@@ -10516,6 +10789,7 @@ impl TqTrustedForeign {
         let _result = rt::guard(ret);
         let mut foreign_address_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _foreign_address_struct_field_list = rt::guard(&raw mut foreign_address_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -10558,6 +10832,7 @@ impl TqUninitializedHeapNumber {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetValueAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -10573,6 +10848,7 @@ impl TqUninitializedHeapNumber {
         let _result = rt::guard(ret);
         let mut value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _value_struct_field_list = rt::guard(&raw mut value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -10635,6 +10911,7 @@ impl TqJSArrayBuffer {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetRawByteLengthAddress(this),
@@ -10652,6 +10929,7 @@ impl TqJSArrayBuffer {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetRawMaxByteLengthAddress(this),
@@ -10669,6 +10947,7 @@ impl TqJSArrayBuffer {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetBackingStoreAddress(this),
@@ -10686,6 +10965,7 @@ impl TqJSArrayBuffer {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetExtensionAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -10700,6 +10980,7 @@ impl TqJSArrayBuffer {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitFieldAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -10730,6 +11011,7 @@ impl TqJSArrayBuffer {
         );
         let mut raw_byte_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_byte_length_struct_field_list = rt::guard(&raw mut raw_byte_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -10745,6 +11027,7 @@ impl TqJSArrayBuffer {
         );
         let mut raw_max_byte_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _raw_max_byte_length_struct_field_list = rt::guard(&raw mut raw_max_byte_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
@@ -10760,6 +11043,7 @@ impl TqJSArrayBuffer {
         );
         let mut backing_store_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _backing_store_struct_field_list = rt::guard(&raw mut backing_store_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -10775,6 +11059,7 @@ impl TqJSArrayBuffer {
         );
         let mut extension_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _extension_struct_field_list = rt::guard(&raw mut extension_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -10790,6 +11075,7 @@ impl TqJSArrayBuffer {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -10801,6 +11087,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -10812,6 +11099,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -10823,6 +11111,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -10834,6 +11123,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -10845,6 +11135,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -10856,6 +11147,7 @@ impl TqJSArrayBuffer {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -10927,6 +11219,7 @@ impl TqJSDataViewOrRabGsabDataView {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetDataPointerAddress(this),
@@ -10945,6 +11238,7 @@ impl TqJSDataViewOrRabGsabDataView {
         let _result = rt::guard(ret);
         let mut data_pointer_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_pointer_struct_field_list = rt::guard(&raw mut data_pointer_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -11743,6 +12037,7 @@ impl TqJSDisposableStackBase {
         );
         let mut status_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _status_struct_field_list = rt::guard(&raw mut status_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -11754,6 +12049,7 @@ impl TqJSDisposableStackBase {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -11765,6 +12061,7 @@ impl TqJSDisposableStackBase {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -11776,6 +12073,7 @@ impl TqJSDisposableStackBase {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -11787,6 +12085,7 @@ impl TqJSDisposableStackBase {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut status_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -12563,6 +12862,7 @@ impl TqExtendedMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitFieldExAddress(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -12578,6 +12878,7 @@ impl TqExtendedMap {
         let _result = rt::guard(ret);
         let mut bit_field_ex_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_ex_struct_field_list = rt::guard(&raw mut bit_field_ex_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
@@ -12589,6 +12890,7 @@ impl TqExtendedMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_ex_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -12600,6 +12902,7 @@ impl TqExtendedMap {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -12642,6 +12945,7 @@ impl TqJSInterceptorMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -12657,6 +12961,7 @@ impl TqJSInterceptorMap {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetExtendedPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -12726,6 +13031,7 @@ impl TqJSInterceptorMap {
         let _result = rt::guard(ret);
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -12744,6 +13050,7 @@ impl TqJSInterceptorMap {
         let mut indexed_field_slice_extended_padding =
             TqDebugFieldSliceJSInterceptorMapExtendedPadding(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_extended_padding.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<17>(
@@ -13711,6 +14018,7 @@ impl TqJSExternalObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetValueAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -13726,6 +14034,7 @@ impl TqJSExternalObject {
         let _result = rt::guard(ret);
         let mut value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _value_struct_field_list = rt::guard(&raw mut value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -14246,6 +14555,7 @@ impl TqJSDate {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetValueAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -14373,6 +14683,7 @@ impl TqJSDate {
         let _result = rt::guard(ret);
         let mut value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _value_struct_field_list = rt::guard(&raw mut value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -14972,6 +15283,7 @@ impl TqJSRegExpStringIterator {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -14983,6 +15295,7 @@ impl TqJSRegExpStringIterator {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -14994,6 +15307,7 @@ impl TqJSRegExpStringIterator {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -15124,6 +15438,7 @@ impl TqRegExpData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetQuickCheckMaskAddress(this),
@@ -15141,6 +15456,7 @@ impl TqRegExpData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetQuickCheckValueAddress(this),
@@ -15159,6 +15475,7 @@ impl TqRegExpData {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetQuickCheckRejectBitsetAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u32>())),
@@ -15176,6 +15493,7 @@ impl TqRegExpData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetInternalFlagsAddress(this),
@@ -15269,6 +15587,7 @@ impl TqRegExpData {
         );
         let mut quick_check_mask_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _quick_check_mask_struct_field_list = rt::guard(&raw mut quick_check_mask_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<17>(
@@ -15284,6 +15603,7 @@ impl TqRegExpData {
         );
         let mut quick_check_value_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _quick_check_value_struct_field_list = rt::guard(&raw mut quick_check_value_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -15303,6 +15623,7 @@ impl TqRegExpData {
         let mut indexed_field_slice_quick_check_reject_bitset =
             TqDebugFieldSliceRegExpDataQuickCheckRejectBitset(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_quick_check_reject_bitset.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<26>(
@@ -15321,6 +15642,7 @@ impl TqRegExpData {
         }
         let mut internal_flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _internal_flags_struct_field_list = rt::guard(&raw mut internal_flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -15483,6 +15805,7 @@ impl TqIrRegExpData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLatin1CodeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -15497,6 +15820,7 @@ impl TqIrRegExpData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetUc16CodeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -15654,6 +15978,7 @@ impl TqIrRegExpData {
         );
         let mut latin1_code_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _latin1_code_struct_field_list = rt::guard(&raw mut latin1_code_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
@@ -15669,6 +15994,7 @@ impl TqIrRegExpData {
         );
         let mut uc16_code_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _uc16_code_struct_field_list = rt::guard(&raw mut uc16_code_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -15744,6 +16070,7 @@ impl TqIrRegExpData {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -15755,6 +16082,7 @@ impl TqIrRegExpData {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -15808,6 +16136,7 @@ impl TqRegExpDataWrapper {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -15823,6 +16152,7 @@ impl TqRegExpDataWrapper {
         let _result = rt::guard(ret);
         let mut data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_struct_field_list = rt::guard(&raw mut data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -15865,6 +16195,7 @@ impl TqJSRegExp {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -15894,6 +16225,7 @@ impl TqJSRegExp {
         let _result = rt::guard(ret);
         let mut data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_struct_field_list = rt::guard(&raw mut data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -16518,6 +16850,7 @@ impl TqJSFinalizationRegistry {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -16849,6 +17182,7 @@ impl TqRegExpBoilerplateDescription {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -16878,6 +17212,7 @@ impl TqRegExpBoilerplateDescription {
         let _result = rt::guard(ret);
         let mut data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_struct_field_list = rt::guard(&raw mut data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -16893,6 +17228,7 @@ impl TqRegExpBoilerplateDescription {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -16904,6 +17240,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -16915,6 +17252,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -16926,6 +17264,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -16937,6 +17276,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -16948,6 +17288,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -16959,6 +17300,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -16970,6 +17312,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -16981,6 +17324,7 @@ impl TqRegExpBoilerplateDescription {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -17414,6 +17758,7 @@ impl TqCppGCManagedBase {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCppGcWrapperAddress(this),
@@ -17432,6 +17777,7 @@ impl TqCppGCManagedBase {
         let _result = rt::guard(ret);
         let mut cpp_gc_wrapper_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _cpp_gc_wrapper_struct_field_list = rt::guard(&raw mut cpp_gc_wrapper_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -18415,6 +18761,7 @@ impl TqSmallOrderedHashSet {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfElementsAddress(this),
@@ -18432,6 +18779,7 @@ impl TqSmallOrderedHashSet {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfDeletedElementsAddress(this),
@@ -18449,6 +18797,7 @@ impl TqSmallOrderedHashSet {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfBucketsAddress(this),
@@ -18467,6 +18816,7 @@ impl TqSmallOrderedHashSet {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -18485,6 +18835,7 @@ impl TqSmallOrderedHashSet {
         let _result = rt::guard(ret);
         let mut number_of_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_elements_struct_field_list = rt::guard(&raw mut number_of_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -18501,6 +18852,7 @@ impl TqSmallOrderedHashSet {
         let mut number_of_deleted_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_deleted_elements_struct_field_list =
             rt::guard(&raw mut number_of_deleted_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
@@ -18516,6 +18868,7 @@ impl TqSmallOrderedHashSet {
         );
         let mut number_of_buckets_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_buckets_struct_field_list = rt::guard(&raw mut number_of_buckets_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -18534,6 +18887,7 @@ impl TqSmallOrderedHashSet {
         let mut indexed_field_slice_padding =
             TqDebugFieldSliceSmallOrderedHashSetPadding(accessor, (*this).base.base.base.address_);
         if indexed_field_slice_padding.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<8>(
@@ -18583,6 +18937,7 @@ impl TqSmallOrderedHashMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfElementsAddress(this),
@@ -18600,6 +18955,7 @@ impl TqSmallOrderedHashMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfDeletedElementsAddress(this),
@@ -18617,6 +18973,7 @@ impl TqSmallOrderedHashMap {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfBucketsAddress(this),
@@ -18635,6 +18992,7 @@ impl TqSmallOrderedHashMap {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -18653,6 +19011,7 @@ impl TqSmallOrderedHashMap {
         let _result = rt::guard(ret);
         let mut number_of_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_elements_struct_field_list = rt::guard(&raw mut number_of_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -18669,6 +19028,7 @@ impl TqSmallOrderedHashMap {
         let mut number_of_deleted_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_deleted_elements_struct_field_list =
             rt::guard(&raw mut number_of_deleted_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
@@ -18684,6 +19044,7 @@ impl TqSmallOrderedHashMap {
         );
         let mut number_of_buckets_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_buckets_struct_field_list = rt::guard(&raw mut number_of_buckets_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -18702,6 +19063,7 @@ impl TqSmallOrderedHashMap {
         let mut indexed_field_slice_padding =
             TqDebugFieldSliceSmallOrderedHashMapPadding(accessor, (*this).base.base.base.address_);
         if indexed_field_slice_padding.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<8>(
@@ -18751,6 +19113,7 @@ impl TqSmallOrderedNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetHashAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -18765,6 +19128,7 @@ impl TqSmallOrderedNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfElementsAddress(this),
@@ -18782,6 +19146,7 @@ impl TqSmallOrderedNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfDeletedElementsAddress(this),
@@ -18799,6 +19164,7 @@ impl TqSmallOrderedNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetNumberOfBucketsAddress(this),
@@ -18817,6 +19183,7 @@ impl TqSmallOrderedNameDictionary {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPadding1Address(this).wrapping_add(offset.wrapping_mul(size_of::<u8>())),
@@ -18835,6 +19202,7 @@ impl TqSmallOrderedNameDictionary {
         let _result = rt::guard(ret);
         let mut hash_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _hash_struct_field_list = rt::guard(&raw mut hash_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -18850,6 +19218,7 @@ impl TqSmallOrderedNameDictionary {
         );
         let mut number_of_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_elements_struct_field_list = rt::guard(&raw mut number_of_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<19>(
@@ -18866,6 +19235,7 @@ impl TqSmallOrderedNameDictionary {
         let mut number_of_deleted_elements_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_deleted_elements_struct_field_list =
             rt::guard(&raw mut number_of_deleted_elements_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
@@ -18881,6 +19251,7 @@ impl TqSmallOrderedNameDictionary {
         );
         let mut number_of_buckets_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _number_of_buckets_struct_field_list = rt::guard(&raw mut number_of_buckets_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -18899,6 +19270,7 @@ impl TqSmallOrderedNameDictionary {
         let mut indexed_field_slice_padding_1 =
             TqDebugFieldSliceSmallOrderedNameDictionaryPadding1(accessor, (*this).base.base.base.address_);
         if indexed_field_slice_padding_1.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<10>(
@@ -19752,6 +20124,7 @@ impl TqPropertyDescriptorObject {
         let _result = rt::guard(ret);
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -19763,6 +20136,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -19774,6 +20148,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -19785,6 +20160,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -19796,6 +20172,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -19807,6 +20184,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -19818,6 +20196,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -19829,6 +20208,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -19840,6 +20220,7 @@ impl TqPropertyDescriptorObject {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -20131,6 +20512,7 @@ impl TqPrototypeInfo {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bit_field_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -20692,6 +21074,7 @@ impl TqScript {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -20703,6 +21086,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -20714,6 +21098,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -20725,6 +21110,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -20736,6 +21122,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -20747,6 +21134,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -20758,6 +21146,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -20769,6 +21158,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -20780,6 +21170,7 @@ impl TqScript {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -20908,6 +21299,7 @@ impl TqPreparseData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetDataLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -20922,6 +21314,7 @@ impl TqPreparseData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetChildrenLengthAddress(this),
@@ -20940,6 +21333,7 @@ impl TqPreparseData {
         let _result = rt::guard(ret);
         let mut data_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_length_struct_field_list = rt::guard(&raw mut data_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
@@ -20955,6 +21349,7 @@ impl TqPreparseData {
         );
         let mut children_length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _children_length_struct_field_list = rt::guard(&raw mut children_length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<16>(
@@ -21089,6 +21484,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetTrustedFunctionDataAddress(this),
@@ -21171,6 +21567,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u16>());
@@ -21185,6 +21582,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetFormalParameterCountAddress(this),
@@ -21202,6 +21600,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetFunctionTokenOffsetAddress(this),
@@ -21219,6 +21618,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetExpectedNofPropertiesAddress(this),
@@ -21236,6 +21636,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlags2Address(this), &raw mut value as *mut rt::c_void, size_of::<u8>());
@@ -21250,6 +21651,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFlagsAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -21264,6 +21666,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetFunctionLiteralIdAddress(this),
@@ -21281,6 +21684,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetUniqueIdAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -21295,6 +21699,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetAgeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u16>());
@@ -21309,6 +21714,7 @@ impl TqSharedFunctionInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetFeedbackSlotAddress(this),
@@ -21327,6 +21733,7 @@ impl TqSharedFunctionInfo {
         let _result = rt::guard(ret);
         let mut trusted_function_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_function_data_struct_field_list = rt::guard(&raw mut trusted_function_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
@@ -21403,6 +21810,7 @@ impl TqSharedFunctionInfo {
         );
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -21418,6 +21826,7 @@ impl TqSharedFunctionInfo {
         );
         let mut formal_parameter_count_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _formal_parameter_count_struct_field_list = rt::guard(&raw mut formal_parameter_count_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
@@ -21433,6 +21842,7 @@ impl TqSharedFunctionInfo {
         );
         let mut function_token_offset_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _function_token_offset_struct_field_list = rt::guard(&raw mut function_token_offset_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<22>(
@@ -21448,6 +21858,7 @@ impl TqSharedFunctionInfo {
         );
         let mut expected_nof_properties_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _expected_nof_properties_struct_field_list = rt::guard(&raw mut expected_nof_properties_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<24>(
@@ -21463,6 +21874,7 @@ impl TqSharedFunctionInfo {
         );
         let mut flags2_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags2_struct_field_list = rt::guard(&raw mut flags2_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<30>(
@@ -21474,6 +21886,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<40>(
@@ -21485,6 +21898,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -21496,6 +21910,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<26>(
@@ -21507,6 +21922,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<24>(
@@ -21518,6 +21934,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags2_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
@@ -21529,6 +21946,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -21544,6 +21962,7 @@ impl TqSharedFunctionInfo {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -21555,6 +21974,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -21566,6 +21986,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -21577,6 +21998,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -21588,6 +22010,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -21599,6 +22022,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -21610,6 +22034,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -21621,6 +22046,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -21632,6 +22058,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
@@ -21643,6 +22070,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
@@ -21654,6 +22082,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -21665,6 +22094,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
@@ -21676,6 +22106,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<29>(
@@ -21687,6 +22118,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -21698,6 +22130,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -21709,6 +22142,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<38>(
@@ -21720,6 +22154,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -21731,6 +22166,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
@@ -21742,6 +22178,7 @@ impl TqSharedFunctionInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -21757,6 +22194,7 @@ impl TqSharedFunctionInfo {
         );
         let mut function_literal_id_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _function_literal_id_struct_field_list = rt::guard(&raw mut function_literal_id_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
@@ -21772,6 +22210,7 @@ impl TqSharedFunctionInfo {
         );
         let mut unique_id_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _unique_id_struct_field_list = rt::guard(&raw mut unique_id_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -21787,6 +22226,7 @@ impl TqSharedFunctionInfo {
         );
         let mut age_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _age_struct_field_list = rt::guard(&raw mut age_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -21802,6 +22242,7 @@ impl TqSharedFunctionInfo {
         );
         let mut feedback_slot_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _feedback_slot_struct_field_list = rt::guard(&raw mut feedback_slot_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -21919,6 +22360,7 @@ impl TqUncompiledData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetStartPositionAddress(this),
@@ -21936,6 +22378,7 @@ impl TqUncompiledData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<i32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetEndPositionAddress(this), &raw mut value as *mut rt::c_void, size_of::<i32>());
@@ -21966,6 +22409,7 @@ impl TqUncompiledData {
         );
         let mut start_position_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _start_position_struct_field_list = rt::guard(&raw mut start_position_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -21981,6 +22425,7 @@ impl TqUncompiledData {
         );
         let mut end_position_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _end_position_struct_field_list = rt::guard(&raw mut end_position_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -22120,6 +22565,7 @@ impl TqUncompiledDataWithoutPreparseDataWithJob {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetJobAddress(this), &raw mut value as *mut rt::c_void, size_of::<usize>());
@@ -22139,6 +22585,7 @@ impl TqUncompiledDataWithoutPreparseDataWithJob {
         let _result = rt::guard(ret);
         let mut job_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _job_struct_field_list = rt::guard(&raw mut job_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -22183,6 +22630,7 @@ impl TqUncompiledDataWithPreparseDataAndJob {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetJobAddress(this), &raw mut value as *mut rt::c_void, size_of::<usize>());
@@ -22198,6 +22646,7 @@ impl TqUncompiledDataWithPreparseDataAndJob {
         let _result = rt::guard(ret);
         let mut job_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _job_struct_field_list = rt::guard(&raw mut job_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -22795,6 +23244,7 @@ impl TqSourceTextModule {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -22806,6 +23256,7 @@ impl TqSourceTextModule {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -22935,6 +23386,7 @@ impl TqModuleRequest {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -22946,6 +23398,7 @@ impl TqModuleRequest {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
@@ -23326,6 +23779,7 @@ impl TqExternalString {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetResourceAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -23340,6 +23794,7 @@ impl TqExternalString {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetResourceDataAddress(this),
@@ -23358,6 +23813,7 @@ impl TqExternalString {
         let _result = rt::guard(ret);
         let mut resource_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _resource_struct_field_list = rt::guard(&raw mut resource_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -23373,6 +23829,7 @@ impl TqExternalString {
         );
         let mut resource_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _resource_data_struct_field_list = rt::guard(&raw mut resource_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<14>(
@@ -23529,6 +23986,7 @@ impl TqSeqOneByteString {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<i8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: i8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCharsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<i8>())),
@@ -23550,6 +24008,7 @@ impl TqSeqOneByteString {
         let mut indexed_field_slice_chars =
             TqDebugFieldSliceSeqOneByteStringChars(accessor, (*this).base.base.base.base.base.base.address_);
         if indexed_field_slice_chars.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
@@ -23603,6 +24062,7 @@ impl TqSeqTwoByteString {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCharsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u16>())),
@@ -23624,6 +24084,7 @@ impl TqSeqTwoByteString {
         let mut indexed_field_slice_chars =
             TqDebugFieldSliceSeqTwoByteStringChars(accessor, (*this).base.base.base.base.base.base.address_);
         if indexed_field_slice_chars.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<6>(
@@ -23978,6 +24439,7 @@ impl TqSwissNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetHashAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -23992,6 +24454,7 @@ impl TqSwissNameDictionary {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCapacityAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -24021,6 +24484,7 @@ impl TqSwissNameDictionary {
         let _result = rt::guard(ret);
         let mut hash_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _hash_struct_field_list = rt::guard(&raw mut hash_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -24036,6 +24500,7 @@ impl TqSwissNameDictionary {
         );
         let mut capacity_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _capacity_struct_field_list = rt::guard(&raw mut capacity_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -24694,6 +25159,7 @@ impl TqObjectTemplateInfo {
         );
         let mut data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _data_struct_field_list = rt::guard(&raw mut data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<23>(
@@ -24705,6 +25171,7 @@ impl TqObjectTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -24716,6 +25183,7 @@ impl TqObjectTemplateInfo {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut data_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -24858,6 +25326,7 @@ impl TqTurbofanBitsetType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitsetLowAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -24872,6 +25341,7 @@ impl TqTurbofanBitsetType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitsetHighAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -24887,6 +25357,7 @@ impl TqTurbofanBitsetType {
         let _result = rt::guard(ret);
         let mut bitset_low_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bitset_low_struct_field_list = rt::guard(&raw mut bitset_low_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<22>(
@@ -24898,6 +25369,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -24909,6 +25381,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -24920,6 +25393,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -24931,6 +25405,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -24942,6 +25417,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -24953,6 +25429,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -24964,6 +25441,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -24975,6 +25453,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -24986,6 +25465,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -24997,6 +25477,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -25008,6 +25489,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -25019,6 +25501,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<4>(
@@ -25030,6 +25513,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -25041,6 +25525,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -25052,6 +25537,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -25063,6 +25549,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -25074,6 +25561,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -25085,6 +25573,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -25096,6 +25585,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -25107,6 +25597,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -25118,6 +25609,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -25129,6 +25621,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -25140,6 +25633,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -25151,6 +25645,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -25162,6 +25657,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -25173,6 +25669,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -25184,6 +25681,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<25>(
@@ -25195,6 +25693,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -25206,6 +25705,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -25217,6 +25717,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -25228,6 +25729,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_low_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -25239,6 +25741,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<11>(
@@ -25254,6 +25757,7 @@ impl TqTurbofanBitsetType {
         );
         let mut bitset_high_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bitset_high_struct_field_list = rt::guard(&raw mut bitset_high_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -25265,6 +25769,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -25276,6 +25781,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -25287,6 +25793,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut bitset_high_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -25298,6 +25805,7 @@ impl TqTurbofanBitsetType {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
@@ -25426,6 +25934,7 @@ impl TqTurbofanRangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetMinAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -25440,6 +25949,7 @@ impl TqTurbofanRangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetMaxAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -25455,6 +25965,7 @@ impl TqTurbofanRangeType {
         let _result = rt::guard(ret);
         let mut min_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _min_struct_field_list = rt::guard(&raw mut min_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -25470,6 +25981,7 @@ impl TqTurbofanRangeType {
         );
         let mut max_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _max_struct_field_list = rt::guard(&raw mut max_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -25569,6 +26081,7 @@ impl TqTurbofanOtherNumberConstantType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetConstantAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -25584,6 +26097,7 @@ impl TqTurbofanOtherNumberConstantType {
         let _result = rt::guard(ret);
         let mut constant_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _constant_struct_field_list = rt::guard(&raw mut constant_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -25684,6 +26198,7 @@ impl TqTurboshaftWord32RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFromAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25698,6 +26213,7 @@ impl TqTurboshaftWord32RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetToAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25713,6 +26229,7 @@ impl TqTurboshaftWord32RangeType {
         let _result = rt::guard(ret);
         let mut from_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _from_struct_field_list = rt::guard(&raw mut from_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<5>(
@@ -25728,6 +26245,7 @@ impl TqTurboshaftWord32RangeType {
         );
         let mut to_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _to_struct_field_list = rt::guard(&raw mut to_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<3>(
@@ -25770,6 +26288,7 @@ impl TqTurboshaftWord32SetType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSetSizeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25785,6 +26304,7 @@ impl TqTurboshaftWord32SetType {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetElementsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u32>())),
@@ -25803,6 +26323,7 @@ impl TqTurboshaftWord32SetType {
         let _result = rt::guard(ret);
         let mut set_size_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _set_size_struct_field_list = rt::guard(&raw mut set_size_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -25821,6 +26342,7 @@ impl TqTurboshaftWord32SetType {
         let mut indexed_field_slice_elements =
             TqDebugFieldSliceTurboshaftWord32SetTypeElements(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_elements.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
@@ -25900,6 +26422,7 @@ impl TqTurboshaftWord64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFromHighAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25914,6 +26437,7 @@ impl TqTurboshaftWord64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetFromLowAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25928,6 +26452,7 @@ impl TqTurboshaftWord64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetToHighAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25942,6 +26467,7 @@ impl TqTurboshaftWord64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetToLowAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -25957,6 +26483,7 @@ impl TqTurboshaftWord64RangeType {
         let _result = rt::guard(ret);
         let mut from_high_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _from_high_struct_field_list = rt::guard(&raw mut from_high_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -25972,6 +26499,7 @@ impl TqTurboshaftWord64RangeType {
         );
         let mut from_low_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _from_low_struct_field_list = rt::guard(&raw mut from_low_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -25987,6 +26515,7 @@ impl TqTurboshaftWord64RangeType {
         );
         let mut to_high_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _to_high_struct_field_list = rt::guard(&raw mut to_high_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<8>(
@@ -26002,6 +26531,7 @@ impl TqTurboshaftWord64RangeType {
         );
         let mut to_low_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _to_low_struct_field_list = rt::guard(&raw mut to_low_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -26044,6 +26574,7 @@ impl TqTurboshaftWord64SetType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSetSizeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -26059,6 +26590,7 @@ impl TqTurboshaftWord64SetType {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetElementsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<u32>())),
@@ -26077,6 +26609,7 @@ impl TqTurboshaftWord64SetType {
         let _result = rt::guard(ret);
         let mut set_size_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _set_size_struct_field_list = rt::guard(&raw mut set_size_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -26095,6 +26628,7 @@ impl TqTurboshaftWord64SetType {
         let mut indexed_field_slice_elements =
             TqDebugFieldSliceTurboshaftWord64SetTypeElements(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_elements.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
@@ -26146,6 +26680,7 @@ impl TqTurboshaftFloat64Type {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetSpecialValuesAddress(this),
@@ -26164,6 +26699,7 @@ impl TqTurboshaftFloat64Type {
         let _result = rt::guard(ret);
         let mut special_values_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _special_values_struct_field_list = rt::guard(&raw mut special_values_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<4>(
@@ -26175,6 +26711,7 @@ impl TqTurboshaftFloat64Type {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -26186,6 +26723,7 @@ impl TqTurboshaftFloat64Type {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut special_values_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<7>(
@@ -26197,6 +26735,7 @@ impl TqTurboshaftFloat64Type {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -26239,6 +26778,7 @@ impl TqTurboshaftFloat64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetPaddingAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -26253,6 +26793,7 @@ impl TqTurboshaftFloat64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetMinAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -26267,6 +26808,7 @@ impl TqTurboshaftFloat64RangeType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetMaxAddress(this), &raw mut value as *mut rt::c_void, size_of::<f64>());
@@ -26282,6 +26824,7 @@ impl TqTurboshaftFloat64RangeType {
         let _result = rt::guard(ret);
         let mut _padding_struct_field_list = vector_unique_ptr_StructProperty::new();
         let __padding_struct_field_list = rt::guard(&raw mut _padding_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -26297,6 +26840,7 @@ impl TqTurboshaftFloat64RangeType {
         );
         let mut min_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _min_struct_field_list = rt::guard(&raw mut min_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -26312,6 +26856,7 @@ impl TqTurboshaftFloat64RangeType {
         );
         let mut max_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _max_struct_field_list = rt::guard(&raw mut max_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -26354,6 +26899,7 @@ impl TqTurboshaftFloat64SetType {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetSetSizeAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -26369,6 +26915,7 @@ impl TqTurboshaftFloat64SetType {
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
         offset: usize,
     ) -> Value<f64> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: f64 = 0.0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetElementsAddress(this).wrapping_add(offset.wrapping_mul(size_of::<f64>())),
@@ -26387,6 +26934,7 @@ impl TqTurboshaftFloat64SetType {
         let _result = rt::guard(ret);
         let mut set_size_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _set_size_struct_field_list = rt::guard(&raw mut set_size_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<9>(
@@ -26405,6 +26953,7 @@ impl TqTurboshaftFloat64SetType {
         let mut indexed_field_slice_elements =
             TqDebugFieldSliceTurboshaftFloat64SetTypeElements(accessor, (*this).base.base.base.base.address_);
         if indexed_field_slice_elements.validity == memory_access_result::kOk {
+            // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
             vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
                 ret,
                 &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32::<9>(
@@ -27406,6 +27955,7 @@ impl TqJSDateTimeFormat {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -27417,6 +27967,7 @@ impl TqJSDateTimeFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -27428,6 +27979,7 @@ impl TqJSDateTimeFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -27439,6 +27991,7 @@ impl TqJSDateTimeFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
@@ -27450,6 +28003,7 @@ impl TqJSDateTimeFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<31>(
@@ -27547,6 +28101,7 @@ impl TqJSDisplayNames {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -27558,6 +28113,7 @@ impl TqJSDisplayNames {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<9>(
@@ -27569,6 +28125,7 @@ impl TqJSDisplayNames {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<17>(
@@ -27685,6 +28242,7 @@ impl TqJSDurationFormat {
         let _result = rt::guard(ret);
         let mut style_flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _style_flags_struct_field_list = rt::guard(&raw mut style_flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -27696,6 +28254,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -27707,6 +28266,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -27718,6 +28278,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -27729,6 +28290,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<11>(
@@ -27740,6 +28302,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -27751,6 +28314,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -27762,6 +28326,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -27773,6 +28338,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -27784,6 +28350,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<19>(
@@ -27795,6 +28362,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -27806,6 +28374,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut style_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<10>(
@@ -27832,6 +28401,7 @@ impl TqJSDurationFormat {
         );
         let mut display_flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _display_flags_struct_field_list = rt::guard(&raw mut display_flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -27843,6 +28413,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<15>(
@@ -27854,6 +28425,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -27865,6 +28437,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<13>(
@@ -27876,6 +28449,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<14>(
@@ -27887,6 +28461,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -27898,6 +28473,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<16>(
@@ -27909,6 +28485,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -27920,6 +28497,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<21>(
@@ -27931,6 +28509,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<20>(
@@ -27942,6 +28521,7 @@ impl TqJSDurationFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut display_flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<18>(
@@ -28101,6 +28681,7 @@ impl TqJSListFormat {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<6>(
@@ -28112,6 +28693,7 @@ impl TqJSListFormat {
             ))
             .0,
         );
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -28398,6 +28980,7 @@ impl TqJSPluralRules {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<5>(
@@ -28574,6 +29157,7 @@ impl TqJSRelativeTimeFormat {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<8>(
@@ -28703,6 +29287,7 @@ impl TqJSSegmentIterator {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -29010,6 +29595,7 @@ impl TqJSSegmenter {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -29139,6 +29725,7 @@ impl TqJSSegments {
         );
         let mut flags_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _flags_struct_field_list = rt::guard(&raw mut flags_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_StructProperty::__Cr_push_back_T_73067(
             &raw mut flags_struct_field_list,
             &mut rt::scoped(make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref::<12>(
@@ -29716,6 +30303,7 @@ impl TqWasmImportData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<*const CanonicalSig> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: *const CanonicalSig = std::ptr::null::<CanonicalSig>();
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetSigAddress(this),
@@ -29733,6 +30321,7 @@ impl TqWasmImportData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetBitFieldAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -29809,6 +30398,7 @@ impl TqWasmImportData {
         );
         let mut sig_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _sig_struct_field_list = rt::guard(&raw mut sig_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -29824,6 +30414,7 @@ impl TqWasmImportData {
         );
         let mut bit_field_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _bit_field_struct_field_list = rt::guard(&raw mut bit_field_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<10>(
@@ -29866,6 +30457,7 @@ impl TqWasmInstanceObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetTrustedDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -29915,6 +30507,7 @@ impl TqWasmInstanceObject {
         let _result = rt::guard(ret);
         let mut trusted_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_data_struct_field_list = rt::guard(&raw mut trusted_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -30153,6 +30746,7 @@ impl TqWasmInternalFunction {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetCallTargetAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -30167,6 +30761,7 @@ impl TqWasmInternalFunction {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<*const CanonicalSig> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: *const CanonicalSig = std::ptr::null::<CanonicalSig>();
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetSigAddress(this),
@@ -30230,6 +30825,7 @@ impl TqWasmInternalFunction {
         );
         let mut call_target_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _call_target_struct_field_list = rt::guard(&raw mut call_target_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<12>(
@@ -30245,6 +30841,7 @@ impl TqWasmInternalFunction {
         );
         let mut sig_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _sig_struct_field_list = rt::guard(&raw mut sig_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<4>(
@@ -30489,6 +31086,7 @@ impl TqWasmExportedFunctionData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCWrapperCodeAddress(this),
@@ -30567,6 +31165,7 @@ impl TqWasmExportedFunctionData {
         );
         let mut c_wrapper_code_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _c_wrapper_code_struct_field_list = rt::guard(&raw mut c_wrapper_code_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -30672,6 +31271,7 @@ impl TqWasmResumeData {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetTrustedSuspenderAddress(this),
@@ -30704,6 +31304,7 @@ impl TqWasmResumeData {
         let _result = rt::guard(ret);
         let mut trusted_suspender_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_suspender_struct_field_list = rt::guard(&raw mut trusted_suspender_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<18>(
@@ -30761,6 +31362,7 @@ impl TqWasmSuspenderObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<usize> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: usize = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetStackAddress(this), &raw mut value as *mut rt::c_void, size_of::<usize>());
@@ -30832,6 +31434,7 @@ impl TqWasmSuspenderObject {
         let _result = rt::guard(ret);
         let mut stack_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _stack_struct_field_list = rt::guard(&raw mut stack_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -30991,6 +31594,7 @@ impl TqWasmStackObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetStackAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -31006,6 +31610,7 @@ impl TqWasmStackObject {
         let _result = rt::guard(ret);
         let mut stack_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _stack_struct_field_list = rt::guard(&raw mut stack_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<6>(
@@ -31256,6 +31861,7 @@ impl TqWasmTableObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetTrustedDispatchTableAddress(this),
@@ -31273,6 +31879,7 @@ impl TqWasmTableObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetTrustedDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -31287,6 +31894,7 @@ impl TqWasmTableObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: AddressType = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetAddressTypeAddress(this),
@@ -31304,6 +31912,7 @@ impl TqWasmTableObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingForAddressType0Address(this),
@@ -31321,6 +31930,7 @@ impl TqWasmTableObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingForAddressType1Address(this),
@@ -31399,6 +32009,7 @@ impl TqWasmTableObject {
         );
         let mut trusted_dispatch_table_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_dispatch_table_struct_field_list = rt::guard(&raw mut trusted_dispatch_table_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
@@ -31414,6 +32025,7 @@ impl TqWasmTableObject {
         );
         let mut trusted_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_data_struct_field_list = rt::guard(&raw mut trusted_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -31429,6 +32041,7 @@ impl TqWasmTableObject {
         );
         let mut address_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _address_type_struct_field_list = rt::guard(&raw mut address_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -31445,6 +32058,7 @@ impl TqWasmTableObject {
         let mut padding_for_address_type_0_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _padding_for_address_type_0_struct_field_list =
             rt::guard(&raw mut padding_for_address_type_0_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
@@ -31461,6 +32075,7 @@ impl TqWasmTableObject {
         let mut padding_for_address_type_1_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _padding_for_address_type_1_struct_field_list =
             rt::guard(&raw mut padding_for_address_type_1_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<27>(
@@ -31565,6 +32180,7 @@ impl TqWasmMemoryObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: AddressType = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetAddressTypeAddress(this),
@@ -31582,6 +32198,7 @@ impl TqWasmMemoryObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u8> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u8 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingForFlags0Address(this),
@@ -31599,6 +32216,7 @@ impl TqWasmMemoryObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u16> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u16 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetPaddingForFlags1Address(this),
@@ -31677,6 +32295,7 @@ impl TqWasmMemoryObject {
         );
         let mut address_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _address_type_struct_field_list = rt::guard(&raw mut address_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -31692,6 +32311,7 @@ impl TqWasmMemoryObject {
         );
         let mut padding_for_flags_0_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _padding_for_flags_0_struct_field_list = rt::guard(&raw mut padding_for_flags_0_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
@@ -31707,6 +32327,7 @@ impl TqWasmMemoryObject {
         );
         let mut padding_for_flags_1_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _padding_for_flags_1_struct_field_list = rt::guard(&raw mut padding_for_flags_1_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<20>(
@@ -31749,6 +32370,7 @@ impl TqWasmGlobalObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetTrustedDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -31820,6 +32442,7 @@ impl TqWasmGlobalObject {
         let _result = rt::guard(ret);
         let mut trusted_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_data_struct_field_list = rt::guard(&raw mut trusted_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -31953,6 +32576,7 @@ impl TqWasmTagObject {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetTrustedDataAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -31998,6 +32622,7 @@ impl TqWasmTagObject {
         );
         let mut trusted_data_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _trusted_data_struct_field_list = rt::guard(&raw mut trusted_data_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<13>(
@@ -32040,6 +32665,7 @@ impl TqWasmTypeInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCanonicalTypeAddress(this),
@@ -32057,6 +32683,7 @@ impl TqWasmTypeInfo {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult = rt::known(accessor)(
             Self::GetCanonicalElementTypeAddress(this),
@@ -32110,6 +32737,7 @@ impl TqWasmTypeInfo {
         let _result = rt::guard(ret);
         let mut canonical_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _canonical_type_struct_field_list = rt::guard(&raw mut canonical_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<15>(
@@ -32125,6 +32753,7 @@ impl TqWasmTypeInfo {
         );
         let mut canonical_element_type_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _canonical_element_type_struct_field_list = rt::guard(&raw mut canonical_element_type_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<23>(
@@ -32263,6 +32892,7 @@ impl TqWasmArray {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetLengthAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -32278,6 +32908,7 @@ impl TqWasmArray {
         let _result = rt::guard(ret);
         let mut length_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _length_struct_field_list = rt::guard(&raw mut length_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -32481,6 +33112,7 @@ impl TqWasmStringViewIter {
         this: *const Self,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> MemoryAccessResult>,
     ) -> Value<u32> {
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         let mut value: u32 = 0;
         let validity: MemoryAccessResult =
             rt::known(accessor)(Self::GetOffsetAddress(this), &raw mut value as *mut rt::c_void, size_of::<u32>());
@@ -32511,6 +33143,7 @@ impl TqWasmStringViewIter {
         );
         let mut offset_struct_field_list = vector_unique_ptr_StructProperty::new();
         let _offset_struct_field_list = rt::guard(&raw mut offset_struct_field_list);
+        // Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file
         vector_unique_ptr_ObjectProperty::__Cr_push_back_T_73067(
             ret,
             &mut rt::scoped(__Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b53a1::<7>(
@@ -32588,6 +33221,13 @@ impl TqWasmSuspendingObject {
 pub static TqHeapObject_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
     rt::TypeInfo::with_base(c"N2v88internal21debug_helper_internal12TqHeapObjectE", TqObject_TYPE_INFO.p()),
 );
+
+// Provides the ability to read object properties in
+// postmortem or remote scenarios, where the debuggee's
+// memory is not part of the current process's address
+// space and must be read using a callback function.
+
+// Unset a wingdi.h macro that causes conflicts.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

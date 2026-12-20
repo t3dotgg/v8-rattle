@@ -20,6 +20,11 @@ impl LoopUnrollingPhase {
         if LoopUnrollingAnalyzer::CanUnrollAtLeastOneLoop(analyzer) {
             Graph::set_loop_unrolling_analyzer(PipelineData::graph(data), analyzer);
             CopyingPhase_ace2::Run(data, temp_zone);
+            // When the CopyingPhase finishes, it calls SwapWithCompanion, which resets
+            // the current graph's LoopUnrollingAnalyzer (since the old input_graph is
+            // now somewhat out-dated).
+            // The LoopUnrollingAnalyzer should not be copied to the output_graph during
+            // CopyingPhase, since it's refering to the input_graph.
         }
     }
 }

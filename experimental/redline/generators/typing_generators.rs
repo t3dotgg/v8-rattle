@@ -39,6 +39,9 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapP
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
 
 impl ArgumentLists {
+    // --- helpers
+    // -------------------------------------------------------------------
+
     pub unsafe fn ctor(
         this: *mut Self,
         cg: *mut CodeGen,
@@ -72,6 +75,7 @@ impl ArgumentLists {
         core::mem::forget(_copy);
     }
 
+    /// The arguments for the next call.
     pub unsafe fn Next(ret: *mut __Cr_vector_Expression_ptr_1a37f, this: *mut Self, reuse_chance: f64) {
         let r = CodeGen::rng((*this).cg_);
         if vector_vector_Expression_ptr::empty(&raw const (*this).lists_)
@@ -97,6 +101,8 @@ impl ArgumentLists {
         );
     }
 
+    /// Arguments of other types than the first list, for a call that makes
+    /// the optimized code deoptimize. Empty if the first list is empty.
     pub unsafe fn OtherTypes(ret: *mut __Cr_vector_Expression_ptr_1a37f, this: *mut Self) {
         *ret = __Cr_vector_Expression_ptr_1a37f::new();
         let _result = rt::guard(ret);
@@ -134,6 +140,8 @@ pub static ArgumentLists_OtherTypes_kTypes: rt::Const<[JsType; 8]> = rt::Const::
     js_type::kFunction,
 ]);
 
+/// The type of an argument expression: the type of the visible variable
+/// that it names, or the guess for the expression.
 pub unsafe fn ArgumentType(ctx: *const GenContext, argument: *const Expression) -> JsType {
     let id = Node::As_const::<Identifier, { Identifier::kKind }>(argument as *const Node);
     if !id.is_null() {
@@ -171,9 +179,9 @@ pub unsafe fn start_kIterableMaxLength() {
     );
 }
 
-// `{[Symbol.iterator]: function() { let i = 0; return {next: function() {
-// return {done: i >= n, value: i++}; }}; }}`: a custom iterable with a
-// counter (Fuzzilli's IteratorGenerator, CodeGenerators.swift:3550).
+/// `{[Symbol.iterator]: function() { let i = 0; return {next: function() {
+/// return {done: i >= n, value: i++}; }}; }}`: a custom iterable with a
+/// counter (Fuzzilli's IteratorGenerator, CodeGenerators.swift:3550).
 pub unsafe fn CustomIterable(ctx: *mut GenContext, length: i32) -> *mut Expression {
     let t = GenContext::tree(ctx);
     let counter = Builder::FreshName(
@@ -336,7 +344,7 @@ pub unsafe fn CustomIterable(ctx: *mut GenContext, length: i32) -> *mut Expressi
                             },
                         ) as *mut Expression,
                         method,
-                        true,
+                        /* computed= */ true,
                     ) as *mut Node];
                     &raw const t_12
                 } as *const *mut Node,
@@ -347,6 +355,9 @@ pub unsafe fn CustomIterable(ctx: *mut GenContext, length: i32) -> *mut Expressi
     }
 }
 
+/// An iterable of any kind. It is a visible array, string, Map, Set or typed
+/// array, or an iterator over one of them. It can also be a new Map or Set,
+/// a generator object, or an object with a [Symbol.iterator] method.
 pub unsafe fn IterableSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -518,9 +529,9 @@ pub unsafe fn IterableSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Exp
 
 pub unsafe fn T(ctx: *mut GenContext) -> *mut Tree { GenContext::tree(ctx) }
 
-// A visible function, or a new function declaration (appended to `out`)
-// if none is visible and the depth allows one. nullptr if neither exists.
-// `*is_generator` tells if the function is a new generator function.
+/// A visible function, or a new function declaration (appended to `out`)
+/// if none is visible and the depth allows one. nullptr if neither exists.
+/// `*is_generator` tells if the function is a new generator function.
 pub unsafe fn ExistingOrNewFunction(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -562,6 +573,9 @@ pub unsafe fn ExistingOrNewFunction(
     Id(T(ctx), (*(*fn_).base_FunctionData.name).name)
 }
 
+// --- functions and JIT
+// ---------------------------------------------------------
+
 pub static kHotLoopIterations: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kHotLoopIterations() {
@@ -589,6 +603,10 @@ pub unsafe fn start_kHotLoopGuardChance() {
     Tunable::ctor(kHotLoopGuardChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.HotLoop.guard_chance".as_ptr(), __size_: 31, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that the call is in a try block whose handler ends the loop, so that an exception does not end the program".as_ptr(), __size_: 118, _of: std::marker::PhantomData });
 }
 
+/// Fuzzilli's ForceJITCompilationThroughLoopGenerator
+/// (V8CommonProfile.swift:142-151). A loop calls an existing function many
+/// times with the same arguments. The function then gets stable feedback,
+/// and the JIT tiers compile it without a %Optimize... call.
 pub unsafe fn GenHotLoop(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -696,8 +714,11 @@ pub unsafe fn GenHotLoop(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_
     true
 }
 
-// True if a variable that code may assign to is visible: Fuzzilli's
-// reassigning generators need one (they use randomJsVariable()).
+// --- destructuring
+// -------------------------------------------------------------
+
+/// True if a variable that code may assign to is visible: Fuzzilli's
+/// reassigning generators need one (they use randomJsVariable()).
 pub unsafe fn HasMutableVariable(ctx: *const GenContext) -> bool {
     for v in rt::each(
         vector_Variable::begin_const(&raw const (*ctx).visible).__i_,
@@ -727,9 +748,9 @@ pub unsafe fn HasMutableVariable(ctx: *const GenContext) -> bool {
     false
 }
 
-// A key for an object pattern: a property name of the environment. Names
-// like "Symbol.iterator" become computed keys, other names that are not
-// identifiers become string keys.
+/// A key for an object pattern: a property name of the environment. Names
+/// like "Symbol.iterator" become computed keys, other names that are not
+/// identifiers become string keys.
 pub unsafe fn PatternProperty(
     ctx: *mut GenContext,
     name: basic_string_view<i8, char_traits_i8>,
@@ -755,15 +776,15 @@ pub unsafe fn PatternProperty(
                 name.__Cr_substr_usize_usize_const_620df(7, usize::MAX),
             ) as *mut Expression,
             value,
-            true,
+            /* computed= */ true,
         );
     }
-    Prop_Expression_ptr(t, Str(t, name) as *mut Expression, value, false)
+    Prop_Expression_ptr(t, Str(t, name) as *mut Expression, value, /* computed= */ false)
 }
 
-// Names for the properties of an object pattern: the known keys of the
-// source first, if any (Fuzzilli's randomProperty()), then names of the
-// environment. No name is used twice.
+/// Names for the properties of an object pattern: the known keys of the
+/// source first, if any (Fuzzilli's randomProperty()), then names of the
+/// environment. No name is used twice.
 pub unsafe fn PatternKeys(
     ret: *mut vector_string_view,
     ctx: *mut GenContext,
@@ -937,6 +958,10 @@ pub unsafe fn start_kDestructuringAssignDefaultChance() {
     );
 }
 
+/// Fuzzilli's DestructArrayAndReassignGenerator and
+/// DestructObjectAndReassignGenerator (CodeGenerators.swift:2508, :2547).
+/// A destructuring assignment stores into existing variables and members:
+/// `[a, o.p, , ...r] = iterable;` or `({x: a, y: o[k], ...r} = obj);`.
 pub unsafe fn GenDestructuringAssign(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -987,7 +1012,7 @@ pub unsafe fn GenDestructuringAssign(
         {
             rt::local!(range_1, vector_string_view);
             PatternKeys(range_1, ctx, cg, source, count);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for key in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
                 __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
                     &raw mut (*object).properties,
@@ -1241,9 +1266,9 @@ pub unsafe fn start_kForOfPatternDefaultChance() {
     );
 }
 
-// A source whose elements an array pattern can destructure. Its elements
-// are iterable themselves: pairs of a Map or of entries(), arrays, or the
-// characters of a string.
+/// A source whose elements an array pattern can destructure. Its elements
+/// are iterable themselves: pairs of a Map or of entries(), arrays, or the
+/// characters of a string.
 pub unsafe fn PairsSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -1326,8 +1351,8 @@ pub unsafe fn PairsSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expres
     Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut rows)).0) as *mut Expression
 }
 
-// A source whose elements an object pattern can destructure: elements that
-// are not null or undefined.
+/// A source whose elements an object pattern can destructure: elements that
+/// are not null or undefined.
 pub unsafe fn ObjectsSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
     let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
@@ -1350,6 +1375,10 @@ pub unsafe fn ObjectsSource(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expr
     Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut objects)).0) as *mut Expression
 }
 
+/// Fuzzilli's ForOfWithArrayDestructLoop and ForOfWithObjectDestructLoop
+/// generators and their for-await versions (CodeGenerators.swift:2956-2974,
+/// :194-254). The head of a for-of (sometimes for-in) loop is a pattern: it
+/// declares new variables, or it assigns to existing variables and members.
 pub unsafe fn GenForOfPattern(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1396,7 +1425,7 @@ pub unsafe fn GenForOfPattern(
         {
             rt::local!(range_1, vector_string_view);
             PatternKeys(range_1, ctx, cg, source, count);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for key in rt::values(vector_string_view::begin(range_1).__i_, vector_string_view::end(range_1).__i_) {
                 __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
                     &raw mut (*p).properties,
@@ -1560,6 +1589,14 @@ impl GenForOfPattern_Lambda_506 {
     }
 }
 
+// --- scopes
+// ----------------------------------------------------------------------
+
+/// Fuzzilli's NamedVariableGenerator (CodeGenerators.swift:1650): let and
+/// const declarations over a small shared pool of names. At depth 0, there
+/// are also var declarations and implicit globals, and a declaration can
+/// shadow or redeclare a variable of the tree. Nested blocks do not shadow
+/// visible variables.
 pub unsafe fn GenSharedNameDecl(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1639,6 +1676,10 @@ pub unsafe fn start_kEvalCodeGuardChance() {
     );
 }
 
+/// Fuzzilli's EvalGenerator (CodeGenerators.swift:3318): eval of generated
+/// code. The generated statements are printed to a string. A direct eval
+/// sees the variables of its position. An indirect eval, `(0, eval)(s)`,
+/// runs the code in the global scope.
 pub unsafe fn GenEvalCode(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) -> bool {
     let r = GenContext::rng(ctx);
     let t = T(ctx);
@@ -1821,9 +1862,9 @@ pub unsafe fn start_kBuiltinReassignCallableChance() {
     );
 }
 
-// True if `name` refers to the global object at this position. Then no
-// variable and no binding of the tree has this name, and no scope is
-// dynamic.
+/// True if `name` refers to the global object at this position. Then no
+/// variable and no binding of the tree has this name, and no scope is
+/// dynamic.
 pub unsafe fn IsGlobalHere(ctx: *mut GenContext, name: basic_string_view<i8, char_traits_i8>) -> bool {
     for v in rt::each(
         vector_Variable::begin(&raw mut (*ctx).visible).__i_,
@@ -1847,6 +1888,11 @@ pub unsafe fn IsGlobalHere(ctx: *mut GenContext, name: basic_string_view<i8, cha
     true
 }
 
+/// Fuzzilli's BuiltinOverwriteGenerator (CodeGenerators.swift:1667): a
+/// global builtin binding gets a new value (`Intl = v`), and generated code
+/// runs with it. A try/finally block gives the global its old value back,
+/// so that the rest of the program still finds the builtin. The catch
+/// clause keeps an exception of the generated code inside the block.
 pub unsafe fn GenBuiltinReassign(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
@@ -1926,7 +1972,7 @@ pub unsafe fn GenBuiltinReassign(
         Random::SmallCount(r, Tunable::AsInt(kBuiltinReassignMaxStatements.p()), 0.5),
     );
     let _more = rt::guard(more);
-    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_539_c4e87(
+    __Cr_vector_Statement_ptr_35b77::__Cr_insert_T_T_T_542_c4e87(
         body,
         __wrap_iter::<*const *mut Statement>::new_T_56(__Cr_vector_Statement_ptr_35b77::end(body)),
         __Cr_vector_Statement_ptr_35b77::begin(more),
@@ -1987,6 +2033,8 @@ pub unsafe fn GenBuiltinReassign(
     true
 }
 
+/// Adds the generators of typing_generators.cc with `add` (name,
+/// description, weight, requirements, function).
 pub unsafe fn RegisterTypingGenerators(add: *const function_fn) {
     function_fn::call(
         add,
@@ -2038,12 +2086,12 @@ pub unsafe fn RegisterTypingGenerators(add: *const function_fn) {
     );
 }
 
-// The argument lists for the calls of one function in a JIT warm-up, after
-// Fuzzilli's chooseArgumentLists() (V8CommonProfile.swift:155-194). The
-// first call gets the first list. A later call reuses an earlier list with
-// a given probability, else it gets a new list. There are at most
-// `max_lists` lists. A reused list is a copy of the same expressions, so
-// that the function sees the same types again.
+/// The argument lists for the calls of one function in a JIT warm-up, after
+/// Fuzzilli's chooseArgumentLists() (V8CommonProfile.swift:155-194). The
+/// first call gets the first list. A later call reuses an earlier list with
+/// a given probability, else it gets a new list. There are at most
+/// `max_lists` lists. A reused list is a copy of the same expressions, so
+/// that the function sees the same types again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArgumentLists {

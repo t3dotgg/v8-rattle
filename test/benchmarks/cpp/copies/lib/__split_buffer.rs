@@ -33,6 +33,12 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_interna
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::BenchmarkRunner;
 
 impl __split_buffer_size_layout_e946 {
+    /// Relocates the objects in the range `[__first, __first + __n)` to the front of the buffer, then
+    /// swaps `__first`, `__n`, and `__capacity` with `__begin_`, `__size_`, and `__capacity_`,
+    /// respectively.
+    ///
+    /// Precondition: `__front_spare() == __n`.
+    /// Exceptions: This function has a strong exception guarantee.
     #[inline]
     pub unsafe fn __relocate_Run_ptr_ref(
         this: *mut Self,
@@ -54,6 +60,15 @@ impl __split_buffer_size_layout_e946 {
         (*this).__front_cap_ = (*this).__begin_;
     }
 
+    /// Relocates the objects in the range `[__first, __pivot)` to the front of the buffer, the
+    /// objects in `[__pivot, __first + __n)` to the back of the buffer, then swaps `__first`, `__n`,
+    /// and `__capacity` with `__begin_`, `__size_`, and `__capacity_`, respectively.
+    ///
+    /// Preconditions:
+    ///   * `__front_spare() == __pivot - __first`
+    ///   * `__back_spare() == __last - __pivot`
+    /// Exceptions: This function has a strong exception guarantee if `__first == __pivot` or
+    /// `__first + __n == __pivot`.
     #[inline]
     pub unsafe fn __relocate_with_pivot_Run_ptr(
         this: *mut Self,
@@ -74,7 +89,7 @@ impl __split_buffer_size_layout_e946 {
         );
         let relocated_so_far: isize = rt::ptr_diff(last, __pivot);
         (*this).__size_ = (*this).__size_.wrapping_add(relocated_so_far as usize);
-        *__n = (*__n).wrapping_sub(relocated_so_far as usize);
+        *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_allocator_Run_Run_ptr(
             this as *mut allocator<BenchmarkReporter_Run>,
@@ -84,7 +99,7 @@ impl __split_buffer_size_layout_e946 {
         );
         (*this).__begin_ = new_begin;
         (*this).__size_ = (*this).__size_.wrapping_add(*__n);
-        *__n = 0;
+        *__n = 0; // All the objects have been destroyed by relocating them.
         Self::__swap_layouts(this, __first, __n, __capacity);
         (*this).__front_cap_ = (*this).__begin_;
         result
@@ -163,89 +178,89 @@ impl __split_buffer_size_layout_47fd {
     }
 }
 
-// `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
-// the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
-// relocating its contents until it runs out of room. This characteristic sets it apart from
-// `std::vector`, which only holds spare capacity at its end. As such, `__split_buffer` is useful
-// for implementing both `std::vector` and `std::deque`.
-//
-// The sequence is stored as a contiguous chunk of memory delimited by the following "pointers" (`o` denotes
-// uninitialized memory and `x` denotes a valid object):
-//
-//     |oooooooooooooooooooxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxoooooooooooooooooooooooo|
-//      ^                  ^                                    ^                       ^
-//  __front_cap_        __begin_                              __end_               __back_cap_
-//
-// The range [__front_cap_, __begin_) contains uninitialized memory. It is referred to as the "front spare capacity".
-// The range [__begin_, __end_) contains valid objects. It is referred to as the "valid range".
-// The range [__end_, __back_cap_) contains uninitialized memory. It is referred to as the "back spare capacity".
-//
-// The layout of `__split_buffer` is determined by the `_Layout` template template parameter. This
-// `_Layout` allows the above pointers to be stored as different representations, such as integer
-// offsets. A layout class template must provide the following interface:
-//
-//    template<class _Tp, class _Allocator, class _Layout>
-//    class __layout {
-//    protected:
-//      using value_type                     = _Tp;
-//      using allocator_type                 = _Allocator;
-//      using __alloc_traits                 = allocator_traits<allocator_type>;
-//      using reference                      = value_type&;
-//      using const_reference                = const value_type&;
-//      using size_type                      = typename __alloc_traits::size_type;
-//      using difference_type                = typename __alloc_traits::difference_type;
-//      using pointer                        = typename __alloc_traits::pointer;
-//      using const_pointer                  = typename __alloc_traits::const_pointer;
-//      using iterator                       = pointer;
-//      using const_iterator                 = const_pointer;
-//      using __sentinel_type                = /* type that represents the layout's sentinel */;
-//
-//    public:
-//      __layout() = default;
-//      explicit __layout(const allocator_type&);
-//
-//      pointer __front_cap();
-//      const_pointer __front_cap() const;
-//
-//      pointer begin();
-//      const_pointer begin() const;
-//
-//      pointer end();
-//      pointer end() const;
-//
-//      size_type size() const;
-//      bool empty() const;
-//      size_type capacity() const;
-//
-//      allocator_type& __get_allocator();
-//      allocator_type const& __get_allocator() const;
-//
-//      __sentinel_type __raw_sentinel() const;
-//      __sentinel_type __raw_capacity() const;
-//
-//      void __set_data(pointer);
-//      void __set_valid_range(pointer __begin, pointer __end);
-//      void __set_valid_range(pointer __begin, size_type __size);
-//      void __set_sentinel(pointer __end);
-//      void __set_sentinel(size_type __size);
-//
-//      void __set_capacity(size_type __capacity);
-//      void __set_capacity(pointer __capacity);
-//
-//      size_type __front_spare() const;
-//      size_type __back_spare() const;
-//
-//      reference back();
-//      const_reference back() const;
-//
-//      template<class _OtherLayout>
-//      void __swap_without_allocator(_OtherLayout&);
-//      void swap(__layout&);
-//
-//      void __reset();
-//      void __copy_without_alloc(__layout const&);
-//    };
-//
+/// `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
+/// the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
+/// relocating its contents until it runs out of room. This characteristic sets it apart from
+/// `std::vector`, which only holds spare capacity at its end. As such, `__split_buffer` is useful
+/// for implementing both `std::vector` and `std::deque`.
+///
+/// The sequence is stored as a contiguous chunk of memory delimited by the following "pointers" (`o` denotes
+/// uninitialized memory and `x` denotes a valid object):
+///
+///     |oooooooooooooooooooxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxoooooooooooooooooooooooo|
+///      ^                  ^                                    ^                       ^
+///  __front_cap_        __begin_                              __end_               __back_cap_
+///
+/// The range [__front_cap_, __begin_) contains uninitialized memory. It is referred to as the "front spare capacity".
+/// The range [__begin_, __end_) contains valid objects. It is referred to as the "valid range".
+/// The range [__end_, __back_cap_) contains uninitialized memory. It is referred to as the "back spare capacity".
+///
+/// The layout of `__split_buffer` is determined by the `_Layout` template template parameter. This
+/// `_Layout` allows the above pointers to be stored as different representations, such as integer
+/// offsets. A layout class template must provide the following interface:
+///
+///    template<class _Tp, class _Allocator, class _Layout>
+///    class __layout {
+///    protected:
+///      using value_type                     = _Tp;
+///      using allocator_type                 = _Allocator;
+///      using __alloc_traits                 = allocator_traits<allocator_type>;
+///      using reference                      = value_type&;
+///      using const_reference                = const value_type&;
+///      using size_type                      = typename __alloc_traits::size_type;
+///      using difference_type                = typename __alloc_traits::difference_type;
+///      using pointer                        = typename __alloc_traits::pointer;
+///      using const_pointer                  = typename __alloc_traits::const_pointer;
+///      using iterator                       = pointer;
+///      using const_iterator                 = const_pointer;
+///      using __sentinel_type                = /* type that represents the layout's sentinel */;
+///
+///    public:
+///      __layout() = default;
+///      explicit __layout(const allocator_type&);
+///
+///      pointer __front_cap();
+///      const_pointer __front_cap() const;
+///
+///      pointer begin();
+///      const_pointer begin() const;
+///
+///      pointer end();
+///      pointer end() const;
+///
+///      size_type size() const;
+///      bool empty() const;
+///      size_type capacity() const;
+///
+///      allocator_type& __get_allocator();
+///      allocator_type const& __get_allocator() const;
+///
+///      __sentinel_type __raw_sentinel() const;
+///      __sentinel_type __raw_capacity() const;
+///
+///      void __set_data(pointer);
+///      void __set_valid_range(pointer __begin, pointer __end);
+///      void __set_valid_range(pointer __begin, size_type __size);
+///      void __set_sentinel(pointer __end);
+///      void __set_sentinel(size_type __size);
+///
+///      void __set_capacity(size_type __capacity);
+///      void __set_capacity(pointer __capacity);
+///
+///      size_type __front_spare() const;
+///      size_type __back_spare() const;
+///
+///      reference back();
+///      const_reference back() const;
+///
+///      template<class _OtherLayout>
+///      void __swap_without_allocator(_OtherLayout&);
+///      void swap(__layout&);
+///
+///      void __reset();
+///      void __copy_without_alloc(__layout const&);
+///    };
+///
 impl rt::Destroy for __Cr___split_buffer_03b59<BenchmarkReporter_Run> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<BenchmarkReporter_Run>) {
@@ -320,7 +335,7 @@ impl __Cr___split_buffer_03b59<BenchmarkReporter_Run> {
             __split_buffer_size_layout_e946::end(this as *mut __split_buffer_size_layout_e946),
             __n,
         );
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
             allocator_traits::<allocator<BenchmarkReporter_Run>>::__Cr_construct_Run_Run_ref_0_allocator_Run_ref_Run_ptr_Run_ref_361_66bf0(*__split_buffer_size_layout_e946::__get_allocator(this as *mut __split_buffer_size_layout_e946), tx.__pos_, __first.op_deref());
             tx.__pos_ = tx.__pos_.add(1);
@@ -607,11 +622,11 @@ impl rt::Destroy for __split_buffer_f64_6d1d__ConstructTransaction {
 }
 
 impl __Cr___split_buffer_03b59<f64> {
-    //  Default constructs __n objects starting at `end()`
-    //  throws if construction throws
-    //  Precondition:  __n > 0
-    //  Precondition:  size() + __n <= capacity()
-    //  Postcondition:  size() == size() + __n
+    ///  Default constructs __n objects starting at `end()`
+    ///  throws if construction throws
+    ///  Precondition:  __n > 0
+    ///  Precondition:  size() + __n <= capacity()
+    ///  Postcondition:  size() == size() + __n
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_27c26(this: *mut Self, __n: usize) {
         let mut tx = __split_buffer_f64_6d1d__ConstructTransaction::new(
@@ -619,7 +634,7 @@ impl __Cr___split_buffer_03b59<f64> {
             __split_buffer_size_layout_67a5::end(this as *mut __split_buffer_size_layout_67a5),
             __n,
         );
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
             allocator_traits::<allocator<f64>>::construct_f64_0(
                 *__split_buffer_size_layout_67a5::__get_allocator(this as *mut __split_buffer_size_layout_67a5),

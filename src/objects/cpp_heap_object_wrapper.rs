@@ -23,7 +23,8 @@ use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
 
 impl CppHeapObjectWrapper {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn From(object: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>) -> Self {
         if IsCppHeapExternalObject_Tagged_HeapObject(object.base) {
@@ -134,8 +135,8 @@ impl CppHeapObjectWrapper {
     }
 }
 
-// Helper union that doesn't actually exist as type. Used to get and set the cpp
-// heap pointer for objects that are associated with one. Use by value.
+/// Helper union that doesn't actually exist as type. Used to get and set the cpp
+/// heap pointer for objects that are associated with one. Use by value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapObjectWrapper {

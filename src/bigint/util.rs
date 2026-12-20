@@ -4,7 +4,9 @@
 //
 // From src/bigint/util.h
 
-// Rounds up x to a multiple of y.
+// "Generic" helper functions (not specific to BigInts).
+
+/// Rounds up x to a multiple of y.
 #[inline]
 pub unsafe fn RoundUp(x: i32, y: i32) -> i32 { x.wrapping_add(y).wrapping_sub(1) & y.wrapping_neg() }
 

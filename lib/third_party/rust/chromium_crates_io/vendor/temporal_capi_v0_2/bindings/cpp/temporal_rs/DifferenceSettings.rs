@@ -39,6 +39,10 @@ impl temporal_rs_DifferenceSettings {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_DifferenceSettings {
+        // .largest_unit =
+        // .smallest_unit =
+        // .rounding_mode =
+        // .increment =
         capi_DifferenceSettings {
             largest_unit: if (*this).largest_unit.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 Unit_option {

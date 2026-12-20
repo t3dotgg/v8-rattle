@@ -172,7 +172,7 @@ impl CodeAssembler {
         ))
     }
 
-    // Call to a C function.
+    /// Call to a C function.
     #[inline]
     pub unsafe fn CallCFunction_b990(
         this: *mut Self,

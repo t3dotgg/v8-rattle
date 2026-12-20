@@ -4426,7 +4426,7 @@ impl MatcherCastImpl_a6ab_Impl {
         this
     }
 
-    // We delegate the matching logic to the source matcher.
+    /// We delegate the matching logic to the source matcher.
     #[inline]
     pub unsafe fn MatchAndExplain_TNode_Context_ref(
         this: *const Self,
@@ -5102,6 +5102,7 @@ impl MatcherCastImpl_Node_ptr_ref_8e49 {
 impl internal_MatcherBaseImpl_cad89<IsNaNMatcher> {
     #[inline]
     pub unsafe fn to_Matcher_f64_ref_f64_ref(ret: *mut Matcher<*const f64, f64>, this: Self) {
+        // NOLINT(runtime/explicit)
         Matcher::<*const f64, f64>::testing_ctor_MatcherInterface_f64_ref_ptr_f3dc0(
             ret,
             rt::new_at(
@@ -5114,6 +5115,7 @@ impl internal_MatcherBaseImpl_cad89<IsNaNMatcher> {
 
     #[inline]
     pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64, f64>, this: Self) {
+        // NOLINT(runtime/explicit)
         Matcher::<f64, f64>::testing_ctor_MatcherInterface_f64_ref_ptr_0f0d6(
             ret,
             rt::new_at(
@@ -5127,6 +5129,7 @@ impl internal_MatcherBaseImpl_cad89<IsNaNMatcher> {
 impl internal_MatcherBaseImpl_cad89<IsUndefinedMatcher> {
     #[inline]
     pub unsafe fn to_Matcher_Local_Value_ref_Local_Value_ref(ret: *mut Matcher_Local_Value_ref, this: Self) {
+        // NOLINT(runtime/explicit)
         Matcher_Local_Value_ref::ctor_MatcherInterface_Local_Value_ref_ptr(
             ret,
             rt::new_at(
@@ -5141,11 +5144,13 @@ impl internal_MatcherBaseImpl_cad89<IsUndefinedMatcher> {
 impl MatcherBaseImpl_BitEqMatcherP_f64 {
     #[inline]
     pub unsafe fn to_Matcher_f64_ref_f64_ref(ret: *mut Matcher<*const f64, f64>, this: *const Self) {
+        // NOLINT(runtime/explicit)
         Self::Apply_f64_ref_0(ret, this, integer_sequence_usize_0 { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64, f64>, this: *const Self) {
+        // NOLINT(runtime/explicit)
         Self::Apply_f64_0(ret, this, integer_sequence_usize_0 { _empty: 0 });
     }
 
@@ -5181,6 +5186,7 @@ impl MatcherBaseImpl_BitEqMatcherP_f64 {
 impl MatcherBaseImpl_BitEqMatcherP_f32 {
     #[inline]
     pub unsafe fn to_Matcher_f32_f32(ret: *mut Matcher<f32, f32>, this: *const Self) {
+        // NOLINT(runtime/explicit)
         Self::Apply_f32_0(ret, this, integer_sequence_usize_0 { _empty: 0 });
     }
 
@@ -5203,6 +5209,7 @@ impl internal_MatcherBaseImpl_30369<IsInt32MatcherP_i32, i32> {
         ret: *mut Matcher_Local_Value_ref,
         this: *const Self,
     ) {
+        // NOLINT(runtime/explicit)
         Self::internal_Apply_Local_Value_ref_0_integer_sequence_usize_0_const_543_c6bbb(
             ret,
             this,
@@ -5235,6 +5242,7 @@ impl internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr, *const i8> {
         ret: *mut Matcher_Local_Value_ref,
         this: *const Self,
     ) {
+        // NOLINT(runtime/explicit)
         Self::internal_Apply_Local_Value_ref_0_integer_sequence_usize_0_const_543_e8c34(
             ret,
             this,
@@ -5261,10 +5269,10 @@ impl internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr, *const i8> {
     }
 }
 
-// In order to be safe and clear, casting between different matcher
-// types is done explicitly via MatcherCast<T>(m), which takes a
-// matcher m and returns a Matcher<T>.  It compiles only when T can be
-// statically converted to the argument type of m.
+/// In order to be safe and clear, casting between different matcher
+/// types is done explicitly via MatcherCast<T>(m), which takes a
+/// matcher m and returns a Matcher<T>.  It compiles only when T can be
+/// statically converted to the argument type of m.
 #[inline]
 pub unsafe fn MatcherCast_i8_ptr_ref_9c9c(
     ret: *mut Matcher<*const *mut i8, *mut i8>,
@@ -5996,8 +6004,8 @@ pub unsafe fn MatcherCast_Node_ptr_ref_Node_ptr(ret: *mut Matcher<*const *mut No
     internal_MatcherCastImpl_81c93::<*const *mut Node, *mut Node>::Cast_Node_ptr_ref(ret, matcher);
 }
 
-// This overload handles polymorphic matchers and values only since
-// monomorphic matchers are handled by the next one.
+/// This overload handles polymorphic matchers and values only since
+/// monomorphic matchers are handled by the next one.
 #[inline]
 pub unsafe fn SafeMatcherCast_i8_ptr_ref_503f(
     ret: *mut Matcher<*const *mut i8, *mut i8>,
@@ -6589,16 +6597,16 @@ pub unsafe fn SafeMatcherCast_Node_ptr_ref_Node_ptr(
     MatcherCast_Node_ptr_ref_Node_ptr(ret, polymorphic_matcher_or_value);
 }
 
-// This overload handles monomorphic matchers.
-//
-// In general, if type T can be implicitly converted to type U, we can
-// safely convert a Matcher<U> to a Matcher<T> (i.e. Matcher is
-// contravariant): just keep a copy of the original Matcher<U>, convert the
-// argument from type T to U, and then pass it to the underlying Matcher<U>.
-// The only exception is when U is a non-const reference and T is not, as the
-// underlying Matcher<U> may be interested in the argument's address, which
-// cannot be preserved in the conversion from T to U (since a copy of the input
-// T argument would be required to provide a non-const reference U).
+/// This overload handles monomorphic matchers.
+///
+/// In general, if type T can be implicitly converted to type U, we can
+/// safely convert a Matcher<U> to a Matcher<T> (i.e. Matcher is
+/// contravariant): just keep a copy of the original Matcher<U>, convert the
+/// argument from type T to U, and then pass it to the underlying Matcher<U>.
+/// The only exception is when U is a non-const reference and T is not, as the
+/// underlying Matcher<U> may be interested in the argument's address, which
+/// cannot be preserved in the conversion from T to U (since a copy of the input
+/// T argument would be required to provide a non-const reference U).
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Context_ref_Node_ptr(
     ret: *mut Matcher_TNode_Context_ref,
@@ -6709,11 +6717,11 @@ pub unsafe fn SafeMatcherCast_Node_ptr_ref_Node_ptr_Matcher_Node_ptr_ref(
     MatcherCast_Node_ptr_ref_Matcher_Node_ptr(ret, matcher);
 }
 
-// Matches the value against the given matcher, prints the value and explains
-// the match result to the listener. Returns the match result.
-// 'listener' must not be NULL.
-// Value cannot be passed by const reference, because some matchers take a
-// non-const argument.
+/// Matches the value against the given matcher, prints the value and explains
+/// the match result to the listener. Returns the match result.
+/// 'listener' must not be NULL.
+/// Value cannot be passed by const reference, because some matchers take a
+/// non-const argument.
 pub unsafe fn MatchPrintAndExplain_const_i8_ptr_i8_ptr_ref(
     value: *const *mut i8,
     matcher: *const Matcher<*const *mut i8, *mut i8>,
@@ -7414,9 +7422,9 @@ pub unsafe fn MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(
 }
 
 impl TuplePrefix<1> {
-    // TuplePrefix<N>::Matches(matcher_tuple, value_tuple) returns true
-    // if and only if the first N fields of matcher_tuple matches
-    // the first N fields of value_tuple, respectively.
+    /// TuplePrefix<N>::Matches(matcher_tuple, value_tuple) returns true
+    /// if and only if the first N fields of matcher_tuple matches
+    /// the first N fields of value_tuple, respectively.
     #[inline]
     pub unsafe fn Matches_b2b4(matcher_tuple: *const tuple_6c30, value_tuple: *const tuple_122e) -> bool {
         TuplePrefix_0::Matches::<*const tuple_6c30, *const tuple_122e>(matcher_tuple, value_tuple)
@@ -7527,10 +7535,10 @@ impl TuplePrefix<1> {
         )
     }
 
-    // TuplePrefix<N>::ExplainMatchFailuresTo(matchers, values, os)
-    // describes failures in matching the first N fields of matchers
-    // against the first N fields of values.  If there is no failure,
-    // nothing will be streamed to os.
+    /// TuplePrefix<N>::ExplainMatchFailuresTo(matchers, values, os)
+    /// describes failures in matching the first N fields of matchers
+    /// against the first N fields of values.  If there is no failure,
+    /// nothing will be streamed to os.
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_b2fc(
         matchers: *const tuple_Matcher_EmbedderStackState,
@@ -9010,11 +9018,11 @@ impl TuplePrefix<4> {
     }
 }
 
-// TupleMatches(matcher_tuple, value_tuple) returns true if and only if
-// all matchers in matcher_tuple match the corresponding fields in
-// value_tuple.  It is a compiler error if matcher_tuple and
-// value_tuple have different number of fields or incompatible field
-// types.
+/// TupleMatches(matcher_tuple, value_tuple) returns true if and only if
+/// all matchers in matcher_tuple match the corresponding fields in
+/// value_tuple.  It is a compiler error if matcher_tuple and
+/// value_tuple have different number of fields or incompatible field
+/// types.
 pub unsafe fn TupleMatches_tuple_tuple(matcher_tuple: __Cr_tuple_ae173, value_tuple: __Cr_tuple_ae173) -> bool {
     // Makes sure that matcher_tuple and value_tuple have the same
     // number of fields.
@@ -9096,8 +9104,8 @@ pub unsafe fn TupleMatches_1cef(
     TuplePrefix::<2>::Matches_a01c(matcher_tuple, value_tuple)
 }
 
-// Describes failures in matching matchers against values.  If there
-// is no failure, nothing will be streamed to os.
+/// Describes failures in matching matchers against values.  If there
+/// is no failure, nothing will be streamed to os.
 pub unsafe fn ExplainMatchFailureTupleTo_3821(
     matchers: *const tuple_Matcher_EmbedderStackState,
     values: *const __Cr_tuple_39ed7<i32>,
@@ -9227,8 +9235,8 @@ pub unsafe fn ExplainMatchFailureTupleTo_5263(
 }
 
 impl TransformTupleValuesHelper_7e70 {
-    // For each member of tuple 't', taken in order, evaluates '*out++ = f(t)'.
-    // Returns the final value of 'out' in case the caller needs it.
+    /// For each member of tuple 't', taken in order, evaluates '*out++ = f(t)'.
+    /// Returns the final value of 'out' in case the caller needs it.
     #[inline]
     pub unsafe fn Run_CastAndAppendTransform_string_ref(
         f: CastAndAppendTransform<*const string>,
@@ -10996,9 +11004,9 @@ impl TransformTupleValuesHelper_tuple_Node_ptr_727d_IterateOverTuple_tuple_Node_
     }
 }
 
-// Successively invokes 'f(element)' on each element of the tuple 't',
-// appending each result to the 'out' iterator. Returns the final value
-// of 'out'.
+/// Successively invokes 'f(element)' on each element of the tuple 't',
+/// appending each result to the 'out' iterator. Returns the final value
+/// of 'out'.
 pub unsafe fn TransformTupleValues_fe69(
     f: CastAndAppendTransform<*const string>,
     t: *const __Cr_tuple_39ed7<*const i8>,
@@ -11159,8 +11167,8 @@ impl IsNullMatcher {
     pub unsafe fn MatchAndExplain_Node_ptr(self, p: *mut Node, p2: *mut MatchResultListener) -> bool { p.is_null() }
 }
 
-// String comparison for narrow or wide strings that can have embedded NUL
-// characters.
+/// String comparison for narrow or wide strings that can have embedded NUL
+/// characters.
 pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const string, s2: *const string) -> bool {
     // Are the heads equal?
     if !CaseInsensitiveCStringEquals(string::__Cr_c_str_const_e0295(s1), string::__Cr_c_str_const_e0295(s2)) {
@@ -11186,7 +11194,9 @@ pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const string, s2: *const s
     }
 }
 
-// Implements equality-based string matchers like StrEq, StrCaseNe, and etc.
+// String matchers.
+
+/// Implements equality-based string matchers like StrEq, StrCaseNe, and etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrEqualityMatcher_string {
@@ -11225,11 +11235,11 @@ impl StrEqualityMatcher_string {
         (*this).case_sensitive_ = case_sensitive;
     }
 
-    // Accepts pointer types, particularly:
-    //   const char*
-    //   char*
-    //   const wchar_t*
-    //   wchar_t*
+    /// Accepts pointer types, particularly:
+    ///   const char*
+    ///   char*
+    ///   const wchar_t*
+    ///   wchar_t*
     #[inline]
     pub unsafe fn MatchAndExplain_i8(this: *const Self, s: *mut i8, listener: *mut MatchResultListener) -> bool {
         if s.is_null() {
@@ -11242,10 +11252,10 @@ impl StrEqualityMatcher_string {
         }
     }
 
-    // Matches anything that can convert to StringType.
-    //
-    // This is a template, not just a plain function with const StringType&,
-    // because StringView has some interfering non-explicit constructors.
+    /// Matches anything that can convert to StringType.
+    ///
+    /// This is a template, not just a plain function with const StringType&,
+    /// because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
         rt::local!(s2, string);
@@ -11280,9 +11290,9 @@ impl StrEqualityMatcher_string {
     }
 }
 
-// Implements the polymorphic HasSubstr(substring) matcher, which
-// can be used as a Matcher<T> as long as T can be converted to a
-// string.
+/// Implements the polymorphic HasSubstr(substring) matcher, which
+/// can be used as a Matcher<T> as long as T can be converted to a
+/// string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HasSubstrMatcher_string {
@@ -11313,10 +11323,10 @@ impl HasSubstrMatcher_string {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, substring);
     }
 
-    // Matches anything that can convert to StringType.
-    //
-    // This is a template, not just a plain function with const StringType&,
-    // because StringView has some interfering non-explicit constructors.
+    /// Matches anything that can convert to StringType.
+    ///
+    /// This is a template, not just a plain function with const StringType&,
+    /// because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
         rt::temp!(t_1, string);
@@ -11324,7 +11334,7 @@ impl HasSubstrMatcher_string {
         string::find_string_ref(t_1.live(), &raw const (*this).substring_, 0) != usize::MAX
     }
 
-    // Describes what this matcher matches.
+    /// Describes what this matcher matches.
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"has substring ".as_ptr());
@@ -11338,9 +11348,9 @@ impl HasSubstrMatcher_string {
     }
 }
 
-// Implements the polymorphic StartsWith(substring) matcher, which
-// can be used as a Matcher<T> as long as T can be converted to a
-// string.
+/// Implements the polymorphic StartsWith(substring) matcher, which
+/// can be used as a Matcher<T> as long as T can be converted to a
+/// string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartsWithMatcher_string {
@@ -11371,10 +11381,10 @@ impl StartsWithMatcher_string {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, prefix);
     }
 
-    // Matches anything that can convert to StringType.
-    //
-    // This is a template, not just a plain function with const StringType&,
-    // because StringView has some interfering non-explicit constructors.
+    /// Matches anything that can convert to StringType.
+    ///
+    /// This is a template, not just a plain function with const StringType&,
+    /// because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
         rt::local!(s2, string);
@@ -11411,9 +11421,9 @@ impl StartsWithMatcher_string {
     }
 }
 
-// Implements the polymorphic EndsWith(substring) matcher, which
-// can be used as a Matcher<T> as long as T can be converted to a
-// string.
+/// Implements the polymorphic EndsWith(substring) matcher, which
+/// can be used as a Matcher<T> as long as T can be converted to a
+/// string.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EndsWithMatcher_string {
@@ -11444,10 +11454,10 @@ impl EndsWithMatcher_string {
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, suffix);
     }
 
-    // Matches anything that can convert to StringType.
-    //
-    // This is a template, not just a plain function with const StringType&,
-    // because StringView has some interfering non-explicit constructors.
+    /// Matches anything that can convert to StringType.
+    ///
+    /// This is a template, not just a plain function with const StringType&,
+    /// because StringView has some interfering non-explicit constructors.
     #[inline]
     pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
         rt::local!(s2, string);
@@ -11485,10 +11495,10 @@ impl EndsWithMatcher_string {
     }
 }
 
-// Implements the AllOf(m1, m2) matcher for a particular argument type
-// T. We do not nest it inside the BothOfMatcher class template, as
-// that will prevent different instantiations of BothOfMatcher from
-// sharing the same BothOfMatcherImpl<T> class.
+/// Implements the AllOf(m1, m2) matcher for a particular argument type
+/// T. We do not nest it inside the BothOfMatcher class template, as
+/// that will prevent different instantiations of BothOfMatcher from
+/// sharing the same BothOfMatcherImpl<T> class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllOfMatcherImpl_Node_ptr {
@@ -11662,7 +11672,7 @@ impl AllOfMatcherImpl_Node_ptr {
         success
     }
 
-    // Returns matcher description as a string.
+    /// Returns matcher description as a string.
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher<*mut Node, *mut Node>) {
         rt::local!(listener, StringMatchResultListener);
@@ -11676,10 +11686,10 @@ impl AllOfMatcherImpl_Node_ptr {
     }
 }
 
-// VariadicMatcher is used for the variadic implementation of
-// AllOf(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
-// CombiningMatcher<T> is used to recursively combine the provided matchers
-// (of type Args...).
+/// VariadicMatcher is used for the variadic implementation of
+/// AllOf(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
+/// CombiningMatcher<T> is used to recursively combine the provided matchers
+/// (of type Args...).
 impl rt::Destroy for VariadicMatcher_AllOfMatcherImpl_b64e {
     #[inline(always)]
     unsafe fn destroy(this: *mut VariadicMatcher_AllOfMatcherImpl_b64e) {
@@ -11704,9 +11714,9 @@ impl VariadicMatcher_AllOfMatcherImpl_b64e {
         }
     }
 
-    // This template type conversion operator allows an
-    // VariadicMatcher<Matcher1, Matcher2...> object to match any type that
-    // all of the provided matchers (Matcher1, Matcher2, ...) can match.
+    /// This template type conversion operator allows an
+    /// VariadicMatcher<Matcher1, Matcher2...> object to match any type that
+    /// all of the provided matchers (Matcher1, Matcher2, ...) can match.
     #[inline]
     pub unsafe fn to_Matcher_Node_ptr_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, this: *const Self) {
         let mut values = vector_Matcher_Node_ptr::new();
@@ -12077,10 +12087,10 @@ impl VariadicMatcher<*mut Node, __tuple_impl_cd0d> {
     }
 }
 
-// Implements the AnyOf(m1, m2) matcher for a particular argument type
-// T.  We do not nest it inside the AnyOfMatcher class template, as
-// that will prevent different instantiations of AnyOfMatcher from
-// sharing the same EitherOfMatcherImpl<T> class.
+/// Implements the AnyOf(m1, m2) matcher for a particular argument type
+/// T.  We do not nest it inside the AnyOfMatcher class template, as
+/// that will prevent different instantiations of AnyOfMatcher from
+/// sharing the same EitherOfMatcherImpl<T> class.
 pub static AnyOfMatcherImpl_i32_ref_VTABLE: rt::Const<(
     rt::VTable<AnyOfMatcherImpl_vtable<*const i32, Matcher_i32_ref>>,
 )> = rt::Const::new((rt::VTable {
@@ -12230,7 +12240,7 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
         false
     }
 
-    // Returns matcher description as a string.
+    /// Returns matcher description as a string.
     #[inline]
     pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_i32_ref) {
         rt::local!(listener, StringMatchResultListener);
@@ -12807,8 +12817,8 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
     }
 }
 
-// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
-// argument M must be a type that can be converted to a matcher.
+/// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
+/// argument M must be a type that can be converted to a matcher.
 impl rt::Destroy for PredicateFormatterFromMatcher<string> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<string>) {
@@ -12825,9 +12835,9 @@ impl PredicateFormatterFromMatcher<string> {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).matcher_, m);
     }
 
-    // This template () operator allows a PredicateFormatterFromMatcher
-    // object to act as a predicate-formatter suitable for using with
-    // Google Test's EXPECT_PRED_FORMAT1() macro.
+    /// This template () operator allows a PredicateFormatterFromMatcher
+    /// object to act as a predicate-formatter suitable for using with
+    /// Google Test's EXPECT_PRED_FORMAT1() macro.
     #[inline]
     pub unsafe fn internal_call_string_i8_ptr_string_ref_const_1693_75e63(
         ret: *mut AssertionResult,
@@ -19686,10 +19696,10 @@ impl PredicateFormatterFromMatcher<*mut Node> {
     }
 }
 
-// A helper function for converting a matcher to a predicate-formatter
-// without the user needing to explicitly write the type.  This is
-// used for implementing ASSERT_THAT() and EXPECT_THAT().
-// Implementation detail: 'matcher' is received by-value to force decaying.
+/// A helper function for converting a matcher to a predicate-formatter
+/// without the user needing to explicitly write the type.  This is
+/// used for implementing ASSERT_THAT() and EXPECT_THAT().
+/// Implementation detail: 'matcher' is received by-value to force decaying.
 #[inline]
 pub unsafe fn MakePredicateFormatterFromMatcher_string(
     ret: *mut PredicateFormatterFromMatcher<string>,
@@ -19805,34 +19815,34 @@ pub unsafe fn MakePredicateFormatterFromMatcher_0b89(
     };
 }
 
-// Implements the polymorphic floating point equality matcher, which matches
-// two float values using ULP-based approximation or, optionally, a
-// user-specified epsilon.  The template is meant to be instantiated with
-// FloatType being either float or double.
+/// Implements the polymorphic floating point equality matcher, which matches
+/// two float values using ULP-based approximation or, optionally, a
+/// user-specified epsilon.  The template is meant to be instantiated with
+/// FloatType being either float or double.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatingEqMatcher_f64 {
     pub expected_: f64,
     pub nan_eq_nan_: bool,
-    // max_abs_error will be used for value comparison when >= 0.
+    /// max_abs_error will be used for value comparison when >= 0.
     pub max_abs_error_: f64,
 }
 
 impl FloatingEqMatcher_f64 {
-    // Constructor for FloatingEqMatcher.
-    // The matcher's input will be compared with expected.  The matcher treats two
-    // NANs as equal if nan_eq_nan is true.  Otherwise, under IEEE standards,
-    // equality comparisons between NANs will always return false.  We specify a
-    // negative max_abs_error_ term to indicate that ULP-based approximation will
-    // be used for comparison.
+    /// Constructor for FloatingEqMatcher.
+    /// The matcher's input will be compared with expected.  The matcher treats two
+    /// NANs as equal if nan_eq_nan is true.  Otherwise, under IEEE standards,
+    /// equality comparisons between NANs will always return false.  We specify a
+    /// negative max_abs_error_ term to indicate that ULP-based approximation will
+    /// be used for comparison.
     #[inline]
     pub unsafe fn new(expected: f64, nan_eq_nan: bool) -> Self {
         Self { expected_: expected, nan_eq_nan_: nan_eq_nan, max_abs_error_: -1.0 }
     }
 
-    // The following 3 type conversion operators allow FloatEq(expected) and
-    // NanSensitiveFloatEq(expected) to be used as a Matcher<float>, a
-    // Matcher<const float&>, or a Matcher<float&>, but nothing else.
+    /// The following 3 type conversion operators allow FloatEq(expected) and
+    /// NanSensitiveFloatEq(expected) to be used as a Matcher<float>, a
+    /// Matcher<const float&>, or a Matcher<float&>, but nothing else.
     #[inline]
     pub unsafe fn to_Matcher_f64(ret: *mut Matcher<f64, f64>, this: *const Self) {
         MakeMatcher_f64(
@@ -19865,7 +19875,7 @@ impl FloatingEqMatcher_f64 {
     }
 }
 
-// Implements floating point equality matcher as a Matcher<T>.
+/// Implements floating point equality matcher as a Matcher<T>.
 pub static FloatingEqMatcher_f64_Impl_f64_ref_VTABLE: rt::Const<(
     rt::VTable<FloatingEqMatcher_Impl_vtable<*const f64>>,
 )> = rt::Const::new((rt::VTable {
@@ -20137,15 +20147,15 @@ impl FloatingEqMatcher_Impl<f64> {
     }
 }
 
-// Implements the Field() matcher for matching a field (i.e. member
-// variable) of an object.
+/// Implements the Field() matcher for matching a field (i.e. member
+/// variable) of an object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldMatcher_GCConfig_EmbedderStackState {
     pub field_: isize,
     pub matcher_: Matcher<*const EmbedderStackState, EmbedderStackState>,
-    // Contains either "whose given field " if the name of the field is unknown
-    // or "whose field `name_of_field` " if the name is known.
+    /// Contains either "whose given field " if the name of the field is unknown
+    /// or "whose field `name_of_field` " if the name is known.
     pub whose_field_: string,
 }
 
@@ -20240,7 +20250,7 @@ impl FieldMatcher_GCConfig_EmbedderStackState {
     }
 }
 
-// Holds the logic common to ContainsMatcherImpl and EachMatcherImpl.
+/// Holds the logic common to ContainsMatcherImpl and EachMatcherImpl.
 pub static QuantifierMatcherImpl_ZoneVector_Node_ptr_ref_VTABLE: rt::Const<(
     rt::VTable<QuantifierMatcherImpl_vtable<*const ZoneVector<*mut Node>>>,
 )> = rt::Const::new((rt::VTable {
@@ -20280,9 +20290,9 @@ impl QuantifierMatcherImpl<*const ZoneVector<*mut Node>> {
         SafeMatcherCast_Node_ptr_ref_Node_ptr(&raw mut (*this).inner_matcher_, inner_matcher);
     }
 
-    // Checks whether:
-    // * All elements in the container match, if all_elements_should_match.
-    // * Any element in the container matches, if !all_elements_should_match.
+    /// Checks whether:
+    /// * All elements in the container match, if all_elements_should_match.
+    /// * Any element in the container matches, if !all_elements_should_match.
     #[inline]
     pub unsafe fn MatchAndExplainImpl_ZoneVector_Node_ptr_ref(
         this: *const Self,
@@ -20403,8 +20413,8 @@ impl QuantifierMatcherImpl<*const Node_Uses> {
     }
 }
 
-// Implements Contains(element_matcher) for the given argument type Container.
-// Symmetric to EachMatcherImpl.
+/// Implements Contains(element_matcher) for the given argument type Container.
+/// Symmetric to EachMatcherImpl.
 pub static ContainsMatcherImpl_ZoneVector_Node_ptr_ref_VTABLE: rt::Const<(
     rt::VTable<ContainsMatcherImpl_vtable<*const ZoneVector<*mut Node>>>,
 )> = rt::Const::new((rt::VTable {
@@ -20441,7 +20451,7 @@ impl ContainsMatcherImpl<*const ZoneVector<*mut Node>> {
             &raw const ContainsMatcherImpl_ZoneVector_Node_ptr_ref_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    // Describes what this matcher does.
+    /// Describes what this matcher does.
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_b3599(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"contains at least one element that ".as_ptr());
@@ -20542,7 +20552,7 @@ impl ContainsMatcherImpl<*const Node_Uses> {
     }
 }
 
-// Implements polymorphic Contains(element_matcher).
+/// Implements polymorphic Contains(element_matcher).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainsMatcher_Node_ptr {
@@ -20558,6 +20568,7 @@ impl ContainsMatcher_Node_ptr {
         ret: *mut Matcher_ZoneVector_Node_ptr_ref,
         this: Self,
     ) {
+        // NOLINT
         let p_1 = rt::operator_new(size_of::<ContainsMatcherImpl<*const ZoneVector<*mut Node>>>())
             as *mut ContainsMatcherImpl<*const ZoneVector<*mut Node>>;
         ContainsMatcherImpl::<*const ZoneVector<*mut Node>>::internal_ctor_Node_ptr_Node_ptr_2929_0340d(
@@ -20572,6 +20583,7 @@ impl ContainsMatcher_Node_ptr {
 
     #[inline]
     pub unsafe fn to_Matcher_Uses_ref_Uses_ref(ret: *mut Matcher<*const Node_Uses, Node_Uses>, this: Self) {
+        // NOLINT
         let p_1 = rt::operator_new(size_of::<ContainsMatcherImpl<*const Node_Uses>>())
             as *mut ContainsMatcherImpl<*const Node_Uses>;
         ContainsMatcherImpl::<*const Node_Uses>::internal_ctor_Node_ptr_Node_ptr_2929_93346(p_1, this.inner_matcher_);
@@ -20579,7 +20591,7 @@ impl ContainsMatcher_Node_ptr {
     }
 }
 
-// Implements ElementsAre() and ElementsAreArray().
+/// Implements ElementsAre() and ElementsAreArray().
 pub static ElementsAreMatcherImpl_span_const_i32_ref_VTABLE: rt::Const<(
     rt::VTable<ElementsAreMatcherImpl_span_const_i32_ref_vtable>,
 )> = rt::Const::new((rt::VTable {
@@ -20607,8 +20619,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         MatcherInterface_span_const_i32_ref::testing_dtor_3bb50(this as *mut MatcherInterface_span_const_i32_ref);
     }
 
-    // Constructs the matcher from a sequence of element values or
-    // element matchers.
+    /// Constructs the matcher from a sequence of element values or
+    /// element matchers.
     #[inline]
     pub unsafe fn internal_ctor___wrap_iter_const_i32_ptr___wrap_iter_const_i32_ptr___wrap_iter_const_i32_9aec3(
         this: *mut Self,
@@ -20653,7 +20665,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         }
     }
 
-    // Describes what this matcher does.
+    /// Describes what this matcher does.
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_756ec(this: *const Self, os: *mut ostream) {
         if Self::count(this) == 0 {
@@ -20695,7 +20707,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         }
     }
 
-    // Describes what the negation of this matcher does.
+    /// Describes what the negation of this matcher does.
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_9b0fa(this: *const Self, os: *mut ostream) {
         if Self::count(this) == 0 {
@@ -20736,6 +20748,9 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         container: *const __Cr_span_af3c9<i32, *const i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -20750,7 +20765,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
         // mismatch.
         while !__Cr_op_eq_T_T_1f82b::<i32>(it, (*stl_container).__Cr_end_const_2c54d()) && exam_pos != Self::count(this)
         {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -20793,6 +20808,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
             __wrap_iter::<*const i32>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -21051,6 +21068,9 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         container: *const __Cr_span_af3c9<i32, *mut i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -21065,7 +21085,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         // mismatch.
         while !__Cr_op_eq_T_T_bc68b::<i32>(it, (*stl_container).__Cr_end_const_0c91f()) && exam_pos != Self::count(this)
         {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -21108,6 +21128,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
             __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -21336,6 +21358,9 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
         container: *const vector_i32,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -21349,7 +21374,7 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while !__Cr_op_eq_T_T_1f82b::<i32>(it, vector_i32::end_const(stl_container)) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -21392,6 +21417,8 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
             __wrap_iter::<*const i32>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -21624,6 +21651,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
         container: *const vector_string,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -21639,7 +21669,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
         while !__Cr_op_eq_T_T_1f82b::<string>(it, vector_string::end_const(stl_container))
             && exam_pos != Self::count(this)
         {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -21682,6 +21712,8 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
             __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -21944,6 +21976,9 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         container: *const vector_JsType,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -21958,7 +21993,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
         // mismatch.
         while !__Cr_op_eq_T_T_1f82b::<u8>(it, vector_JsType::end_const(stl_container)) && exam_pos != Self::count(this)
         {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -22001,6 +22036,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
             __wrap_iter::<*const u8>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -22239,6 +22276,9 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
         container: *const vector_u16,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -22252,7 +22292,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while !__Cr_op_eq_T_T_1f82b::<u16>(it, vector_u16::end_const(stl_container)) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -22295,6 +22335,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
             __wrap_iter::<*const u16>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -22532,6 +22574,9 @@ impl ElementsAreMatcherImpl_u32_array_ref {
         container: *const [u32; 4],
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -22547,7 +22592,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != NativeArray_u32::end(&raw const stl_container) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -22590,6 +22635,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
             it = it.add(1);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -22856,6 +22903,9 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
         container: *const base_Vector_d161b<i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -22869,7 +22919,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -22912,6 +22962,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
             it = it.add(1);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -23152,6 +23204,9 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
         container: *const base_Vector_02473<i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -23165,7 +23220,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -23208,6 +23263,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
             it = it.add(1);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -23456,6 +23513,9 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
         container: *const ZoneVector<*mut BasicBlock>,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -23469,7 +23529,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != ZoneVector::<*mut BasicBlock>::end_const(stl_container) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -23512,6 +23572,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
             it = it.add(1);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -23750,6 +23812,9 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
         container: *const BasicBlock,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -23763,7 +23828,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it != BasicBlock::end_const(stl_container) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -23806,6 +23871,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
             it = it.add(1);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -24070,6 +24137,9 @@ impl ElementsAreMatcherImpl_Inputs_ref {
         container: *const Node_Inputs,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -24083,7 +24153,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -24126,6 +24196,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
             Node_Inputs_const_iterator::op_inc(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -24370,6 +24442,9 @@ impl ElementsAreMatcherImpl_Uses_ref {
         container: *const Node_Uses,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -24383,7 +24458,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while it.op_ne((*stl_container).end()) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -24426,6 +24501,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
             Node_Uses_const_iterator::op_inc(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -24662,6 +24739,9 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
         container: *const BitMask_u32_16,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -24675,7 +24755,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
         while op_ne(it, (*stl_container).swiss_table_end_const_335d4()) && exam_pos != Self::count(this) {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -24718,6 +24798,8 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
             BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -24954,6 +25036,9 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
         container: *const BitMask_usize_8_3,
         listener: *mut MatchResultListener,
     ) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
         let listener_interested = MatchResultListener::IsInterested(listener);
         // explanations[i] is the explanation of the element at index i.
         rt::local!(explanations, vector_string);
@@ -24971,7 +25056,7 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
             (*stl_container).swiss_table_end_const_7247f(),
         ) && exam_pos != Self::count(this)
         {
-            let match_: bool;
+            let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
@@ -25014,6 +25099,8 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
             BitMask_usize_8_3::swiss_table_op_inc_8ec50(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
         // Find how many elements the actual container has.  We avoid
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
@@ -25131,8 +25218,8 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
     }
 }
 
-// Implements UnorderedElementsAre, UnorderedElementsAreArray, IsSubsetOf, and
-// IsSupersetOf.
+/// Implements UnorderedElementsAre, UnorderedElementsAreArray, IsSubsetOf, and
+/// IsSupersetOf.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
@@ -25212,7 +25299,7 @@ impl UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
         }
     }
 
-    // Describes what this matcher does.
+    /// Describes what this matcher does.
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         UnorderedElementsAreMatcherImplBase::DescribeToImpl(
@@ -25221,7 +25308,7 @@ impl UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
         );
     }
 
-    // Describes what the negation of this matcher does.
+    /// Describes what the negation of this matcher does.
     #[inline]
     pub unsafe fn DescribeNegationTo(this: *const Self, os: *mut ostream) {
         UnorderedElementsAreMatcherImplBase::DescribeNegationToImpl(
@@ -26561,7 +26648,7 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<*mut Node>> {
     }
 }
 
-// Implements UnorderedElementsAreArray(), IsSubsetOf(), and IsSupersetOf().
+/// Implements UnorderedElementsAreArray(), IsSubsetOf(), and IsSupersetOf().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnorderedElementsAreArrayMatcher_pair_const_UseCounterFeature_i32 {
@@ -26724,6 +26811,19 @@ pub unsafe fn ElementsAreArray_i32_3(ret: *mut ElementsAreArrayMatcher<i32>, arr
     ElementsAreArray_usize::<i32>(ret, array as *const i32, 3);
 }
 
+// UnorderedElementsAreArray(iterator_first, iterator_last)
+// UnorderedElementsAreArray(pointer, count)
+// UnorderedElementsAreArray(array)
+// UnorderedElementsAreArray(container)
+// UnorderedElementsAreArray({ e1, e2, ..., en })
+//
+// UnorderedElementsAreArray() verifies that a bijective mapping onto a
+// collection of matchers exists.
+//
+// The matchers can be specified as an array, a pointer and count, a container,
+// an initializer list, or an STL iterator range. In each of these cases, the
+// underlying matchers can be either values or matchers.
+
 #[inline]
 pub unsafe fn UnorderedElementsAreArray_0c67(
     ret: *mut UnorderedElementsAreArrayMatcher_pair_const_UseCounterFeature_i32,
@@ -26746,7 +26846,8 @@ pub unsafe fn UnorderedElementsAreArray_pair_const_UseCounterFeature_i32(
     UnorderedElementsAreArray_0c67(ret, xs.begin(), xs.end());
 }
 
-// Creates a matcher that matches any value of the given type T.
+/// A<T>() returns a matcher that matches any value of type T.
+/// Creates a matcher that matches any value of the given type T.
 #[inline]
 pub unsafe fn A_tuple_ref(ret: *mut Matcher<*const __Cr_tuple_ae173, __Cr_tuple_ae173>) {
     Matcher::<*const __Cr_tuple_ae173, __Cr_tuple_ae173>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_08a46(ret, unused__.p());
@@ -26833,10 +26934,10 @@ pub unsafe fn A_Local_Object(ret: *mut Matcher_Local_Object) {
     Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(ret, unused__.p());
 }
 
-// Creates a matcher that matches an object whose given field matches
-// 'matcher'.  For example,
-//   Field(&Foo::number, Ge(5))
-// matches a Foo object x if and only if x.number >= 5.
+/// Creates a matcher that matches an object whose given field matches
+/// 'matcher'.  For example,
+///   Field(&Foo::number, Ge(5))
+/// matches a Foo object x if and only if x.number >= 5.
 #[inline]
 pub unsafe fn Field_GCConfig_01c3(
     ret: *mut PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>,
@@ -26854,7 +26955,9 @@ pub unsafe fn Field_GCConfig_01c3(
     }
 }
 
-// Matches a string equal to str.
+// String matchers.
+
+/// Matches a string equal to str.
 pub unsafe fn StrEq_const_i8_ptr(ret: *mut PolymorphicMatcher<StrEqualityMatcher_string>, str_: *const i8) {
     {
         rt::temp!(t_2, string);
@@ -26872,8 +26975,8 @@ pub unsafe fn StrEq_const_i8_ptr(ret: *mut PolymorphicMatcher<StrEqualityMatcher
     }
 }
 
-// Creates a matcher that matches any string, std::string, or C string
-// that contains the given substring.
+/// Creates a matcher that matches any string, std::string, or C string
+/// that contains the given substring.
 pub unsafe fn HasSubstr_const_i8_ptr(ret: *mut PolymorphicMatcher<HasSubstrMatcher_string>, substring: *const i8) {
     {
         rt::temp!(t_2, string);
@@ -26898,7 +27001,7 @@ pub unsafe fn HasSubstr_string(ret: *mut PolymorphicMatcher<HasSubstrMatcher_str
     }
 }
 
-// Matches a string that starts with 'prefix' (case-sensitive).
+/// Matches a string that starts with 'prefix' (case-sensitive).
 pub unsafe fn StartsWith_i8_array(ret: *mut PolymorphicMatcher<StartsWithMatcher_string>, prefix: *const [i8; 37]) {
     {
         rt::temp!(t_2, string);
@@ -26910,6 +27013,37 @@ pub unsafe fn StartsWith_i8_array(ret: *mut PolymorphicMatcher<StartsWithMatcher
         MakePolymorphicMatcher_StartsWithMatcher_string(ret, t_1.live());
     }
 }
+
+// Matches an STL-style container or a native array that contains at
+// least one element matching the given value or matcher.
+//
+// Examples:
+//   ::std::set<int> page_ids;
+//   page_ids.insert(3);
+//   page_ids.insert(1);
+//   EXPECT_THAT(page_ids, Contains(1));
+//   EXPECT_THAT(page_ids, Contains(Gt(2)));
+//   EXPECT_THAT(page_ids, Not(Contains(4)));  // See below for Times(0)
+//
+//   ::std::map<int, size_t> page_lengths;
+//   page_lengths[1] = 100;
+//   EXPECT_THAT(page_lengths,
+//               Contains(::std::pair<const int, size_t>(1, 100)));
+//
+//   const char* user_ids[] = { "joe", "mike", "tom" };
+//   EXPECT_THAT(user_ids, Contains(Eq(::std::string("tom"))));
+//
+// The matcher supports a modifier `Times` that allows to check for arbitrary
+// occurrences including testing for absence with Times(0).
+//
+// Examples:
+//   ::std::vector<int> ids;
+//   ids.insert(1);
+//   ids.insert(1);
+//   ids.insert(3);
+//   EXPECT_THAT(ids, Contains(1).Times(2));      // 1 occurs 2 times
+//   EXPECT_THAT(ids, Contains(2).Times(0));      // 2 is not present
+//   EXPECT_THAT(ids, Contains(3).Times(Ge(1)));  // 3 occurs at least once
 
 #[inline]
 pub unsafe fn Contains_Node_ptr(matcher: *mut Node) -> ContainsMatcher_Node_ptr {
@@ -27053,7 +27187,7 @@ pub unsafe fn UnorderedElementsAre_Node_ptr(
     UnorderedElementsAreMatcher::<__Cr_tuple_39ed7<*mut Node>>::new(__Cr_make_tuple_T_1148_b019b::<*mut Node>(matchers))
 }
 
-// Define variadic matcher versions.
+/// Define variadic matcher versions.
 pub unsafe fn AllOf_Matcher_Node_ptr_6464(
     ret: *mut VariadicMatcher_AllOfMatcherImpl_b64e,
     matchers: *const Matcher<*mut Node, *mut Node>,

@@ -84,6 +84,9 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                 if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>(
                     cond,
                 ) {
+                    // 'if(x==0)' may be optimized to 'if(x)', we should take this into
+                    // consideration.
+
                     // The "false" destination will be inlined before the switch is emitted,
                     // so it should only contain pure operations.
                     if !Self::ContainsOnlyPureOps(
@@ -152,6 +155,27 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                     current_if_false = (*current_branch).if_false;
                     current_branch_hint = (*current_branch).hint;
                 }
+                // We can't just use `current_branch->hint` for every case. Consider:
+                //
+                //     if (a) { }
+                //     else if (b) { }
+                //     else if (likely(c)) { }
+                //     else if (d) { }
+                //     else { }
+                //
+                // The fact that `c` is Likely doesn't tell anything about the likelyness
+                // of `a` and `b` compared to `c`, which means that `c` shouldn't have the
+                // Likely hint in the switch. However, since `c` is likely here, it means
+                // that `d` and "default" are both unlikely, even in the switch.
+                //
+                // So, for the 1st case, we use `current_branch->hint`.
+                // Then, when we encounter a Likely hint, we mark all of the subsequent
+                // cases are Unlikely, but don't mark the current one as Likely. This is
+                // done with the `next_hint` variable, which is initially kNone, but
+                // because kFalse when we encounter a Likely branch.
+                // We never set `next_hint` as kTrue as it would only apply to subsequent
+                // cases and not to already-emitted cases. The only case that could thus
+                // have a kTrue annotation is the 1st one.
                 let mut hint = next_hint;
                 if SmallVector_Case_16::size(cases) == 0 {
                     // The 1st case gets its original hint.
@@ -244,8 +268,8 @@ impl IfElseCascadeToSwitchReducer_84c6 {
         true
     }
 
-    // Visits and emits {input_block} right now (ie, in the current block)
-    // until the one before the last operation is reached.
+    /// Visits and emits {input_block} right now (ie, in the current block)
+    /// until the one before the last operation is reached.
     #[inline]
     pub unsafe fn InlineAllOperationsWithoutLast(this: *mut Self, input_block: *const Block) {
         let mut all_ops =

@@ -15,7 +15,7 @@ use crate::src::objects::string::String_;
 use crate::src::objects::union::JSAny;
 
 impl Object {
-    // static
+    /// ES6 section 7.1.12 ToString
     #[inline]
     pub unsafe fn ToString_JSAny_DirectHandle(
         isolate: *mut Isolate,

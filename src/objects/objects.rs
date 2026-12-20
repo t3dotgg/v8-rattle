@@ -1129,22 +1129,36 @@ impl CastTraits_FieldType {
 }
 
 impl HeapObject {
+    /// Atomically reads a field using relaxed memory ordering. Can only be used
+    /// with integral types whose size is <= kTaggedSize (to guarantee alignment).
     #[inline]
     pub unsafe fn Relaxed_ReadField_u32(this: *const Self, offset: usize) -> u32 {
+        // Pointer compression causes types larger than kTaggedSize to be
+        // unaligned. Atomic loads must be aligned.
         AsAtomicImpl::<i32>::Relaxed_Load_i32(Self::field_address(this, offset) as *mut i32) as u32
     }
 
+    /// Atomically writes a field using relaxed memory ordering. Can only be used
+    /// with integral types whose size is <= kTaggedSize (to guarantee alignment).
     #[inline]
     pub unsafe fn Relaxed_WriteField_i16(this: *mut Self, offset: usize, value: i16) {
+        // Pointer compression causes types larger than kTaggedSize to be
+        // unaligned. Atomic stores must be aligned.
         AsAtomicImpl::<i16>::Relaxed_Store_i16(Self::field_address(this, offset) as *mut i16, value);
     }
 
     #[inline]
     pub unsafe fn Relaxed_WriteField_u32(this: *mut Self, offset: usize, value: u32) {
+        // Pointer compression causes types larger than kTaggedSize to be
+        // unaligned. Atomic stores must be aligned.
         AsAtomicImpl::<i32>::Relaxed_Store_i32(Self::field_address(this, offset) as *mut i32, value as i32);
     }
 }
 
+/// Returns true if obj is guaranteed to be a read-only object or a specific
+/// (small) Smi. If the method returns false, we need more checks for RO space
+/// objects or Smis. This can be used for a fast RO space/Smi check which are
+/// objects for e.g. GC than can be exlucded for processing.
 #[inline(always)]
 pub unsafe fn FastInReadOnlySpaceOrSmallSmi(obj: u32) -> bool {
     // The following assert ensures that the page size check covers all our static
@@ -1159,6 +1173,7 @@ pub unsafe fn FastInReadOnlySpaceOrSmallSmi(obj: u32) -> bool {
 
 #[inline(always)]
 pub unsafe fn FastInReadOnlySpaceOrSmallSmi_Tagged_MaybeObject(obj: Tagged_MaybeObject) -> bool {
+    // This check is only valid for objects in the main cage.
     FastInReadOnlySpaceOrSmallSmi(V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(obj.base.ptr()))
 }
 
@@ -1331,7 +1346,7 @@ pub unsafe fn IsStringSet(obj: Tagged_Object) -> bool {
 pub unsafe fn IsStringSet_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool { IsHashTable(obj) }
 
 impl Object {
-    // static
+    /// https://tc39.es/ecma262/#sec-isarray.  NOT to be confused with %_IsArray.
     #[inline(always)]
     pub unsafe fn IsArray(object: DirectHandle<Self>) -> Maybe<bool> {
         if IsSmi_Tagged_Object(object.internal_op_deref_const_1a7e3()) {
@@ -1386,7 +1401,7 @@ pub unsafe fn IsAccessCheckNeeded_Tagged_HeapObject(obj: Tagged_HeapObject) -> b
 }
 
 impl Object {
-    // static
+    /// ES6 section 7.1.5 ToIntegerOrInfinity
     #[inline]
     pub unsafe fn IntegerValue_Object_DirectHandle(isolate: *mut Isolate, mut input: DirectHandle<Self>) -> Maybe<f64> {
         if !Self::ConvertToNumber_DirectHandle(isolate, input).internal_To_T_const_289_76f8d::<Self>(&raw mut input) {
@@ -1427,7 +1442,8 @@ impl Object {
         )))
     }
 
-    // static
+    /// A part of SameValue which handles Number vs. Number case.
+    /// Treats NaN == NaN and +0 != -0.
     #[inline]
     pub unsafe fn SameNumberValue(value1: f64, value2: f64) -> bool {
         // Compare values bitwise, to cover -0 being different from 0 -- we'd need to
@@ -1444,7 +1460,6 @@ impl Object {
     }
 }
 
-// static
 #[inline(always)]
 pub unsafe fn IsNaN(obj: Tagged_Object) -> bool {
     IsHeapNumber(obj)
@@ -1454,7 +1469,6 @@ pub unsafe fn IsNaN(obj: Tagged_Object) -> bool {
         ))
 }
 
-// static
 #[inline(always)]
 pub unsafe fn IsMinusZero(obj: Tagged_Object) -> bool {
     IsHeapNumber(obj)
@@ -1465,7 +1479,6 @@ pub unsafe fn IsMinusZero(obj: Tagged_Object) -> bool {
 }
 
 impl Object {
-    // static
     #[inline]
     pub unsafe fn FilterKey(obj: Tagged_Object, filter: PropertyFilter) -> bool {
         if filter == PRIVATE_NAMES_ONLY {
@@ -1492,7 +1505,6 @@ impl Object {
         false
     }
 
-    // static
     #[inline]
     pub unsafe fn OptimalRepresentation(obj: Tagged_Object) -> Representation {
         if IsSmi_Tagged_Object(obj) {
@@ -1508,7 +1520,6 @@ impl Object {
         Representation::HeapObject()
     }
 
-    // static
     #[inline]
     pub unsafe fn OptimalElementsKind(obj: Tagged_Object) -> ElementsKind {
         if IsSmi_Tagged_Object(obj) {
@@ -1518,13 +1529,19 @@ impl Object {
         if IsHeapNumber_Tagged_HeapObject(heap_object) {
             return PACKED_DOUBLE_ELEMENTS;
         }
+        // if (IsUninitializedHole(heap_object)) {
+        //   return PACKED_SMI_ELEMENTS;
+        // }
+
         if IsUndefined_Tagged_HeapObject(heap_object) {
             return HOLEY_DOUBLE_ELEMENTS;
         }
         PACKED_ELEMENTS
     }
 
-    // static
+    /// If {allow_coercion} is true, then a Smi will be considered to fit
+    /// a Double representation, since it can be converted to a HeapNumber
+    /// and stored.
     #[inline]
     pub unsafe fn FitsRepresentation(obj: Tagged_Object, representation: Representation, allow_coercion: bool) -> bool {
         if representation.IsSmi() {
@@ -1539,7 +1556,22 @@ impl Object {
         true
     }
 
-    // static
+    // TODO(b/42203211): ToObject, ToString and other conversion methods are
+    // templatized by the handle type and by the object type, so that passing a
+    // Handle<T> is not ambiguous when T is a subtype of Object (it could be
+    // implicitly converted both to Handle<Object> and to DirectHandle<Object>).
+    // Here, T should be a subtype of Object, which is enforced by the last
+    // template argument and the similar restriction on Handle's constructor. When
+    // the migration to DirectHandle is complete, these functions can again accept
+    // simply a DirectHandle<Object>.
+
+    /// ES6 section 7.1.13 ToObject
+    /// Convert to a JSObject if needed.
+    /// native_context is used when creating wrapper object.
+    ///
+    /// Passing a non-null method_name allows us to give a more informative
+    /// error message for those cases where ToObject is being called on
+    /// the receiver of a built-in method.
     #[inline]
     pub unsafe fn ToObject_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -1589,7 +1621,7 @@ impl Object {
         ))
     }
 
-    // static
+    /// ES6 section 7.1.12 ToString
     #[inline]
     pub unsafe fn ToString<T: Copy>(isolate: *mut Isolate, input: Handle<T>) -> MaybeHandle<String_> {
         if IsString_Tagged_HeapObject(input.internal_op_deref_const_a21ff().base) {
@@ -1603,6 +1635,7 @@ impl Object {
         )
     }
 
+    /// ECMA-262 9.2.
     pub unsafe fn BooleanValue<IsolateT: Copy>(obj: Tagged_Object, isolate: *mut IsolateT) -> bool {
         if IsSmi_Tagged_Object(obj) {
             return Smi::ToInt(obj) != 0;
@@ -1614,6 +1647,7 @@ impl Object {
             return false;
         }
         if IsUndetectable(obj) {
+            // Undetectable object is false.
             return false;
         }
         if IsString(obj) {
@@ -1675,7 +1709,7 @@ impl Object {
         Self::ToObjectImpl(isolate, DirectHandle::<Self>::internal_new_T_674_84c5b::<JSAny>(object), method_name)
     }
 
-    // static
+    /// ES6 section 7.1.14 ToPropertyKey
     #[inline]
     pub unsafe fn ToName_DirectHandle(isolate: *mut Isolate, input: DirectHandle<Self>) -> MaybeDirectHandle<Name> {
         if IsName(input.internal_op_deref_const_1a7e3()) {
@@ -1697,7 +1731,7 @@ impl Object {
         Self::ConvertToName_Handle(isolate, input)
     }
 
-    // static
+    /// ES6 section 7.1.14 ToPropertyKey
     #[inline]
     pub unsafe fn ToPropertyKey_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -1714,7 +1748,7 @@ impl Object {
         Self::ConvertToPropertyKey_DirectHandle(isolate, value)
     }
 
-    // static
+    /// ES6 section 7.1.1 ToPrimitive
     #[inline]
     pub unsafe fn ToPrimitive_JSReceiver_DirectHandle(
         isolate: *mut Isolate,
@@ -1763,13 +1797,14 @@ impl Object {
         )
     }
 
-    // static
+    /// ES6 section 7.1.3 ToNumber
     #[inline]
     pub unsafe fn ToNumber_JSPrimitiveWrapper_Handle(
         isolate: *mut Isolate,
         input: Handle<JSPrimitiveWrapper>,
     ) -> MaybeHandle_Number {
         if IsNumber(Tagged_Object::new_TaggedImpl_1_usize(input.internal_op_deref_const_a21ff().base.base)) {
+            // Shortcut.
             return MaybeHandle_Number::new_T_39::<internal_Union_e13b5<Smi, HeapNumber>>(
                 internal_Cast_T_SourceLocation_520_d4b93::<JSPrimitiveWrapper, internal_Union_e13b5<Smi, HeapNumber>>(
                     input,
@@ -1792,6 +1827,7 @@ impl Object {
         input: DirectHandle<Self>,
     ) -> MaybeDirectHandle_Number {
         if IsNumber(input.internal_op_deref_const_1a7e3()) {
+            // Shortcut.
             return MaybeDirectHandle_Number::new_T_259::<internal_Union_e13b5<Smi, HeapNumber>>(
                 internal_Cast_T_SourceLocation_520_cef79::<Self, internal_Union_e13b5<Smi, HeapNumber>>(
                     input,
@@ -1808,6 +1844,7 @@ impl Object {
     #[inline]
     pub unsafe fn ToNumber_Object_Handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle_Number {
         if IsNumber(input.internal_op_deref_const_2e33d()) {
+            // Shortcut.
             return MaybeHandle_Number::new_T_39::<internal_Union_e13b5<Smi, HeapNumber>>(
                 internal_Cast_T_SourceLocation_520_d4b93::<Self, internal_Union_e13b5<Smi, HeapNumber>>(
                     input,
@@ -1821,13 +1858,13 @@ impl Object {
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn ToNumeric_Object_DirectHandle(
         isolate: *mut Isolate,
         input: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Self> {
         if IsNumber(input.internal_op_deref_const_1a7e3()) || IsBigInt(input.internal_op_deref_const_1a7e3()) {
+            // Shortcut.
             return MaybeDirectHandle::<Self>::new_T_259::<Self>(input);
         }
         MaybeDirectHandle::<Self>::new_T_267::<Numeric>(Self::ConvertToNumeric_DirectHandle(
@@ -1839,6 +1876,7 @@ impl Object {
     #[inline]
     pub unsafe fn ToNumeric_Object_Handle(isolate: *mut Isolate, input: Handle<Self>) -> MaybeHandle<Self> {
         if IsNumber(input.internal_op_deref_const_2e33d()) || IsBigInt(input.internal_op_deref_const_2e33d()) {
+            // Shortcut.
             return MaybeHandle::<Self>::new_T_39::<Self>(input);
         }
         MaybeHandle::<Self>::new_T_47::<Numeric>(Self::ConvertToNumeric_Handle(
@@ -1847,7 +1885,7 @@ impl Object {
         ))
     }
 
-    // static
+    /// ES6 section 7.1.4 ToInteger
     #[inline]
     pub unsafe fn ToInteger_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -1865,7 +1903,7 @@ impl Object {
         )
     }
 
-    // static
+    /// ES6 section 7.1.5 ToInt32
     #[inline]
     pub unsafe fn ToInt32_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -1897,7 +1935,7 @@ impl Object {
         )
     }
 
-    // static
+    /// ES6 section 7.1.6 ToUint32
     #[inline]
     pub unsafe fn ToUint32_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -1968,7 +2006,7 @@ impl Object {
         )
     }
 
-    // static
+    /// ES6 section 7.1.15 ToLength
     #[inline]
     pub unsafe fn ToLength(isolate: *mut Isolate, input: DirectHandle<Self>) -> MaybeHandle<Self> {
         if IsSmi_Tagged_Object(input.internal_op_deref_const_1a7e3()) {
@@ -1978,7 +2016,7 @@ impl Object {
         MaybeHandle::<Self>::new_T_47::<internal_Union_e13b5<Smi, HeapNumber>>(Self::ConvertToLength(isolate, input))
     }
 
-    // static
+    /// ES6 section 7.1.17 ToIndex
     #[inline]
     pub unsafe fn ToIndex_Object_DirectHandle(
         isolate: *mut Isolate,
@@ -2019,7 +2057,12 @@ impl Object {
 }
 
 impl HeapObject {
-    // static
+    /// JSDispatchHandles.
+    ///
+    /// These are references to entries in the JSDispatchTable, which contain the
+    /// current code for a function.
+    ///
+    /// TODO(leszeks): Remove after JSFunction is ported to the new layout.
     #[inline]
     pub unsafe fn AllocateAndInstallJSDispatchHandle<ObjectType: Copy>(
         host: DirectHandle<ObjectType>,
@@ -2047,7 +2090,6 @@ impl HeapObject {
 }
 
 impl JSArray {
-    // static
     #[inline]
     pub unsafe fn MayHaveReadOnlyLength(js_array_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
         if DescriptorArray::number_of_descriptors(Map::instance_descriptors(js_array_map.op_arrow()).op_arrow()) == 0 {
@@ -2076,8 +2118,8 @@ pub unsafe fn IsSpecialReceiverInstanceType(instance_type: InstanceType) -> bool
     instance_type <= instance_types::LAST_SPECIAL_RECEIVER_TYPE
 }
 
-// This should be in objects/map-inl.h, but can't, because of a cyclic
-// dependency.
+/// This should be in objects/map-inl.h, but can't, because of a cyclic
+/// dependency.
 #[inline]
 pub unsafe fn IsSpecialReceiverMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
     let result = IsSpecialReceiverInstanceType(Map::instance_type(map.op_arrow()));
@@ -2089,14 +2131,19 @@ pub unsafe fn IsCustomElementsReceiverInstanceType(instance_type: InstanceType) 
     instance_type <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER
 }
 
-// This should be in objects/map-inl.h, but can't, because of a cyclic
-// dependency.
+/// This should be in objects/map-inl.h, but can't, because of a cyclic
+/// dependency.
 #[inline]
 pub unsafe fn IsCustomElementsReceiverMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
     IsCustomElementsReceiverInstanceType(Map::instance_type(map.op_arrow()))
 }
 
 impl HeapObject {
+    /// Return the write barrier mode for this. Callers of this function
+    /// must be able to present a reference to an DisallowGarbageCollection
+    /// object as a sign that they are not going to use this function
+    /// from code that allocates and thus invalidates the returned write
+    /// barrier mode.
     #[inline]
     pub unsafe fn GetWriteBarrierMode(
         ret: *mut WriteBarrierModeScope,
@@ -2106,7 +2153,6 @@ impl HeapObject {
         WriteBarrier::GetWriteBarrierModeForObject(ret, Tagged_HeapObject::new_HeapObject_ptr(this), promise);
     }
 
-    // static
     #[inline]
     pub unsafe fn RequiredAlignment_AllocationSpace(
         space: AllocationSpace,
@@ -2118,7 +2164,6 @@ impl HeapObject {
         )
     }
 
-    // static
     #[inline]
     pub unsafe fn RequiredAlignment(
         in_shared_space: StrongAlias<InSharedSpaceTag, bool>,
@@ -2134,6 +2179,7 @@ impl HeapObject {
                 || instance_type == instance_types::WASM_ARRAY_TYPE as i32
                 || instance_type == instance_types::WASM_CUSTOM_MAP_TYPE as i32
             {
+                // The map of a shared wasm object needs to be in the shared space.
                 return kDoubleAligned;
             }
         }
@@ -2147,7 +2193,7 @@ impl HeapObject {
 }
 
 impl Object {
-    // static
+    /// ES6 section 12.9 Relational Operators
     #[inline]
     pub unsafe fn GreaterThan(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> Maybe<bool> {
         let result = Self::Compare(isolate, x, y);
@@ -2163,7 +2209,6 @@ impl Object {
         v8_Nothing_135_9b137()
     }
 
-    // static
     #[inline]
     pub unsafe fn GreaterThanOrEqual(
         isolate: *mut Isolate,
@@ -2185,7 +2230,6 @@ impl Object {
         v8_Nothing_135_9b137()
     }
 
-    // static
     #[inline]
     pub unsafe fn LessThan(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> Maybe<bool> {
         let result = Self::Compare(isolate, x, y);
@@ -2201,7 +2245,6 @@ impl Object {
         v8_Nothing_135_9b137()
     }
 
-    // static
     #[inline]
     pub unsafe fn LessThanOrEqual(isolate: *mut Isolate, x: DirectHandle<Self>, y: DirectHandle<Self>) -> Maybe<bool> {
         let result = Self::Compare(isolate, x, y);
@@ -2217,7 +2260,13 @@ impl Object {
         v8_Nothing_135_9b137()
     }
 
-    // static
+    /// Returns a non-SMI for JSReceivers, but returns the hash code forp
+    /// simple objects.  This avoids a double lookup in the cases where
+    /// we know we will add the hash to the JSReceiver if it does not
+    /// already exist.
+    ///
+    /// Despite its size, this needs to be inlined for performance
+    /// reasons.
     #[inline]
     pub unsafe fn GetSimpleHash(object: Tagged_Object) -> Tagged_Object {
         if IsSmi_Tagged_Object(object) {
@@ -2317,20 +2366,23 @@ impl Object {
         object
     }
 
-    // static
+    /// Returns the permanent hash code associated with this object. May return
+    /// undefined if not yet created.
     #[inline]
     pub unsafe fn GetHash(obj: Tagged_Object) -> Tagged_Object {
         let hash = Self::GetSimpleHash(obj);
         if IsSmi_Tagged_Object(hash) {
             return hash;
         }
+        // Make sure that we never cast internal objects to JSReceivers.
         rt::check!(IsJSReceiver(obj), V8_Fatal, c"IsJSReceiver(obj)");
         let receiver =
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(obj, SourceLocation::CurrentIfDebug());
         JSReceiver::GetIdentityHash(receiver.op_arrow())
     }
 
-    // static
+    /// Returns an equivalent value that's safe to share across Isolates if
+    /// possible. Acts as the identity function when value->IsShared().
     #[inline]
     pub unsafe fn Share_HeapObject_Handle(
         isolate: *mut Isolate,
@@ -2365,8 +2417,11 @@ impl Object {
         )
     }
 
-    // https://tc39.es/ecma262/#sec-canbeheldweakly
-    // static
+    /// Whether this Object can be held weakly, i.e. whether it can be used as a
+    /// key in WeakMap, as a key in WeakSet, as the target of a WeakRef, or as a
+    /// target or unregister token of a FinalizationRegistry.
+    /// https://tc39.es/ecma262/#sec-canbeheldweakly
+    /// static
     #[inline]
     pub unsafe fn CanBeHeldWeakly(obj: Tagged_Object) -> bool {
         if IsJSReceiver(obj) {
@@ -2402,8 +2457,8 @@ impl Relocatable {
     }
 }
 
-// Predictably converts HeapObject or Address to uint32 by calculating
-// offset of the address in respective MemoryChunk.
+/// Predictably converts HeapObject or Address to uint32 by calculating
+/// offset of the address in respective MemoryChunk.
 #[inline]
 pub unsafe fn ObjectAddressForHashing(object: usize) -> u32 { MemoryChunk::AddressToOffset(object) }
 
@@ -2478,6 +2533,7 @@ pub unsafe fn MakeEntryPair_DirectHandle_Object(
     ))
 }
 
+/// TODO(mythria): Move this to a better place.
 pub unsafe fn GetShouldThrow(isolate: *mut Isolate, should_throw: Maybe<u32>) -> ShouldThrow {
     if should_throw.v8_IsJust_const_90e4f() {
         return Maybe::<u32>::v8_FromJust_const_fc48b(&raw const should_throw);
@@ -2513,6 +2569,7 @@ pub unsafe fn GetShouldThrow(isolate: *mut Isolate, should_throw: Maybe<u32>) ->
     if is_sloppy(mode) { kDontThrow } else { kThrowOnError }
 }
 
+/// (Returns false whenever {result} is kUndefined.)
 pub unsafe fn ComparisonResultToBool(op: Operation, result: ComparisonResult) -> bool {
     match op {
         operation::kLessThan => return result == comparison_result::kLessThan,
@@ -3849,7 +3906,6 @@ pub unsafe fn op_shl_PrivateSymbolKind(os: *mut ostream, kind: PrivateSymbolKind
 }
 
 impl Object {
-    // static
     pub unsafe fn OptimalType(
         obj: Tagged_Object,
         isolate: *mut Isolate,
@@ -3989,12 +4045,12 @@ impl Object {
             );
             if constructor_function_index == Map::kNoConstructorFunctionIndex {
                 if !method_name.is_null() {
-                    let isolate__ = isolate;
+                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate__,
+                        isolate_2,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                                Isolate::factory(isolate__),
+                                Isolate::factory(isolate_2),
                                 message_template::kCalledOnNullOrUndefined,
                                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4011,17 +4067,14 @@ impl Object {
                     );
                     return MaybeHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
                 }
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(
-                            Isolate::factory(isolate___2),
-                            message_template::kUndefinedOrNullToObject,
-                        )
-                        .internal_op_deref_const_a21ff()
-                        .base
-                        .base,
+                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kUndefinedOrNullToObject)
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
@@ -4061,8 +4114,9 @@ impl Object {
         MaybeHandle::<JSReceiver>::new_T_39::<JSObject>(result)
     }
 
-    // ES6 section 9.2.1.2, OrdinaryCallBindThis for sloppy callee.
-    // static
+    /// ES6 section 9.2.1.2, OrdinaryCallBindThis for sloppy callee.
+    /// ES6 section 9.2.1.2, OrdinaryCallBindThis for sloppy callee.
+    /// static
     pub unsafe fn ConvertReceiver(isolate: *mut Isolate, object: DirectHandle<Self>) -> MaybeDirectHandle<JSReceiver> {
         if IsJSReceiver(object.internal_op_deref_const_1a7e3()) {
             return MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(
@@ -4111,11 +4165,11 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4126,11 +4180,11 @@ impl Object {
                 return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
             }
             if IsBigInt(input.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kBigIntToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kBigIntToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4185,11 +4239,11 @@ impl Object {
                 ));
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4200,11 +4254,11 @@ impl Object {
                 return MaybeHandle_Number::new_NullMaybeType(kNullMaybe);
             }
             if IsBigInt(input.internal_op_deref_const_2e33d()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kBigIntToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kBigIntToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4226,7 +4280,6 @@ impl Object {
         }
     }
 
-    // static
     pub unsafe fn ConvertToNumeric_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4263,11 +4316,11 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4330,11 +4383,11 @@ impl Object {
                 ));
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4364,7 +4417,6 @@ impl Object {
         }
     }
 
-    // static
     pub unsafe fn ConvertToInteger_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4414,7 +4466,6 @@ impl Object {
         ))
     }
 
-    // static
     pub unsafe fn ConvertToInt32_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4466,7 +4517,6 @@ impl Object {
         )
     }
 
-    // static
     pub unsafe fn ConvertToUint32_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4520,7 +4570,6 @@ impl Object {
         )
     }
 
-    // static
     pub unsafe fn ConvertToName_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4553,8 +4602,8 @@ impl Object {
         MaybeHandle::<Name>::new_T_47::<String_>(Self::ToString_Object_Handle(isolate, input))
     }
 
-    // ES6 7.1.14
-    // static
+    /// ES6 7.1.14
+    /// static
     pub unsafe fn ConvertToPropertyKey_DirectHandle(
         isolate: *mut Isolate,
         value: DirectHandle<Self>,
@@ -4622,7 +4671,6 @@ impl Object {
         MaybeHandle::<Self>::new_T_47::<String_>(Self::ToString_Object_Handle(isolate, key))
     }
 
-    // static
     pub unsafe fn ConvertToString_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -4653,11 +4701,11 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToString)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToString)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4723,11 +4771,11 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSymbolToString)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToString)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4828,6 +4876,7 @@ pub unsafe fn NoSideEffectsErrorToString(
         error_suffix_size.min(String_::length(msg_str.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
     rt::local!(builder, IncrementalStringBuilder);
     IncrementalStringBuilder::ctor(builder, isolate);
+    // ": "
     if String_::length(name_str.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         .wrapping_add(suffix_size)
         .wrapping_add(2)
@@ -4869,7 +4918,6 @@ pub static NoSideEffectsErrorToString_error_suffix: rt::Const<[i8; 22]> =
 pub static NoSideEffectsErrorToString_connector: rt::Const<[i8; 7]> = rt::Const::new(rt::chars(b"... : "));
 
 impl Object {
-    // static
     pub unsafe fn NoSideEffectsToMaybeString(
         isolate: *mut Isolate,
         input: DirectHandle<Self>,
@@ -5249,7 +5297,6 @@ impl Object_NoSideEffectsToMaybeString_Lambda {
 }
 
 impl Object {
-    // static
     pub unsafe fn NoSideEffectsToString(isolate: *mut Isolate, input: DirectHandle<Self>) -> DirectHandle<String_> {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
@@ -5260,9 +5307,12 @@ impl Object {
         if maybe_string.internal_ToHandle_T_const_282_87837(&raw mut string_handle) {
             return string_handle;
         }
+        // At this point, input is either none of the above or a JSReceiver.
+
         let receiver: DirectHandle<JSReceiver> = if IsJSReceiver(input.internal_op_deref_const_1a7e3()) {
             internal_Cast_T_SourceLocation_520_cef79::<Self, JSReceiver>(input, SourceLocation::CurrentIfDebug())
         } else {
+            // This is the only case where Object::ToObject throws.
             let constructor_function_index = Map::GetConstructorFunctionIndex(
                 HeapObject::map(
                     internal_Cast_T_SourceLocation_520_cef79::<Self, HeapObject>(
@@ -5318,7 +5368,6 @@ impl Object {
         IncrementalStringBuilder::Finish(builder, kThrowOnError).ToHandleChecked()
     }
 
-    // static
     pub unsafe fn ConvertToLength(isolate: *mut Isolate, mut input: DirectHandle<Self>) -> MaybeHandle_Number {
         if !Self::ToNumber_Object_DirectHandle(isolate, input).internal_To_T_const_289_76f8d::<Self>(&raw mut input) {
             return MaybeHandle_Number::new_NullMaybeType(kNullMaybe);
@@ -5345,7 +5394,6 @@ impl Object {
         ))
     }
 
-    // static
     pub unsafe fn ConvertToIndex_DirectHandle(
         isolate: *mut Isolate,
         mut input: DirectHandle<Self>,
@@ -5382,8 +5430,8 @@ impl Object {
             len,
         ));
         if len < 0.0 || len > kMaxSafeInteger {
-            let isolate__ = isolate;
-            Isolate::Throw(isolate__, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate__), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+            let isolate_2 = isolate;
+            Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate_2), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
             return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Number::new_T_259::<internal_Union_e13b5<Smi, HeapNumber>>(js_len)
@@ -5423,14 +5471,13 @@ impl Object {
         let js_len =
             FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, len);
         if len < 0.0 || len > kMaxSafeInteger {
-            let isolate__ = isolate;
-            Isolate::Throw(isolate__, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate__), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+            let isolate_2 = isolate;
+            Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate_2), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
             return MaybeHandle_Number::new_NullMaybeType(kNullMaybe);
         }
         MaybeHandle_Number::new_T_39::<internal_Union_e13b5<Smi, HeapNumber>>(js_len)
     }
 
-    // static
     pub unsafe fn ToBoolean(obj: Tagged_Object, isolate: *mut Isolate) -> Tagged_Object {
         if IsBoolean(obj) {
             return obj;
@@ -5441,8 +5488,8 @@ impl Object {
     }
 }
 
-// TODO(bmeurer): Maybe we should introduce a marker interface Number,
-// where we put all these methods at some point?
+/// TODO(bmeurer): Maybe we should introduce a marker interface Number,
+/// where we put all these methods at some point?
 pub unsafe fn StrictNumberCompare(x: f64, y: f64) -> ComparisonResult {
     if isnan_f64(x) || isnan_f64(y) {
         comparison_result::kUndefined
@@ -5455,8 +5502,8 @@ pub unsafe fn StrictNumberCompare(x: f64, y: f64) -> ComparisonResult {
     }
 }
 
-// See Number case of ES6#sec-strict-equality-comparison
-// Returns false if x or y is NaN, treats -0.0 as equal to 0.0.
+/// See Number case of ES6#sec-strict-equality-comparison
+/// Returns false if x or y is NaN, treats -0.0 as equal to 0.0.
 pub unsafe fn StrictNumberEquals(x: f64, y: f64) -> bool {
     // Must check explicitly for NaN's on Windows, but -0 works fine.
     if isnan_f64(x) || isnan_f64(y) {
@@ -5484,7 +5531,6 @@ pub unsafe fn Reverse(result: ComparisonResult) -> ComparisonResult {
 }
 
 impl Object {
-    // static
     pub unsafe fn Compare(isolate: *mut Isolate, mut x: DirectHandle<Self>, mut y: DirectHandle<Self>) -> Maybe<i32> {
         // ES6 section 7.2.11 Abstract Relational Comparison step 3 and 4.
         if !Self::ToPrimitive_Object_DirectHandle(isolate, x, to_primitive_hint::kNumber)
@@ -5848,7 +5894,6 @@ impl Object {
         }
     }
 
-    // static
     pub unsafe fn StrictEquals(obj: Tagged_Object, that: Tagged_Object) -> bool {
         if IsNumber(obj) {
             if !IsNumber(that) {
@@ -5885,7 +5930,7 @@ impl Object {
         obj.base.op_eq::<1>(that.base)
     }
 
-    // static
+    /// ES6 section 12.5.6 The typeof Operator
     pub unsafe fn TypeOf(isolate: *mut Isolate, object: DirectHandle<Self>) -> Handle<String_> {
         if IsNumber(object.internal_op_deref_const_1a7e3()) {
             return Handle::<String_>::new_T_172::<InternalizedString>(
@@ -5946,7 +5991,7 @@ impl Object {
         ))
     }
 
-    // static
+    /// ES6 section 12.7 Additive Operators
     pub unsafe fn Add(isolate: *mut Isolate, mut lhs: Handle<Self>, mut rhs: Handle<Self>) -> MaybeDirectHandle<Self> {
         if IsNumber(lhs.internal_op_deref_const_2e33d()) && IsNumber(rhs.internal_op_deref_const_2e33d()) {
             return MaybeDirectHandle::<Self>::new_T_263::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -6004,7 +6049,7 @@ impl Object {
         )
     }
 
-    // static
+    /// ES6 section 7.3.19 OrdinaryHasInstance (C, O).
     pub unsafe fn OrdinaryHasInstance(
         isolate: *mut Isolate,
         callable: DirectHandle<JSAny>,
@@ -6019,6 +6064,8 @@ impl Object {
         // Check if {callable} is a bound function, and if so retrieve its
         // [[BoundTargetFunction]] and use that instead of {callable}.
         if IsJSBoundFunction(callable.internal_op_deref_const_8c205().base) {
+            // Since there is a mutual recursion here, we might run out of stack
+            // space for long chains of bound functions.
             let mut stack_check = StackLimitCheck::new(isolate);
             if StackLimitCheck::InterruptRequested(&raw mut stack_check, stack_guard_interrupt_level::kAnyEffect)
                 && StackLimitCheck::HandleStackOverflowAndTerminationRequest(&raw mut stack_check)
@@ -6061,12 +6108,12 @@ impl Object {
             return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         if !IsJSReceiver(prototype.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kInstanceofNonobjectProto,
                         prototype,
                     )
@@ -6094,7 +6141,7 @@ impl Object {
         ))
     }
 
-    // static
+    /// ES6 section 12.10.4 Runtime Semantics: InstanceofOperator(O, C)
     pub unsafe fn InstanceOf(
         isolate: *mut Isolate,
         object: DirectHandle<JSAny>,
@@ -6102,11 +6149,11 @@ impl Object {
     ) -> MaybeHandle<Self> {
         // The {callable} must be a receiver.
         if !IsJSReceiver(callable.internal_op_deref_const_8c205().base) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate__), message_template::kNonObjectInInstanceOfCheck)
+                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNonObjectInInstanceOfCheck)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6153,17 +6200,14 @@ impl Object {
         }
         // The {callable} must have a [[Call]] internal method.
         if !IsCallable(callable.internal_op_deref_const_8c205().base) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(
-                        Isolate::factory(isolate___2),
-                        message_template::kNonCallableInInstanceOfCheck,
-                    )
-                    .internal_op_deref_const_a21ff()
-                    .base
-                    .base,
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kNonCallableInInstanceOfCheck)
+                        .internal_op_deref_const_a21ff()
+                        .base
+                        .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
@@ -6178,7 +6222,7 @@ impl Object {
         MaybeHandle::<Self>::new_T_39::<Self>(result)
     }
 
-    // static
+    /// ES6 section 7.3.9 GetMethod
     pub unsafe fn GetMethod(
         isolate: *mut Isolate,
         receiver: DirectHandle<JSReceiver>,
@@ -6198,12 +6242,12 @@ impl Object {
             );
         }
         if !IsCallable(func.internal_op_deref_const_2e33d()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_Handle_Object_4c1c(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kPropertyNotFunction,
                         func,
                         name,
@@ -6289,7 +6333,7 @@ pub unsafe fn CreateListFromArrayLikeFastPath(
 }
 
 impl Object {
-    // static
+    /// ES6 section 7.3.17 CreateListFromArrayLike
     pub unsafe fn CreateListFromArrayLike(
         isolate: *mut Isolate,
         object: DirectHandle<Self>,
@@ -6304,12 +6348,12 @@ impl Object {
         // 2. (default elementTypes -- not applicable.)
         // 3. If Type(obj) is not Object, throw a TypeError exception.
         if !IsJSReceiver(object.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCalledOnNonObject,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6337,11 +6381,11 @@ impl Object {
         if !Self::ToUint32(raw_length_number.internal_op_deref_const_1a7e3(), &raw mut len)
             || len > FixedArray::kMaxLength
         {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6378,12 +6422,12 @@ impl Object {
                     // 7c. If Type(next) is not an element of elementTypes, throw a
                     //     TypeError exception.
                     if !IsName(next.internal_op_deref_const_1a7e3()) {
-                        let isolate___3 = isolate;
+                        let isolate_4 = isolate;
                         Isolate::Throw(
-                            isolate___3,
+                            isolate_4,
                             Tagged_Object::new_TaggedImpl_1_usize(
                                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                                    Isolate::factory(isolate___3),
+                                    Isolate::factory(isolate_4),
                                     message_template::kNotPropertyName,
                                     next,
                                 )
@@ -6411,13 +6455,14 @@ impl Object {
                 next.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
+            // 7e. Set index to index + 1. (See loop header.)
             index = index.wrapping_add(1);
         }
         // 8. Return list.
         MaybeDirectHandle::<FixedArray>::new_T_259::<FixedArray>(list)
     }
 
-    // static
+    /// Get length property and apply ToLength.
     pub unsafe fn GetLengthFromArrayLike(
         isolate: *mut Isolate,
         object: DirectHandle<JSReceiver>,
@@ -6483,16 +6528,18 @@ impl Object {
                     store_origin::kNamed,
                     v8_Nothing_135_f3b17(),
                 ));
+                // This store must not throw and must not fail.
                 rt::check!(result, V8_Fatal, c"result");
                 return MaybeHandle::<Self>::new_T_39::<JSFunction>(val);
             } else {
+                // If there is still and SFI stored as property at this stage,
+                // there should be a closure info for it.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
         MaybeHandle::<Self>::new()
     }
 
-    // static
     pub unsafe fn GetProperty(it: *mut LookupIterator, is_global_reference: bool) -> MaybeHandle<Self> {
         loop {
             'next: {
@@ -6550,7 +6597,10 @@ impl Object {
                         }
                         return MaybeHandle::<Self>::new_T_47::<JSAny>(result);
                     }
-                    LookupIterator::WASM_OBJECT => break 'next,
+                    LookupIterator::WASM_OBJECT => {
+                        // Continue to the prototype, if present.
+                        break 'next;
+                    }
                     LookupIterator::INTERCEPTOR => {
                         let mut done = false;
                         let mut result = Handle::<JSAny>::new();
@@ -6577,8 +6627,8 @@ impl Object {
                                 isolate,
                                 LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it),
                             );
-                            let isolate__ = isolate;
-                            if Isolate::has_exception(isolate__) {
+                            let isolate_2 = isolate;
+                            if Isolate::has_exception(isolate_2) {
                                 return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
                             }
                         }
@@ -6657,12 +6707,12 @@ impl Object {
                                 } else {
                                     name_string
                                 };
-                                let isolate___2 = LookupIterator::isolate(it);
+                                let isolate_3 = LookupIterator::isolate(it);
                                 Isolate::Throw(
-                                    isolate___2,
+                                    isolate_3,
                                     Tagged_Object::new_TaggedImpl_1_usize(
                                         Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                                            Isolate::factory(isolate___2),
+                                            Isolate::factory(isolate_3),
                                             message_template::kInvalidPrivateBrandInstance,
                                             class_name,
                                         )
@@ -6675,12 +6725,12 @@ impl Object {
                                 );
                                 return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
                             }
-                            let isolate___3 = LookupIterator::isolate(it);
+                            let isolate_4 = LookupIterator::isolate(it);
                             Isolate::Throw(
-                                isolate___3,
+                                isolate_4,
                                 Tagged_Object::new_TaggedImpl_1_usize(
                                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                                        Isolate::factory(isolate___3),
+                                        Isolate::factory(isolate_4),
                                         message_template::kInvalidPrivateMemberRead,
                                         name_string,
                                     )
@@ -6710,7 +6760,7 @@ impl Object {
 }
 
 impl JSProxy {
-    // static
+    /// ES6 9.5.8
     pub unsafe fn GetProperty(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -6737,12 +6787,12 @@ impl JSProxy {
         // 3. If handler is null, throw a TypeError exception.
         // 4. Assert: Type(handler) is Object.
         if Self::IsRevoked(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<Name>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kProxyRevoked,
                         trap_name,
                     )
@@ -6833,7 +6883,6 @@ impl JSProxy {
         ))
     }
 
-    // static
     pub unsafe fn CheckGetSetTrapResult(
         isolate: *mut Isolate,
         name: DirectHandle<Name>,
@@ -6867,12 +6916,12 @@ impl JSProxy {
                 );
             if inconsistent {
                 if access_kind == Self::kGet {
-                    let isolate__ = isolate;
+                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate__,
+                        isolate_2,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::NewTypeError_254d(
-                                Isolate::factory(isolate__),
+                                Isolate::factory(isolate_2),
                                 message_template::kProxyGetNonConfigurableData,
                                 name,
                                 PropertyDescriptor::value(&raw const target_desc),
@@ -6924,12 +6973,12 @@ impl JSProxy {
             }
             if inconsistent {
                 if access_kind == Self::kGet {
-                    let isolate___2 = isolate;
+                    let isolate_3 = isolate;
                     Isolate::Throw(
-                        isolate___2,
+                        isolate_3,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_db1dd::<Name>(
-                                Isolate::factory(isolate___2),
+                                Isolate::factory(isolate_3),
                                 message_template::kProxyGetNonConfigurableAccessor,
                                 name,
                                 trap_result,
@@ -6970,7 +7019,6 @@ impl JSProxy {
 }
 
 impl Object {
-    // static
     pub unsafe fn ToInt32(obj: Tagged_Object, value: *mut i32) -> bool {
         if IsSmi_Tagged_Object(obj) {
             *value = Smi::ToInt(obj);
@@ -6995,8 +7043,9 @@ impl Object {
 }
 
 impl JSProxy {
-    // ES6 9.5.1
-    // static
+    /// ES6 9.5.1
+    /// ES6 9.5.1
+    /// static
     pub unsafe fn GetPrototype(proxy: DirectHandle<Self>) -> MaybeDirectHandle_JSPrototype {
         let isolate = Isolate::Current();
         let trap_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -7015,12 +7064,12 @@ impl JSProxy {
         // 3. Assert: Type(handler) is Object.
         // 4. Let target be the value of the [[ProxyTarget]] internal slot.
         if Self::IsRevoked(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kProxyRevoked,
                         trap_name,
                     )
@@ -7075,11 +7124,11 @@ impl JSProxy {
         // 8. If Type(handlerProto) is neither Object nor Null, throw a TypeError.
         let mut handler_proto = DirectHandle_JSPrototype::new();
         if !TryCast_JSPrototype_Object_DirectHandle(handler_proto_result, &raw mut handler_proto) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kProxyGetPrototypeOfInvalid)
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kProxyGetPrototypeOfInvalid)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7108,12 +7157,12 @@ impl JSProxy {
             Tagged_Object::new_TaggedImpl_1_usize(handler_proto.internal_op_deref_const_5a375().base.base),
             Tagged_Object::new_TaggedImpl_1_usize(target_proto.internal_op_deref_const_5a375().base.base),
         ) {
-            let isolate___3 = isolate;
+            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate___3,
+                isolate_4,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError(
-                        Isolate::factory(isolate___3),
+                        Isolate::factory(isolate_4),
                         message_template::kProxyGetPrototypeOfNonExtensible,
                     )
                     .internal_op_deref_const_a21ff()
@@ -7148,8 +7197,8 @@ impl Object {
         PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
         let _args = rt::guard(args);
         let result = PropertyCallbackArguments::CallAccessorGetter(args, isolate, info, name);
-        let isolate__ = isolate;
-        if Isolate::has_exception(isolate__) {
+        let isolate_2 = isolate;
+        if Isolate::has_exception(isolate_2) {
             return MaybeHandle::<JSAny>::new_NullMaybeType(kNullMaybe);
         }
         let reboxed_result =
@@ -7172,6 +7221,8 @@ impl Object {
     pub unsafe fn GetPropertyWithAccessor(it: *mut LookupIterator) -> MaybeHandle<JSAny> {
         let isolate = LookupIterator::isolate(it);
         let structure = LookupIterator::GetAccessors(it);
+        // We should never get here to initialize a const with the hole value since a
+        // const declaration would conflict with the getter.
         // API style callbacks.
         if IsAccessorInfo(structure.internal_op_deref_const_1a7e3()) {
             return Self::GetPropertyWithAccessor_DirectHandle_AccessorInfo(
@@ -7282,11 +7333,13 @@ impl Object {
         );
         let _args = rt::guard(args);
         let result = PropertyCallbackArguments::CallAccessorSetter(args, isolate, info, name, value);
-        let isolate__ = isolate;
-        if Isolate::has_exception(isolate__) {
+        let isolate_2 = isolate;
+        if Isolate::has_exception(isolate_2) {
             return v8_Nothing_135_9b137();
         }
         if !result {
+            // Make sure TypeError is thrown if necessary in case the callback
+            // failed to set the property.
             if GetShouldThrow(isolate, should_throw) == kDontThrow {
                 return v8_Just_T_148_b0ff5::<bool>(false);
             } else {
@@ -7319,6 +7372,8 @@ impl Object {
         should_throw: Maybe<u32>,
     ) -> Maybe<bool> {
         let isolate = LookupIterator::isolate(it);
+        // We should never get here to initialize a const with the hole value since a
+        // const declaration would conflict with the setter.
         // API style callbacks.
         if IsAccessorInfo(structure.internal_op_deref_const_1a7e3()) {
             return Self::SetPropertyWithAccessor_DirectHandle_AccessorInfo(
@@ -7479,7 +7534,7 @@ impl Object {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // static
+    /// Return the map of the root of object's prototype chain.
     pub unsafe fn GetPrototypeChainRootMap(
         obj: Tagged_Object,
         isolate: *mut Isolate,
@@ -7494,7 +7549,6 @@ impl Object {
         Map::GetPrototypeChainRootMap(HeapObject::map(heap_object.op_arrow()).op_arrow(), isolate)
     }
 
-    // static
     pub unsafe fn GetOrCreateHash(obj: Tagged_Object, isolate: *mut Isolate) -> Tagged_Smi {
         let hash = Self::GetSimpleHash(obj);
         if IsSmi_Tagged_Object(hash) {
@@ -7507,7 +7561,6 @@ impl Object {
         )
     }
 
-    // static
     pub unsafe fn SameValue(obj: Tagged_Object, other: Tagged_Object) -> bool {
         if other.base.op_eq::<1>(obj.base) {
             return true;
@@ -7541,7 +7594,10 @@ impl Object {
         false
     }
 
-    // static
+    /// Checks whether this object has the same value as the given one.
+    /// +0 and -0 are treated equal. Everything else is the same as SameValue.
+    /// This function is implemented according to ES6, section 7.2.4 and is used
+    /// by ES6 Map and Set.
     pub unsafe fn SameValueZero(obj: Tagged_Object, other: Tagged_Object) -> bool {
         if other.base.op_eq::<1>(obj.base) {
             return true;
@@ -7575,6 +7631,7 @@ impl Object {
         false
     }
 
+    /// ES6 section 9.4.2.3 ArraySpeciesCreate (part of it)
     pub unsafe fn ArraySpeciesConstructor(
         isolate: *mut Isolate,
         original_array: DirectHandle<JSAny>,
@@ -7682,11 +7739,11 @@ impl Object {
             MaybeDirectHandle::<Self>::new_T_259::<Self>(default_species)
         } else {
             if !IsConstructor(constructor.internal_op_deref_const_1a7e3()) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kSpeciesNotConstructor)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSpeciesNotConstructor)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -7700,6 +7757,7 @@ impl Object {
         }
     }
 
+    /// ES6 section 7.3.20 SpeciesConstructor ( O, defaultConstructor )
     pub unsafe fn SpeciesConstructor(
         isolate: *mut Isolate,
         recv: DirectHandle<JSReceiver>,
@@ -7723,11 +7781,11 @@ impl Object {
             return MaybeDirectHandle::<Self>::new_T_259::<JSFunction>(default_ctor);
         }
         if !IsJSReceiver(ctor_obj.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate__), message_template::kConstructorNotReceiver)
+                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kConstructorNotReceiver)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7759,11 +7817,11 @@ impl Object {
         if IsConstructor(species.internal_op_deref_const_1a7e3()) {
             return MaybeDirectHandle::<Self>::new_T_259::<Self>(species);
         }
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kSpeciesNotConstructor)
+                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kSpeciesNotConstructor)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7774,7 +7832,6 @@ impl Object {
         MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe)
     }
 
-    // static
     pub unsafe fn IterationHasObservableEffects(obj: Tagged_Object) -> bool {
         // Check that this object is an array.
         if !IsJSArray(obj) {
@@ -7817,7 +7874,7 @@ impl Object {
         true
     }
 
-    // static
+    /// TC39 "Dynamic Code Brand Checks"
     pub unsafe fn IsCodeLike(obj: Tagged_Object, isolate: *mut Isolate) -> bool {
         IsJSReceiver(obj)
             && JSReceiver::IsCodeLike(
@@ -7895,7 +7952,6 @@ pub unsafe fn op_shl(os: *mut ostream, v: *const Brief) -> *mut ostream {
 }
 
 impl Smi {
-    // static
     pub unsafe fn SmiPrint(smi: Tagged_Smi, os: *mut ostream) { ostream::op_shl_i32(os, smi.value()); }
 }
 
@@ -7931,6 +7987,7 @@ impl MegaDomHandler {
 }
 
 impl ClassPositions {
+    /// Dispatched behavior.
     pub unsafe fn BriefPrintDetails(this: *mut Self, os: *mut ostream) {
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr(
@@ -8282,6 +8339,9 @@ impl HeapObject {
         Self::NeedsRehashing_InstanceType(this, Map::instance_type(Self::map(this).op_arrow()))
     }
 
+    /// Whether the object needs rehashing. That is the case if the object's
+    /// content depends on v8_flags.hash_seed. When the object is deserialized into
+    /// a heap with a different hash seed, these objects need to adapt.
     pub unsafe fn NeedsRehashing_InstanceType(this: *const Self, instance_type: InstanceType) -> bool {
         match instance_type {
             instance_types::DESCRIPTOR_ARRAY_TYPE => {
@@ -8294,7 +8354,10 @@ impl HeapObject {
                     Cast_HeapObject_ptr::<TransitionArray>(this, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 1
             }
-            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => false,
+            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
+                // We'll rehash from the JSMap or JSSet referencing them.
+                false
+            }
             instance_types::NAME_DICTIONARY_TYPE
             | instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE
             | instance_types::REGISTERED_SYMBOL_TABLE_TYPE
@@ -8312,10 +8375,14 @@ impl HeapObject {
         }
     }
 
+    /// Rehashing support is not implemented for all objects that need rehashing.
+    /// With objects that need rehashing but cannot be rehashed, rehashing has to
+    /// be disabled.
     pub unsafe fn CanBeRehashed(this: *const Self) -> bool {
         match Map::instance_type(Self::map(this).op_arrow()) {
             instance_types::JS_MAP_TYPE | instance_types::JS_SET_TYPE => true,
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
+                // We'll rehash from the JSMap or JSSet referencing them.
                 rt::fatal!(V8_Fatal, c"unreachable code")
             }
             instance_types::ORDERED_NAME_DICTIONARY_TYPE => false,
@@ -8350,6 +8417,7 @@ impl HeapObject {
         }
     }
 
+    /// Rehash the object based on the layout inferred from its map.
     pub unsafe fn RehashBasedOnMap_Isolate(this: *mut Self, isolate: *mut Isolate) {
         match Map::instance_type(Self::map(this).op_arrow()) {
             instance_types::HASH_TABLE_TYPE => {
@@ -8449,6 +8517,7 @@ impl HeapObject {
             instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {}
             instance_types::SMALL_ORDERED_HASH_SET_TYPE => {}
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
+                // We'll rehash from the JSMap or JSSet referencing them.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             instance_types::JS_MAP_TYPE => {
@@ -8465,6 +8534,7 @@ impl HeapObject {
             }
             instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {}
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                // Rare case, rehash read-only space strings before they are sealed.
                 Name::EnsureHash(
                     Cast_HeapObject_ptr::<String_>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name
                 );
@@ -8584,6 +8654,7 @@ impl HeapObject {
             instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {}
             instance_types::SMALL_ORDERED_HASH_SET_TYPE => {}
             instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
+                // We'll rehash from the JSMap or JSSet referencing them.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             instance_types::JS_MAP_TYPE => {
@@ -8600,6 +8671,7 @@ impl HeapObject {
             }
             instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {}
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                // Rare case, rehash read-only space strings before they are sealed.
                 Name::EnsureHash(
                     Cast_HeapObject_ptr::<String_>(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name
                 );
@@ -8632,6 +8704,8 @@ impl HeapObject {
 }
 
 impl DescriptorArray {
+    /// Generalizes constness, representation and field type of all field
+    /// descriptors.
     pub unsafe fn GeneralizeAllFields(this: *mut Self) {
         let length = Self::number_of_descriptors(this) as i32;
         let mut range_1 = InternalIndex_Range::new(length as usize);
@@ -8673,6 +8747,8 @@ impl Object {
         MaybeHandle::<Self>::new_T_39::<Self>(indirect_handle_Isolate_ptr::<Self>(value, isolate))
     }
 
+    /// Helper for SetProperty and SetSuperProperty.
+    /// Return value is only meaningful if [found] is set to true on return.
     pub unsafe fn SetPropertyInternal(
         it: *mut LookupIterator,
         mut value: DirectHandle<Self>,
@@ -8721,7 +8797,10 @@ impl Object {
                             should_throw,
                         );
                     }
-                    LookupIterator::WASM_OBJECT => break 'next,
+                    LookupIterator::WASM_OBJECT => {
+                        // Continue to the prototype, if present.
+                        break 'next;
+                    }
                     LookupIterator::INTERCEPTOR => {
                         if LookupIterator::HolderIsReceiverOrHiddenPrototype(it) {
                             // In case we are executing contextual store to a global object with
@@ -8897,6 +8976,10 @@ impl Object {
                                 value = converted_value;
                             }
                             if LookupIterator::state(it) != LookupIterator::DATA {
+                                // Still out of bounds.
+                                // FIXME: Throw a TypeError if the holder is detached here
+                                // (IntegerIndexedElementSet step 5).
+
                                 // TODO(verwaest): Per spec, we should return false here (steps 6-9
                                 // in IntegerIndexedElementSet), resulting in an exception being
                                 // thrown on OOB accesses in strict code. Historically, v8 has not
@@ -8927,6 +9010,10 @@ impl Object {
         }
     }
 
+    /// If the receiver is the JSGlobalObject, the store was contextual. In case
+    /// the property did not exist yet on the global object itself, we have to
+    /// throw a reference error in strict mode.  In sloppy mode, we continue.
+    /// Returns false if the exception was thrown, otherwise true.
     pub unsafe fn CheckContextualStoreToJSGlobalObject(it: *mut LookupIterator, should_throw: Maybe<u32>) -> bool {
         let isolate = LookupIterator::isolate(it);
         if IsJSGlobalObject(LookupIterator::GetReceiver(it).internal_op_deref_const_8c205().base)
@@ -8996,6 +9083,9 @@ impl Object {
             }
         }
         LookupIterator::UpdateProtector(it, MaybeDirectHandle::<Self>::new(), MaybeDirectHandle::<Self>::new());
+        // The property either doesn't exist on the holder or exists there as a data
+        // property.
+
         if !IsJSReceiver(LookupIterator::GetReceiver(it).internal_op_deref_const_8c205().base) {
             return Self::WriteToReadOnlyProperty(it, value, should_throw);
         }
@@ -9327,6 +9417,7 @@ impl Object {
             LookupIterator::GetReceiver(it),
             SourceLocation::CurrentIfDebug(),
         );
+        // Store on the holder which may be hidden behind the receiver.
         let mut to_assign = value;
         // Convert the incoming value to a number for storing into typed arrays.
         if LookupIterator::IsElement(it)
@@ -9533,7 +9624,6 @@ impl Object {
         Self::TransitionAndWriteDataProperty(it, value, attributes, should_throw, store_origin)
     }
 
-    // static
     pub unsafe fn TransitionAndWriteDataProperty(
         it: *mut LookupIterator,
         value: DirectHandle<Self>,
@@ -9556,12 +9646,12 @@ impl Object {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // static
     pub unsafe fn ShareSlow_DirectHandle(
         isolate: *mut Isolate,
         value: DirectHandle<HeapObject>,
         throw_if_cannot_be_shared: ShouldThrow,
     ) -> MaybeDirectHandle<Self> {
+        // Use Object::Share() if value might already be shared.
         let mut publish_guard = rt::room!(SharedObjectSafePublishGuard);
         let _publish_guard = rt::guard(&raw mut publish_guard);
         if IsString_Tagged_HeapObject(value.internal_op_deref_const_e170f()) {
@@ -9589,12 +9679,12 @@ impl Object {
             );
         }
         if throw_if_cannot_be_shared == kThrowOnError {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<HeapObject>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCannotBeShared,
                         value,
                     )
@@ -9615,6 +9705,7 @@ impl Object {
         value: Handle<HeapObject>,
         throw_if_cannot_be_shared: ShouldThrow,
     ) -> MaybeHandle<Self> {
+        // Use Object::Share() if value might already be shared.
         let mut publish_guard = rt::room!(SharedObjectSafePublishGuard);
         let _publish_guard = rt::guard(&raw mut publish_guard);
         if IsString_Tagged_HeapObject(value.internal_op_deref_const_34859()) {
@@ -9640,12 +9731,12 @@ impl Object {
             ));
         }
         if throw_if_cannot_be_shared == kThrowOnError {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<HeapObject>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCannotBeShared,
                         value,
                     )
@@ -9671,6 +9762,9 @@ pub unsafe fn AppendUniqueCallbacks_FixedArrayAppender(
     let nof_callbacks = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ArrayList::ulength(
         callbacks.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
     ));
+    // Fill in new callback descriptors.  Process the callbacks from
+    // back to front so that the last callback with a given name takes
+    // precedence over previously added callbacks with that name.
     let mut i = (nof_callbacks as i32).wrapping_sub(1);
     while i >= 0 {
         let entry = DirectHandle::<AccessorInfo>::internal_new_T_Isolate_ptr_439a9(
@@ -9754,6 +9848,8 @@ impl FixedArrayAppender {
 }
 
 impl AccessorInfo {
+    /// Append all descriptors to the array that are not already there.
+    /// Return number added.
     pub unsafe fn AppendUnique(
         isolate: *mut Isolate,
         descriptors: DirectHandle<Object>,
@@ -9771,6 +9867,8 @@ impl AccessorInfo {
 impl JSProxy {
     pub unsafe fn Revoke(proxy: DirectHandle<Self>) {
         let isolate = Isolate::Current();
+        // If this fails then some Proxy allocation code path that created
+        // revocable Proxies didn't set the bit correctly.
         rt::check!(
             BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(Self::flags(
                 proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -9799,7 +9897,7 @@ impl JSProxy {
         }
     }
 
-    // static
+    /// https://tc39.es/ecma262/#sec-isarray.  NOT to be confused with %_IsArray.
     pub unsafe fn IsArray(mut proxy: DirectHandle<Self>) -> Maybe<bool> {
         let isolate = Isolate::Current();
         let mut object =
@@ -9848,6 +9946,7 @@ impl JSProxy {
         v8_Nothing_135_9b137()
     }
 
+    /// ES6 9.5.7
     pub unsafe fn HasProperty(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -9944,6 +10043,8 @@ impl JSProxy {
         v8_Just_T_140_d378b::<bool>(boolean_trap_result)
     }
 
+    /// This function never returns false.
+    /// It returns either true or throws.
     pub unsafe fn CheckHasTrap(
         isolate: *mut Isolate,
         name: DirectHandle<Name>,
@@ -10010,6 +10111,7 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// ES6 9.5.9
     pub unsafe fn SetProperty(
         proxy: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -10128,6 +10230,7 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// ES6 9.5.10 (when passed LanguageMode::kSloppy)
     pub unsafe fn DeletePropertyOrElement(
         proxy: DirectHandle<Self>,
         name: DirectHandle<Name>,
@@ -10227,6 +10330,7 @@ impl JSProxy {
         Self::CheckDeleteTrap(isolate, name, target)
     }
 
+    /// ES6 9.5.10
     pub unsafe fn CheckDeleteTrap(
         isolate: *mut Isolate,
         name: DirectHandle<Name>,
@@ -10292,7 +10396,6 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         target: DirectHandle<Object>,
@@ -10300,11 +10403,11 @@ impl JSProxy {
         revocable: bool,
     ) -> MaybeDirectHandle<Self> {
         if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate__), message_template::kProxyNonObject)
+                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kProxyNonObject)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -10315,11 +10418,11 @@ impl JSProxy {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         if !IsJSReceiver(handler.internal_op_deref_const_1a7e3()) {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kProxyNonObject)
+                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kProxyNonObject)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -10355,8 +10458,8 @@ impl JSProxy {
     }
 }
 
-// TODO(jkummerow): Consider unification with FastAsArrayLength() in
-// accessors.cc.
+/// TODO(jkummerow): Consider unification with FastAsArrayLength() in
+/// accessors.cc.
 pub unsafe fn PropertyKeyToArrayLength(value: DirectHandle<Object>, length: *mut u32) -> bool {
     if Object::ToArrayLength(value.internal_op_deref_const_1a7e3(), length) {
         return true;
@@ -10379,8 +10482,9 @@ pub unsafe fn PropertyKeyToArrayIndex(index_obj: DirectHandle<Object>, output: *
 }
 
 impl JSArray {
-    // ES6 9.4.2.1
-    // static
+    /// ES6 9.4.2.1
+    /// ES6 9.4.2.1
+    /// static
     pub unsafe fn DefineOwnProperty(
         isolate: *mut Isolate,
         o: DirectHandle<Self>,
@@ -10419,6 +10523,7 @@ impl JSArray {
                 ),
                 &raw mut old_len_desc,
             );
+            // 3b. (Assert)
             // 3c. Let oldLen be oldLenDesc.[[Value]].
             let mut old_len: u32 = 0;
             rt::check!(
@@ -10498,6 +10603,7 @@ impl JSArray {
                     &raw mut old_len_desc,
                     should_throw,
                 );
+                // 3j iii. Assert: succeeded is true.
             }
             // 3k. Return true.
             return v8_Just_T_148_b0ff5::<bool>(true);
@@ -10512,8 +10618,8 @@ impl JSArray {
         )
     }
 
-    // Part of ES6 9.4.2.4 ArraySetLength.
-    // static
+    /// Part of ES6 9.4.2.4 ArraySetLength.
+    /// static
     pub unsafe fn AnythingToArrayLength(
         isolate: *mut Isolate,
         length_object: DirectHandle<Object>,
@@ -10579,8 +10685,8 @@ impl JSArray {
         true
     }
 
-    // ES6 9.4.2.4
-    // static
+    /// ES6 9.4.2.4
+    /// static
     pub unsafe fn ArraySetLength(
         isolate: *mut Isolate,
         a: DirectHandle<Self>,
@@ -10628,6 +10734,7 @@ impl JSArray {
             ),
             &raw mut old_len_desc,
         );
+        // 10. (Assert)
         // 11. Let oldLen be oldLenDesc.[[Value]].
         let mut old_len: u32 = 0;
         rt::check!(
@@ -10664,6 +10771,10 @@ impl JSArray {
             );
         }
         // 13. If oldLenDesc.[[Writable]] is false, return false.
+        // Also handle the {configurable: true} and enumerable changes
+        // since we later use JSArray::SetLength instead of
+        // OrdinaryDefineOwnProperty to change the length,
+        // and it doesn't have access to the descriptor anymore.
         if !PropertyDescriptor::writable(&raw const old_len_desc)
             || PropertyDescriptor::configurable(new_len_desc)
             || (PropertyDescriptor::has_enumerable(new_len_desc)
@@ -10698,7 +10809,15 @@ impl JSArray {
         let mut new_writable = false;
         if !PropertyDescriptor::has_writable(new_len_desc) || PropertyDescriptor::writable(new_len_desc) {
             new_writable = true;
+        } else {
+            // 15. Else,
+            // 15a. Need to defer setting the [[Writable]] attribute to false in case
+            //      any elements cannot be deleted.
+            // 15b. Let newWritable be false. (It's initialized as "false" anyway.)
+            // 15c. Set newLenDesc.[[Writable]] to true.
+            // (Not needed.)
         }
+        // Most of steps 16 through 19 is implemented by JSArray::SetLength.
         if Self::SetLength(isolate, a, new_len).v8_IsEmpty_const_ccf13() {
             return v8_Nothing_135_9b137();
         }
@@ -10763,8 +10882,9 @@ impl JSArray {
 }
 
 impl JSProxy {
-    // ES6 9.5.6
-    // static
+    /// ES6 9.5.6
+    /// ES6 9.5.6
+    /// static
     pub unsafe fn DefineOwnProperty(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -10799,6 +10919,7 @@ impl JSProxy {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ),
         );
+        // 1. Assert: IsPropertyKey(P) is true.
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
@@ -10866,6 +10987,7 @@ impl JSProxy {
                 SourceLocation::CurrentIfDebug(),
             ))
         };
+        // Do not leak private property names.
         let mut trap_result_obj = DirectHandle::<Object>::new();
         let mut args: [DirectHandle<Object>; 3] = [
             DirectHandle::<Object>::new_T_669::<JSReceiver>(target),
@@ -11051,7 +11173,6 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // static
     pub unsafe fn SetPrivateSymbol(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -11098,6 +11219,8 @@ impl JSProxy {
             LookupIterator::DEFAULT,
         );
         if LookupIterator::IsFound(it) {
+            // We are not tracking constness for private symbols added to JSProxy
+            // objects.
             LookupIterator::WriteDataValue(it, value, false);
             return v8_Just_T_148_b0ff5::<bool>(true);
         }
@@ -11137,8 +11260,9 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
-    // ES6 9.5.5
-    // static
+    /// ES6 9.5.5
+    /// ES6 9.5.5
+    /// static
     pub unsafe fn GetOwnPropertyDescriptor(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -11413,6 +11537,7 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// ES6 9.5.4 (when passed kDontThrow)
     pub unsafe fn PreventExtensions(proxy: DirectHandle<Self>, should_throw: ShouldThrow) -> Maybe<bool> {
         let isolate = Isolate::Current();
         let mut stack_check = StackLimitCheck::new(isolate);
@@ -11523,6 +11648,7 @@ impl JSProxy {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// ES6 9.5.3
     pub unsafe fn IsExtensible(proxy: DirectHandle<Self>) -> Maybe<bool> {
         let isolate = Isolate::Current();
         let mut stack_check = StackLimitCheck::new(isolate);
@@ -11622,6 +11748,9 @@ impl JSProxy {
 }
 
 impl DescriptorArray {
+    /// If `replace_source` is true, the caller guarantees that `desc` will be
+    /// replaced by the returned DescriptorArray, allowing `desc`'s lookup table
+    /// to be reused and removed from `desc`.
     pub unsafe fn CopyUpTo(
         isolate: *mut Isolate,
         desc: DirectHandle<Self>,
@@ -11731,7 +11860,6 @@ impl DescriptorArray {
 }
 
 impl PrototypeUsers {
-    // static
     pub unsafe fn Add(
         isolate: *mut Isolate,
         mut array: Handle<WeakArrayList>,
@@ -11828,7 +11956,6 @@ impl PrototypeUsers {
         array
     }
 
-    // static
     pub unsafe fn ScanForEmptySlots(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>) {
         let array_len =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(array.op_arrow()));
@@ -11896,12 +12023,15 @@ impl PrototypeUsers {
 }
 
 impl DescriptorArray {
+    /// Allocates a DescriptorArray, but returns the singleton
+    /// empty descriptor array object if number_of_descriptors is 0.
     pub unsafe fn Allocate_Isolate(
         isolate: *mut Isolate,
         nof_descriptors: i32,
         slack: i32,
         allocation: AllocationType,
     ) -> Handle<Self> {
+        // V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
         if nof_descriptors.wrapping_add(slack) == 0 {
             FactoryBase::<Factory>::internal_empty_descriptor_array_f51e2(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -11922,6 +12052,7 @@ impl DescriptorArray {
         slack: i32,
         allocation: AllocationType,
     ) -> Handle<Self> {
+        // V8_ENABLE_DESCRIPTOR_ARRAY_LOOKUP_TABLE
         if nof_descriptors.wrapping_add(slack) == 0 {
             FactoryBase::<LocalFactory>::internal_empty_descriptor_array_9faf9(
                 LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
@@ -11971,9 +12102,9 @@ impl DescriptorArray {
     pub unsafe fn Replace(this: *mut Self, index: InternalIndex, descriptor: *mut Descriptor) {
         Descriptor::SetSortedKeyIndex(descriptor, Self::GetSortedKeyIndex(this, index.as_int()));
         Self::Set(this, index, descriptor);
+        // Resetting the fast iterable state is bottlenecked in SetKey().
     }
 
-    // static
     pub unsafe fn InitializeOrChangeEnumCache(
         descriptors: DirectHandle<Self>,
         isolate: *mut Isolate,
@@ -12028,7 +12159,7 @@ impl DescriptorArray {
                 }
                 Self::SwapSortedKeys(this, parent_index, child_index);
                 // Now element at child_index could be < its children.
-                parent_index = child_index;
+                parent_index = child_index; // parent_hash remains correct.
             }
             i = i.wrapping_sub(1);
         }
@@ -12099,6 +12230,7 @@ impl AccessorPair {
         copy
     }
 
+    /// Note: Returns undefined if the component is not set.
     pub unsafe fn GetComponent(
         isolate: *mut Isolate,
         native_context: DirectHandle<NativeContext>,
@@ -12141,7 +12273,8 @@ impl AccessorPair {
 }
 
 impl Name {
-    // static
+    /// Return a string version of this name that is converted according to the
+    /// rules described in ES6 section 9.2.11.
     pub unsafe fn ToFunctionName(isolate: *mut Isolate, name: DirectHandle<Self>) -> MaybeDirectHandle<String_> {
         if IsString_Tagged_HeapObject(name.internal_op_deref_const_6bcd5().base) {
             return MaybeDirectHandle::<String_>::new_T_259::<String_>(internal_Cast_T_SourceLocation_520_cef79::<
@@ -12183,7 +12316,6 @@ impl Name {
         IncrementalStringBuilder::Finish(builder, kThrowOnError)
     }
 
-    // static
     pub unsafe fn ToFunctionName_DirectHandle_String_(
         isolate: *mut Isolate,
         name: DirectHandle<Self>,
@@ -12211,17 +12343,17 @@ impl Relocatable {
         }
     }
 
-    // Reserve space for statics needing saving and restoring.
+    /// Reserve space for statics needing saving and restoring.
     pub unsafe fn ArchiveSpacePerThread() -> i32 { size_of::<*mut Self>() as i32 }
 
-    // Archive statics that are thread-local.
+    /// Archive statics that are thread-local.
     pub unsafe fn ArchiveState(isolate: *mut Isolate, to: *mut i8) -> *mut i8 {
         *(to as *mut *mut Self) = Isolate::relocatable_top(isolate);
         Isolate::set_relocatable_top(isolate, std::ptr::null_mut::<Self>());
         to.offset(Self::ArchiveSpacePerThread() as isize)
     }
 
-    // Restore statics that are thread-local.
+    /// Restore statics that are thread-local.
     pub unsafe fn RestoreState(isolate: *mut Isolate, from: *mut i8) -> *mut i8 {
         Isolate::set_relocatable_top(isolate, *(from as *mut *mut Self));
         from.offset(Self::ArchiveSpacePerThread() as isize)
@@ -12309,8 +12441,16 @@ pub unsafe fn WriteChunkListToFlat_u8(
                 rt::check!(Object::ToInt32(element, &raw mut count), V8_Fatal, c"Object::ToInt32(element, &count)");
                 if count > 0 {
                     num_separators = count as u32;
+                    //  Verify that Smis (number of separators) only occur when necessary:
+                    //    1) at the beginning
+                    //    2) at the end
+                    //    3) when the number of separators > 1
+                    //      - It is assumed that consecutive Strings will have one
+                    //      separator,
+                    //        so there is no need for a Smi.
                 } else {
                     repeat_last = count.wrapping_neg() as u32;
+                    // Repeat is only possible when the previous element is not special.
                 }
             }
             // Write separator(s) if necessary.
@@ -12340,6 +12480,9 @@ pub unsafe fn WriteChunkListToFlat_u8(
                     )
                     .op_arrow(),
                 );
+                // The implemented logic requires that string length is > 0. Empty
+                // strings are handled by repeating the separator (positive smi in the
+                // fixed array) already.
                 let length_with_sep = string_length.wrapping_add(separator_length);
                 // Only copy separators between elements, not at the start or beginning.
                 let copy_end = sink
@@ -12422,6 +12565,7 @@ pub unsafe fn WriteChunkListToFlat_u8(
             SourceLocation::CurrentIfDebug(),
         );
     }
+    // Verify we have written to the end of the sink.
 }
 
 pub unsafe fn WriteChunkListToFlat_u16(
@@ -12487,8 +12631,16 @@ pub unsafe fn WriteChunkListToFlat_u16(
                 rt::check!(Object::ToInt32(element, &raw mut count), V8_Fatal, c"Object::ToInt32(element, &count)");
                 if count > 0 {
                     num_separators = count as u32;
+                    //  Verify that Smis (number of separators) only occur when necessary:
+                    //    1) at the beginning
+                    //    2) at the end
+                    //    3) when the number of separators > 1
+                    //      - It is assumed that consecutive Strings will have one
+                    //      separator,
+                    //        so there is no need for a Smi.
                 } else {
                     repeat_last = count.wrapping_neg() as u32;
+                    // Repeat is only possible when the previous element is not special.
                 }
             }
             // Write separator(s) if necessary.
@@ -12518,6 +12670,9 @@ pub unsafe fn WriteChunkListToFlat_u16(
                     )
                     .op_arrow(),
                 );
+                // The implemented logic requires that string length is > 0. Empty
+                // strings are handled by repeating the separator (positive smi in the
+                // fixed array) already.
                 let length_with_sep = string_length.wrapping_add(separator_length);
                 // Only copy separators between elements, not at the start or beginning.
                 let copy_end = sink
@@ -12600,10 +12755,36 @@ pub unsafe fn WriteChunkListToFlat_u16(
             SourceLocation::CurrentIfDebug(),
         );
     }
+    // Verify we have written to the end of the sink.
 }
 
 impl JSArray {
-    // static
+    /// Support for Array.prototype.join().
+    /// Writes a linked list of chunks of strings and separators to a single
+    /// destination string. This helpers assumes the chynk encodes separators in
+    /// two ways:
+    ///   1) Explicitly with a smi, whos value represents the number of repeated
+    ///      separators.
+    ///   2) Implicitly between two consecutive strings a single separator.
+    /// The 0-th element stores a link to the next chunk (FixedArray or undefined).
+    ///
+    /// In addition repeated strings are represented by a negative smi, indicating
+    /// how many times the previously written string has to be repeated.
+    ///
+    /// Here are some input/output examples given the separator string is ',':
+    ///
+    ///   [undefined, 1, 'hello', 2, 'world', 1] => ',hello,,world,'
+    ///   [undefined, 'hello', 'world']          => 'hello,world'
+    ///   [undefined, 'hello', -2, 'world']      => 'hello,hello,hello,world'
+    ///   [[undefined, 'a', 'b'], 'c', 'd']      => 'a,b,c,d'
+    ///
+    /// To avoid any allocations, this helper assumes the destination string is the
+    /// exact length necessary to write the strings and separators from the fixed
+    /// array.
+    /// Since this is called via ExternalReferences, it uses raw Address values:
+    /// - {raw_fixed_array} is a tagged FixedArray pointer.
+    /// - {raw_separator} and {raw_dest} are tagged String pointers.
+    /// - Returns a tagged String pointer.
     pub unsafe fn ArrayJoinConcatToSequentialString(
         isolate: *mut Isolate,
         raw_chunk_list_head: usize,
@@ -12662,7 +12843,6 @@ impl JSArray {
         dest.base.base.ptr()
     }
 
-    // static
     pub unsafe fn Initialize(isolate: *mut Isolate, array: DirectHandle<Self>, capacity: u32, length: u32) {
         Factory::NewJSArrayStorage_DirectHandle_JSArray(
             Isolate::factory(isolate),
@@ -12690,8 +12870,9 @@ impl JSArray {
 }
 
 impl JSProxy {
-    // ES6: 9.5.2 [[SetPrototypeOf]] (V)
-    // static
+    /// ES6 9.5.2
+    /// ES6: 9.5.2 [[SetPrototypeOf]] (V)
+    /// static
     pub unsafe fn SetPrototype(
         isolate: *mut Isolate,
         proxy: DirectHandle<Self>,
@@ -12710,6 +12891,7 @@ impl JSProxy {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
             ),
         );
+        // 1. Assert: Either Type(V) is Object or Type(V) is Null.
         // 2. Let handler be the value of the [[ProxyHandler]] internal slot of O.
         let handler = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
@@ -12872,6 +13054,8 @@ impl JSProxy {
 }
 
 impl JSArray {
+    /// If the JSArray has fast elements, and new_length would result in
+    /// normalization, returns true.
     pub unsafe fn SetLengthWouldNormalize(this: *mut Self, new_length: u32) -> bool {
         if !JSObject::HasFastElements(this as *const JSObject) {
             return false;
@@ -12918,6 +13102,7 @@ impl Symbol {
     pub unsafe fn PrivateSymbolToName(this: *const Self) -> *const i8 {
         let roots = GetReadOnlyRoots();
         if op_eq(&raw const (*this).base.base.base, roots.not_mapped_symbol().base.base.base) {
+            // not used
             return c"not_mapped_symbol".as_ptr();
         }
         if op_eq(&raw const (*this).base.base.base, roots.uninitialized_symbol().base.base.base) {
@@ -13034,7 +13219,6 @@ impl JSPromise {
         Self::set_flags(this, Self::flags(this).with_status(status));
     }
 
-    // static
     pub unsafe fn Status(status: Promise_PromiseState) -> *const i8 {
         match status {
             Promise::kFulfilled => return c"fulfilled".as_ptr(),
@@ -13045,9 +13229,9 @@ impl JSPromise {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn Fulfill(promise: DirectHandle<Self>, value: DirectHandle<Object>) -> Handle<Object> {
         let isolate = Isolate::Current();
+        // 1. Assert: The value of promise.[[PromiseState]] is "pending".
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Promise::kPending,
             Self::status(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -13105,7 +13289,7 @@ pub unsafe fn MoveMessageToPromise(isolate: *mut Isolate, promise: DirectHandle<
 }
 
 impl JSPromise {
-    // static
+    /// https://tc39.es/ecma262/#sec-rejectpromise
     pub unsafe fn Reject(
         promise: DirectHandle<Self>,
         reason: DirectHandle<Object>,
@@ -13132,6 +13316,7 @@ impl JSPromise {
         if Isolate::CheckTerminationAfterCallback(isolate) {
             return MaybeHandle::<Object>::new_NullMaybeHandleType(kNullMaybeHandle);
         }
+        // 1. Assert: The value of promise.[[PromiseState]] is "pending".
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Promise::kPending,
             Self::status(promise.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -13174,8 +13359,9 @@ impl JSPromise {
         ))
     }
 
-    // https://tc39.es/ecma262/#sec-promise-resolve-functions
-    // static
+    /// https://tc39.es/ecma262/#sec-promise-resolve-functions
+    /// https://tc39.es/ecma262/#sec-promise-resolve-functions
+    /// static
     pub unsafe fn Resolve(promise: DirectHandle<Self>, resolution_obj: DirectHandle<Object>) -> MaybeHandle<Object> {
         let isolate = Isolate::Current();
         Isolate::RunPromiseHook(
@@ -13347,7 +13533,7 @@ impl JSPromise {
         ))
     }
 
-    // static
+    /// https://tc39.es/ecma262/#sec-triggerpromisereactions
     pub unsafe fn TriggerPromiseReactions(
         isolate: *mut Isolate,
         mut reactions: DirectHandle<Object>,
@@ -13789,6 +13975,7 @@ impl JSPromise {
 pub static EphemeronHashTableShape_kHashBits: rt::Const<u32> = rt::Const::new(base_kSize_5b207 as u32);
 
 impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
+    /// Garbage collection support.
     pub unsafe fn IteratePrefix<const N: i32>(this: *mut Self, v: *mut ObjectVisitor) {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
@@ -13811,6 +13998,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         );
     }
 
+    /// Returns a new HashTable object or reports a fatal OOM error if maximum
+    /// table capacity is exceeded.
     pub unsafe fn New<const N: u32, const M: i32, const K: i32>(
         isolate: *mut Isolate,
         at_least_space_for: u32,
@@ -13842,6 +14031,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         LocalIsolate::FatalProcessOutOfHeapMemory(isolate, c"invalid table size".as_ptr())
     }
 
+    /// Returns a new HashTable object or an empty handle if maximum table
+    /// capacity is exceeded (no exception is thrown in this case).
     pub unsafe fn TryNew<const N: u32, const M: i32, const K: i32>(
         isolate: *mut Isolate,
         at_least_space_for: u32,
@@ -13937,6 +14128,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         table
     }
 
+    /// Rehashes this hash-table into the new table.
     pub unsafe fn internal_Rehash_T_44cdd<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
         new_table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
@@ -14159,6 +14351,9 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         HashTableBase::SetNumberOfDeletedElements(new_table.op_arrow() as *mut HashTableBase, 0);
     }
 
+    /// Returns _expected_ if one of entries given by the first _probe_ probes is
+    /// equal to  _expected_. Otherwise, returns the entry given by the probe
+    /// number _probe_.
     pub unsafe fn internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_d6171(
         this: *mut Self,
         roots: ReadOnlyRoots,
@@ -14232,11 +14427,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     ) {
         let index1 = Self::EntryToIndex::<N, M>(entry1);
         let index2 = Self::EntryToIndex::<N, M>(entry2);
-        let mut temp: [Tagged_Object; K] = {
-            let mut v_1 = rt::room::<[Tagged_Object; K]>();
-            rt::construct_array(&raw mut v_1 as *mut Tagged_Object, K, |e_2| *e_2 = Tagged_Object::new());
-            v_1
-        };
+        let mut temp = rt::room::<[Tagged_Object; K]>();
+        rt::construct_array(&raw mut temp as *mut Tagged_Object, rt::len(&raw const temp), |e_1| {
+            *e_1 = Tagged_Object::new()
+        });
         let self_ = this as *mut Derived;
         for j in 0..L {
             *(&raw mut temp as *mut Tagged_Object).offset(j as isize) =
@@ -14276,6 +14470,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
     }
 
+    /// Rehashes the table in-place.
     pub unsafe fn internal_Rehash_d16e3<const N: i32, const M: i32, const K: usize, const L: i32>(this: *mut Self) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -14291,11 +14486,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<N, M>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_d6171(
@@ -14306,7 +14502,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<N, M>(this, target);
@@ -14323,11 +14519,13 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                         target,
                         WriteBarrierModeScope::op_deref(&raw mut mode),
                     );
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -14371,11 +14569,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<N, M>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_bf649(
@@ -14386,7 +14585,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<N, M>(this, target);
@@ -14403,11 +14602,13 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                         target,
                         WriteBarrierModeScope::op_deref(&raw mut mode),
                     );
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -14451,11 +14652,12 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<N, M>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_f8949(
@@ -14466,7 +14668,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<N, M>(this, target);
@@ -14483,11 +14685,13 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                         target,
                         WriteBarrierModeScope::op_deref(&raw mut mode),
                     );
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -14516,6 +14720,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         HashTableBase::SetNumberOfDeletedElements(this as *mut HashTableBase, 0);
     }
 
+    /// Ensure enough space for n additional elements.
     pub unsafe fn internal_EnsureCapacity_Isolate_ptr_T_i32_AllocationType_5342_6810b<
         const N: u32,
         const M: i32,
@@ -14664,6 +14869,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         new_table
     }
 
+    /// Like EnsureCapacity, but returns an empty handle instead of reporting a
+    /// fatal OOM error when the maximum table capacity is exceeded.
     pub unsafe fn internal_TryEnsureCapacity_Isolate_ptr_T_i32_AllocationType_5365_86671<
         const N: u32,
         const M: i32,
@@ -14748,6 +14955,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         MaybeHandle::<Derived>::new_T_39::<Derived>(new_table)
     }
 
+    /// Returns true if this table has sufficient capacity for adding n elements.
     pub unsafe fn HasSufficientCapacityToAdd(this: *mut Self, number_of_additional_elements: i32) -> bool {
         Self::HasSufficientCapacityToAdd_i32(
             HashTableBase::Capacity(this as *const HashTableBase) as i32,
@@ -14757,7 +14965,9 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         )
     }
 
-    // static
+    /// Returns true if a table with the given parameters has sufficient capacity
+    /// for adding n elements. Can be used to check hypothetical capacities without
+    /// actually allocating a table with that capacity.
     pub unsafe fn HasSufficientCapacityToAdd_i32(
         capacity: i32,
         number_of_elements: i32,
@@ -14777,7 +14987,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         false
     }
 
-    // static
+    /// Computes the capacity a table with the given capacity would need to have
+    /// room for the given number of elements, also allowing it to shrink.
     pub unsafe fn ComputeCapacityWithShrink(current_capacity: u32, at_least_room_for: u32) -> u32 {
         // Shrink to fit the number of elements if only a quarter of the
         // capacity is filled with elements.
@@ -14793,6 +15004,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         new_capacity
     }
 
+    /// Shrink the hash table.
     pub unsafe fn internal_Shrink_Isolate_ptr_T_i32_5432_41b01<
         const N: u32,
         const M: i32,
@@ -14867,6 +15079,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         new_table
     }
 
+    /// Find the entry at which to insert element with the given key that
+    /// has the given hash value.
     pub unsafe fn internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91<
         const N: bool,
         const M: u32,
@@ -15141,11 +15355,10 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
     ) {
         let index1 = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry1);
         let index2 = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(entry2);
-        let mut temp: [Tagged_Object; 2] = {
-            let mut v_1 = rt::room!([Tagged_Object; 2]);
-            rt::construct_array(&raw mut v_1 as *mut Tagged_Object, 2usize, |e_2| *e_2 = Tagged_Object::new());
-            v_1
-        };
+        let mut temp = rt::room!([Tagged_Object; 2]);
+        rt::construct_array(&raw mut temp as *mut Tagged_Object, rt::len(&raw const temp), |e_1| {
+            *e_1 = Tagged_Object::new()
+        });
         let self_ = this as *mut EphemeronHashTable;
         for j in 0..ObjectHashTableShapeBase::kEntrySize {
             *(&raw mut temp as *mut Tagged_Object).offset(j as isize) =
@@ -15200,11 +15413,12 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_68d62(
@@ -15215,7 +15429,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<{ kEntrySize }, { kElementsStartIndex }>(this, target);
@@ -15232,11 +15446,13 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                         target,
                         WriteBarrierModeScope::op_deref(&raw mut mode),
                     );
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -15822,6 +16038,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<
@@ -15829,7 +16046,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_340b8(
@@ -15840,7 +16057,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<
@@ -15860,11 +16077,13 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                         1,
                         { GlobalDictionaryShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -16895,6 +17114,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<
@@ -16902,7 +17122,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_fe5cb(
@@ -16913,7 +17133,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<
@@ -16933,11 +17153,13 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                         2,
                         { NameToIndexShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -17968,6 +18190,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<
@@ -17975,7 +18198,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_91db2(
@@ -17986,7 +18209,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<
@@ -18006,11 +18229,13 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                         2,
                         { RegisteredSymbolTableShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -19343,6 +19568,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<
@@ -19350,7 +19576,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_b0675(
@@ -19361,7 +19587,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<
@@ -19381,11 +19607,13 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                         3,
                         { CompilationCacheShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -19840,6 +20068,7 @@ impl HashTable<StringSet, StringSetShape> {
             // All elements at entries given by one of the first _probe_ probes
             // are placed correctly. Other elements might need to be moved.
             done = true;
+            // {current} is advanced manually below, when appropriate.
             let mut current = InternalIndex::new(0);
             while current.raw_value() < capacity as usize {
                 let current_key = Self::KeyAt::<
@@ -19847,7 +20076,7 @@ impl HashTable<StringSet, StringSetShape> {
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(this, current);
                 if !Self::IsKey_EarlyReadOnlyRoots(roots, current_key) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target = Self::internal_EntryForProbe_ReadOnlyRoots_Tagged_Object_i32_InternalIndex_85e46(
@@ -19858,7 +20087,7 @@ impl HashTable<StringSet, StringSetShape> {
                     current,
                 );
                 if current.op_eq(target) {
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                     continue;
                 }
                 let target_key = Self::KeyAt::<
@@ -19878,11 +20107,13 @@ impl HashTable<StringSet, StringSetShape> {
                         1,
                         { StringSetShape::kEntrySize },
                     >(this, current, target, WriteBarrierModeScope::op_deref(&raw mut mode));
+                    // The other element will be processed on the next iteration,
+                    // so don't advance {current} here!
                 } else {
                     // The place for the current element is occupied. Leave the element
                     // for the next probe.
                     done = false;
-                    InternalIndex::op_inc(&raw mut current);
+                    InternalIndex::op_inc(&raw mut current); // Advance to next entry.
                 }
             }
             probe = probe.wrapping_add(1);
@@ -20226,6 +20457,12 @@ impl GlobalDictionary {
         name: DirectHandle<Name>,
         tag: RelaxedLoadTag,
     ) -> optional_Tagged_PropertyCell {
+        // This reimplements HashTable::FindEntry for use in a concurrent setting.
+        // 1) Atomic loads.
+        // 2) IsPendingAllocation checks.
+        // 3) Return the PropertyCell value instead of the InternalIndex to avoid a
+        //   repeated load (unsafe with concurrent modifications).
+
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, name) as i32;
         let capacity = HashTableBase::Capacity(&raw const (*this).base.base.base.base);
@@ -20329,6 +20566,7 @@ impl RegisteredSymbolTable {
         key: DirectHandle<String_>,
         symbol: DirectHandle<Symbol>,
     ) -> Handle<Self> {
+        // Validate that the key is absent.
         table =
             HashTable::<Self, RegisteredSymbolTableShape>::EnsureCapacity_Isolate_Handle_Handle_RegisteredSymbolTable(
                 isolate,
@@ -20368,6 +20606,7 @@ impl RegisteredSymbolTable {
 }
 
 impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
+    /// Creates a new dictionary.
     pub unsafe fn internal_New_Isolate_Isolate_ptr_i32_AllocationType_MinimumCapacity__463f2(
         isolate: *mut Isolate,
         at_least_space_for: i32,
@@ -20404,6 +20643,8 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         dict
     }
 
+    /// Allocate the next enumeration index. Possibly updates all enumeration
+    /// indices in the table.
     pub unsafe fn NextEnumerationIndex_DirectHandle_GlobalDictionary(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -20505,15 +20746,16 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         mut details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> MaybeDirectHandle<GlobalDictionary> {
+        // Insert element at empty or deleted entry
         // Assign an enumeration index to the property and update
         // SetNextEnumerationIndex.
         let index = Self::NextEnumerationIndex_DirectHandle_GlobalDictionary(isolate, dictionary);
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20533,8 +20775,8 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             1,
         ) {
             if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut dictionary) {
-                let isolate___2 = isolate;
-                Isolate::Throw(isolate___2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                let isolate_3 = isolate;
+                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::<GlobalDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -20542,6 +20784,8 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         dictionary = Self::AddNoUpdateNextEnumerationIndex_Isolate_DirectHandle_DirectHandle_GlobalDictionary(
             isolate, dictionary, key, value, details, entry_out,
         );
+        // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
+        // since we ensured capacity above.
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(
@@ -20559,6 +20803,7 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         mut details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> MaybeHandle<GlobalDictionary> {
+        // Insert element at empty or deleted entry
         // Assign an enumeration index to the property and update
         // SetNextEnumerationIndex.
         let index = Self::NextEnumerationIndex_DirectHandle_GlobalDictionary(
@@ -20566,11 +20811,11 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             DirectHandle::<GlobalDictionary>::internal_new_T_674_f08ef(dictionary),
         );
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20590,8 +20835,8 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             1,
         ) {
             if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::TryEnsureCapacity_Isolate_Handle_Handle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_80_722a3(&raw mut dictionary) {
-                let isolate___2 = isolate;
-                Isolate::Throw(isolate___2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                let isolate_3 = isolate;
+                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeHandle::<GlobalDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -20599,6 +20844,8 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         dictionary = Self::AddNoUpdateNextEnumerationIndex_Isolate_Handle_Handle_GlobalDictionary(
             isolate, dictionary, key, value, details, entry_out,
         );
+        // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
+        // since we ensured capacity above.
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(
@@ -20608,6 +20855,7 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         MaybeHandle::<GlobalDictionary>::new_T_39::<GlobalDictionary>(dictionary)
     }
 
+    /// Return the key indices sorted by its enumeration index.
     pub unsafe fn IterationIndices_DirectHandle_GlobalDictionary(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -20803,15 +21051,16 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         mut details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> MaybeDirectHandle<NameDictionary> {
+        // Insert element at empty or deleted entry
         // Assign an enumeration index to the property and update
         // SetNextEnumerationIndex.
         let index = Self::NextEnumerationIndex(isolate, dictionary);
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20831,8 +21080,8 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             1,
         ) {
             if !HashTable::<NameDictionary, NameDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut dictionary) {
-                let isolate___2 = isolate;
-                Isolate::Throw(isolate___2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                let isolate_3 = isolate;
+                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::<NameDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -20840,6 +21089,8 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         dictionary = Self::AddNoUpdateNextEnumerationIndex_Isolate_DirectHandle(
             isolate, dictionary, key, value, details, entry_out,
         );
+        // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
+        // since we ensured capacity above.
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(
@@ -20857,16 +21108,17 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         mut details: PropertyDetails,
         entry_out: *mut InternalIndex,
     ) -> MaybeHandle<NameDictionary> {
+        // Insert element at empty or deleted entry
         // Assign an enumeration index to the property and update
         // SetNextEnumerationIndex.
         let index =
             Self::NextEnumerationIndex(isolate, DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(dictionary));
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate__), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20886,14 +21138,16 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             1,
         ) {
             if !HashTable::<NameDictionary, NameDictionaryShape>::TryEnsureCapacity_Isolate_Handle_Handle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_80_722a3(&raw mut dictionary) {
-                let isolate___2 = isolate;
-                Isolate::Throw(isolate___2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                let isolate_3 = isolate;
+                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeHandle::<NameDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
         details = details.set_index(index);
         dictionary =
             Self::AddNoUpdateNextEnumerationIndex_Isolate_Handle(isolate, dictionary, key, value, details, entry_out);
+        // AddNoUpdateNextEnumerationIndex should not have reallocated the dictionary
+        // since we ensured capacity above.
         // Update enumeration index here in order to avoid potential modification of
         // the canonical empty dictionary which lives in read only space.
         Self::set_next_enumeration_index(
@@ -20958,6 +21212,7 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
 }
 
 impl NameDictionary {
+    /// Creates a new NameDictionary.
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
         at_least_space_for: i32,
@@ -20988,6 +21243,7 @@ impl NameDictionary {
 }
 
 impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
+    /// Delete a property from the dictionary.
     pub unsafe fn DeleteEntry_DirectHandle_DirectHandle_GlobalDictionary(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -21055,6 +21311,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) -> DirectHandle<GlobalDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -21097,6 +21354,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) -> Handle<GlobalDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary =
             HashTable::<GlobalDictionary, GlobalDictionaryShape>::EnsureCapacity_Isolate_Handle_Handle_GlobalDictionary(
@@ -21143,6 +21401,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) -> DirectHandle<GlobalDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -21185,6 +21444,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) -> Handle<GlobalDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<GlobalDictionary, GlobalDictionaryShape>::EnsureCapacity_LocalIsolate_Handle_Handle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -21215,6 +21475,10 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         dictionary
     }
 
+    /// This method is only safe to use when it is guaranteed that the dictionary
+    /// doesn't need to grow.
+    /// The number of elements stored is not updated. Use
+    /// |SetInitialNumberOfElements| to update the number in one go.
     pub unsafe fn UncheckedAdd_Isolate_DirectHandle_DirectHandle_GlobalDictionary(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -21224,6 +21488,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
@@ -21256,6 +21521,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
@@ -21288,6 +21554,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
@@ -21354,7 +21621,8 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         result
     }
 
-    // Backwards lookup (slow).
+    /// Returns the key (slow).
+    /// Backwards lookup (slow).
     pub unsafe fn internal_SlowReverseLookup_Tagged_Object_b2ce9(
         this: *mut Self,
         value: Tagged_Object,
@@ -21477,6 +21745,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) -> DirectHandle<NameDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<NameDictionary, NameDictionaryShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -21525,6 +21794,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) -> Handle<NameDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary =
             HashTable::<NameDictionary, NameDictionaryShape>::EnsureCapacity_Isolate_Handle_Handle_NameDictionary(
@@ -21577,6 +21847,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) -> DirectHandle<NameDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<NameDictionary, NameDictionaryShape>::EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -21625,6 +21896,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) -> Handle<NameDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary =
             HashTable::<NameDictionary, NameDictionaryShape>::EnsureCapacity_LocalIsolate_Handle_Handle_NameDictionary(
@@ -21676,6 +21948,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
@@ -21714,6 +21987,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry =
@@ -21752,6 +22026,7 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
@@ -21833,6 +22108,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
         Self::Shrink_Handle_Handle_NumberDictionary(isolate, dictionary)
     }
 
+    /// Generic at put operation.
     pub unsafe fn AtPut_DirectHandle(
         isolate: *mut Isolate,
         dictionary: DirectHandle<NumberDictionary>,
@@ -21985,6 +22261,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) -> DirectHandle<NumberDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<NumberDictionary, NumberDictionaryShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_NumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22033,6 +22310,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) -> Handle<NumberDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary =
             HashTable::<NumberDictionary, NumberDictionaryShape>::EnsureCapacity_Isolate_Handle_Handle_NumberDictionary(
@@ -22085,6 +22363,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) -> DirectHandle<NumberDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<NumberDictionary, NumberDictionaryShape>::EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_NumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22133,6 +22412,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) -> Handle<NumberDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<NumberDictionary, NumberDictionaryShape>::EnsureCapacity_LocalIsolate_Handle_Handle_NumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22178,6 +22458,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle(isolate, key);
         let entry =
@@ -22216,6 +22497,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle(isolate, key);
         let entry =
@@ -22254,6 +22536,7 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry =
@@ -22432,6 +22715,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) -> DirectHandle<SimpleNameDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_SimpleNameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22463,6 +22747,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) -> Handle<SimpleNameDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::EnsureCapacity_Isolate_Handle_Handle_SimpleNameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22492,6 +22777,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) -> DirectHandle<SimpleNameDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_SimpleNameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22523,6 +22809,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) -> Handle<SimpleNameDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::EnsureCapacity_LocalIsolate_Handle_Handle_SimpleNameDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22551,6 +22838,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>, roots, hash);
@@ -22572,6 +22860,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle(isolate, key);
         let entry = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>, roots, hash);
@@ -22593,6 +22882,7 @@ impl Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = BaseNameDictionaryShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = BaseNameDictionaryShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry = HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kEntrySize_ee09f }, { HashTable::<SimpleNameDictionary, SimpleNameDictionaryShape>::internal_kElementsStartIndex_862f2 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNameDictionary, SimpleNameDictionaryShape>, roots, hash);
@@ -22781,6 +23071,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) -> DirectHandle<SimpleNumberDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::EnsureCapacity_Isolate_DirectHandle_DirectHandle_SimpleNumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22812,6 +23103,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) -> Handle<SimpleNumberDictionary> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::EnsureCapacity_Isolate_Handle_Handle_SimpleNumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22841,6 +23133,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) -> DirectHandle<SimpleNumberDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::EnsureCapacity_LocalIsolate_DirectHandle_DirectHandle_SimpleNumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22872,6 +23165,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) -> Handle<SimpleNumberDictionary> {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent.
         // Check whether the dictionary should be extended.
         dictionary = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::EnsureCapacity_LocalIsolate_Handle_Handle_SimpleNumberDictionary(isolate, dictionary, 1, allocation_type::kYoung);
         // Compute the key object.
@@ -22900,6 +23194,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle(isolate, key);
         let entry = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape>, roots, hash);
@@ -22921,6 +23216,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle(isolate, key);
         let entry = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(dictionary.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape>, roots, hash);
@@ -22942,6 +23238,7 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
     ) {
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let hash = NumberDictionaryBaseShape::Hash(roots, key);
+        // Validate that the key is absent and we capacity is sufficient.
         // Compute the key object.
         let k = NumberDictionaryBaseShape::AsHandle_LocalIsolate_ptr(isolate, key);
         let entry = HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_FindInsertionEntry_ReadOnlyRoots_u32_d1f91::<{ kDoHashSpreading }, { kHashBits }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kEntrySize_2c7a7 }, { HashTable::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::internal_kElementsStartIndex_5cd57 }>(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape>, roots, hash);
@@ -22999,7 +23296,6 @@ impl Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
 }
 
 impl SimpleNumberDictionary {
-    // static
     pub unsafe fn Set(
         isolate: *mut Isolate,
         dictionary: Handle<Self>,
@@ -23017,7 +23313,6 @@ impl SimpleNumberDictionary {
 }
 
 impl SimpleNameDictionary {
-    // static
     pub unsafe fn Set(
         isolate: *mut Isolate,
         dictionary: Handle<Self>,
@@ -23067,6 +23362,7 @@ impl NumberDictionary {
         }
     }
 
+    /// Type specific at put (default NONE attributes is used when adding).
     pub unsafe fn Set_DirectHandle(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Self>,
@@ -23105,7 +23401,11 @@ impl NumberDictionary {
         new_dictionary
     }
 
-    // static
+    /// This method is only safe to use when it is guaranteed that the dictionary
+    /// doesn't need to grow.
+    /// The number of elements stored and the maximum index is not updated. Use
+    /// |SetInitialNumberOfElements| and |UpdateMaxNumberKey| to update the number
+    /// in one go.
     pub unsafe fn UncheckedSet(
         isolate: *mut Isolate,
         dictionary: DirectHandle<Self>,
@@ -23121,6 +23421,7 @@ impl NumberDictionary {
         );
     }
 
+    /// Sorting support
     pub unsafe fn CopyValuesTo(this: *mut Self, elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
         let roots = GetReadOnlyRoots();
         let mut pos: u32 = 0;
@@ -23211,6 +23512,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
 }
 
 impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
+    /// Overwrite all keys and values with the hole value.
     pub unsafe fn FillEntriesWithHoles(table: DirectHandle<Derived>) {
         let roots = GetReadOnlyRoots();
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -23229,6 +23531,7 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
         }
     }
 
+    /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
@@ -23273,6 +23576,8 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         )
     }
 
+    /// Looks up the value associated with the given key. The hole value is
+    /// returned in case the key is not present.
     pub unsafe fn internal_Lookup_DirectHandle_Object_36a37(
         this: *mut Self,
         key: DirectHandle<Object>,
@@ -23286,6 +23591,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         Self::internal_Lookup_DirectHandle_Object_i32_c339c(this, key, Smi::ToInt(hash))
     }
 
+    /// Adds (or overwrites) the value associated with the given key.
     pub unsafe fn internal_Put_Isolate_ptr_Handle_EphemeronHashTable_DirectHan_d4181(
         isolate: *mut Isolate,
         table: Handle<EphemeronHashTable>,
@@ -23333,6 +23639,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         table
     }
 
+    /// Returns an ObjectHashTable (possibly |table|) where |key| has been removed.
     pub unsafe fn internal_Remove_Isolate_ptr_Handle_EphemeronHashTable_DirectHan_2da60(
         isolate: *mut Isolate,
         table: Handle<EphemeronHashTable>,
@@ -23551,8 +23858,8 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
 }
 
 impl NameToIndexHashTable {
-    // The implementation should be in sync with
-    // CodeStubAssembler::NameToIndexHashTableLookup.
+    /// The implementation should be in sync with
+    /// CodeStubAssembler::NameToIndexHashTableLookup.
     pub unsafe fn Lookup(this: *mut Self, key: internal_Tagged_c3d49<Name, Tagged_HeapObject>) -> i32 {
         let roots = GetReadOnlyRoots();
         let entry = HashTable::<Self, NameToIndexShape>::FindEntry_ReadOnlyRoots_Tagged_Name_i32(
@@ -23576,6 +23883,7 @@ impl NameToIndexHashTable {
 }
 
 impl RegisteredSymbolTable {
+    /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
@@ -23585,6 +23893,7 @@ impl RegisteredSymbolTable {
 }
 
 impl NameToIndexHashTable {
+    /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
         TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
@@ -23687,6 +23996,8 @@ pub unsafe fn RehashObjectHashTableAndGCIfNeeded<T: Copy, U: Copy, const N: i32,
 }
 
 impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
+    /// Returns the values associated with the given key. Return an std::array of
+    /// holes if not found.
     pub unsafe fn Lookup(this: *mut Self, key: DirectHandle<Object>) -> __Cr_array_b7f31<Tagged_Object, 2> {
         let roots = GetReadOnlyRoots();
         let hash_obj = Object::GetHash(key.internal_op_deref_const_1a7e3());
@@ -23724,7 +24035,7 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
         values
     }
 
-    // static
+    /// Adds or overwrites the values associated with the given key.
     pub unsafe fn Put(
         isolate: *mut Isolate,
         mut table: Handle<ObjectTwoHashTable>,
@@ -24117,7 +24428,10 @@ impl PropertyCell {
         );
     }
 
-    // static
+    /// If {original_details} and {original_value} describe an AccessorPair whose
+    /// getter is an API function template with a cached property name, invalidates
+    /// and replaces the cached property cell in {dictionary} if present and
+    /// configured as a data property.
     pub unsafe fn InvalidateCachedPropertyIfNeeded(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -24183,7 +24497,6 @@ impl PropertyCell {
         Self::ClearAndInvalidate(cached_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
     }
 
-    // static
     pub unsafe fn InvalidateAndReplaceEntry(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -24240,12 +24553,12 @@ pub unsafe fn RemainsConstantType(
 }
 
 impl PropertyCell {
-    // static
     pub unsafe fn InitialType(isolate: *mut Isolate, value: Tagged_Object) -> PropertyCellType {
         if IsUndefined(value) { property_cell_type::kUndefined } else { property_cell_type::kConstant }
     }
 
-    // static
+    /// Computes the new type of the cell's contents for the given value, but
+    /// without actually modifying the details.
     pub unsafe fn UpdatedType(
         isolate: *mut Isolate,
         cell: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -24276,6 +24589,9 @@ impl PropertyCell {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Prepares property cell at given entry for receiving given value and sets
+    /// that value.  As a result the old cell could be invalidated and/or dependent
+    /// code could be deoptimized. Returns the (possibly new) property cell.
     pub unsafe fn PrepareForAndSetValue(
         isolate: *mut Isolate,
         dictionary: DirectHandle<GlobalDictionary>,
@@ -24319,7 +24635,7 @@ impl PropertyCell {
         cell
     }
 
-    // static
+    /// For protectors:
     pub unsafe fn InvalidateProtector(this: *mut Self, isolate: *mut Isolate) {
         if Self::value(this).base.op_ne::<1>(Smi::FromInt(Protectors::kProtectorInvalid).base) {
             Self::set_value_ReleaseStoreTag(
@@ -24336,7 +24652,8 @@ impl PropertyCell {
         }
     }
 
-    // static
+    /// Whether or not the {details} and {value} fit together. This is an
+    /// approximation with false positives.
     pub unsafe fn CheckDataIsCompatible(details: PropertyDetails, value: Tagged_Object) -> bool {
         let cell_type = details.cell_type();
         let _cmp = base_CmpNEImpl_T_T_425_301d5(cell_type, property_cell_type::kInTransition);
@@ -24368,6 +24685,8 @@ impl JSGeneratorObject {
         code_offset
     }
 
+    /// For suspended generators: the source position at which the generator
+    /// is suspended.
     pub unsafe fn source_position(this: *const Self) -> i32 {
         rt::check!(Self::is_suspended(this), V8_Fatal, c"is_suspended()");
         let isolate = Isolate::Current();
@@ -24380,7 +24699,6 @@ impl JSGeneratorObject {
 }
 
 impl AccessCheckInfo {
-    // static
     pub unsafe fn Get(
         isolate: *mut Isolate,
         receiver: DirectHandle<JSObject>,
@@ -24451,6 +24769,10 @@ impl Smi {
         if x_value == 0 || y_value == 0 {
             return Self::FromInt(if x_value < y_value { -1 } else { 1 }).base.ptr();
         }
+        // If only one of the integers is negative the negative number is
+        // smallest because the char code of '-' is less than the char code
+        // of any digit.  Otherwise, we make both values positive.
+
         // Use unsigned values otherwise the logic is incorrect for -MIN_INT on
         // architectures using 32-bit Smis.
         let mut x_scaled = x_value as u32;
@@ -24466,6 +24788,15 @@ impl Smi {
             return Self::FromInt(1).base.ptr();
         }
         // clang-format off
+        // clang-format on
+
+        // If the integers have the same number of decimal digits they can be
+        // compared directly as the numeric order is the same as the
+        // lexicographic order.  If one integer has fewer digits, it is scaled
+        // by some power of 10 to have the same number of digits as the longer
+        // integer.  If the scaled integers are equal it means the shorter
+        // integer comes first in the lexicographic order.
+
         // From http://graphics.stanford.edu/~seander/bithacks.html#IntegerLog10
         let x_log2 = 31u32.wrapping_sub(CountLeadingZeros_u32_32(x_scaled)) as i32;
         let mut x_log10 = x_log2.wrapping_add(1).wrapping_mul(1233) >> 12;
@@ -24509,7 +24840,7 @@ impl Smi {
     }
 }
 
-// clang-format off
+/// clang-format off
 pub static Smi_LexicographicCompare_kPowersOf10: rt::Const<[u32; 10]> = rt::Const::new([
     1,
     10,
@@ -24524,7 +24855,6 @@ pub static Smi_LexicographicCompare_kPowersOf10: rt::Const<[u32; 10]> = rt::Cons
 ]);
 
 impl MapWord {
-    // static
     pub unsafe fn IsMapOrForwarded(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
         let map_word = HeapObject::map_word_RelaxedLoadTag(map.op_arrow() as *const HeapObject, kRelaxedLoad);
         if map_word.IsForwardingAddress() {
@@ -24538,44 +24868,61 @@ impl MapWord {
 }
 
 pub type WriteBarrierMode = u32;
+/// Skips write barrier. Used for static write barrier removal. Usually used
+/// for avoiding write barriers on newly allocated objects. This is verified
+/// using WriteBarrier::IsRequired.
 pub const SKIP_WRITE_BARRIER: WriteBarrierMode = 0;
+/// Skips the write barrier but is used for runtime write barrier removal. Only
+/// use this through GetWriteBarrierMode() which checks at runtime whether the
+/// object resides in the young generation. This allows to remove barriers in
+/// scenarios where static write barrier removal wouldn't be allowed.
 pub const SKIP_WRITE_BARRIER_SCOPE: WriteBarrierMode = 1;
+/// Skips the write barrier during GC atomic pause. The GC uses explicit
+/// barriers where needed.
 pub const SKIP_WRITE_BARRIER_FOR_GC: WriteBarrierMode = 2;
+/// Skips the write barrier in CSA/Turbofan. Used to skip Turbofan's
+/// verification in the MemoryOptimizer.
 pub const UNSAFE_SKIP_WRITE_BARRIER: WriteBarrierMode = 3;
+/// Performs the special ephemeron key write barrier.
 pub const UPDATE_EPHEMERON_KEY_WRITE_BARRIER: WriteBarrierMode = 4;
+/// Performs regular write barrier.
 pub const UPDATE_WRITE_BARRIER: WriteBarrierMode = 5;
 
-// PropertyNormalizationMode is used to specify whether to keep
-// inobject properties when normalizing properties of a JSObject.
+/// PropertyNormalizationMode is used to specify whether to keep
+/// inobject properties when normalizing properties of a JSObject.
 pub type PropertyNormalizationMode = u32;
 pub const CLEAR_INOBJECT_PROPERTIES: PropertyNormalizationMode = 0;
 pub const KEEP_INOBJECT_PROPERTIES: PropertyNormalizationMode = 1;
 
-// Indicates whether transitions can be added to a source map or not.
+/// Indicates whether transitions can be added to a source map or not.
 pub type TransitionFlag = u32;
 pub const INSERT_TRANSITION: TransitionFlag = 0;
 pub const OMIT_TRANSITION: TransitionFlag = 1;
 
-// Indicates the kind of transition: the target map of the transition
-// either extends the current map with a new property, or it modifies the
-// property that was added last to the current map. Otherwise, it can
-// be a prototype transition, or anything else.
+/// Indicates the kind of transition: the target map of the transition
+/// either extends the current map with a new property, or it modifies the
+/// property that was added last to the current map. Otherwise, it can
+/// be a prototype transition, or anything else.
 pub type TransitionKindFlag = u32;
 pub const SIMPLE_PROPERTY_TRANSITION: TransitionKindFlag = 0;
 pub const PROPERTY_TRANSITION: TransitionKindFlag = 1;
 pub const PROTOTYPE_TRANSITION: TransitionKindFlag = 2;
 pub const SPECIAL_TRANSITION: TransitionKindFlag = 3;
 
-// Instance size sentinel for objects of variable size.
+/// Instance size sentinel for objects of variable size.
 pub const kVariableSizeSentinel: i32 = 0;
 
-// Result of an abstract relational comparison of x and y, implemented according
-// to ES6 section 7.2.11 Abstract Relational Comparison.
+/// Result of an abstract relational comparison of x and y, implemented according
+/// to ES6 section 7.2.11 Abstract Relational Comparison.
 pub type ComparisonResult = i32;
 pub mod comparison_result {
+    /// x < y
     pub const kLessThan: i32 = -1;
+    /// x = y
     pub const kEqual: i32 = 0;
+    /// x > y
     pub const kGreaterThan: i32 = 1;
+    /// at least one of x or y was undefined or NaN
     pub const kUndefined: i32 = 2;
 }
 
@@ -24585,35 +24932,35 @@ pub mod on_non_existent {
     pub const kReturnUndefined: i32 = 1;
 }
 
-// The element types selection for CreateListFromArrayLike.
+/// The element types selection for CreateListFromArrayLike.
 pub type ElementTypes = i32;
 pub mod element_types {
     pub const kAll: i32 = 0;
     pub const kStringAndSymbol: i32 = 1;
 }
 
-// Currently DefineOwnPropertyIgnoreAttributes invokes the setter
-// interceptor and user-defined setters during define operations,
-// even in places where it makes more sense to invoke the definer
-// interceptor and not invoke the setter: e.g. both the definer and
-// the setter interceptors are called in Object.defineProperty().
-// kDefine allows us to implement the define semantics correctly
-// in selected locations.
-// TODO(joyee): see if we can deprecate the old behavior.
+/// Currently DefineOwnPropertyIgnoreAttributes invokes the setter
+/// interceptor and user-defined setters during define operations,
+/// even in places where it makes more sense to invoke the definer
+/// interceptor and not invoke the setter: e.g. both the definer and
+/// the setter interceptors are called in Object.defineProperty().
+/// kDefine allows us to implement the define semantics correctly
+/// in selected locations.
+/// TODO(joyee): see if we can deprecate the old behavior.
 pub type EnforceDefineSemantics = i32;
 pub mod enforce_define_semantics {
     pub const kSet: i32 = 0;
     pub const kDefine: i32 = 1;
 }
 
-// Object is the abstract superclass for all classes in the
-// object hierarchy.
-// Object does not use any virtual functions to avoid the
-// allocation of the C++ vtable.
-// There must only be a single data member in Object: the Address ptr,
-// containing the tagged heap pointer that this Object instance refers to.
-// For a design overview, see:
-// https://docs.google.com/document/d/1_w49sakC1XM1OptjTurBDqO86NE16FH8LwbeUAtrbCo
+/// Object is the abstract superclass for all classes in the
+/// object hierarchy.
+/// Object does not use any virtual functions to avoid the
+/// allocation of the C++ vtable.
+/// There must only be a single data member in Object: the Address ptr,
+/// containing the tagged heap pointer that this Object instance refers to.
+/// For a design overview, see:
+/// https://docs.google.com/document/d/1_w49sakC1XM1OptjTurBDqO86NE16FH8LwbeUAtrbCo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Object {
@@ -24622,11 +24969,13 @@ pub struct Object {
 
 pub type Object_Conversion = i32;
 pub mod object_conversion {
+    /// Number = Smi or HeapNumber
     pub const kToNumber: i32 = 0;
+    /// Numeric = Smi or HeapNumber or BigInt
     pub const kToNumeric: i32 = 1;
 }
 
-// For use with std::unordered_set.
+/// For use with std::unordered_set.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Object_Hasher {
@@ -24641,9 +24990,9 @@ impl Object_Hasher {
     }
 }
 
-// For use with std::unordered_set/unordered_map when one of the objects may
-// be located outside the main pointer compression cage, for example in
-// trusted space. In this case, we must use full pointer comparison.
+/// For use with std::unordered_set/unordered_map when one of the objects may
+/// be located outside the main pointer compression cage, for example in
+/// trusted space. In this case, we must use full pointer comparison.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Object_KeyEqualSafe {
@@ -24658,9 +25007,9 @@ impl Object_KeyEqualSafe {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Brief {
-    // {value} is a tagged heap object reference (weak or strong), equivalent to
-    // a MaybeObject's payload. It has a plain Address type to keep #includes
-    // lightweight.
+    /// {value} is a tagged heap object reference (weak or strong), equivalent to
+    /// a MaybeObject's payload. It has a plain Address type to keep #includes
+    /// lightweight.
     pub value: usize,
 }
 
@@ -24680,14 +25029,14 @@ pub const DONT_ALLOW_DOUBLE_ELEMENTS: EnsureElementsMode = 0;
 pub const ALLOW_COPIED_DOUBLE_ELEMENTS: EnsureElementsMode = 1;
 pub const ALLOW_CONVERTED_DOUBLE_ELEMENTS: EnsureElementsMode = 2;
 
-// Indicator for one component of an AccessorPair.
+/// Indicator for one component of an AccessorPair.
 pub type AccessorComponent = u32;
 pub const ACCESSOR_GETTER: AccessorComponent = 0;
 pub const ACCESSOR_SETTER: AccessorComponent = 1;
 
-// Utility superclass for stack-allocated objects that must be updated
-// on gc.  It provides two ways for the gc to update instances, either
-// iterating or updating after gc.
+/// Utility superclass for stack-allocated objects that must be updated
+/// on gc.  It provides two ways for the gc to update instances, either
+/// iterating or updating after gc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Relocatable_vtable {
@@ -24727,26 +25076,26 @@ impl Relocatable {
     pub unsafe fn PostGarbageCollection(this: *mut Self) {}
 }
 
-// This is an RAII helper class to emit a store-store memory barrier when
-// publishing objects allocated in the shared heap.
-//
-// This helper must be used in every Factory method that allocates a shared
-// JSObject visible user JS code. This is also used in Object::ShareSlow when
-// publishing newly shared JS primitives.
-//
-// While there is no default ordering guarantee for shared JS objects
-// (e.g. without the use of Atomics methods or postMessage, data races on
-// fields are observable), the internal VM state of a JS object must be safe
-// for publishing so that other threads do not crash.
-//
-// This barrier does not provide synchronization for publishing JS shared
-// objects. It only ensures the weaker "do not crash the VM" guarantee.
-//
-// In particular, note that memory barriers are invisible to TSAN. When
-// concurrent marking is active, field accesses are performed with relaxed
-// atomics, and TSAN is unable to detect data races in shared JS objects. When
-// concurrent marking is inactive, unordered publishes of shared JS objects in
-// JS code are reported as data race warnings by TSAN.
+/// This is an RAII helper class to emit a store-store memory barrier when
+/// publishing objects allocated in the shared heap.
+///
+/// This helper must be used in every Factory method that allocates a shared
+/// JSObject visible user JS code. This is also used in Object::ShareSlow when
+/// publishing newly shared JS primitives.
+///
+/// While there is no default ordering guarantee for shared JS objects
+/// (e.g. without the use of Atomics methods or postMessage, data races on
+/// fields are observable), the internal VM state of a JS object must be safe
+/// for publishing so that other threads do not crash.
+///
+/// This barrier does not provide synchronization for publishing JS shared
+/// objects. It only ensures the weaker "do not crash the VM" guarantee.
+///
+/// In particular, note that memory barriers are invisible to TSAN. When
+/// concurrent marking is active, field accesses are performed with relaxed
+/// atomics, and TSAN is unable to detect data races in shared JS objects. When
+/// concurrent marking is inactive, unordered publishes of shared JS objects in
+/// JS code are reported as data race warnings by TSAN.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedObjectSafePublishGuard {
@@ -24772,13 +25121,13 @@ impl SharedObjectSafePublishGuard {
     }
 }
 
-// Like `SharedObjectsSafePublishGuard`, but only applies the fence
-// if `apply_fence_` is shared. Also, applies TSAN_RELEASE after the release
-// fence to disable TSAN false positives.
+/// Like `SharedObjectsSafePublishGuard`, but only applies the fence
+/// if `apply_fence_` is shared. Also, applies TSAN_RELEASE after the release
+/// fence to disable TSAN false positives.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedObjectConditionalSafePublishGuard {
-    // Required due to the raw Tagged<HeapObject> below.
+    /// Required due to the raw Tagged<HeapObject> below.
     pub no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub object_: Tagged_HeapObject,
     pub apply_fence_: StrongAlias<SharedFlagTag, bool>,

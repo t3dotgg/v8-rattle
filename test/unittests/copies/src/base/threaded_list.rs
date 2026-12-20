@@ -27,6 +27,7 @@ impl ThreadedListBase<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTestNode_OtherTraits::next(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 
     #[inline]
@@ -113,12 +114,12 @@ impl ThreadedListBase<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
         false
     }
 
-    // Removes the element at `it`, and returns a new iterator pointing to the
-    // element following the removed element (if `it` was pointing to the last
-    // element, then `end()` is returned). The head and the tail are updated. `it`
-    // should not be `end()`. Iterators that are currently on the same element as
-    // `it` are invalidated. Other iterators are not affected. If the last element
-    // is removed, existing `end()` iterators will be invalidated.
+    /// Removes the element at `it`, and returns a new iterator pointing to the
+    /// element following the removed element (if `it` was pointing to the last
+    /// element, then `end()` is returned). The head and the tail are updated. `it`
+    /// should not be `end()`. Iterators that are currently on the same element as
+    /// `it` are invalidated. Other iterators are not affected. If the last element
+    /// is removed, existing `end()` iterators will be invalidated.
     #[inline]
     pub unsafe fn base_RemoveAt_Iterator__8b41f(
         this: *mut Self,
@@ -139,7 +140,7 @@ impl ThreadedListBase<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
         }
     }
 
-    // Slow. For testing purposes.
+    /// Slow. For testing purposes.
     #[inline]
     pub unsafe fn base_LengthForTest_9675f(this: *mut Self) -> i32 {
         let mut result: i32 = 0;
@@ -201,6 +202,7 @@ impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(v);
+        // Check that only one element was added (and that hasn't created a cycle).
     }
 
     #[inline]

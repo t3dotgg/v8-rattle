@@ -119,14 +119,15 @@ pub unsafe fn ExternalKindName(kind: ImportExportKindCode) -> *const i8 {
 
 #[inline]
 pub unsafe fn validate_utf8(decoder: *mut Decoder, string: WireBytesRef) -> bool {
+    // All callers call `consume_string()` first, which checks the length.
     Utf8::ValidateEncoding(
         Decoder::start(decoder).offset(Decoder::GetBufferRelativeOffset(decoder, string.offset()) as isize),
         string.length() as usize,
     )
 }
 
-// Reads a length-prefixed string, checking that it is within bounds. Returns
-// the offset of the string, and the length as an out parameter.
+/// Reads a length-prefixed string, checking that it is within bounds. Returns
+/// the offset of the string, and the length as an out parameter.
 #[inline]
 pub unsafe fn consume_string_ITracer_ptr(
     decoder: *mut Decoder,
@@ -325,8 +326,8 @@ pub static IdentifyUnknownSectionInternal_kSpecialSections: rt::Const<[pair_stri
         },
     ]);
 
-// An iterator over the sections in a wasm binary module.
-// Automatically skips all unknown sections.
+/// An iterator over the sections in a wasm binary module.
+/// Automatically skips all unknown sections.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSectionIterator {
@@ -377,8 +378,8 @@ impl WasmSectionIterator {
         rt::ptr_diff((*this).section_end_, (*this).payload_start_) as u32
     }
 
-    // Advances to the next section, checking that decoding the current section
-    // stopped at {section_end_}.
+    /// Advances to the next section, checking that decoding the current section
+    /// stopped at {section_end_}.
     #[inline]
     pub unsafe fn advance(this: *mut Self, move_to_section_end: bool) {
         if move_to_section_end && Decoder::pc((*this).decoder_) < (*this).section_end_ {
@@ -406,8 +407,8 @@ impl WasmSectionIterator {
         Self::next(this);
     }
 
-    // Reads the section code/name at the current position and sets up
-    // the embedder fields.
+    /// Reads the section code/name at the current position and sets up
+    /// the embedder fields.
     #[inline]
     pub unsafe fn next(this: *mut Self) {
         if !Decoder::more((*this).decoder_) {
@@ -533,7 +534,7 @@ pub unsafe fn DumpModule(module_bytes: base_Vector_d161b<u8>, ok: bool) {
     }
 }
 
-// The main logic for decoding the bytes of a module.
+/// The main logic for decoding the bytes of a module.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleDecoderImpl {
@@ -544,19 +545,19 @@ pub struct ModuleDecoderImpl {
     pub module_start_: *const u8,
     pub module_end_: *const u8,
     pub tracer_: *mut ITracer,
-    // The type section is the first section in a module.
+    /// The type section is the first section in a module.
     pub next_ordered_section_: u8,
     pub seen_unordered_sections_: u32,
     pub allocator_: AccountingAllocator,
-    // We pass this {Zone} to the temporary {WasmFullDecoder} we allocate during
-    // each call to {consume_init_expr}, and reset it after each such call. This
-    // has been found to improve performance a bit over allocating a new {Zone}
-    // each time.
+    /// We pass this {Zone} to the temporary {WasmFullDecoder} we allocate during
+    /// each call to {consume_init_expr}, and reset it after each such call. This
+    /// has been found to improve performance a bit over allocating a new {Zone}
+    /// each time.
     pub init_expr_zone_: Zone,
-    // Instruction traces are decoded in DecodeInstTraceSection as a 3-tuple
-    // of the function index, function offset, and mark_id. In DecodeCodeSection,
-    // after the functions have been decoded this is translated to pairs of module
-    // offsets and mark ids.
+    /// Instruction traces are decoded in DecodeInstTraceSection as a 3-tuple
+    /// of the function index, function offset, and mark_id. In DecodeCodeSection,
+    /// after the functions have been decoded this is translated to pairs of module
+    /// offsets and mark ids.
     pub inst_traces_: vector_tuple_u32_u32_u32,
 }
 
@@ -622,7 +623,9 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn onFirstError(this: *mut Self) { (*this).base.pc_ = (*this).base.end_; }
+    pub unsafe fn onFirstError(this: *mut Self) {
+        (*this).base.pc_ = (*this).base.end_; // On error, terminate section decoding loop.
+    }
 
     #[inline]
     pub unsafe fn DecodeModuleHeader(this: *mut Self, bytes: base_Vector_d161b<u8>) {
@@ -697,6 +700,8 @@ impl ModuleDecoderImpl {
         if section_code > kLastKnownModuleSection {
             return true;
         }
+        // The rest is standardized unordered sections; they are checked more
+        // thoroughly..
         // Check that unordered sections don't appear multiple times.
         if Self::has_seen_unordered_section(this, section_code) {
             Decoder::errorf_const_i8_ptr_u8_ptr(
@@ -941,6 +946,7 @@ impl ModuleDecoderImpl {
     #[inline]
     pub unsafe fn TypeKindName(kind: u8) -> *const i8 {
         match kind {
+            // clang-format off
             kWasmFunctionTypeCode => c"func".as_ptr(),
             kWasmStructTypeCode => c"struct".as_ptr(),
             kWasmArrayTypeCode => c"array".as_ptr(),
@@ -1188,8 +1194,8 @@ impl ModuleDecoderImpl {
         }
     }
 
-    // {current_type_index} is the index of the type that's being decoded.
-    // Any supertype must have a lower index.
+    /// {current_type_index} is the index of the type that's being decoded.
+    /// Any supertype must have a lower index.
     #[inline]
     pub unsafe fn consume_subtype_definition(this: *mut Self, current_type_index: usize) -> TypeDefinition {
         let kind = Decoder::read_u8_FullValidationTag(
@@ -1538,6 +1544,7 @@ impl ModuleDecoderImpl {
                     vector_TypeDefinition::op_index(&raw mut (*(*this).module_.op_arrow()).types, i as usize);
                 let explicit_super = (*type_def).supertype;
                 if !explicit_super.base.valid() {
+                    // No supertype.
                     break 'next;
                 }
                 let depth = ((*WasmModule::type_(module, explicit_super)).subtyping_depth as u32).wrapping_add(1);
@@ -1849,6 +1856,7 @@ impl ModuleDecoderImpl {
                 while Decoder::ok(this as *const Decoder) && i < count {
                     let import = Self::AddImport(this, module_name, field_name, kind, is_compact_encoding_by_type);
                     (*import).index = vector_WasmGlobal::size(&raw const (*(*this).module_.op_arrow()).globals) as u32;
+                    // set later in CalculateGlobalOffsets
                     vector_WasmGlobal::__Cr_push_back_T_6da8b(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
                         let mut v_5 = rt::room!(WasmGlobal);
                         v_5.type_ = type_;
@@ -1879,7 +1887,7 @@ impl ModuleDecoderImpl {
             kExternalTag => {
                 // ===== Imported tag ================================================
                 let mut tag_sig: *const Signature<ValueType> = std::ptr::null::<Signature<ValueType>>();
-                Self::consume_exception_attribute(this);
+                Self::consume_exception_attribute(this); // Attribute ignored for now.
                 let sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
                 let count = Self::GetImportGroupCount(this, is_compact_encoding_by_type);
                 let mut i: u32 = 0;
@@ -2034,7 +2042,7 @@ impl ModuleDecoderImpl {
                     Decoder::pc_offset(this as *const Decoder),
                 );
             }
-            vector_WasmTable::__Cr_emplace_back_1088_f2b5d(&raw mut (*(*this).module_.op_arrow()).tables);
+            vector_WasmTable::__Cr_emplace_back_1091_f2b5d(&raw mut (*(*this).module_.op_arrow()).tables);
             let table = vector_WasmTable::back(&raw mut (*(*this).module_.op_arrow()).tables);
             let mut type_position = Decoder::pc(this as *const Decoder);
             let mut has_initializer = false;
@@ -2248,6 +2256,7 @@ impl ModuleDecoderImpl {
             // {consume_init_expr}.
             let mut ends_with_struct_new = false;
             let init = Self::consume_init_expr(this, (*this).module_.get(), type_, &raw mut ends_with_struct_new);
+            // set later in CalculateGlobalOffsets
             vector_WasmGlobal::__Cr_push_back_T_6da8b(&raw mut (*(*this).module_.op_arrow()).globals, &mut {
                 let mut v_2 = rt::room!(WasmGlobal);
                 v_2.type_ = type_;
@@ -3265,7 +3274,7 @@ impl ModuleDecoderImpl {
                     if hint_length > 1 {
                         Decoder::consume_bytes(inner, hint_length.wrapping_sub(1), c"skip".as_ptr());
                     }
-                    vector_pair_u32_u8::__Cr_emplace_back_T_T_1088_e37cb(
+                    vector_pair_u32_u8::__Cr_emplace_back_T_T_1091_e37cb(
                         map_u32_vector_pair_u32_u8::__Cr_op_index_u32_ref_5a7e3(frequencies, &raw const func_index),
                         byte_offset,
                         frequency,
@@ -3477,7 +3486,7 @@ impl ModuleDecoderImpl {
                 );
             }
             let mut tag_sig: *const Signature<ValueType> = std::ptr::null::<Signature<ValueType>>();
-            Self::consume_exception_attribute(this);
+            Self::consume_exception_attribute(this); // Attribute ignored for now.
             let sig_index = Self::consume_tag_sig_index(this, (*this).module_.get(), &raw mut tag_sig);
             vector_WasmTag::emplace_back_FunctionSig_ptr_ref(
                 &raw mut (*(*this).module_.op_arrow()).tags,
@@ -3583,7 +3592,7 @@ impl ModuleDecoderImpl {
         Decoder::toResult_00c8(ret, this as *mut Decoder, &raw const (*this).module_);
     }
 
-    // Decodes an entire module.
+    /// Decodes an entire module.
     #[inline]
     pub unsafe fn DecodeModule(ret: *mut Result__shared_ptr_WasmModule, this: *mut Self, validate_functions: bool) {
         // Keep a reference to the wire bytes, in case this decoder gets reset on
@@ -3693,7 +3702,7 @@ impl ModuleDecoderImpl {
 pub const ModuleDecoderImpl_DecodeModule_kWasmHeaderSize: u32 = 8;
 
 impl ModuleDecoderImpl {
-    // Decodes a single function signature at {start}.
+    /// Decodes a single function signature at {start}.
     #[inline]
     pub unsafe fn DecodeFunctionSignatureForTesting(this: *mut Self, start: *const u8) -> *const Signature<ValueType> {
         (*this).base.pc_ = start;
@@ -3704,8 +3713,8 @@ impl ModuleDecoderImpl {
         if Decoder::ok(this as *const Decoder) { result } else { std::ptr::null::<Signature<ValueType>>() }
     }
 
-    // Takes a module as parameter so that wasm-disassembler.cc can pass its own
-    // module.
+    /// Takes a module as parameter so that wasm-disassembler.cc can pass its own
+    /// module.
     #[inline]
     pub unsafe fn consume_element_segment_entry(
         this: *mut Self,
@@ -3734,12 +3743,12 @@ impl ModuleDecoderImpl {
         (*this).seen_unordered_sections_ |= 1i32.wrapping_shl(section_code as u32) as u32;
     }
 
-    // Calculate individual global offsets and total size of globals table. This
-    // function should be called after all globals have been defined, which is
-    // after the import section and the global section, but before the global
-    // offsets are accessed, e.g. by the function compilers. The moment when this
-    // function should be called is not well-defined, as the global section may
-    // not exist. Therefore this function is called multiple times.
+    /// Calculate individual global offsets and total size of globals table. This
+    /// function should be called after all globals have been defined, which is
+    /// after the import section and the global section, but before the global
+    /// offsets are accessed, e.g. by the function compilers. The moment when this
+    /// function should be called is not well-defined, as the global section may
+    /// not exist. Therefore this function is called multiple times.
     #[inline]
     pub unsafe fn CalculateGlobalOffsets(this: *mut Self, module: *mut WasmModule) {
         if vector_WasmGlobal::empty(&raw const (*module).globals)
@@ -3767,7 +3776,7 @@ impl ModuleDecoderImpl {
             } else {
                 let size = (*global).type_.base.value_kind_size() as i32;
                 untagged_index =
-                    ((untagged_index as i32).wrapping_add(size).wrapping_sub(1) & !size.wrapping_sub(1)) as u32;
+                    ((untagged_index as i32).wrapping_add(size).wrapping_sub(1) & !size.wrapping_sub(1)) as u32; // align
                 *(*global).index_in_buffer() = untagged_index;
                 untagged_index = untagged_index.wrapping_add(size as u32);
             }
@@ -3913,7 +3922,7 @@ impl ModuleDecoderImpl {
     }
 }
 
-// The limits byte structure is used for memories and tables.
+/// The limits byte structure is used for memories and tables.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleDecoderImpl_LimitsByte {
@@ -3921,7 +3930,7 @@ pub struct ModuleDecoderImpl_LimitsByte {
 }
 
 impl ModuleDecoderImpl_LimitsByte {
-    // Flags 0..7 are valid (3 bits).
+    /// Flags 0..7 are valid (3 bits).
     #[inline]
     pub unsafe fn is_valid(self) -> bool { (self.flags as i32 & !7) == 0 }
 
@@ -3980,6 +3989,8 @@ impl ModuleDecoderImpl {
                     c"shared memory must have a maximum defined".as_ptr(),
                 );
             }
+            // TODO(42204563): Implement proper handling of shared memories when
+            // Shared Everything is enabled.
         }
         if !(*this).tracer_.is_null() {
             if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
@@ -4025,6 +4036,7 @@ impl ModuleDecoderImpl {
         }
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&limits.is_shared()) {
             if !(*this).enabled_features_.has_shared() {
+                // table
                 Decoder::error_u8_ptr(
                     this as *mut Decoder,
                     Decoder::pc(this as *const Decoder).sub(1),
@@ -4104,7 +4116,7 @@ impl ModuleDecoderImpl {
         let mutability = (flags & 1) != 0;
         let shared = (flags & 2) != 0;
         if !(*this).tracer_.is_null() {
-            ((**((*this).tracer_ as *const *const ITracer_vtable)).Bytes)((*this).tracer_, (*this).base.pc_.sub(1), 1);
+            ((**((*this).tracer_ as *const *const ITracer_vtable)).Bytes)((*this).tracer_, (*this).base.pc_.sub(1), 1); // The flags byte.
             if shared {
                 ((**((*this).tracer_ as *const *const ITracer_vtable)).Description)(
                     (*this).tracer_,
@@ -4231,7 +4243,7 @@ impl ModuleDecoderImpl {
         }
     }
 
-    // Consumes a byte, and emits an error if it does not equal {expected}.
+    /// Consumes a byte, and emits an error if it does not equal {expected}.
     #[inline]
     pub unsafe fn expect_u8(this: *mut Self, name: *const i8, expected: u8) -> bool {
         let pos = Decoder::pc(this as *const Decoder);
@@ -4515,15 +4527,15 @@ impl ModuleDecoderImpl {
     }
 }
 
-// In case of error, decoder.end() is set to the position right before
-// the byte(s) that caused the error. For debugging purposes, we should
-// print these bytes, but we don't know how many of them there are, so
-// for now we have to guess. For more accurate behavior, we'd have to
-// pass {num_invalid_bytes} to every {decoder->DecodeError()} call.
+/// In case of error, decoder.end() is set to the position right before
+/// the byte(s) that caused the error. For debugging purposes, we should
+/// print these bytes, but we don't know how many of them there are, so
+/// for now we have to guess. For more accurate behavior, we'd have to
+/// pass {num_invalid_bytes} to every {decoder->DecodeError()} call.
 pub const ModuleDecoderImpl_consume_init_expr_kInvalidBytesGuess: usize = 4;
 
 impl ModuleDecoderImpl {
-    // Read a mutability flag
+    /// Read a mutability flag
     #[inline]
     pub unsafe fn consume_mutability(this: *mut Self) -> bool {
         if !(*this).tracer_.is_null() {
@@ -4550,8 +4562,8 @@ impl ModuleDecoderImpl {
         val != 0
     }
 
-    // Pass a {module} to get a pre-{Populate()}d ValueType. That's safe
-    // when the module's type section has already been fully decoded.
+    /// Pass a {module} to get a pre-{Populate()}d ValueType. That's safe
+    /// when the module's type section has already been fully decoded.
     #[inline]
     pub unsafe fn consume_value_type(this: *mut Self, module: *const WasmModule) -> ValueType {
         let mut parts = read_value_type_FullValidationTag(
@@ -4754,7 +4766,7 @@ impl ModuleDecoderImpl {
         )
     }
 
-    // Consume the attribute field of an exception.
+    /// Consume the attribute field of an exception.
     #[inline]
     pub unsafe fn consume_exception_attribute(this: *mut Self) -> u32 {
         let pos = (*this).base.pc_;

@@ -38,7 +38,9 @@ impl BasicBlock {
     }
 
     pub unsafe fn LoopContains(this: *const Self, block: *mut Self) -> bool {
+        // RPO numbers must be initialized.
         if (*this).loop_end_.is_null() {
+            // This is not a loop.
             return false;
         }
         (*block).rpo_number_ >= (*this).rpo_number_ && (*block).rpo_number_ < (*(*this).loop_end_).rpo_number_
@@ -82,6 +84,7 @@ impl BasicBlock {
 
     pub unsafe fn set_loop_header(this: *mut Self, loop_header: *mut Self) { (*this).loop_header_ = loop_header; }
 
+    /// Trim basic block to end at {new_end}.
     pub unsafe fn TrimNodes(this: *mut Self, new_end: *mut *mut Node) {
         ZoneVector::<*mut Node>::erase_T(&raw mut (*this).nodes_, new_end, Self::end(this));
     }
@@ -97,7 +100,8 @@ impl BasicBlock {
         (*this).loop_depth_ = 0;
     }
 
-    // static
+    /// Computes the immediate common dominator of {b1} and {b2}. The worst time
+    /// complexity is O(N) where N is the height of the dominator tree.
     pub unsafe fn GetCommonDominator(mut b1: *mut Self, mut b2: *mut Self) -> *mut Self {
         while b1 != b2 {
             if Self::dominator_depth(b1) < Self::dominator_depth(b2) {
@@ -157,6 +161,7 @@ impl Schedule {
         ZoneVector::<*mut BasicBlock>::internal_reserve_usize_5e1d3(&raw mut (*this).nodeid_to_block_, node_count_hint);
     }
 
+    /// Return the block which contains {node}, if any.
     pub unsafe fn block(this: *const Self, node: *mut Node) -> *mut BasicBlock {
         if Node::id(node) < ZoneVector::<*mut BasicBlock>::size(&raw const (*this).nodeid_to_block_) as u32 {
             return *ZoneVector::<*mut BasicBlock>::op_index_const(
@@ -184,11 +189,13 @@ impl Schedule {
             std::ptr::null_mut::<BasicBlock>();
     }
 
+    /// Check if nodes {a} and {b} are in the same block.
     pub unsafe fn SameBasicBlock(this: *const Self, a: *mut Node, b: *mut Node) -> bool {
         let block = Self::block(this, a);
         !block.is_null() && block == Self::block(this, b)
     }
 
+    /// BasicBlock building: create a new block.
     pub unsafe fn NewBasicBlock(this: *mut Self) -> *mut BasicBlock {
         let block = Zone::New_BasicBlock(
             (*this).zone_,
@@ -199,6 +206,8 @@ impl Schedule {
         block
     }
 
+    /// BasicBlock building: records that a node will later be added to a block but
+    /// doesn't actually add the node to the block.
     pub unsafe fn PlanNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
@@ -231,6 +240,7 @@ impl Schedule {
         Self::SetBlockForNode(this, block, node);
     }
 
+    /// BasicBlock building: add a node to the end of the block.
     pub unsafe fn AddNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
         if (*v8_flags.p()).trace_turbo_scheduler.to_bool() {
             {
@@ -264,6 +274,7 @@ impl Schedule {
         Self::SetBlockForNode(this, block, node);
     }
 
+    /// BasicBlock building: add a goto to the end of {block}.
     pub unsafe fn AddGoto(this: *mut Self, block: *mut BasicBlock, succ: *mut BasicBlock) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
@@ -271,6 +282,7 @@ impl Schedule {
         Self::AddSuccessor(this, block, succ);
     }
 
+    /// BasicBlock building: add a call at the end of {block}.
     pub unsafe fn AddCall(
         this: *mut Self,
         block: *mut BasicBlock,
@@ -286,6 +298,7 @@ impl Schedule {
         Self::SetControlInput(this, block, call);
     }
 
+    /// BasicBlock building: add a branch at the end of {block}.
     pub unsafe fn AddBranch(
         this: *mut Self,
         block: *mut BasicBlock,
@@ -301,6 +314,7 @@ impl Schedule {
         Self::SetControlInput(this, block, branch);
     }
 
+    /// BasicBlock building: add a switch at the end of {block}.
     pub unsafe fn AddSwitch(
         this: *mut Self,
         block: *mut BasicBlock,
@@ -317,6 +331,7 @@ impl Schedule {
         Self::SetControlInput(this, block, sw);
     }
 
+    /// BasicBlock building: add a tailcall at the end of {block}.
     pub unsafe fn AddTailCall(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
@@ -327,6 +342,7 @@ impl Schedule {
         }
     }
 
+    /// BasicBlock building: add a return at the end of {block}.
     pub unsafe fn AddReturn(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
@@ -337,6 +353,7 @@ impl Schedule {
         }
     }
 
+    /// BasicBlock building: add a deoptimize at the end of {block}.
     pub unsafe fn AddDeoptimize(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
@@ -347,6 +364,7 @@ impl Schedule {
         }
     }
 
+    /// BasicBlock building: add a throw at the end of {block}.
     pub unsafe fn AddThrow(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
@@ -357,6 +375,7 @@ impl Schedule {
         }
     }
 
+    /// BasicBlock mutation: insert a branch into the end of {block}.
     pub unsafe fn InsertBranch(
         this: *mut Self,
         block: *mut BasicBlock,
@@ -380,6 +399,7 @@ impl Schedule {
         Self::SetControlInput(this, block, branch);
     }
 
+    /// BasicBlock mutation: insert a switch into the end of {block}.
     pub unsafe fn InsertSwitch(
         this: *mut Self,
         block: *mut BasicBlock,
@@ -404,6 +424,7 @@ impl Schedule {
         Self::SetControlInput(this, block, sw);
     }
 
+    /// For CSA/Torque: Ensure properties of the CFG assumed by further stages.
     pub unsafe fn EnsureCFGWellFormedness(this: *mut Self) {
         // Ensure there are no critical edges.
         for block in rt::values(
@@ -419,6 +440,10 @@ impl Schedule {
         Self::EliminateRedundantPhiNodes(this);
     }
 
+    /// For CSA/Torque: Eliminates unnecessary phi nodes, including phis with a
+    /// single input. The latter is necessary to ensure the property required for
+    /// SSA deconstruction that the target block of a control flow split has no
+    /// phis.
     pub unsafe fn EliminateRedundantPhiNodes(this: *mut Self) {
         // Ensure that useless phi nodes that only have a single input, identical
         // inputs, or are a self-referential loop phi,
@@ -464,8 +489,10 @@ impl Schedule {
         }
     }
 
+    /// Ensure split-edge form for a hand-assembled schedule.
     pub unsafe fn EnsureSplitEdgeForm(this: *mut Self, block: *mut BasicBlock) {}
 
+    /// Move Phi operands to newly created merger blocks
     pub unsafe fn MovePhis(this: *mut Self, from: *mut BasicBlock, to: *mut BasicBlock) {
         let mut i: usize = 0;
         while i < BasicBlock::NodeCount(from) {
@@ -481,6 +508,7 @@ impl Schedule {
         }
     }
 
+    /// Copy deferred block markers down as far as possible
     pub unsafe fn PropagateDeferredMark(this: *mut Self) {
         // Push forward the deferred block marks through newly inserted blocks and
         // other improperly marked blocks until a fixed point is reached.
@@ -626,42 +654,64 @@ pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut 
     os
 }
 
-// A basic block contains an ordered list of nodes and ends with a control
-// node. Note that if a basic block has phis, then all phis must appear as the
-// first nodes in the block.
+/// A basic block contains an ordered list of nodes and ends with a control
+/// node. Note that if a basic block has phis, then all phis must appear as the
+/// first nodes in the block.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlock {
+    /// loop number of the block.
     pub loop_number_: i32,
+    /// special RPO number of the block.
     pub rpo_number_: i32,
+    /// true if the block contains deferred code.
     pub deferred_: bool,
+    /// Depth within the dominator tree.
     pub dominator_depth_: i32,
+    /// Immediate dominator of the block.
     pub dominator_: *mut BasicBlock,
+    /// Link to next block in special RPO order.
     pub rpo_next_: *mut BasicBlock,
+    /// Pointer to dominating loop header basic block,
     pub loop_header_: *mut BasicBlock,
-    // nullptr if none. For loop headers, this points to
-    // enclosing loop header.
+    /// nullptr if none. For loop headers, this points to
+    /// enclosing loop header.
+    /// end of the loop, if this block is a loop header.
     pub loop_end_: *mut BasicBlock,
+    /// loop nesting, 0 is top-level
     pub loop_depth_: i32,
+    /// Control at the end of the block.
     pub control_: BasicBlock_Control,
+    /// Input value for control.
     pub control_input_: *mut Node,
+    /// nodes of this block in forward order.
     pub nodes_: ZoneVector<*mut Node>,
     pub successors_: ZoneVector<*mut BasicBlock>,
     pub predecessors_: ZoneVector<*mut BasicBlock>,
     pub id_: BasicBlock_Id,
 }
 
-// Possible control nodes that can end a block.
+/// Possible control nodes that can end a block.
 pub type BasicBlock_Control = u32;
 impl BasicBlock {
+    /// Control not initialized yet.
     pub const kNone: BasicBlock_Control = 0;
+    /// Goto a single successor block.
     pub const kGoto: BasicBlock_Control = 1;
+    /// Call with continuation as first successor, exception
+    /// second.
     pub const kCall: BasicBlock_Control = 2;
+    /// Branch if true to first successor, otherwise second.
     pub const kBranch: BasicBlock_Control = 3;
+    /// Table dispatch to one of the successor blocks.
     pub const kSwitch: BasicBlock_Control = 4;
+    /// Return a value from this method.
     pub const kDeoptimize: BasicBlock_Control = 5;
+    /// Tail call another method from this method.
     pub const kTailCall: BasicBlock_Control = 6;
+    /// Return a value from this method.
     pub const kReturn: BasicBlock_Control = 7;
+    /// Throw an exception.
     pub const kThrow: BasicBlock_Control = 8;
 }
 
@@ -692,7 +742,7 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn id(this: *const Self) -> BasicBlock_Id { (*this).id_ }
 
-    // Predecessors.
+    /// Predecessors.
     #[inline]
     pub unsafe fn predecessors(this: *mut Self) -> *mut ZoneVector<*mut Self> { &raw mut (*this).predecessors_ }
 
@@ -716,7 +766,7 @@ impl BasicBlock {
         ZoneVector::<*mut Self>::internal_clear_b4641(&raw mut (*this).predecessors_);
     }
 
-    // Successors.
+    /// Successors.
     #[inline]
     pub unsafe fn successors(this: *mut Self) -> *mut ZoneVector<*mut Self> { &raw mut (*this).successors_ }
 
@@ -778,7 +828,7 @@ impl BasicBlock {
         ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes_)
     }
 
-    // Accessors.
+    /// Accessors.
     #[inline]
     pub unsafe fn control(this: *const Self) -> BasicBlock_Control { (*this).control_ }
 
@@ -830,21 +880,24 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn nodes(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).nodes_ }
 
-    // Loop membership helpers.
+    /// Loop membership helpers.
     #[inline]
     pub unsafe fn IsLoopHeader(this: *const Self) -> bool { !(*this).loop_end_.is_null() }
 }
 
-// A schedule represents the result of assigning nodes to basic blocks
-// and ordering them within basic blocks. Prior to computing a schedule,
-// a graph has no notion of control flow ordering other than that induced
-// by the graph's dependencies. A schedule is required to generate code.
+/// A schedule represents the result of assigning nodes to basic blocks
+/// and ordering them within basic blocks. Prior to computing a schedule,
+/// a graph has no notion of control flow ordering other than that induced
+/// by the graph's dependencies. A schedule is required to generate code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Schedule {
     pub zone_: *mut Zone,
+    /// All basic blocks in the schedule.
     pub all_blocks_: ZoneVector<*mut BasicBlock>,
+    /// Map from node to containing block.
     pub nodeid_to_block_: ZoneVector<*mut BasicBlock>,
+    /// Reverse-post-order block list.
     pub rpo_order_: ZoneVector<*mut BasicBlock>,
     pub start_: *mut BasicBlock,
     pub end_: *mut BasicBlock,
@@ -861,7 +914,7 @@ impl Schedule {
         ZoneVector::<*mut BasicBlock>::size(&raw const (*this).rpo_order_)
     }
 
-    // Exposed publicly for testing only.
+    /// Exposed publicly for testing only.
     #[inline]
     pub unsafe fn AddSuccessorForTesting(this: *mut Self, block: *mut BasicBlock, succ: *mut BasicBlock) {
         Self::AddSuccessor(this, block, succ);

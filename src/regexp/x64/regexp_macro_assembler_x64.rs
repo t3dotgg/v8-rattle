@@ -96,8 +96,8 @@ impl RegExpMacroAssemblerX64 {
         (*this).stack_overflow_label_ = Label::new();
         (*this).fallback_label_ = Label::new();
         MacroAssembler::CodeEntry(&raw mut (*this).masm_);
-        Assembler::jmp_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).entry_label_, Label::kFar);
-        Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).start_label_);
+        Assembler::jmp_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).entry_label_, Label::kFar); // We'll write the entry code when we know more.
+        Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).start_label_); // And then continue from here.
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -137,6 +137,11 @@ impl RegExpMacroAssemblerX64 {
     }
 
     pub unsafe fn Backtrack(this: *mut Self) {
+        // Defer to the shared backtrack block bound in GetCode: only there, with
+        // the body fully emitted, is it known whether anything was ever pushed.
+        // If nothing was, the only value a pop could yield is the fail label,
+        // so the block reduces to Fail() and the backtrack stack (including the
+        // fail label itself) is elided entirely.
         Assembler::jmp_Label_ptr(
             &raw mut (*this).masm_ as *mut Assembler,
             &raw mut (*this).backtrack_label_,
@@ -144,6 +149,10 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
+    /// The real backtrack dispatch (pop a code offset and jump to it), emitted
+    /// once in GetCode at backtrack_label_ when the backtrack stack is used.
+    /// Backtrack() itself only jumps there, so emitting it does not by itself
+    /// mark the backtrack stack as used.
     pub unsafe fn EmitBacktrack(this: *mut Self) {
         Self::CheckPreemption(this);
         if RegExpMacroAssembler::has_backtrack_limit(this as *const RegExpMacroAssembler) {
@@ -180,7 +189,9 @@ impl RegExpMacroAssemblerX64 {
         // and jump to location.
         Self::Pop(this, rcx);
         Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, Self::code_object_pointer());
-        Assembler::jmp_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, true);
+        // TODO(sroettger): This jump needs an endbr64 instruction but the code is
+        // performance sensitive. Needs more thought how to do this in a fast way.
+        Assembler::jmp_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, /* notrack= */ true);
     }
 
     pub unsafe fn Bind(this: *mut Self, label: *mut Label) {
@@ -254,6 +265,8 @@ impl RegExpMacroAssemblerX64 {
         Self::BranchOrBacktrack(this, less, on_less);
     }
 
+    /// A "fixed length loop" is a loop that is both greedy and with a simple
+    /// body. It has a particularly simple implementation.
     pub unsafe fn CheckFixedLengthLoop(this: *mut Self, on_equal: *mut Label) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
         let mut fallthrough = Label::new();
@@ -269,6 +282,16 @@ impl RegExpMacroAssemblerX64 {
     }
 
     pub unsafe fn CallCFunctionFromIrregexpCode(this: *mut Self, function: ExternalReference, num_arguments: i32) {
+        // Irregexp code must not set fast_c_call_caller_fp and fast_c_call_caller_pc
+        // since
+        //
+        // 1. it may itself have been called using CallCFunction and nested calls are
+        //    unsupported, and
+        // 2. it may itself have been called directly from C where the frame pointer
+        //    might not be set (-fomit-frame-pointer), and thus frame iteration would
+        //    fail.
+        //
+        // See also: crbug.com/v8/12670#c17.
         MacroAssembler::CallCFunction(
             &raw mut (*this).masm_,
             function,
@@ -278,8 +301,9 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
-    // Push (pop) caller-saved registers used by irregexp.
+    /// Push (pop) caller-saved registers used by irregexp.
     pub unsafe fn PushCallerSavedRegisters(this: *mut Self) {
+        // Callee-save in Microsoft 64-bit ABI, but not in AMD64 ABI.
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rsi);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rdi);
     }
@@ -297,9 +321,16 @@ impl RegExpMacroAssemblerX64 {
         mut on_no_match: *mut Label,
     ) {
         let mut fallthrough = Label::new();
-        Self::ReadPositionFromRegister(this, rdx, start_reg);
-        Self::ReadPositionFromRegister(this, rcx, start_reg.wrapping_add(1));
-        Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rdx);
+        Self::ReadPositionFromRegister(this, rdx, start_reg); // Offset of start of capture
+        Self::ReadPositionFromRegister(this, rcx, start_reg.wrapping_add(1)); // Offset of end of capture
+        Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rdx); // Length of capture.
+        // -----------------------
+        // rdx  = Start offset of capture.
+        // rcx = Length of capture
+
+        // At this point, the capture registers are either both set or both cleared.
+        // If the capture length is zero, then the capture is either empty or cleared.
+        // Fall through in both cases.
         Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, equal, &raw mut fallthrough, Label::kFar);
         // -----------------------
         // rdx - Start of capture
@@ -335,9 +366,14 @@ impl RegExpMacroAssemblerX64 {
                 *v_3
             });
             if read_backward {
-                Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, r11, rcx);
+                Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, r11, rcx); // Offset by length when matching backwards.
             }
-            Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, r9);
+            Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, r9); // End of capture
+            // ---------------------
+            // r11 - current input character address
+            // r9 - current capture character address
+            // rcx - end of capture
+
             let mut loop_ = Label::new();
             Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut loop_);
             Assembler::movzxbl_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rdx, {
@@ -350,6 +386,8 @@ impl RegExpMacroAssemblerX64 {
                 Operand::ctor_Register_i32(v_5, r11, 0);
                 *v_5
             });
+            // al - input character
+            // dl - capture character
             Assembler::cmpb_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rdx);
             Assembler::j_Label_ptr(
                 &raw mut (*this).masm_ as *mut Assembler,
@@ -357,10 +395,13 @@ impl RegExpMacroAssemblerX64 {
                 &raw mut loop_increment,
                 Label::kNear,
             );
-            Assembler::orq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0x20));
-            Assembler::orq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rdx, Immediate::new(0x20));
+            // Mismatch, try case-insensitive match (converting letters to lower-case).
+            // I.e., if or-ing with 0x20 makes values equal and in range 'a'-'z', it's
+            // a match.
+            Assembler::orq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0x20)); // Convert match character to lower-case.
+            Assembler::orq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rdx, Immediate::new(0x20)); // Convert capture character to lower-case.
             Assembler::cmpb_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rdx);
-            Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, not_equal, on_no_match, Label::kFar);
+            Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, not_equal, on_no_match, Label::kFar); // Definitely not equal.
             Assembler::subb(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(b'a' as i32));
             Assembler::cmpb_Register_Immediate(
                 &raw mut (*this).masm_ as *mut Assembler,
@@ -372,28 +413,33 @@ impl RegExpMacroAssemblerX64 {
                 below_equal,
                 &raw mut loop_increment,
                 Label::kNear,
-            );
+            ); // In range 'a'-'z'.
+            // Latin-1: Check for values in range [224,254] but not 247.
             Assembler::subb(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(224 - b'a' as i32));
             Assembler::cmpb_Register_Immediate(
                 &raw mut (*this).masm_ as *mut Assembler,
                 rax,
                 Immediate::new(254 - 224),
             );
-            Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, above, on_no_match, Label::kFar);
+            Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, above, on_no_match, Label::kFar); // Weren't Latin-1 letters.
             Assembler::cmpb_Register_Immediate(
                 &raw mut (*this).masm_ as *mut Assembler,
                 rax,
                 Immediate::new(247 - 224),
-            );
+            ); // Check for 247.
             Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, equal, on_no_match, Label::kFar);
             Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut loop_increment);
+            // Increment pointers into match and capture strings.
             Assembler::addq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, r11, Immediate::new(1));
             Assembler::addq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, r9, Immediate::new(1));
+            // Compare to end of capture, and loop if not done.
             Assembler::cmpq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, r9, rcx);
             Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, below, &raw mut loop_, Label::kNear);
+            // Compute new value of character position after the matched part.
             Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, r11);
             Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rsi);
             if read_backward {
+                // Subtract match length if we matched backward.
                 Assembler::addq_Register_Operand(
                     &raw mut (*this).masm_ as *mut Assembler,
                     rdi,
@@ -407,26 +453,31 @@ impl RegExpMacroAssemblerX64 {
             }
         } else {
             Self::PushCallerSavedRegisters(this);
+            // Save the byte length; it is popped back into rcx after the call.
             Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rcx);
             MacroAssembler::PrepareCallCFunction(
                 &raw mut (*this).masm_,
                 RegExpMacroAssemblerX64_CheckNotBackReferenceIgnoreCase_num_arguments,
             );
+            // Compute byte_offset2 (current position = rsi+rdi).
             Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                 rt::local!(v_6, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_6, rsi, rdi, times_1, 0);
                 *v_6
             });
+            // Compute and set byte_offset1 (start of capture).
             Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rdi, {
                 rt::local!(v_7, Operand);
                 Operand::ctor_Register_Register_ScaleFactor_i32(v_7, rsi, rdx, times_1, 0);
                 *v_7
             });
-            Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rcx);
+            Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rcx); // Length of capture argument.
+            // Set byte_offset2.
             Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rsi, rax);
             if read_backward {
                 Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rsi, rdx);
             }
+            // Isolate.
             MacroAssembler::LoadAddress(
                 &raw mut (*this).masm_,
                 (*kCArgRegs.p())[3],
@@ -445,14 +496,16 @@ impl RegExpMacroAssemblerX64 {
                     RegExpMacroAssemblerX64_CheckNotBackReferenceIgnoreCase_num_arguments,
                 );
             }
+            // Restore original values before reacting on result value.
             MacroAssembler::Move_Register_Handle_HeapObject_Mode(
                 &raw mut (*this).masm_,
                 Self::code_object_pointer(),
                 MacroAssemblerBase::CodeObject(&raw const (*this).masm_.base.base.base),
                 RelocInfo::FULL_EMBEDDED_OBJECT,
             );
-            Assembler::popq_Register(&raw mut (*this).masm_ as *mut Assembler, rcx);
+            Assembler::popq_Register(&raw mut (*this).masm_ as *mut Assembler, rcx); // Byte length.
             Self::PopCallerSavedRegisters(this);
+            // Check if function returned non-zero for success or zero for failure.
             Assembler::testq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rax);
             Self::BranchOrBacktrack(this, zero, on_no_match);
             // On success, advance position by length of capture.
@@ -472,9 +525,12 @@ impl RegExpMacroAssemblerX64 {
     pub unsafe fn CheckNotBackReference(this: *mut Self, start_reg: i32, read_backward: bool, on_no_match: *mut Label) {
         let mut fallthrough = Label::new();
         // Find length of back-referenced capture.
-        Self::ReadPositionFromRegister(this, rdx, start_reg);
-        Self::ReadPositionFromRegister(this, rax, start_reg.wrapping_add(1));
-        Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rdx);
+        Self::ReadPositionFromRegister(this, rdx, start_reg); // Offset of start of capture
+        Self::ReadPositionFromRegister(this, rax, start_reg.wrapping_add(1)); // Offset of end of capture
+        Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rdx); // Length to check.
+        // At this point, the capture registers are either both set or both cleared.
+        // If the capture length is zero, then the capture is either empty or cleared.
+        // Fall through in both cases.
         Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, equal, &raw mut fallthrough, Label::kFar);
         // -----------------------
         // rdx - Start of capture
@@ -494,20 +550,26 @@ impl RegExpMacroAssemblerX64 {
             Assembler::addl_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rax);
             Self::BranchOrBacktrack(this, greater, on_no_match);
         }
+        // Compute pointers to match string and capture string
         Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rcx, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_2, rsi, rdi, times_1, 0);
             *v_2
-        });
+        }); // Start of match.
         if read_backward {
-            Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rax);
+            Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rax); // Offset by length when matching backwards.
         }
-        Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rsi);
+        Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rsi); // Start of capture.
         Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, r9, {
             rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, rdx, rax, times_1, 0);
             *v_3
-        });
+        }); // End of capture
+        // -----------------------
+        // rdx - current capture character address.
+        // rcx - current input character address .
+        // r9 - end of input to match (capture length after rcx).
+
         let mut loop_ = Label::new();
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut loop_);
         if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::LATIN1 {
@@ -534,6 +596,7 @@ impl RegExpMacroAssemblerX64 {
             });
         }
         Self::BranchOrBacktrack(this, not_equal, on_no_match);
+        // Increment pointers into capture and match string.
         Assembler::addq_Register_Immediate(
             &raw mut (*this).masm_ as *mut Assembler,
             rcx,
@@ -544,11 +607,15 @@ impl RegExpMacroAssemblerX64 {
             rdx,
             Immediate::new(RegExpMacroAssembler::char_size(this as *const RegExpMacroAssembler)),
         );
+        // Check if we have reached end of match area.
         Assembler::cmpq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, r9);
         Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, below, &raw mut loop_, Label::kNear);
+        // Success.
+        // Set current character position to position after match.
         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rcx);
         Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rsi);
         if read_backward {
+            // Subtract match length if we matched backward.
             Assembler::addq_Register_Operand(
                 &raw mut (*this).masm_ as *mut Assembler,
                 rdi,
@@ -743,9 +810,12 @@ impl RegExpMacroAssemblerX64 {
         scalar_fallback: *mut Label,
         on_match: base_FunctionRef_fn_a13bc,
     ) {
+        // This function uses rax and r11 as scratch, and {xmm0..5} for simd.
+
         let mut simd_loop = Label::new();
         let mut advance_vector = Label::new();
         let mut process_next_bit = Label::new();
+        // Currently this helper is only used for LATIN1.
         let kCharsPerVector: i32 = rt::div(
             RegExpMacroAssemblerX64_EmitSkipUntilBitInTableSimdHelper_kVectorSize,
             RegExpMacroAssembler::char_size(this as *const RegExpMacroAssembler),
@@ -815,6 +885,8 @@ impl RegExpMacroAssemblerX64 {
                 input_vec,
             );
         }
+        // Extract high nibbles.
+        // hi_nibbles = (input >> 4) & 0x0f
         SharedMacroAssemblerBase::Psrlw_XMMRegister_u8(
             &raw mut (*this).masm_ as *mut SharedMacroAssemblerBase,
             input_vec,
@@ -865,6 +937,8 @@ impl RegExpMacroAssemblerX64 {
             result,
             bitmask,
         );
+        // Check if any bit is set.
+        // Copy the most significant bit of each result byte to r11.
         SharedMacroAssemblerBase::Pmovmskb_Register_XMMRegister(
             &raw mut (*this).masm_ as *mut SharedMacroAssemblerBase,
             r11,
@@ -873,8 +947,13 @@ impl RegExpMacroAssemblerX64 {
         Assembler::testl_Register_Register(&raw mut (*this).masm_ as *mut Assembler, r11, r11);
         Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, zero, &raw mut advance_vector, Label::kFar);
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut process_next_bit);
+        // Extract the position of the lowest set bit.
         Assembler::bsfl_Register(&raw mut (*this).masm_ as *mut Assembler, rax, r11);
         if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
+            // Make sure that we skip an even number of bytes in 2-byte subjects.
+            // Odd skips can happen if the higher byte produced a match.
+            // False positives should be rare and are no problem in general, as the
+            // following instructions will check for an exact match.
             Assembler::andl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0xfffe));
         }
         // We've found a match and loaded the bit position into rax. r11 MUST be
@@ -884,6 +963,8 @@ impl RegExpMacroAssemblerX64 {
         if AssemblerBase::IsEnabled(&raw mut (*this).masm_ as *mut AssemblerBase, BMI1) {
             Assembler::blsrl_Register(&raw mut (*this).masm_ as *mut Assembler, r11, r11);
         } else {
+            // The fallback sequence is:
+            // r11 = r11 & (r11 - 1)
             Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                 rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, r11, -1);
@@ -897,6 +978,8 @@ impl RegExpMacroAssemblerX64 {
             &raw mut process_next_bit,
             Label::kNear,
         );
+        // The maximum lookahead for boyer moore is less than vector size, so we can
+        // ignore advance_by in the vectorized version.
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut advance_vector);
         Self::AdvanceCurrentPosition(this, kCharsPerVector);
         Self::CheckPosition(
@@ -912,12 +995,12 @@ impl RegExpMacroAssemblerX64 {
 
 pub const RegExpMacroAssemblerX64_EmitSkipUntilBitInTableSimdHelper_kVectorSize: i32 = 16;
 
-// Hoist the bounds check, there is one more copy before the loop backedge.
-//
-// Fallback to scalar version if there are less than kCharsPerVector chars
-// left in the subject. We subtract 1 because CheckPosition assumes we are
-// reading 1 character plus cp_offset. So the -1 is the character that is
-// assumed to be read by default.
+/// Hoist the bounds check, there is one more copy before the loop backedge.
+///
+/// Fallback to scalar version if there are less than kCharsPerVector chars
+/// left in the subject. We subtract 1 because CheckPosition assumes we are
+/// reading 1 character plus cp_offset. So the -1 is the character that is
+/// assumed to be read by default.
 pub const RegExpMacroAssemblerX64_EmitSkipUntilBitInTableSimdHelper_kCheckPositionOffset: i32 = -1;
 
 impl RegExpMacroAssemblerX64 {
@@ -1029,6 +1112,7 @@ impl RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_730 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756 {
+    /// No need to push callee_saved since we never fall through.
     pub this_: *mut RegExpMacroAssemblerX64,
     pub cp_offset: *mut i32,
     pub on_match: *mut *mut Label,
@@ -1037,6 +1121,7 @@ pub struct RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756 {
 impl RegExpMacroAssemblerX64_SkipUntilBitInTable_Lambda_756 {
     #[inline]
     pub unsafe fn call(this: *const Self, index: Register, callee_saved: Register) {
+        // No need to push callee_saved since we never fall through.
         Assembler::addq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, rdi, index);
         RegExpMacroAssemblerX64::LoadCurrentCharacterUnchecked((*this).this_, *(*this).cp_offset, 1);
         Assembler::jmp_Label_ptr(&raw mut (*(*this).this_).masm_ as *mut Assembler, *(*this).on_match, Label::kFar);
@@ -1177,7 +1262,7 @@ pub const RegExpMacroAssemblerX64_SkipUntilCharAndSimd_kVectorSize: i32 = 16;
 pub const RegExpMacroAssemblerX64_SkipUntilCharAndSimd_kCheckPositionOffset: i32 = -1;
 
 impl RegExpMacroAssemblerX64 {
-    // Replicates a 64-bit immediate value to all lanes of a 128-bit vector.
+    /// Replicates a 64-bit immediate value to all lanes of a 128-bit vector.
     pub unsafe fn SplatToXMM(this: *mut Self, dst: XMMRegister, splat_value: usize, scratch: Register) {
         MacroAssembler::Move_Register_isize(&raw mut (*this).masm_, scratch, splat_value as isize);
         Assembler::movq_XMMRegister_Register(&raw mut (*this).masm_ as *mut Assembler, dst, scratch);
@@ -1193,8 +1278,8 @@ impl RegExpMacroAssemblerX64 {
         }
     }
 
-    // Replicates a packed character pattern (containing character_count characters
-    // of size char_size()) to all lanes of a 128-bit vector.
+    /// Replicates a packed character pattern (containing character_count characters
+    /// of size char_size()) to all lanes of a 128-bit vector.
     pub unsafe fn SplatCharactersToXMM(
         this: *mut Self,
         dst: XMMRegister,
@@ -1486,6 +1571,9 @@ impl RegExpMacroAssemblerX64 {
                 .wrapping_add(RegExpMacroAssemblerX64_SkipUntilOneOfMasked_character_count)
                 .wrapping_sub(1);
             Self::CheckPosition(this, max_stride_offset, &raw mut scalar);
+            // Save callee-saved XMM registers.
+            // TODO(pthier): Consider saving callee-saved XMM registers in the
+            // prologue if more optimizations need them.
             Assembler::subq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rsp, Immediate::new(6 * 16));
             Assembler::movupd(
                 &raw mut (*this).masm_ as *mut Assembler,
@@ -1692,6 +1780,7 @@ impl RegExpMacroAssemblerX64 {
             Self::CheckPosition(this, max_stride_offset, &raw mut scalar_after_simd);
             Assembler::jmp_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, &raw mut simd_repeat, Label::kFar);
             Self::Bind(this, &raw mut scalar_after_simd);
+            // Restore callee-saved XMM registers.
             Assembler::movupd_XMMRegister(&raw mut (*this).masm_ as *mut Assembler, xmm11, {
                 rt::local!(v_11, Operand);
                 Operand::ctor_Register_i32(v_11, rsp, 5 * 16);
@@ -1774,8 +1863,8 @@ impl RegExpMacroAssemblerX64 {
     }
 }
 
-// Number of characters loaded and width of mask/chars to check.
-// TODO(pthier): Support/optimize other variants.
+/// Number of characters loaded and width of mask/chars to check.
+/// TODO(pthier): Support/optimize other variants.
 pub const RegExpMacroAssemblerX64_SkipUntilOneOfMasked_character_count: i32 = 4;
 
 pub const RegExpMacroAssemblerX64_SkipUntilOneOfMasked_kVectorSize: i32 = 16;
@@ -2015,6 +2104,19 @@ impl RegExpMacroAssemblerX64 {
     }
 
     pub unsafe fn SkipUntilOneOfMasked3(this: *mut Self, args: *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args) {
+        // See the definition of the BC_SKIP_UNTIL_ONE_OF_MASKED3 peephole bytecode
+        // for more context. The initial bytecode sequence is:
+        //
+        // sequence offset name
+        // bc0   0  SKIP_UNTIL_BIT_IN_TABLE
+        // bc1  24  LOAD_4_CURRENT_CHARS
+        // bc2  30  AND_CHECK_4_CHARS
+        // bc3  40  ADVANCE_CP_AND_GOTO
+        // bc4  48  LOAD_4_CURRENT_CHARS
+        // bc5  54  AND_CHECK_4_CHARS
+        // bc6  64  AND_CHECK_4_CHARS
+        // bc7  74  AND_CHECK_NOT_4_CHARS
+
         if !Self::SkipUntilOneOfMasked3UseSimd(this, args) {
             // If we cannot optimize the entire sequence, fall back to the generic
             // implementation. Note we may still use simd to optimize a subsequence
@@ -2044,12 +2146,19 @@ impl RegExpMacroAssemblerX64 {
     }
 }
 
-// We need to load 4 chars at bc1 and bc4.
+/// We need to load 4 chars at bc1 and bc4.
 pub const RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_kCharsPerLoad: i32 = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda {
+    /// The current position is temporarily advanced for this inner block.
+    /// If no match is found, it is reverted to the previous state before
+    /// returning to simd code for the next loop iteration.
+    /// The callee_saved register must be preserved across the inner block.
+    /// We use free scratch registers r10 and r9 to save rdi and
+    /// callee_saved, avoiding slow stack push/pop memory operations on the
+    /// mismatch path.
     pub this_: *mut RegExpMacroAssemblerX64,
     pub args: *const RegExpMacroAssembler_SkipUntilOneOfMasked3Args,
 }
@@ -2065,6 +2174,13 @@ impl RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda {
         let mut continue_outer_loop = Label::new();
         let mut pop_and_goto_bc5_on_equal = Label::new();
         let mut pop_and_goto_bc6_on_equal = Label::new();
+        // The current position is temporarily advanced for this inner block.
+        // If no match is found, it is reverted to the previous state before
+        // returning to simd code for the next loop iteration.
+        // The callee_saved register must be preserved across the inner block.
+        // We use free scratch registers r10 and r9 to save rdi and
+        // callee_saved, avoiding slow stack push/pop memory operations on the
+        // mismatch path.
         Assembler::movq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, r10, rdi);
         Assembler::movq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, r9, callee_saved);
         Assembler::addq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, rdi, index);
@@ -2121,6 +2237,7 @@ impl RegExpMacroAssemblerX64_SkipUntilOneOfMasked3_Lambda {
         RegExpMacroAssemblerX64::Bind((*this).this_, &raw mut pop_and_goto_bc6_on_equal);
         RegExpMacroAssemblerX64::GoTo((*this).this_, (*(*this).args).bc6_on_equal);
         RegExpMacroAssemblerX64::Bind((*this).this_, &raw mut continue_outer_loop);
+        // Restore the previous current position before continuing.
         Assembler::movq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, callee_saved, r9);
         Assembler::movq_Register_Register(&raw mut (*(*this).this_).masm_ as *mut Assembler, rdi, r10);
     }
@@ -2135,6 +2252,7 @@ impl RegExpMacroAssemblerX64 {
         // TODO(jgruber): No custom implementation (yet): s(UC16), S(UC16).
         match type_ {
             standard_character_set::kWhitespace => {
+                // Match space-characters.
                 // One byte space characters are '\t'..'\r', ' ' and \u00a0.
                 let mut success = Label::new();
                 Assembler::cmpl_Register_Immediate(
@@ -2143,6 +2261,7 @@ impl RegExpMacroAssemblerX64 {
                     Immediate::new(b' ' as i32),
                 );
                 Assembler::j_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, equal, &raw mut success, Label::kNear);
+                // Check range 0x09..0x0D.
                 Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                     rt::local!(v_1, Operand);
                     Operand::ctor_Register_i32(v_1, Self::current_character(), -9);
@@ -2159,6 +2278,7 @@ impl RegExpMacroAssemblerX64 {
                     &raw mut success,
                     Label::kNear,
                 );
+                // \u00a0 (NBSP).
                 Assembler::cmpl_Register_Immediate(
                     &raw mut (*this).masm_ as *mut Assembler,
                     rax,
@@ -2171,6 +2291,7 @@ impl RegExpMacroAssemblerX64 {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             standard_character_set::kDigit => {
+                // Match ASCII digits ('0'..'9').
                 Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                     rt::local!(v_2, Operand);
                     Operand::ctor_Register_i32(v_2, Self::current_character(), -(b'0' as i32));
@@ -2184,6 +2305,7 @@ impl RegExpMacroAssemblerX64 {
                 Self::BranchOrBacktrack(this, above, on_no_match);
             }
             standard_character_set::kNotDigit => {
+                // Match non ASCII-digits.
                 Assembler::leal_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                     rt::local!(v_3, Operand);
                     Operand::ctor_Register_i32(v_3, Self::current_character(), -(b'0' as i32));
@@ -2197,12 +2319,14 @@ impl RegExpMacroAssemblerX64 {
                 Self::BranchOrBacktrack(this, below_equal, on_no_match);
             }
             standard_character_set::kNotLineTerminator => {
+                // Match non-newlines (not 0x0A('\n'), 0x0D('\r'), 0x2028 and 0x2029).
                 Assembler::movl_Register_Register(
                     &raw mut (*this).masm_ as *mut Assembler,
                     rax,
                     Self::current_character(),
                 );
                 Assembler::xorl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(1));
+                // See if current character is '\n'^1 or '\r'^1, i.e., 0x0B or 0x0C.
                 Assembler::subl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0x0B));
                 Assembler::cmpl_Register_Immediate(
                     &raw mut (*this).masm_ as *mut Assembler,
@@ -2211,6 +2335,9 @@ impl RegExpMacroAssemblerX64 {
                 );
                 Self::BranchOrBacktrack(this, below_equal, on_no_match);
                 if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
+                    // Compare original value to 0x2028 and 0x2029, using the already
+                    // computed (current_char ^ 0x01 - 0x0B). I.e., check for
+                    // 0x201D (0x2028 - 0x0B) or 0x201E.
                     Assembler::subl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         rax,
@@ -2225,12 +2352,14 @@ impl RegExpMacroAssemblerX64 {
                 }
             }
             standard_character_set::kLineTerminator => {
+                // Match newlines (0x0A('\n'), 0x0D('\r'), 0x2028 and 0x2029).
                 Assembler::movl_Register_Register(
                     &raw mut (*this).masm_ as *mut Assembler,
                     rax,
                     Self::current_character(),
                 );
                 Assembler::xorl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(1));
+                // See if current character is '\n'^1 or '\r'^1, i.e., 0x0B or 0x0C.
                 Assembler::subl_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(0x0B));
                 Assembler::cmpl_Register_Immediate(
                     &raw mut (*this).masm_ as *mut Assembler,
@@ -2242,6 +2371,9 @@ impl RegExpMacroAssemblerX64 {
                 } else {
                     let mut done = Label::new();
                     Self::BranchOrBacktrack(this, below_equal, &raw mut done);
+                    // Compare original value to 0x2028 and 0x2029, using the already
+                    // computed (current_char ^ 0x01 - 0x0B). I.e., check for
+                    // 0x201D (0x2028 - 0x0B) or 0x201E.
                     Assembler::subl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         rax,
@@ -2258,6 +2390,7 @@ impl RegExpMacroAssemblerX64 {
             }
             standard_character_set::kWord => {
                 if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1 {
+                    // Table is 256 entries, so all Latin1 characters can be tested.
                     Assembler::cmpl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         Self::current_character(),
@@ -2290,6 +2423,7 @@ impl RegExpMacroAssemblerX64 {
             standard_character_set::kNotWord => {
                 let mut done = Label::new();
                 if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) != RegExpMacroAssembler::LATIN1 {
+                    // Table is 256 entries, so all Latin1 characters can be tested.
                     Assembler::cmpl_Register_Immediate(
                         &raw mut (*this).masm_ as *mut Assembler,
                         Self::current_character(),
@@ -2334,7 +2468,11 @@ impl RegExpMacroAssemblerX64 {
         }
     }
 
-    pub unsafe fn BindJumpTarget(this: *mut Self, label: *mut Label) { Self::Bind(this, label); }
+    pub unsafe fn BindJumpTarget(this: *mut Self, label: *mut Label) {
+        Self::Bind(this, label);
+        // TODO(sroettger): There should be an endbr64 instruction here, but it needs
+        // more thought how to avoid perf regressions.
+    }
 
     pub unsafe fn CanTableSwitchOnBits(this: *mut Self) -> bool { true }
 
@@ -2348,6 +2486,9 @@ impl RegExpMacroAssemblerX64 {
             rax,
             Immediate::new(table_size.wrapping_sub(1)),
         );
+        // The entries are table-relative (target minus the table's own position, as
+        // written by WriteBuiltinJumpTableEntry), so the target is reconstructed by
+        // adding the table's runtime address rather than the InstructionStream base.
         Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rcx, Operand::new(table, 0));
         Assembler::movsxlq(&raw mut (*this).masm_ as *mut Assembler, rax, {
             rt::local!(v_1, Operand);
@@ -2355,10 +2496,21 @@ impl RegExpMacroAssemblerX64 {
             *v_1
         });
         Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, rax);
-        Assembler::jmp_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, true);
+        // TODO(sroettger): This jump needs an endbr64 instruction but the code is
+        // performance sensitive. Needs more thought how to do this in a fast way.
+        Assembler::jmp_Register(&raw mut (*this).masm_ as *mut Assembler, rcx, /* notrack= */ true);
     }
 
     pub unsafe fn EmitTableSwitchTable(this: *mut Self, table: *mut Label, targets: base_Vector_d161b<*mut Label>) {
+        // The table is emitted straight into the instruction stream; the caller
+        // guarantees the preceding code ends with an unconditional control
+        // transfer and that every target is already bound.
+        //
+        // The entries are raw offset words, not instructions. Bracket them with
+        // traps so that a stray fall-through or a jump into the data (rather than
+        // through the indirect dispatch) faults instead of executing the offsets
+        // as code. The entry trap precedes the alignment so the table itself
+        // stays aligned for the indexed load.
         Assembler::int3(&raw mut (*this).masm_ as *mut Assembler);
         Assembler::Align(&raw mut (*this).masm_ as *mut Assembler, kIntSize);
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, table);
@@ -2442,6 +2594,8 @@ impl RegExpMacroAssemblerX64 {
         flags: Flags<i32, i32>,
     ) -> DirectHandle<HeapObject> {
         let mut return_rax = Label::new();
+        // Finalize code - write the entry point code now we know how many registers
+        // we need.
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).entry_label_);
         // Tell the system that we have a stack frame. Because the type is MANUAL, no
         // physical frame is generated.
@@ -2459,16 +2613,16 @@ impl RegExpMacroAssemblerX64 {
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, r9);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rbx);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, r12);
-        MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0));
-        MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0));
+        MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // Number of successful matches in a global regexp.
+        MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // Make room for "string start - 1" constant.
         // The body has been fully emitted, so backtrack_stack_used() is now final: it
         // is true iff some op pushed, popped, or transferred the backtrack stack
         // pointer. Patterns that never do skip the backtrack stack setup, the fail
         // label, and the teardown below. Either way these two slots follow "string
         // start - 1": the branch pushes them, the else reserves them.
         if RegExpMacroAssembler::backtrack_stack_used(this as *const RegExpMacroAssembler) {
-            MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0));
-            MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0));
+            MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // The backtrack counter.
+            MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // The regexp stack base ptr.
             MacroAssembler::Move_Register_ExternalReference(
                 &raw mut (*this).masm_,
                 Self::regexp_stack(),
@@ -2501,6 +2655,9 @@ impl RegExpMacroAssemblerX64 {
             let mut stack_limit_hit = Label::new();
             let mut stack_ok = Label::new();
             let stack_limit = ExternalReference::address_of_jslimit(Self::isolate(this));
+            // Use rax as scratch here to keep the parameter registers (input_end is
+            // r9 under the Windows ABI) live for the input position setup after
+            // stack_ok.
             Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rsp);
             MacroAssembler::Move_Register_ExternalReference(&raw mut (*this).masm_, kScratchRegister, stack_limit);
             Assembler::subq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
@@ -2509,12 +2666,15 @@ impl RegExpMacroAssemblerX64 {
                 *v_1
             });
             let extra_space_for_variables = Immediate::new((*this).num_registers_.wrapping_mul(kSystemPointerSize));
+            // Handle it if the stack pointer is already below the stack limit.
             Assembler::j_Label_ptr(
                 &raw mut (*this).masm_ as *mut Assembler,
                 below_equal,
                 &raw mut stack_limit_hit,
                 Label::kNear,
             );
+            // Check if there is room for the variable number of registers above
+            // the stack limit.
             Assembler::cmpq_Register_Immediate(
                 &raw mut (*this).masm_ as *mut Assembler,
                 rax,
@@ -2526,6 +2686,8 @@ impl RegExpMacroAssemblerX64 {
                 &raw mut stack_ok,
                 Label::kFar,
             );
+            // Exit with OutOfMemory exception. There is not enough space on the stack
+            // for our working registers.
             MacroAssembler::Move_Register_isize(
                 &raw mut (*this).masm_,
                 rax,
@@ -2548,6 +2710,7 @@ impl RegExpMacroAssemblerX64 {
             // CallCheckStackGuardState preserves no registers beside rbp and rsp.
             Self::CallCheckStackGuardState(this, extra_space_for_variables);
             Assembler::testq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rax);
+            // If returned value is non-zero, we exit with the returned value as result.
             Assembler::j_Label_ptr(
                 &raw mut (*this).masm_ as *mut Assembler,
                 not_zero,
@@ -2557,6 +2720,8 @@ impl RegExpMacroAssemblerX64 {
             if RegExpMacroAssembler::backtrack_stack_used(this as *const RegExpMacroAssembler) {
                 Self::LoadRegExpStackPointerFromMemory(this, Self::backtrack_stackpointer());
             }
+            // The stack guard call clobbered all registers. Reload the parameter
+            // registers used below for the input position setup.
             Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[1], {
                 rt::local!(v_2, Operand);
                 Operand::ctor_Register_i32(v_2, rbp, Self::kStartIndexOffset);
@@ -2574,6 +2739,7 @@ impl RegExpMacroAssemblerX64 {
             });
             Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut stack_ok);
         }
+        // Allocate space on stack for registers.
         MacroAssembler::AllocateStackSpace(
             &raw mut (*this).masm_,
             (*this).num_registers_.wrapping_mul(kSystemPointerSize),
@@ -2582,12 +2748,18 @@ impl RegExpMacroAssemblerX64 {
         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rsi, (*kCArgRegs.p())[3]);
         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, (*kCArgRegs.p())[2]);
         Assembler::subq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rsi);
+        // Initialize the code object pointer here, ahead of the flag-sensitive region
+        // below: Move may expand to more than a single flag-neutral instruction.
         MacroAssembler::Move_Register_Handle_HeapObject_Mode(
             &raw mut (*this).masm_,
             Self::code_object_pointer(),
             MacroAssemblerBase::CodeObject(&raw const (*this).masm_.base.base.base),
             RelocInfo::FULL_EMBEDDED_OBJECT,
         );
+        // Set rax to the address of the char before the start of the string
+        // (effectively string position -1). negq also sets ZF iff start_index == 0.
+        // Only leaq and movq follow before the at-start branch consumes ZF, and both
+        // are flag-neutral on x86-64, so the flag survives.
         Assembler::negq_Register(&raw mut (*this).masm_ as *mut Assembler, rax);
         Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
             rt::local!(v_5, Operand);
@@ -2600,6 +2772,8 @@ impl RegExpMacroAssemblerX64 {
             );
             *v_5
         });
+        // Store this value in a local variable, for use when clearing
+        // position registers.
         Assembler::movq_Operand_Register(
             &raw mut (*this).masm_ as *mut Assembler,
             {
@@ -2609,8 +2783,10 @@ impl RegExpMacroAssemblerX64 {
             },
             rax,
         );
-        let mut load_char_start_regexp = Label::new();
+        let mut load_char_start_regexp = Label::new(); // Execution restarts here for global regexps.
         let mut start_regexp = Label::new();
+        // Load newline if index is at start, previous character otherwise.
+        // ZF is still set from the negq of start_index above.
         Assembler::j_Label_ptr(
             &raw mut (*this).masm_ as *mut Assembler,
             not_zero,
@@ -2619,6 +2795,7 @@ impl RegExpMacroAssemblerX64 {
         );
         MacroAssembler::Move_Register_isize(&raw mut (*this).masm_, Self::current_character(), b'\n' as isize);
         Assembler::jmp_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, &raw mut start_regexp, Label::kNear);
+        // Global regexp restarts matching here.
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut load_char_start_regexp);
         // Load previous char as initial value of current character register.
         Self::LoadCurrentCharacterUnchecked(this, -1, 1);
@@ -2715,6 +2892,7 @@ impl RegExpMacroAssemblerX64 {
                     Label::kNear,
                 );
             } else {
+                // Unroll the loop.
                 for i in 0..(*this).num_saved_registers_ {
                     Assembler::movq_Operand_Register(
                         &raw mut (*this).masm_ as *mut Assembler,
@@ -2735,8 +2913,10 @@ impl RegExpMacroAssemblerX64 {
         Assembler::jmp_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).start_label_, Label::kFar);
         // Exit code:
         if (*this).success_label_.is_linked() {
+            // Save captures when successful.
             Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).success_label_);
             if (*this).num_saved_registers_ > 0 {
+                // copy captures to output
                 Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rdx, {
                     rt::local!(v_12, Operand);
                     Operand::ctor_Register_i32(v_12, rbp, Self::kStartIndexOffset);
@@ -2781,11 +2961,12 @@ impl RegExpMacroAssemblerX64 {
                     if i == 0
                         && RegExpMacroAssembler::global_with_zero_length_check(this as *const RegExpMacroAssembler)
                     {
+                        // Keep capture start in rdx for the zero-length check later.
                         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdx, rax);
                     }
-                    Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rcx);
+                    Assembler::addq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rcx); // Convert to index from start, not end.
                     if RegExpMacroAssembler::mode(this as *const RegExpMacroAssembler) == RegExpMacroAssembler::UC16 {
-                        Assembler::sarq_Register(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(1));
+                        Assembler::sarq_Register(&raw mut (*this).masm_ as *mut Assembler, rax, Immediate::new(1)); // Convert byte index to character index.
                     }
                     Assembler::movl_Operand_Register(
                         &raw mut (*this).masm_ as *mut Assembler,
@@ -2799,11 +2980,15 @@ impl RegExpMacroAssemblerX64 {
                 }
             }
             if RegExpMacroAssembler::global(this as *const RegExpMacroAssembler) {
+                // Restart matching if the regular expression is flagged as global.
+                // Increment success counter.
                 Assembler::incq_Operand(&raw mut (*this).masm_ as *mut Assembler, {
                     rt::local!(v_18, Operand);
                     Operand::ctor_Register_i32(v_18, rbp, Self::kSuccessfulCapturesOffset);
                     *v_18
                 });
+                // Capture results have been stored, so the number of remaining global
+                // output registers is reduced by the number of stored captures.
                 Assembler::movsxlq(&raw mut (*this).masm_ as *mut Assembler, rcx, {
                     rt::local!(v_19, Operand);
                     Operand::ctor_Register_i32(v_19, rbp, Self::kNumOutputRegistersOffset);
@@ -2814,6 +2999,7 @@ impl RegExpMacroAssemblerX64 {
                     rcx,
                     Immediate::new((*this).num_saved_registers_),
                 );
+                // Check whether we have enough room for another set of capture results.
                 Assembler::cmpq_Register_Immediate(
                     &raw mut (*this).masm_ as *mut Assembler,
                     rcx,
@@ -2834,6 +3020,7 @@ impl RegExpMacroAssemblerX64 {
                     },
                     rcx,
                 );
+                // Advance the location for output.
                 Assembler::addq_Operand_Immediate(
                     &raw mut (*this).masm_ as *mut Assembler,
                     {
@@ -2850,13 +3037,17 @@ impl RegExpMacroAssemblerX64 {
                 }
                 let mut reload_string_start_minus_one = Label::new();
                 if RegExpMacroAssembler::global_with_zero_length_check(this as *const RegExpMacroAssembler) {
+                    // Special case for zero-length matches.
+                    // rdx: capture start index
                     Assembler::cmpq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rdx);
+                    // Not a zero-length match, restart.
                     Assembler::j_Label_ptr(
                         &raw mut (*this).masm_ as *mut Assembler,
                         not_equal,
                         &raw mut reload_string_start_minus_one,
                         Label::kNear,
                     );
+                    // rdi (offset from the end) is zero if we already reached the end.
                     Assembler::testq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rdi, rdi);
                     Assembler::j_Label_ptr(
                         &raw mut (*this).masm_ as *mut Assembler,
@@ -2885,6 +3076,8 @@ impl RegExpMacroAssemblerX64 {
                     }
                 }
                 Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut reload_string_start_minus_one);
+                // Prepare rax to initialize registers with its value in the next run.
+                // Must be immediately before the jump to avoid clobbering.
                 Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                     rt::local!(v_22, Operand);
                     Operand::ctor_Register_i32(v_22, rbp, Self::kStringStartMinusOneOffset);
@@ -2905,6 +3098,7 @@ impl RegExpMacroAssemblerX64 {
         }
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut (*this).exit_label_);
         if RegExpMacroAssembler::global(this as *const RegExpMacroAssembler) {
+            // Return the number of successful captures.
             Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
                 rt::local!(v_23, Operand);
                 Operand::ctor_Register_i32(v_23, rbp, Self::kSuccessfulCapturesOffset);
@@ -2947,16 +3141,22 @@ impl RegExpMacroAssemblerX64 {
         // Preempt-code.
         if (*this).check_preempt_label_.is_linked() {
             Self::SafeCallTarget(this, &raw mut (*this).check_preempt_label_);
+            // Only EmitBacktrack() (which pops the backtrack stack) links this label,
+            // so a linked preempt target implies the backtrack stack is live and its
+            // pointer is initialized for the store/reload below.
             Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rdi);
             Self::StoreRegExpStackPointerToMemory(this, Self::backtrack_stackpointer());
             Self::CallCheckStackGuardState(this, Immediate::new(0));
             Assembler::testq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rax);
+            // If returning non-zero, we should end execution with the given
+            // result as return value.
             Assembler::j_Label_ptr(
                 &raw mut (*this).masm_ as *mut Assembler,
                 not_zero,
                 &raw mut return_rax,
                 Label::kFar,
             );
+            // Restore registers.
             MacroAssembler::Move_Register_Handle_HeapObject_Mode(
                 &raw mut (*this).masm_,
                 Self::code_object_pointer(),
@@ -2965,6 +3165,7 @@ impl RegExpMacroAssemblerX64 {
             );
             Assembler::popq_Register(&raw mut (*this).masm_ as *mut Assembler, rdi);
             Self::LoadRegExpStackPointerFromMemory(this, Self::backtrack_stackpointer());
+            // String might have moved: Reload esi from frame.
             Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rsi, {
                 rt::local!(v_26, Operand);
                 Operand::ctor_Register_i32(v_26, rbp, Self::kInputEndOffset);
@@ -2975,7 +3176,11 @@ impl RegExpMacroAssemblerX64 {
         // Backtrack stack overflow code.
         if (*this).stack_overflow_label_.is_linked() {
             Self::SafeCallTarget(this, &raw mut (*this).stack_overflow_label_);
+            // Reached if the backtrack-stack limit has been hit.
+
             Self::PushCallerSavedRegisters(this);
+            // Call GrowStack(isolate).
+
             Self::StoreRegExpStackPointerToMemory(this, Self::backtrack_stackpointer());
             MacroAssembler::PrepareCallCFunction(&raw mut (*this).masm_, RegExpMacroAssemblerX64_GetCode_kNumArguments);
             MacroAssembler::LoadAddress(
@@ -2985,6 +3190,8 @@ impl RegExpMacroAssemblerX64 {
             );
             let grow_stack = ExternalReference::re_grow_stack();
             Self::CallCFunctionFromIrregexpCode(this, grow_stack, RegExpMacroAssemblerX64_GetCode_kNumArguments);
+            // If nullptr is returned, we have failed to grow the stack, and must exit
+            // with a stack-overflow exception.
             Assembler::testq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, rax, rax);
             Assembler::j_Label_ptr(
                 &raw mut (*this).masm_ as *mut Assembler,
@@ -2993,11 +3200,13 @@ impl RegExpMacroAssemblerX64 {
                 Label::kFar,
             );
             Self::PopCallerSavedRegisters(this);
+            // Otherwise use return value as new stack pointer.
             Assembler::movq_Register_Register(
                 &raw mut (*this).masm_ as *mut Assembler,
                 Self::backtrack_stackpointer(),
                 rax,
             );
+            // Restore saved registers and continue.
             MacroAssembler::Move_Register_Handle_HeapObject_Mode(
                 &raw mut (*this).masm_,
                 Self::code_object_pointer(),
@@ -3007,7 +3216,9 @@ impl RegExpMacroAssemblerX64 {
             Self::SafeReturn(this);
         }
         if exit_with_exception.is_linked() {
+            // If any of the code above needed to exit with an exception.
             Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut exit_with_exception);
+            // Exit with Result EXCEPTION(-1) to signal thrown exception.
             MacroAssembler::Move_Register_isize(
                 &raw mut (*this).masm_,
                 rax,
@@ -3045,12 +3256,12 @@ impl RegExpMacroAssemblerX64 {
     }
 }
 
-// Skip the JS stack guard check for patterns whose register file fits within
-// the stack limit's guaranteed slack: allocating it then can never push the
-// stack past the point the check would catch, so the check is pure overhead
-// on every match. This is the same slack that lets optimized JS elide the
-// entry stack check for small leaf frames (see the static_assert and
-// CodeGenerator::ShouldApplyOffsetToStackCheck).
+/// Skip the JS stack guard check for patterns whose register file fits within
+/// the stack limit's guaranteed slack: allocating it then can never push the
+/// stack past the point the check would catch, so the check is pure overhead
+/// on every match. This is the same slack that lets optimized JS elide the
+/// entry stack check for small leaf frames (see the static_assert and
+/// CodeGenerator::ShouldApplyOffsetToStackCheck).
 pub const RegExpMacroAssemblerX64_GetCode_kMaxRegistersWithoutStackCheck: i32 = 32;
 
 pub const RegExpMacroAssemblerX64_GetCode_kNumArguments: i32 = 1;
@@ -3151,8 +3362,8 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
-    // Preserves a position-independent representation of the stack pointer in reg:
-    // reg = top - sp.
+    /// Preserves a position-independent representation of the stack pointer in reg:
+    /// reg = top - sp.
     pub unsafe fn WriteStackPointerToRegister(this: *mut Self, reg: i32) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
         Assembler::movq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, rax, {
@@ -3271,6 +3482,8 @@ impl RegExpMacroAssemblerX64 {
         }
     }
 
+    // Private methods:
+
     pub unsafe fn CallCheckStackGuardState(this: *mut Self, extra_space: Immediate) {
         // This function call preserves no register values. Caller should
         // store anything volatile in a C call or overwritten by this function.
@@ -3278,13 +3491,18 @@ impl RegExpMacroAssemblerX64 {
             &raw mut (*this).masm_,
             RegExpMacroAssemblerX64_CallCheckStackGuardState_num_arguments,
         );
+        // Fourth argument: Extra space for variables.
         Assembler::movq_Register_Immediate(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[3], extra_space);
+        // Third argument: RegExp code frame pointer.
         Assembler::movq_Register_Register(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[2], rbp);
+        // Second argument: InstructionStream of self.
         Assembler::movq_Register_Register(
             &raw mut (*this).masm_ as *mut Assembler,
             (*kCArgRegs.p())[1],
             Self::code_object_pointer(),
         );
+        // First argument: Next address on the stack (will be address of
+        // return address).
         Assembler::leaq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[0], {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, rsp, -kSystemPointerSize);
@@ -3299,11 +3517,11 @@ impl RegExpMacroAssemblerX64 {
     }
 }
 
-// This function call preserves no register values. Caller should
-// store anything volatile in a C call or overwritten by this function.
+/// This function call preserves no register values. Caller should
+/// store anything volatile in a C call or overwritten by this function.
 pub const RegExpMacroAssemblerX64_CallCheckStackGuardState_num_arguments: i32 = 4;
 
-// Helper function for reading a value out of a stack frame.
+/// Helper function for reading a value out of a stack frame.
 pub unsafe fn frame_entry_i32(re_frame: usize, frame_offset: i32) -> *mut i32 {
     Memory::<i32>(re_frame.wrapping_add(frame_offset as usize))
 }
@@ -3317,6 +3535,10 @@ pub unsafe fn frame_entry_address<T: Copy>(re_frame: usize, frame_offset: i32) -
 }
 
 impl RegExpMacroAssemblerX64 {
+    /// Called from RegExp if the stack-guard is triggered.
+    /// If the code object is relocated, the return address is fixed before
+    /// returning.
+    /// {raw_code} is an Address because this is called via ExternalReference.
     pub unsafe fn CheckStackGuardState(
         return_address: *mut usize,
         raw_code: usize,
@@ -3343,6 +3565,7 @@ impl RegExpMacroAssemblerX64 {
         )
     }
 
+    /// The rbp-relative location of a regexp register.
     pub unsafe fn register_location(this: *mut Self, register_index: i32) -> Operand {
         if (*this).num_registers_ <= register_index {
             (*this).num_registers_ = register_index.wrapping_add(1);
@@ -3358,6 +3581,8 @@ impl RegExpMacroAssemblerX64 {
         }
     }
 
+    /// Checks whether the given offset from the current position is before
+    /// the end of the string.
     pub unsafe fn CheckPosition(this: *mut Self, cp_offset: i32, on_outside_input: *mut Label) {
         if cp_offset >= 0 {
             MacroAssembler::Cmp(
@@ -3387,6 +3612,8 @@ impl RegExpMacroAssemblerX64 {
         }
     }
 
+    /// Equivalent to a conditional branch to the label, unless the label
+    /// is nullptr, in which case it is a conditional Backtrack.
     pub unsafe fn BranchOrBacktrack(this: *mut Self, condition: Condition, to: *mut Label) {
         Assembler::j_Label_ptr(
             &raw mut (*this).masm_ as *mut Assembler,
@@ -3396,6 +3623,8 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
+    /// Call and return internally in the generated code in a way that
+    /// is GC-safe (i.e., doesn't leave absolute code addresses on the stack)
     #[inline]
     pub unsafe fn SafeCall(this: *mut Self, to: *mut Label) {
         Assembler::call_Label_ptr(&raw mut (*this).masm_ as *mut Assembler, to);
@@ -3429,9 +3658,13 @@ impl RegExpMacroAssemblerX64 {
         Assembler::ret_(&raw mut (*this).masm_ as *mut Assembler, 0);
     }
 
+    /// Pushes the value of a register on the backtrack stack. Decrements the
+    /// backtrack_stackpointer by a word size and stores the register's value
+    /// there.
     #[inline]
     pub unsafe fn Push(this: *mut Self, source: Register) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
+        // Notice: This updates flags, unlike normal Push.
         Assembler::subq_Register_Immediate(
             &raw mut (*this).masm_ as *mut Assembler,
             Self::backtrack_stackpointer(),
@@ -3470,6 +3703,9 @@ impl RegExpMacroAssemblerX64 {
         ZoneVector::<i32>::internal_clear_b4641(&raw mut (*this).code_relative_fixup_positions_);
     }
 
+    /// Pushes the InstructionStream object relative offset of a label on the
+    /// backtrack stack (i.e., a backtrack target). Decrements the
+    /// backtrace_stackpointer by a word size and stores the value there.
     #[inline]
     pub unsafe fn Push_Label_ptr(this: *mut Self, backtrack_target: *mut Label) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
@@ -3490,6 +3726,8 @@ impl RegExpMacroAssemblerX64 {
         Self::MarkPositionForCodeRelativeFixup(this);
     }
 
+    /// Pops a value from the backtrack stack. Reads the word at the
+    /// backtrack_stackpointer and increments it by a word size.
     #[inline]
     pub unsafe fn Pop(this: *mut Self, target: Register) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
@@ -3498,6 +3736,7 @@ impl RegExpMacroAssemblerX64 {
             Operand::ctor_Register_i32(v_1, Self::backtrack_stackpointer(), 0);
             *v_1
         });
+        // Notice: This updates flags, unlike normal Pop.
         Assembler::addq_Register_Immediate(
             &raw mut (*this).masm_ as *mut Assembler,
             Self::backtrack_stackpointer(),
@@ -3505,6 +3744,8 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
+    /// Drops the top value from the backtrack stack without reading it.
+    /// Increments the backtrack_stackpointer by a word size.
     #[inline]
     pub unsafe fn Drop_(this: *mut Self) {
         RegExpMacroAssembler::set_backtrack_stack_used(this as *mut RegExpMacroAssembler);
@@ -3515,6 +3756,7 @@ impl RegExpMacroAssemblerX64 {
         );
     }
 
+    /// Check whether preemption has been requested.
     pub unsafe fn CheckPreemption(this: *mut Self) {
         // Check for preemption.
         let mut no_preempt = Label::new();
@@ -3526,6 +3768,7 @@ impl RegExpMacroAssemblerX64 {
         Assembler::bind(&raw mut (*this).masm_ as *mut Assembler, &raw mut no_preempt);
     }
 
+    /// Check whether we are exceeding the stack limit on the backtrack stack.
     pub unsafe fn CheckStackLimit(this: *mut Self) {
         let mut no_stack_overflow = Label::new();
         Assembler::cmpq_Register_Operand(&raw mut (*this).masm_ as *mut Assembler, Self::backtrack_stackpointer(), {
@@ -3636,20 +3879,20 @@ impl RegExpMacroAssemblerX64 {
 pub struct RegExpMacroAssemblerX64 {
     pub base: NativeRegExpMacroAssembler,
     pub masm_: MacroAssembler,
-    // On x64, there is no reason to keep the kRootRegister uninitialized; we
-    // could easily use it by 1. initializing it and 2. storing/restoring it
-    // as callee-save on entry/exit.
-    // But: on other platforms, specifically ia32, it would be tricky to enable
-    // the kRootRegister since it's currently used for other purposes. Thus, for
-    // consistency, we also keep it uninitialized here.
+    /// On x64, there is no reason to keep the kRootRegister uninitialized; we
+    /// could easily use it by 1. initializing it and 2. storing/restoring it
+    /// as callee-save on entry/exit.
+    /// But: on other platforms, specifically ia32, it would be tricky to enable
+    /// the kRootRegister since it's currently used for other purposes. Thus, for
+    /// consistency, we also keep it uninitialized here.
     pub no_root_array_scope_: NoRootArrayScope,
     pub code_relative_fixup_positions_: ZoneVector<i32>,
-    // One greater than maximal register index actually used.
+    /// One greater than maximal register index actually used.
     pub num_registers_: i32,
-    // Number of registers to output at the end (the saved registers
-    // are always 0..num_saved_registers_-1)
+    /// Number of registers to output at the end (the saved registers
+    /// are always 0..num_saved_registers_-1)
     pub num_saved_registers_: i32,
-    // Labels used internally.
+    /// Labels used internally.
     pub entry_label_: Label,
     pub start_label_: Label,
     pub success_label_: Label,
@@ -3917,20 +4160,20 @@ impl RegExpMacroAssemblerX64 {
     #[inline]
     pub unsafe fn masm(this: *mut Self) -> *mut MacroAssembler { &raw mut (*this).masm_ }
 
-    // Offsets from rbp of function parameters and stored registers.
+    /// Offsets from rbp of function parameters and stored registers.
     pub const kFramePointerOffset: i32 = 0;
 
-    // Above the frame pointer - function parameters and return address.
+    /// Above the frame pointer - function parameters and return address.
     pub const kReturnAddressOffset: i32 = Self::kFramePointerOffset + kSystemPointerSize;
 
     pub const kFrameAlign: i32 = Self::kReturnAddressOffset + kSystemPointerSize;
 
-    // Below the frame pointer - the stack frame type marker and locals.
+    /// Below the frame pointer - the stack frame type marker and locals.
     pub const kFrameTypeOffset: i32 = Self::kFramePointerOffset - kSystemPointerSize;
 
-    // In AMD64 ABI Calling Convention, the first six integer parameters
-    // are passed as registers, and caller must allocate space on the stack
-    // if it wants them stored. We push the parameters after the frame pointer.
+    /// In AMD64 ABI Calling Convention, the first six integer parameters
+    /// are passed as registers, and caller must allocate space on the stack
+    /// if it wants them stored. We push the parameters after the frame pointer.
     pub const kInputStringOffset: i32 = Self::kFrameTypeOffset - kSystemPointerSize;
 
     pub const kStartIndexOffset: i32 = Self::kInputStringOffset - kSystemPointerSize;
@@ -3941,9 +4184,9 @@ impl RegExpMacroAssemblerX64 {
 
     pub const kRegisterOutputOffset: i32 = Self::kInputEndOffset - kSystemPointerSize;
 
-    // For the case of global regular expression, we have room to store at least
-    // one set of capture results.  For the case of non-global regexp, we ignore
-    // this value.
+    /// For the case of global regular expression, we have room to store at least
+    /// one set of capture results.  For the case of non-global regexp, we ignore
+    /// this value.
     pub const kNumOutputRegistersOffset: i32 = Self::kRegisterOutputOffset - kSystemPointerSize;
 
     pub const kDirectCallOffset: i32 = Self::kFrameAlign;
@@ -3956,42 +4199,42 @@ impl RegExpMacroAssemblerX64 {
 
     pub const kLastCalleeSaveRegister: i32 = Self::kBackupR12Offset;
 
-    // When adding local variables remember to push space for them in
-    // the frame in GetCode.
+    /// When adding local variables remember to push space for them in
+    /// the frame in GetCode.
     pub const kSuccessfulCapturesOffset: i32 = Self::kLastCalleeSaveRegister - kSystemPointerSize;
 
     pub const kStringStartMinusOneOffset: i32 = Self::kSuccessfulCapturesOffset - kSystemPointerSize;
 
     pub const kBacktrackCountOffset: i32 = Self::kStringStartMinusOneOffset - kSystemPointerSize;
 
-    // Stores the initial value of the regexp stack pointer in a
-    // position-independent representation (in case the regexp stack grows and
-    // thus moves).
+    /// Stores the initial value of the regexp stack pointer in a
+    /// position-independent representation (in case the regexp stack grows and
+    /// thus moves).
     pub const kRegExpStackBasePointerOffset: i32 = Self::kBacktrackCountOffset - kSystemPointerSize;
 
-    // First register address. Following registers are below it on the stack.
+    /// First register address. Following registers are below it on the stack.
     pub const kRegisterZeroOffset: i32 = Self::kRegExpStackBasePointerOffset - kSystemPointerSize;
 
-    // Initial size of code buffer.
+    /// Initial size of code buffer.
     pub const kRegExpCodeSize: i32 = 1024;
 
-    // The register containing the current character after LoadCurrentCharacter.
+    /// The register containing the current character after LoadCurrentCharacter.
     #[inline]
     pub unsafe fn current_character() -> Register { rdx }
 
-    // The register containing the backtrack stack top. Provides a meaningful
-    // name to the register.
+    /// The register containing the backtrack stack top. Provides a meaningful
+    /// name to the register.
     #[inline]
     pub unsafe fn backtrack_stackpointer() -> Register { rbx }
 
-    // The registers containing a self pointer to this code's InstructionStream
-    // object.
+    /// The registers containing a self pointer to this code's InstructionStream
+    /// object.
     #[inline]
     pub unsafe fn code_object_pointer() -> Register { r8 }
 
-    // Register holding the address of the regexp stack's thread-local block,
-    // from which the stack limit, memory top and saved stack pointer are
-    // loaded at Stack::k*Offset.
+    /// Register holding the address of the regexp stack's thread-local block,
+    /// from which the stack limit, memory top and saved stack pointer are
+    /// loaded at Stack::k*Offset.
     #[inline]
     pub unsafe fn regexp_stack() -> Register { r12 }
 

@@ -39,6 +39,8 @@ impl MapInference {
         };
     }
 
+    /// The destructor checks that the information has been made reliable (if
+    /// necessary) and force-crashes if not.
     pub unsafe fn dtor(this: *mut Self) {
         rt::check!(Self::Safe(this), V8_Fatal, c"Safe()");
     }
@@ -54,8 +56,11 @@ impl MapInference {
 
     pub unsafe fn SetGuarded(this: *mut Self) { (*this).maps_state_ = Self::kReliableOrGuarded; }
 
+    /// Is there any information at all?
     pub unsafe fn HaveMaps(this: *const Self) -> bool { !(*this).maps_.is_empty() }
 
+    /// These queries don't require a guard.
+    ///
     pub unsafe fn AllOfInstanceTypesAreJSReceiver(this: *const Self) -> bool {
         rt::temp!(t_1, __Cr_function_8eaa9<InstanceType, bool>);
         __Cr_function_8eaa9::<InstanceType, bool>::__Cr_ctor_fn_void_fn_647_62ca2(
@@ -65,6 +70,7 @@ impl MapInference {
         Self::AllOfInstanceTypesUnsafe(this, t_1.live())
     }
 
+    /// Here, {type} must not be a String type.
     pub unsafe fn AllOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
         rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
         {
@@ -219,6 +225,8 @@ impl MapInference_AnyOfInstanceTypesUnsafe_Lambda {
 }
 
 impl MapInference {
+    /// These queries require a guard. (Even instance types are generally not
+    /// reliable because of how the representation of a string can change.)
     pub unsafe fn GetMaps(this: *mut Self) -> *const ZoneCompactSet<MapRef> {
         Self::SetNeedGuardIfUnreliable(this);
         &raw const (*this).maps_
@@ -237,6 +245,7 @@ impl MapInference {
         )
     }
 
+    /// Inserts map checks even if maps were already reliable.
     pub unsafe fn InsertMapChecks(
         this: *mut Self,
         jsgraph: *mut JSGraph,
@@ -264,6 +273,10 @@ impl MapInference {
         Self::SetGuarded(this);
     }
 
+    /// These methods provide a guard.
+    ///
+    /// Returns true iff maps were already reliable or stability dependencies were
+    /// successfully recorded.
     pub unsafe fn RelyOnMapsViaStability(this: *mut Self, dependencies: *mut CompilationDependencies) -> bool {
         rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
         Self::RelyOnMapsHelper(
@@ -276,6 +289,9 @@ impl MapInference {
         )
     }
 
+    /// Records stability dependencies if possible, otherwise it inserts map
+    /// checks. Does nothing if maps were already reliable. Returns true iff
+    /// dependencies were taken.
     pub unsafe fn RelyOnMapsPreferStability(
         this: *mut Self,
         dependencies: *mut CompilationDependencies,
@@ -355,23 +371,26 @@ impl MapInference_RelyOnMapsHelper_Lambda {
 }
 
 impl MapInference {
+    /// Internally marks the maps as reliable (thus bypassing the safety check) and
+    /// returns the NoChange reduction. USE THIS ONLY WHEN RETURNING, e.g.:
+    ///   if (foo) return inference.NoChange();
     pub unsafe fn NoChange(this: *mut Self) -> Reduction {
         Self::SetGuarded(this);
-        ZoneCompactSet::<MapRef>::clear(&raw mut (*this).maps_);
+        ZoneCompactSet::<MapRef>::clear(&raw mut (*this).maps_); // Just to make some CHECKs fail if {this} gets used after.
         Reducer::NoChange()
     }
 }
 
-// The MapInference class provides access to the "inferred" maps of an
-// {object}. This information can be either "reliable", meaning that the object
-// is guaranteed to have one of these maps at runtime, or "unreliable", meaning
-// that the object is guaranteed to have HAD one of these maps.
-//
-// The MapInference class does not expose whether or not the information is
-// reliable. A client is expected to eventually make the information reliable by
-// calling one of several methods that will either insert map checks, or record
-// stability dependencies (or do nothing if the information was already
-// reliable).
+/// The MapInference class provides access to the "inferred" maps of an
+/// {object}. This information can be either "reliable", meaning that the object
+/// is guaranteed to have one of these maps at runtime, or "unreliable", meaning
+/// that the object is guaranteed to have HAD one of these maps.
+///
+/// The MapInference class does not expose whether or not the information is
+/// reliable. A client is expected to eventually make the information reliable by
+/// calling one of several methods that will either insert map checks, or record
+/// stability dependencies (or do nothing if the information was already
+/// reliable).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapInference {

@@ -149,6 +149,16 @@ use crate::src::utils::memcopy::CopyTagged;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmStruct, WasmTypeInfo};
 
 impl Map {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    // `instance_descriptors_` is a TaggedMember<UnionOf<DescriptorArray,
+    // WasmStruct>> on Wasm builds; the `instance_descriptors` and
+    // `custom_descriptor` accessors are deliberately overlapping narrower views
+    // of that single slot, dispatched on instance type by the caller.
+
+    /// [instance descriptors]: describes the object.
     #[inline]
     pub unsafe fn instance_descriptors(this: *const Self) -> internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject> {
         let value =
@@ -156,6 +166,8 @@ impl Map {
                 internal_Union_e13b5<DescriptorArray, WasmStruct>,
                 DescriptorArray,
             >((*this).instance_descriptors_.internal_load_const_f543d(), SourceLocation::CurrentIfDebug());
+        // Fetching the instance descriptors of a Wasm map is safe as long as
+        // that's the empty descriptor array (and not a Custom Descriptor).
         value
     }
 
@@ -186,6 +198,7 @@ impl Map {
         )
     }
 
+    /// Use the high-level instance_descriptors/SetInstanceDescriptors instead.
     #[inline]
     pub unsafe fn set_instance_descriptors(
         this: *mut Self,
@@ -201,13 +214,13 @@ impl Map {
         );
     }
 
-    // `raw_transitions` is a reinterpret-load of the shared
-    // `transitions_or_prototype_info_` slot. The returned value may be any
-    // member of the full field union (transitions or prototype info);
-    // consumers dispatch on the runtime type (see
-    // TransitionsAccessor::GetEncoding). The `prototype_info` accessors are
-    // a separate narrower view restricted by is_prototype_map() /
-    // IsAnyWasmObjectMap() DCHECKs at the call site.
+    /// `raw_transitions` is a reinterpret-load of the shared
+    /// `transitions_or_prototype_info_` slot. The returned value may be any
+    /// member of the full field union (transitions or prototype info);
+    /// consumers dispatch on the runtime type (see
+    /// TransitionsAccessor::GetEncoding). The `prototype_info` accessors are
+    /// a separate narrower view restricted by is_prototype_map() /
+    /// IsAnyWasmObjectMap() DCHECKs at the call site.
     #[inline]
     pub unsafe fn raw_transitions(this: *const Self) -> Tagged_9f24 {
         (*this).transitions_or_prototype_info_.internal_load_const_02703()
@@ -243,9 +256,11 @@ impl Map {
         );
     }
 
+    /// [prototype]: implicit prototype object.
     #[inline]
     pub unsafe fn prototype(this: *const Self) -> Tagged_JSPrototype { (*this).prototype_.internal_load_const_f543d() }
 
+    /// [prototype]: implicit prototype object.
     #[inline]
     pub unsafe fn set_prototype(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
         TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
@@ -256,6 +271,8 @@ impl Map {
         );
     }
 
+    /// [prototype_info]: Per-prototype metadata. Aliased with transitions
+    /// (which prototype maps don't have).
     #[inline]
     pub unsafe fn prototype_info(this: *const Self) -> internal_Tagged_351e1<Union_Smi_4234, Tagged_Object> {
         internal_Cast_T_SourceLocation_520_f4e11::<Union_Smi_Map_Weak_Map_07c1, Union_Smi_4234>(
@@ -290,6 +307,7 @@ impl Map {
         );
     }
 
+    /// Sets prototype and constructor fields to null.
     #[inline]
     pub unsafe fn init_prototype_and_constructor_or_back_pointer(this: *mut Self, roots: ReadOnlyRoots) {
         let null = roots.null_value().base.base;
@@ -310,6 +328,8 @@ impl Map {
         );
     }
 
+    /// As above, but safe to call during early RO-heap bootstrapping
+    /// where GetReadOnlyRoots (used by Cast's IsNull) is not yet usable.
     #[inline]
     pub unsafe fn init_prototype_and_constructor_or_back_pointer_during_bootstrap(
         this: *mut Self,
@@ -333,8 +353,18 @@ impl Map {
         );
     }
 
+    /// Tells whether the Map represents a meta Map or extended Map (which
+    /// has more fields than a normal Map) as opposed to regular Map.
+    /// |bit_field| fields.
+    /// Concurrent access to |is_extended_map| is explicitly allowlisted here.
+    /// It is never modified after the map is setup but it's being read by concurrent
+    /// marker when pointer compression is enabled.
     #[inline]
     pub unsafe fn is_extended_map(this: *const Self) -> bool {
+        // |bit_field| fields.
+        // Concurrent access to |is_extended_map| is explicitly allowlisted here.
+        // It is never modified after the map is setup but it's being read by concurrent
+        // marker when pointer compression is enabled.
         Self::relaxed_bit_field(this)
             .base
             .internal_get_const_64_cda1d::<6, { BitField_bool_6_1_u8::base_kMask_a2c89 }>()
@@ -342,11 +372,23 @@ impl Map {
 
     #[inline]
     pub unsafe fn set_is_extended_map(this: *mut Self, value: bool) {
+        // |bit_field| fields.
+        // Concurrent access to |is_extended_map| is explicitly allowlisted here.
+        // It is never modified after the map is setup but it's being read by concurrent
+        // marker when pointer compression is enabled.
         Self::set_relaxed_bit_field(this, Self::relaxed_bit_field(this).base.internal_with_bool_const_70_79957::<6, { BitField_bool_6_1_u8::base_kMask_a2c89 }, { base_kShift_1b599 }>(value));
     }
 
+    /// Tells whether the instance has a [[Call]] internal method.
+    /// This property is implemented according to ES6, section 7.2.3.
+    /// These are fine to be written as non-atomic since we don't have data races.
+    /// However, they have to be read atomically from the background since the
+    /// |bit_field| as a whole can mutate when using the above setters.
     #[inline]
     pub unsafe fn is_callable(this: *const Self) -> bool {
+        // These are fine to be written as non-atomic since we don't have data races.
+        // However, they have to be read atomically from the background since the
+        // |bit_field| as a whole can mutate when using the above setters.
         Self::relaxed_bit_field(this)
             .base
             .internal_get_const_64_cda1d::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }>()
@@ -354,9 +396,13 @@ impl Map {
 
     #[inline]
     pub unsafe fn set_is_callable(this: *mut Self, value: bool) {
+        // These are fine to be written as non-atomic since we don't have data races.
+        // However, they have to be read atomically from the background since the
+        // |bit_field| as a whole can mutate when using the above setters.
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }, { base_kShift_185f4 }>(value));
     }
 
+    /// Records and queries whether the instance has a named interceptor.
     #[inline]
     pub unsafe fn has_named_interceptor(this: *const Self) -> bool {
         Self::relaxed_bit_field(this)
@@ -369,6 +415,7 @@ impl Map {
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<2, { BitField_bool_2_1_u8::base_kMask_4746c }, { base_kShift_e82a8 }>(value));
     }
 
+    /// Records and queries whether the instance has an indexed interceptor.
     #[inline]
     pub unsafe fn has_indexed_interceptor(this: *const Self) -> bool {
         Self::relaxed_bit_field(this)
@@ -381,6 +428,12 @@ impl Map {
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<4, { BitField_bool_4_1_u8::base_kMask_59d4d }, { base_kShift_148a0 }>(value));
     }
 
+    /// Tells whether the instance is undetectable.
+    /// An undetectable object is a special class of JSObject: 'typeof' operator
+    /// returns undefined, ToBoolean returns false. Otherwise it behaves like
+    /// a normal JS object.  It is useful for implementing undetectable
+    /// document.all in Firefox & Safari.
+    /// See https://bugzilla.mozilla.org/show_bug.cgi?id=248549.
     #[inline]
     pub unsafe fn is_undetectable(this: *const Self) -> bool {
         Self::relaxed_bit_field(this)
@@ -393,6 +446,8 @@ impl Map {
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }, { base_kShift_41d33 }>(value));
     }
 
+    /// Tells whether the instance needs security checks when accessing its
+    /// properties.
     #[inline]
     pub unsafe fn is_access_check_needed(this: *const Self) -> bool {
         Self::relaxed_bit_field(this)
@@ -405,6 +460,8 @@ impl Map {
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<3, { BitField_bool_3_1_u8::base_kMask_3f4ff }, { base_kShift_26d4c }>(value));
     }
 
+    /// Tells whether the instance has a [[Construct]] internal method.
+    /// This property is implemented according to ES6, section 7.2.4.
     #[inline]
     pub unsafe fn is_constructor(this: *const Self) -> bool {
         Self::relaxed_bit_field(this)
@@ -417,13 +474,16 @@ impl Map {
         Self::set_bit_field(this, Self::bit_field(this).base.internal_with_bool_const_70_79957::<5, { BitField_bool_5_1_u8::base_kMask_a00a7 }, { base_kShift_aba77 }>(value));
     }
 
+    /// |bit_field2| fields.
     #[inline]
     pub unsafe fn new_target_is_base(this: *const Self) -> bool {
+        // |bit_field2| fields.
         Self::bit_field2(this).base.internal_get_const_64_cda1d::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }>()
     }
 
     #[inline]
     pub unsafe fn set_new_target_is_base(this: *mut Self, value: bool) {
+        // |bit_field2| fields.
         Self::set_bit_field2(this, Self::bit_field2(this).base.internal_with_bool_const_70_34e11::<0, { BitField_bool_0_1_u8::base_kMask_b9260 }, { base_kShift_185f4 }>(value));
     }
 
@@ -437,8 +497,10 @@ impl Map {
         Self::set_bit_field2(this, Self::bit_field2(this).base.internal_with_bool_const_70_34e11::<1, { BitField_bool_1_1_u8::base_kMask_66d35 }, { base_kShift_41d33 }>(value));
     }
 
+    /// |bit_field3| fields.
     #[inline]
     pub unsafe fn owns_descriptors(this: *const Self) -> bool {
+        // |bit_field3| fields.
         Self::relaxed_bit_field3(this)
             .base
             .internal_get_const_64_fa84f::<22, { BitField_bool_22_1::base_kMask_ff123 }>()
@@ -446,6 +508,7 @@ impl Map {
 
     #[inline]
     pub unsafe fn set_owns_descriptors(this: *mut Self, value: bool) {
+        // |bit_field3| fields.
         Self::set_relaxed_bit_field3(this, Self::relaxed_bit_field3(this).base.internal_with_bool_const_70_e36f9::<22, { BitField_bool_22_1::base_kMask_ff123 }, { base_kShift_a1b38 }>(value));
     }
 
@@ -461,6 +524,8 @@ impl Map {
         Self::set_release_acquire_bit_field3(this, Self::release_acquire_bit_field3(this).base.internal_with_bool_const_70_e36f9::<24, { BitField_bool_24_1::base_kMask_19afd }, { base_kShift_caed2 }>(value));
     }
 
+    /// Whether the instance has been added to the retained map list by
+    /// Heap::AddRetainedMap.
     #[inline]
     pub unsafe fn is_in_retained_map_list(this: *const Self) -> bool {
         Self::relaxed_bit_field3(this)
@@ -509,6 +574,10 @@ impl Map {
         Self::set_bit_field3(this, Self::bit_field3(this).base.internal_with_bool_const_70_e36f9::<27, { BitField_bool_27_1::base_kMask_d522e }, { base_kShift_5b854 }>(value));
     }
 
+    /// Tells whether the instance with this map may have properties for
+    /// interesting symbols on it.
+    /// An "interesting symbol" is one for which Name::IsInteresting()
+    /// returns true, i.e. a well-known symbol like @@toStringTag.
     #[inline]
     pub unsafe fn may_have_interesting_properties(this: *const Self) -> bool {
         Self::bit_field3(this).base.internal_get_const_64_fa84f::<28, { BitField_bool_28_1::base_kMask_687a3 }>()
@@ -519,6 +588,13 @@ impl Map {
         Self::set_bit_field3(this, Self::bit_field3(this).base.internal_with_bool_const_70_e36f9::<28, { BitField_bool_28_1::base_kMask_687a3 }, { base_kShift_c1c55 }>(value));
     }
 
+    /// This counter is used for in-object slack tracking.
+    /// The in-object slack tracking is considered enabled when the counter is
+    /// non zero. The counter only has a valid count for initial maps. For
+    /// transitioned maps only kNoSlackTracking has a meaning, namely that inobject
+    /// slack tracking already finished for the transition tree. Any other value
+    /// indicates that either inobject slack tracking is still in progress, or that
+    /// the map isn't part of the transition tree anymore.
     #[inline]
     pub unsafe fn construction_counter(this: *const Self) -> i32 {
         Self::relaxed_bit_field3(this)
@@ -582,7 +658,8 @@ impl CastTraits_ExtendedMap {
 }
 
 impl Map {
-    // static
+    /// Returns true if the |field_type| is the most general one for
+    /// given |representation|.
     #[inline]
     pub unsafe fn IsMostGeneralFieldType(
         representation: Representation,
@@ -591,7 +668,12 @@ impl Map {
         !representation.IsHeapObject() || IsAny(field_type)
     }
 
-    // static
+    /// Returns true if objects with given instance type are allowed to have
+    /// fast transitionable elements kinds. This predicate is used to ensure
+    /// that objects that can have transitionable fast elements kind will not
+    /// get in-place generalizable fields because the elements kind transition
+    /// performed by stubs or optimized code can't properly generalize such
+    /// fields.
     #[inline]
     pub unsafe fn CanHaveFastTransitionableElementsKind_InstanceType(instance_type: InstanceType) -> bool {
         instance_type == instance_types::JS_ARRAY_TYPE
@@ -604,6 +686,9 @@ impl Map {
         Self::CanHaveFastTransitionableElementsKind_InstanceType(Self::instance_type(this))
     }
 
+    /// Weakly checks whether a map is detached from all transition trees. If this
+    /// returns true, the map is guaranteed to be detached. If it returns false,
+    /// there is no guarantee it is attached.
     #[inline]
     pub unsafe fn IsDetached(this: *const Self, isolate: *mut Isolate) -> bool {
         if Self::is_prototype_map(this) {
@@ -614,7 +699,13 @@ impl Map {
             && IsUndefined_Tagged_HeapObject(Self::GetBackPointer(this))
     }
 
-    // static
+    /// Generalizes representation and field_type if objects with given
+    /// instance type can have fast elements that can be transitioned by
+    /// stubs or optimized code to more general elements kind.
+    /// This generalization is necessary in order to ensure that elements kind
+    /// transitions performed by stubs / optimized code don't silently transition
+    /// fields with representation "Tagged" back to "Smi" or "HeapObject" or
+    /// fields with HeapObject representation and "Any" type back to "Class" type.
     #[inline]
     pub unsafe fn GeneralizeIfCanHaveTransitionableFastElementsKind(
         isolate: *mut Isolate,
@@ -652,6 +743,9 @@ impl Map {
         )
     }
 
+    /// Maximal number of fast properties. Used to restrict the number of map
+    /// transitions to avoid an explosion in the number of maps for objects used as
+    /// dictionaries.
     #[inline]
     pub unsafe fn TooManyFastProperties(this: *const Self, store_origin: StoreOrigin) -> bool {
         if Self::UnusedPropertyFields(this) != 0 {
@@ -680,7 +774,7 @@ impl Map {
         InternalIndex::new(number_of_own_descriptors.wrapping_sub(1) as usize)
     }
 
-    // TODO(375937549): Convert to uint32_t.
+    /// TODO(375937549): Convert to uint32_t.
     #[inline]
     pub unsafe fn NumberOfOwnDescriptors(this: *const Self) -> i32 {
         Self::release_acquire_bit_field3(this).number_of_own_descriptors()
@@ -755,6 +849,8 @@ impl Map {
         __atomic_base_WaitState_0::store(&raw mut (*this).visitor_id_.base.base, id as u8, memory_order_relaxed);
     }
 
+    /// Size in words or kVariableSizeSentinel if instances do not have
+    /// a fixed size.
     #[inline]
     pub unsafe fn instance_size_in_words(this: *const Self) -> i32 {
         __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
@@ -771,6 +867,8 @@ impl Map {
         ) as i32
     }
 
+    /// Size in words or kVariableSizeSentinel if instances do not have
+    /// a fixed size.
     #[inline]
     pub unsafe fn set_instance_size_in_words(this: *mut Self, value: i32) {
         __atomic_base_WaitState_0::store(
@@ -789,6 +887,9 @@ impl Map {
         );
     }
 
+    /// Instance size.
+    /// Size in bytes or kVariableSizeSentinel if instances do not have
+    /// a fixed size.
     #[inline]
     pub unsafe fn instance_size(this: *const Self) -> i32 {
         Self::instance_size_in_words(this).wrapping_shl(kTaggedSizeLog2 as u32)
@@ -799,7 +900,6 @@ impl Map {
         Self::instance_size_in_words_AcquireLoadTag(this, tag).wrapping_shl(kTaggedSizeLog2 as u32)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn InstanceSizeInWordsFromBytes(size_in_bytes: i32) -> i32 {
         rt::check!(IsAligned_i32_i32(size_in_bytes, kTaggedSize), V8_Fatal, c"IsAligned(size_in_bytes, kTaggedSize)");
@@ -809,6 +909,9 @@ impl Map {
         size_in_words
     }
 
+    /// Instance size.
+    /// Size in bytes or kVariableSizeSentinel if instances do not have
+    /// a fixed size.
     #[inline]
     pub unsafe fn set_instance_size(this: *mut Self, size_in_bytes: i32) {
         Self::set_instance_size_in_words(this, Self::InstanceSizeInWordsFromBytes(size_in_bytes));
@@ -819,6 +922,9 @@ impl Map {
         Self::set_instance_size_in_words_ReleaseStoreTag(this, Self::InstanceSizeInWordsFromBytes(size_in_bytes), tag);
     }
 
+    /// [inobject_properties_start_or_constructor_function_index]:
+    /// Provides access to the inobject properties start offset in words in case of
+    /// JSObject maps, or the constructor function index in case of primitive maps.
     #[inline]
     pub unsafe fn inobject_properties_start_or_constructor_function_index(this: *const Self) -> u8 {
         // TODO(solanes, v8:7790, v8:11353): Make this and the setter non-atomic
@@ -829,6 +935,9 @@ impl Map {
         )
     }
 
+    /// [inobject_properties_start_or_constructor_function_index]:
+    /// Provides access to the inobject properties start offset in words in case of
+    /// JSObject maps, or the constructor function index in case of primitive maps.
     #[inline]
     pub unsafe fn set_inobject_properties_start_or_constructor_function_index(this: *mut Self, value: u8) {
         __atomic_base_WaitState_0::store(
@@ -838,6 +947,7 @@ impl Map {
         );
     }
 
+    /// Get/set the in-object property area start offset in words in the object.
     #[inline]
     pub unsafe fn GetInObjectPropertiesStartInWords(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
@@ -864,6 +974,7 @@ impl Map {
         ret_
     }
 
+    /// Count of properties allocated in the object (JSObject only).
     #[inline]
     pub unsafe fn GetInObjectProperties(this: *const Self) -> i32 {
         Self::instance_size_in_words(this).wrapping_sub(Self::GetInObjectPropertiesStartInWords(this) as i32)
@@ -871,6 +982,9 @@ impl Map {
 
     #[inline]
     pub unsafe fn GetConstructorFunctionIndex(this: *const Self) -> i32 {
+        // We allow WasmNull here so builtins can produce error messages when
+        // called from Wasm, without having to special-case WasmNull at every
+        // caller of such a builtin.
         Self::inobject_properties_start_or_constructor_function_index(this) as i32
     }
 
@@ -894,6 +1008,7 @@ impl Map {
         __atomic_base_u16_0::store(&raw mut (*this).instance_type_.base.base, value, memory_order_relaxed);
     }
 
+    /// Size of this map object.
     #[inline]
     pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
         if Self::is_extended_map(this) {
@@ -906,6 +1021,8 @@ impl Map {
         Self::kSize
     }
 
+    /// Tells how many unused property fields (in-object or out-of object) are
+    /// available in the instance (only used for JSObject in fast mode).
     #[inline]
     pub unsafe fn UnusedPropertyFields(this: *const Self) -> i32 {
         let value = Self::used_or_unused_instance_size_in_words(this);
@@ -919,8 +1036,12 @@ impl Map {
         unused
     }
 
+    /// Tells how many unused in-object property words are present.
     #[inline]
     pub unsafe fn UnusedInObjectProperties(this: *const Self) -> i32 {
+        // Like Map::UnusedPropertyFields(), but returns 0 for out of object
+        // properties.
+
         let value = Self::used_or_unused_instance_size_in_words(this);
         if value >= JSObject::kFieldsAdded {
             return Self::instance_size_in_words(this).wrapping_sub(value);
@@ -928,6 +1049,17 @@ impl Map {
         0
     }
 
+    /// This byte encodes either the instance size without the in-object slack or
+    /// the slack size in properties backing store.
+    /// Let H be JSObject::kHeaderSize / kTaggedSize.
+    /// If value >= H then:
+    ///     - all field properties are stored in the object.
+    ///     - there is no property array.
+    ///     - value * kTaggedSize is the actual object size without the slack.
+    /// Otherwise:
+    ///     - there is no slack in the object.
+    ///     - the property array has value slack slots.
+    /// Note that this encoding requires that H = JSObject::kFieldsAdded.
     #[inline]
     pub unsafe fn used_or_unused_instance_size_in_words(this: *const Self) -> i32 {
         __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
@@ -936,6 +1068,17 @@ impl Map {
         ) as i32
     }
 
+    /// This byte encodes either the instance size without the in-object slack or
+    /// the slack size in properties backing store.
+    /// Let H be JSObject::kHeaderSize / kTaggedSize.
+    /// If value >= H then:
+    ///     - all field properties are stored in the object.
+    ///     - there is no property array.
+    ///     - value * kTaggedSize is the actual object size without the slack.
+    /// Otherwise:
+    ///     - there is no slack in the object.
+    ///     - the property array has value slack slots.
+    /// Note that this encoding requires that H = JSObject::kFieldsAdded.
     #[inline]
     pub unsafe fn set_used_or_unused_instance_size_in_words(this: *mut Self, value: i32) {
         let _cmp = CmpLEImpl_u32_i32(value as u32, 255);
@@ -947,6 +1090,9 @@ impl Map {
         );
     }
 
+    /// Returns the size of the used in-object area including object header
+    /// (only used for JSObject in fast mode, for the other kinds of objects it
+    /// is equal to the instance size).
     #[inline]
     pub unsafe fn UsedInstanceSize(this: *const Self) -> i32 {
         let words = Self::used_or_unused_instance_size_in_words(this);
@@ -958,6 +1104,7 @@ impl Map {
         words.wrapping_mul(kTaggedSize)
     }
 
+    /// Updates the counters tracking unused fields in the object.
     #[inline]
     pub unsafe fn SetInObjectUnusedPropertyFields(this: *mut Self, value: i32) {
         if !IsJSObjectMap(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)) {
@@ -975,6 +1122,7 @@ impl Map {
         );
     }
 
+    /// Updates the counters tracking unused fields in the property array.
     #[inline]
     pub unsafe fn SetOutOfObjectUnusedPropertyFields(this: *mut Self, value: i32) {
         let _cmp = CmpLTImpl_u32_i32(value as u32, JSObject::kFieldsAdded);
@@ -1019,6 +1167,7 @@ impl Map {
         Self::set_used_or_unused_instance_size_in_words(this, unused_in_property_array);
     }
 
+    /// Maps for Wasm objects can use certain fields for other purposes.
     #[inline]
     pub unsafe fn WasmByte1(this: *const Self) -> u8 {
         Self::inobject_properties_start_or_constructor_function_index(this)
@@ -1047,6 +1196,12 @@ impl Map {
         Self::set_used_or_unused_instance_size_in_words(this, value as i32);
     }
 
+    /// Bit field.
+    ///
+    /// The setter in this pair calls the relaxed setter if concurrent marking is
+    /// on, or performs the write non-atomically if it's off. The read is always
+    /// non-atomically. This is done to have wider TSAN coverage on the cases where
+    /// it's possible.
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> Map_Bits1 {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
@@ -1054,6 +1209,12 @@ impl Map {
         Self::relaxed_bit_field(this)
     }
 
+    /// Bit field.
+    ///
+    /// The setter in this pair calls the relaxed setter if concurrent marking is
+    /// on, or performs the write non-atomically if it's off. The read is always
+    /// non-atomically. This is done to have wider TSAN coverage on the cases where
+    /// it's possible.
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, value: Map_Bits1) {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
@@ -1061,6 +1222,7 @@ impl Map {
         Self::set_relaxed_bit_field(this, value);
     }
 
+    /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
     pub unsafe fn relaxed_bit_field(this: *const Self) -> Map_Bits1 {
         __atomic_base_Bits1_0::__Cr_load_memory_order_const_a0a8f(
@@ -1069,6 +1231,7 @@ impl Map {
         )
     }
 
+    /// Atomic accessors, used for allowlisting legitimate concurrent accesses.
     #[inline]
     pub unsafe fn set_relaxed_bit_field(this: *mut Self, value: Map_Bits1) {
         __atomic_base_Bits1_0::store(&raw mut (*this).bit_field_.base, value, memory_order_relaxed);
@@ -1080,6 +1243,9 @@ impl Map {
     #[inline]
     pub unsafe fn set_bit_field2(this: *mut Self, value: Map_Bits2) { (*this).bit_field2_ = value; }
 
+    /// {bit_field3} calls the relaxed accessors if concurrent marking is on, or
+    /// performs the read/write non-atomically if it's off. This is done to have
+    /// wider TSAN coverage on the cases where it's possible.
     #[inline]
     pub unsafe fn bit_field3(this: *const Self) -> Map_Bits3 {
         // TODO(solanes, v8:7790, v8:11353): Make this and the setter non-atomic
@@ -1087,6 +1253,9 @@ impl Map {
         Self::relaxed_bit_field3(this)
     }
 
+    /// {bit_field3} calls the relaxed accessors if concurrent marking is on, or
+    /// performs the read/write non-atomically if it's off. This is done to have
+    /// wider TSAN coverage on the cases where it's possible.
     #[inline]
     pub unsafe fn set_bit_field3(this: *mut Self, value: Map_Bits3) {
         // TODO(solanes, v8:7790, v8:11353): Make this non-atomic when TSAN sees the
@@ -1207,7 +1376,6 @@ impl Map {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn TryGetValidityCellHolderMap(
         map: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -1272,6 +1440,7 @@ impl Map {
     #[inline]
     pub unsafe fn has_any_typed_array_or_wasm_array_elements(this: *const Self) -> bool {
         let kind = Self::elements_kind(this);
+        // V8_ENABLE_WEBASSEMBLY
         IsTypedArrayOrRabGsabTypedArrayElementsKind(kind) || IsWasmArrayElementsKind(kind)
     }
 
@@ -1296,11 +1465,19 @@ impl Map {
     #[inline]
     pub unsafe fn has_frozen_elements(this: *const Self) -> bool { IsFrozenElementsKind(Self::elements_kind(this)) }
 
+    /// Tells whether the map is used for JSObjects in dictionary mode (ie
+    /// normalized objects, ie objects for which HasFastProperties returns false).
+    /// A map can never be used for both dictionary mode and fast mode JSObjects.
+    /// False by default and for HeapObjects that are not JSObjects.
     #[inline]
     pub unsafe fn set_is_dictionary_map(this: *mut Self, value: bool) {
         Self::set_bit_field3(this, Self::bit_field3(this).with_is_dictionary_map(value).with_is_unstable(value));
     }
 
+    /// Tells whether the map is used for JSObjects in dictionary mode (ie
+    /// normalized objects, ie objects for which HasFastProperties returns false).
+    /// A map can never be used for both dictionary mode and fast mode JSObjects.
+    /// False by default and for HeapObjects that are not JSObjects.
     #[inline]
     pub unsafe fn is_dictionary_map(this: *const Self) -> bool { Self::relaxed_bit_field3(this).is_dictionary_map() }
 
@@ -1334,6 +1511,9 @@ impl Map {
         false
     }
 
+    /// Fires when the layout of an object with a leaf map changes.
+    /// This includes adding transitions to the leaf map or changing
+    /// the descriptor array.
     #[inline]
     pub unsafe fn NotifyLeafMapLayoutChange(this: *mut Self, isolate: *mut Isolate) {
         if Self::is_stable(this) {
@@ -1350,6 +1530,8 @@ impl Map {
     pub unsafe fn CanTransition(this: *const Self) -> bool {
         // Only JSObject and subtypes have map transitions and back pointers.
         let type_ = Self::instance_type(this);
+        // JSExternalObjects are non-extensible and thus the map is allocated in
+        // read only sapce.
         IsJSObject_InstanceType(type_) && !IsMaybeReadOnlyJSObject_InstanceType(type_)
     }
 }
@@ -1421,7 +1603,9 @@ impl Map {
         }
     }
 
-    // static
+    /// This is the replacement for IsMap() which avoids reading the instance type
+    /// but compares the object's map against given meta_map, so it can be used
+    /// concurrently without acquire load.
     #[inline(always)]
     pub unsafe fn ConcurrentIsHeapObjectWithMap(
         object: Tagged_Object,
@@ -1434,6 +1618,8 @@ impl Map {
         HeapObject::map(heap_object.op_arrow()).base.base.op_eq::<1>(meta_map.base.base)
     }
 
+    /// [back pointer]: points back to the parent map from which a transition
+    /// leads to this map. The field overlaps with the constructor (see above).
     #[inline]
     pub unsafe fn GetBackPointer(this: *const Self) -> Tagged_HeapObject {
         let mut back_pointer = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
@@ -1453,10 +1639,13 @@ impl Map {
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
         if Self::ConcurrentIsHeapObjectWithMap(object, meta_map) {
+            // Sanity check - only contextful maps can transition.
             *back_pointer =
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(object, SourceLocation::CurrentIfDebug());
             return true;
         }
+        // If it was a map that'd mean that there are maps from different native
+        // contexts in the transition tree.
         false
     }
 
@@ -1485,7 +1674,6 @@ impl Map {
         Self::set_constructor_or_back_pointer(this, Tagged_Object::new_TaggedImpl_1_usize(value.base), mode);
     }
 
-    // static
     #[inline]
     pub unsafe fn ElementsTransitionMap(
         this: *mut Self,
@@ -1504,6 +1692,7 @@ impl Map {
         )
     }
 
+    /// [dependent code]: list of optimized codes that weakly embed this map.
     #[inline]
     pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode, Tagged_HeapObject> {
         let value =
@@ -1514,12 +1703,15 @@ impl Map {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<DependentCode>(value, SourceLocation::CurrentIfDebug())
     }
 
+    /// [dependent code]: list of optimized codes that weakly embed this map.
     #[inline]
     pub unsafe fn set_dependent_code(
         this: *mut Self,
         value: internal_Tagged_c3d49<DependentCode, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // Only the Factory may call this for Wasm object maps, when default-
+        // initializing them. Use the WB mode as a sentinel for that situation.
         TaggedMember_Union_DependentCode_Map::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).dependent_code_,
             this as *mut HeapObject,
@@ -1528,6 +1720,10 @@ impl Map {
         );
     }
 
+    /// [immediate_supertype_map]: overlaid onto the "dependent_code" field,
+    /// Wasm maps with custom descriptors store their immediate supertype map
+    /// (i.e. the canonical RTT for their static type) here, for fast access
+    /// from type checks in generated code.
     #[inline]
     pub unsafe fn immediate_supertype_map(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         // dependent_code_ slot is reused for the supertype map on Wasm maps.
@@ -1542,6 +1738,10 @@ impl Map {
         Is_Map_Union_DependentCode_Map((*this).dependent_code_.internal_load_const_f543d())
     }
 
+    /// [immediate_supertype_map]: overlaid onto the "dependent_code" field,
+    /// Wasm maps with custom descriptors store their immediate supertype map
+    /// (i.e. the canonical RTT for their static type) here, for fast access
+    /// from type checks in generated code.
     #[inline]
     pub unsafe fn set_immediate_supertype_map(
         this: *mut Self,
@@ -1556,11 +1756,35 @@ impl Map {
         );
     }
 
+    /// [prototype_validity_cell]: Cell containing the validity bit for prototype
+    /// chains or Tagged<Smi>(0) if uninitialized.
+    /// The meaning of this validity cell is different for prototype maps and
+    /// non-prototype maps.
+    /// For prototype maps the validity bit "guards" modifications of prototype
+    /// chains going through this object. When a prototype object changes, both its
+    /// own validity cell and those of all "downstream" prototypes are invalidated;
+    /// handlers for a given receiver embed the currently valid cell for that
+    /// receiver's prototype during their creation and check it on execution.
+    /// For non-prototype maps which are used as transitioning store handlers this
+    /// field contains the validity cell which guards modifications of this map's
+    /// prototype.
     #[inline]
     pub unsafe fn prototype_validity_cell(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Union_Smi_Cell {
         TaggedMember_Union_Smi_Cell::internal_Relaxed_Load_const_9bd37(&raw const (*this).prototype_validity_cell_)
     }
 
+    /// [prototype_validity_cell]: Cell containing the validity bit for prototype
+    /// chains or Tagged<Smi>(0) if uninitialized.
+    /// The meaning of this validity cell is different for prototype maps and
+    /// non-prototype maps.
+    /// For prototype maps the validity bit "guards" modifications of prototype
+    /// chains going through this object. When a prototype object changes, both its
+    /// own validity cell and those of all "downstream" prototypes are invalidated;
+    /// handlers for a given receiver embed the currently valid cell for that
+    /// receiver's prototype during their creation and check it on execution.
+    /// For non-prototype maps which are used as transitioning store handlers this
+    /// field contains the validity cell which guards modifications of this map's
+    /// prototype.
     #[inline]
     pub unsafe fn set_prototype_validity_cell(
         this: *mut Self,
@@ -1576,12 +1800,30 @@ impl Map {
         );
     }
 
+    /// [constructor]: points back to the function or FunctionTemplateInfo
+    /// responsible for this map.
+    /// The field overlaps with the back pointer. All maps in a transition tree
+    /// have the same constructor, so maps with back pointers can walk the
+    /// back pointer chain until they find the map holding their constructor.
+    /// Returns null_value if there's neither a constructor function nor a
+    /// FunctionTemplateInfo available.
+    /// The field also overlaps with the native context pointer for context maps,
+    /// and with the Wasm type info for WebAssembly object maps.
     #[inline]
     pub unsafe fn constructor_or_back_pointer(this: *const Self) -> Tagged_Object {
         let value = (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac();
         value
     }
 
+    /// [constructor]: points back to the function or FunctionTemplateInfo
+    /// responsible for this map.
+    /// The field overlaps with the back pointer. All maps in a transition tree
+    /// have the same constructor, so maps with back pointers can walk the
+    /// back pointer chain until they find the map holding their constructor.
+    /// Returns null_value if there's neither a constructor function nor a
+    /// FunctionTemplateInfo available.
+    /// The field also overlaps with the native context pointer for context maps,
+    /// and with the Wasm type info for WebAssembly object maps.
     #[inline]
     pub unsafe fn set_constructor_or_back_pointer(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
         TaggedMember_Object::store_Tagged_Object(
@@ -1628,8 +1870,8 @@ impl Map {
         value
     }
 
-    // Unlike native_context_or_null() this getter allows the value to be
-    // equal to Smi::uninitialized_deserialization_value().
+    /// Unlike native_context_or_null() this getter allows the value to be
+    /// equal to Smi::uninitialized_deserialization_value().
     #[inline]
     pub unsafe fn raw_native_context_or_null(this: *const Self) -> Tagged_Object {
         let value = (*this).constructor_or_back_pointer_or_native_context_.internal_load_const_8fdac();
@@ -1658,6 +1900,8 @@ impl Map {
         );
     }
 
+    /// Returns true if prototype validity cell value represents "valid" prototype
+    /// chain state.
     #[inline]
     pub unsafe fn IsPrototypeValidityCellValid(this: *const Self) -> bool {
         let validity_cell = Self::prototype_validity_cell(this, kRelaxedLoad).base;
@@ -1687,6 +1931,9 @@ impl Map {
         this_meta_map.base.base.op_eq::<1>(context_meta_map.base.base)
     }
 
+    /// Gets |constructor_or_back_pointer| field value from the root map.
+    /// The result might be null, JSFunction, FunctionTemplateInfo or a Tuple2
+    /// for JSFunctions with non-instance prototypes.
     #[inline]
     pub unsafe fn GetConstructorRaw(this: *const Self) -> Tagged_Object {
         let mut maybe_constructor = Self::constructor_or_back_pointer(this);
@@ -1695,6 +1942,7 @@ impl Map {
         // so just compare object's map against current map's meta map.
         let meta_map = HeapObject::map(this as *const HeapObject);
         while Self::ConcurrentIsHeapObjectWithMap(maybe_constructor, meta_map) {
+            // Sanity check - only contextful maps can transition.
             maybe_constructor = Self::constructor_or_back_pointer(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
                     maybe_constructor,
@@ -1703,14 +1951,19 @@ impl Map {
                 .op_arrow(),
             );
         }
+        // If it was a map that'd mean that there are maps from different native
+        // contexts in the transition tree.
         maybe_constructor
     }
 
+    /// Gets constructor value from the root map.
+    /// The result returned might be null, JSFunction or FunctionTemplateInfo.
     #[inline]
     pub unsafe fn GetConstructor(this: *const Self) -> Tagged_Object { Self::GetConstructorRaw(this) }
 
     #[inline]
     pub unsafe fn SetConstructor(this: *mut Self, constructor: Tagged_Object, mode: WriteBarrierMode) {
+        // Never overwrite a back pointer with a constructor.
         rt::check!(!IsMap(Self::constructor_or_back_pointer(this)), V8_Fatal, c"!IsMap(constructor_or_back_pointer())");
         Self::set_constructor_or_back_pointer(this, constructor, mode);
     }
@@ -1726,13 +1979,17 @@ impl Map {
         )
     }
 
+    /// True if the object constructions countdown counter is a range
+    /// [kSlackTrackingCounterEnd, kSlackTrackingCounterStart].
     #[inline]
     pub unsafe fn IsInobjectSlackTrackingInProgress(this: *const Self) -> bool {
         Self::construction_counter(this) != Self::kNoSlackTracking
     }
 
+    /// Does the tracking step.
     #[inline]
     pub unsafe fn InobjectSlackTrackingStep(this: *mut Self, isolate: *mut Isolate) {
+        // Slack tracking should only be performed on an initial map.
         if !Self::IsInobjectSlackTrackingInProgress(this) {
             return;
         }
@@ -1862,6 +2119,7 @@ pub unsafe fn IsNormalizedMapCache_Tagged_HeapObject(obj: Tagged_HeapObject) -> 
 }
 
 impl Map {
+    /// Return the map of the root of object's prototype chain.
     pub unsafe fn GetPrototypeChainRootMap(
         this: *const Self,
         isolate: *mut Isolate,
@@ -1883,7 +2141,6 @@ impl Map {
         HeapObject::map(ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.op_arrow() as *const HeapObject)
     }
 
-    // static
     pub unsafe fn GetConstructorFunction(
         map: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
         native_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
@@ -1902,7 +2159,7 @@ impl Map {
         optional_Tagged_JSFunction::__Cr_new_0c043()
     }
 
-    // LINT.IfChange(get_visitor_id)
+    /// LINT.IfChange(get_visitor_id)
     pub unsafe fn GetVisitorId(map: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> VisitorId {
         let instance_type = Self::instance_type(map.op_arrow()) as i32;
         if instance_type < instance_types::FIRST_NONSTRING_TYPE as i32 {
@@ -2027,10 +2284,14 @@ impl Map {
             instance_types::SHARED_FUNCTION_INFO_TYPE => return kVisitSharedFunctionInfo,
             instance_types::PREPARSE_DATA_TYPE => return kVisitPreparseData,
             instance_types::COVERAGE_INFO_TYPE => return kVisitCoverageInfo,
+            // Objects that may have embedder fields but otherwise are just a regular
+            // JSObject.
             instance_types::JS_PROMISE_TYPE => {
                 let has_raw_data_fields = JSObject::GetEmbedderFieldCount_Tagged_Map(map) > 0;
                 return if has_raw_data_fields { kVisitJSObject } else { kVisitJSObjectFast };
             }
+            // Objects that are guaranteed to not have any embedder fields and just
+            // behave like regular JSObject.
             instance_types::JS_ARGUMENTS_OBJECT_TYPE
             | instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
             | instance_types::JS_ARRAY_ITERATOR_TYPE
@@ -2109,6 +2370,9 @@ impl Map {
                 return kVisitJSObjectFast;
             }
             instance_types::JS_REG_EXP_TYPE => return kVisitJSRegExp,
+            // Objects that are used as API wrapper objects and can have embedder
+            // fields. Note that there's more of these kinds (e.g. JS_ARRAY_BUFFER_TYPE)
+            // but they have their own visitor id for other reasons
             instance_types::JS_GLOBAL_PROXY_TYPE => return kVisitJSGlobalProxy,
             instance_types::JS_API_OBJECT_TYPE
             | instance_types::JS_GLOBAL_OBJECT_TYPE
@@ -2126,6 +2390,8 @@ impl Map {
             instance_types::FOREIGN_TYPE => return kVisitForeign,
             instance_types::BIGINT_TYPE => return kVisitBigInt,
             instance_types::ALLOCATION_SITE_TYPE => return kVisitAllocationSite,
+            // Here we list all structs explicitly on purpose. This forces new structs
+            // to choose a VisitorId explicitly.
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE
             | instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE
             | instance_types::CALLABLE_TASK_TYPE
@@ -2240,7 +2506,8 @@ impl Map {
         )
     }
 
-    // static
+    // LINT.ThenChange()
+
     pub unsafe fn WrapFieldType(type_: DirectHandle<FieldType>) -> MaybeObjectDirectHandle {
         if IsClass(type_.internal_op_deref_const_1055b()) {
             return MaybeObjectDirectHandle::Weak(DirectHandle::<Object>::new_T_669::<Self>(
@@ -2250,7 +2517,6 @@ impl Map {
         MaybeObjectDirectHandle::new_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<FieldType>(type_))
     }
 
-    // static
     pub unsafe fn UnwrapFieldType(wrapped_type: Tagged_MaybeObject) -> internal_Tagged_c3d49<FieldType, Tagged_Object> {
         let mut heap_object = Tagged_HeapObject::new();
         if wrapped_type
@@ -2325,6 +2591,7 @@ impl Map {
         Self::CopyWithField(isolate, map, name, type_, attributes, property_constness::kConst, representation, flag)
     }
 
+    /// TODO(ishell): candidate with JSObject::MigrateToMap().
     pub unsafe fn InstancesNeedRewriting(
         this: *const Self,
         target: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -2387,6 +2654,9 @@ impl Map {
         if target_inobject == Self::GetInObjectProperties(this) {
             return false;
         }
+        // In-object slack tracking may have reduced the object size of the new map.
+        // In that case, succeed if all existing fields were inobject, and they still
+        // fit within the new inobject size.
         if target_number_of_fields <= target_inobject {
             return false;
         }
@@ -2499,8 +2769,8 @@ impl Map_DeprecateTransitionTreeImpl_Lambda {
 }
 
 impl Map {
-    // Installs |new_descriptors| over the current instance_descriptors to ensure
-    // proper sharing of descriptor arrays.
+    /// Installs |new_descriptors| over the current instance_descriptors to ensure
+    /// proper sharing of descriptor arrays.
     pub unsafe fn ReplaceDescriptors(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2536,6 +2806,7 @@ impl Map {
         while Self::instance_descriptors(current.op_arrow()).base.base.op_eq::<1>(to_replace.base.base) {
             let mut next = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
             if !Self::TryGetBackPointer(current.op_arrow(), &raw mut next) {
+                // Stop overwriting at initial map.
                 break;
             }
             Self::SetEnumLength(current.op_arrow(), kInvalidEnumCacheSentinel);
@@ -2597,7 +2868,6 @@ pub unsafe fn SearchMigrationTarget(
 }
 
 impl Map {
-    // static
     pub unsafe fn TryUpdate(isolate: *mut Isolate, old_map: Handle<Self>) -> MaybeHandle<Self> {
         rt::local!(no_deoptimization, DisallowDeoptimization);
         DisallowDeoptimization::ctor_Isolate_ptr(no_deoptimization, isolate);
@@ -2638,6 +2908,11 @@ impl Map {
         ))
     }
 
+    /// Tries to replay property transitions starting from this (root) map using
+    /// the descriptor array of the |map|. The |root_map| is expected to have
+    /// proper elements kind and therefore elements kinds transitions are not
+    /// taken by this function. Returns |nullptr| if matching transition map is
+    /// not found.
     pub unsafe fn TryReplayPropertyTransitions(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2700,7 +2975,6 @@ impl Map {
         new_map
     }
 
-    // static
     pub unsafe fn Update(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
         if !Self::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return map;
@@ -2724,6 +2998,7 @@ impl Map {
             V8_Fatal,
             c"AllowJSObjectModification::IsAllowed(isolate)"
         );
+        // Only supports adding slack to owned descriptors.
         rt::check!(
             Self::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             V8_Fatal,
@@ -2744,7 +3019,8 @@ impl Map {
         // Since this map owns the descriptor array and we are going to replace the
         // old descriptor array with a new one, we can reuse the previous lookup
         // table and remove it from the old descriptor array.
-        let new_descriptors = DescriptorArray::CopyUpTo(isolate, descriptors, old_size, slack, true);
+        let new_descriptors =
+            DescriptorArray::CopyUpTo(isolate, descriptors, old_size, slack, /* replace_source= */ true);
         if old_size == 0 {
             Self::UpdateDescriptors(
                 map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -2783,6 +3059,9 @@ impl Map {
             .op_eq::<1>(descriptors.internal_op_deref_const_6bcd5().base.base)
         {
             Tagged_Object::op_assign(&raw mut next, Self::GetBackPointer(current.op_arrow()).base);
+            // Initial maps and special transition maps never share their descriptors
+            // with child property transitions, so {current} must be a property
+            // transition map and cannot be an initial map or a special transition map.
             rt::check!(!IsUndefined(next), V8_Fatal, c"!IsUndefined(next)");
             Self::UpdateDescriptors(
                 current.op_arrow(),
@@ -2794,7 +3073,8 @@ impl Map {
         }
     }
 
-    // static
+    /// Returns the map to be used for instances when the given {prototype} is
+    /// passed to an Object.create call. Might transition the given {prototype}.
     pub unsafe fn GetObjectCreateMap(isolate: *mut Isolate, prototype: DirectHandle_JSPrototype) -> DirectHandle<Self> {
         let mut map = DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::initial_map(
@@ -2844,7 +3124,8 @@ impl Map {
         ))
     }
 
-    // static
+    /// Returns the map to be used for instances when the given {prototype} is
+    /// passed to Reflect.construct or proxy constructors.
     pub unsafe fn GetDerivedMap(
         isolate: *mut Isolate,
         from: DirectHandle<Self>,
@@ -2993,6 +3274,7 @@ pub unsafe fn FindClosestElementsTransition(
     to_kind: ElementsKind,
     cmode: ConcurrencyMode,
 ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    // Ensure we are requested to search elements kind transition "near the root".
     let mut current_map = map;
     let mut kind = Map::elements_kind(map.op_arrow());
     while kind != to_kind {
@@ -3007,6 +3289,8 @@ pub unsafe fn FindClosestElementsTransition(
 }
 
 impl Map {
+    /// Returns the map that this (root) map transitions to if its elements_kind
+    /// is changed to |elements_kind|, or |nullptr| if no such map is cached yet.
     pub unsafe fn LookupElementsTransitionMap(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -3025,6 +3309,9 @@ impl Map {
         internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new()
     }
 
+    /// Returns true if this map belongs to the initial Array.prototype or
+    /// Object.prototype of any native context (i.e. objects guarded by the
+    /// isolate-wide "no elements" protector).
     pub unsafe fn IsMapInArrayPrototypeChain(this: *const Self, isolate: *mut Isolate) -> bool {
         let type_ = Self::instance_type(this);
         if type_ == instance_types::JS_OBJECT_PROTOTYPE_TYPE {
@@ -3051,6 +3338,8 @@ impl Map {
         false
     }
 
+    /// Returns a new map with all transitions dropped from the given map and
+    /// the ElementsKind set.
     pub unsafe fn TransitionElementsTo(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -3060,6 +3349,7 @@ impl Map {
         if from_kind == to_kind {
             return map;
         }
+        // We should never be trying to go backwards in the elements kind manifold.
         let native_context = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<
             NativeContext,
         >(Context::native_context(Isolate::context(isolate).op_arrow()));
@@ -3164,7 +3454,6 @@ pub unsafe fn AddMissingElementsTransitions(
 }
 
 impl Map {
-    // static
     pub unsafe fn TryAsElementsKind(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -3178,7 +3467,6 @@ impl Map {
         __Cr_optional_15d95::<internal_Tagged_c3d49<Self, Tagged_HeapObject>>::__Cr_new_T_389_124fd(closest_map)
     }
 
-    // static
     pub unsafe fn AsElementsKind(isolate: *mut Isolate, map: DirectHandle<Self>, kind: ElementsKind) -> Handle<Self> {
         let closest_map = Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(
             FindClosestElementsTransition(
@@ -3195,6 +3483,7 @@ impl Map {
         AddMissingElementsTransitions(isolate, closest_map, kind)
     }
 
+    /// Returns the number of enumerable properties.
     pub unsafe fn NumberOfEnumerableProperties(this: *const Self) -> i32 {
         let mut result: i32 = 0;
         let descs = Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad);
@@ -3216,6 +3505,7 @@ impl Map {
         result
     }
 
+    /// Returns the next free property offset (only valid for FAST MODE).
     pub unsafe fn NextFreeFieldStorageLocation(this: *const Self) -> FieldStorageLocation {
         let number_of_own_descriptors = Self::NumberOfOwnDescriptors(this);
         let descs = Self::instance_descriptors_AcquireLoadTag(this, kAcquireLoad);
@@ -3234,6 +3524,9 @@ impl Map {
         FieldStorageLocation::First(Self::GetInObjectPropertiesStartInWords(this), Self::instance_size_in_words(this))
     }
 
+    /// Checks whether all properties are stored either in the map or on the object
+    /// (inobject, properties, or elements backing store), requiring no special
+    /// checks.
     pub unsafe fn OnlyHasSimpleProperties(this: *const Self) -> bool {
         // Wrapped string elements aren't explicitly stored in the elements backing
         // store, but are loaded indirectly from the underlying string.
@@ -3242,6 +3535,10 @@ impl Map {
             && !Self::is_dictionary_map(this)
     }
 
+    /// Returns true if there is an object with potentially read-only elements
+    /// in the prototype chain. It could be a Proxy, a string wrapper,
+    /// an object with DICTIONARY_ELEMENTS potentially containing read-only
+    /// elements or an object with any frozen elements, or a slow arguments object.
     pub unsafe fn ShouldCheckForReadOnlyElementsInPrototypeChain(this: *mut Self, isolate: *mut Isolate) -> bool {
         // If this map has TypedArray elements kind, we won't look at the prototype
         // chain, so we can return early.
@@ -3510,7 +3807,11 @@ impl Map {
         result
     }
 
-    // static
+    // Return an immutable prototype exotic object version of the input map.
+    // Never even try to cache it in the transition tree, as it is intended
+    // for the global object and its prototype chain, and excluding it saves
+    // memory on the map transition tree.
+
     pub unsafe fn TransitionToImmutableProto(isolate: *mut Isolate, map: DirectHandle<Self>) -> DirectHandle<Self> {
         let new_map = DirectHandle::<Self>::internal_new_T_674_f08ef(Self::Copy_(
             isolate,
@@ -3522,7 +3823,6 @@ impl Map {
         new_map
     }
 
-    // static
     pub unsafe fn CopyInitialMapNormalized(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -3531,7 +3831,6 @@ impl Map {
         DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyNormalized(isolate, map, mode))
     }
 
-    // static
     pub unsafe fn CopyInitialMap_i32(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -3588,6 +3887,9 @@ impl Map {
         mut descriptors: DirectHandle<DescriptorArray>,
         descriptor: *mut Descriptor,
     ) -> Handle<Self> {
+        // Sanity check. This path is only to be taken if the map owns its descriptor
+        // array, implying that its NumberOfOwnDescriptors equals the number of
+        // descriptors in the descriptor array.
         let result = Self::CopyDropDescriptors(isolate, map);
         let name = Descriptor::GetKey(descriptor);
         // Properly mark the {result} if the {name} is an "interesting symbol".
@@ -3653,6 +3955,8 @@ impl Map {
         )) {
             Self::set_owns_descriptors(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
         } else if !Self::IsDetached(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
+            // |parent| is initial map and it must not contain descriptors in the
+            // descriptors array that do not belong to the map.
         }
         if Self::IsDetached(parent.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) && !force_connect {
             if (*v8_flags.p()).log_maps.to_bool() {
@@ -3693,6 +3997,8 @@ impl Map {
         reason: *const i8,
         transition_kind: TransitionKindFlag,
     ) -> Handle<Self> {
+        // Special transitions need to pass an InitMap function to initialize the map
+        // before inserting it into the transition tree.
         rt::check!(flag != INSERT_TRANSITION || (transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION), V8_Fatal, c"flag == INSERT_TRANSITION implies transition_kind == PROPERTY_TRANSITION || transition_kind == SIMPLE_PROPERTY_TRANSITION");
         Self::internal_CopyReplaceDescriptors_Lambda_Isolate_ptr_DirectHandle_Map_DirectHandle_Descr_3add9(
             isolate,
@@ -3747,6 +4053,9 @@ impl Map {
             );
             is_connected = true;
         } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+            // Prototype transitions are always between root maps. UpdatePrototype
+            // uses the MapUpdater and instance migration. Thus, field generalization
+            // is allowed to happen lazily.
             Self::InitializeDescriptors(
                 result.internal_op_arrow_const_e867b().op_arrow(),
                 descriptors.internal_op_deref_const_6bcd5(),
@@ -3820,6 +4129,9 @@ impl Map {
             );
             is_connected = true;
         } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+            // Prototype transitions are always between root maps. UpdatePrototype
+            // uses the MapUpdater and instance migration. Thus, field generalization
+            // is allowed to happen lazily.
             Self::InitializeDescriptors(
                 result.internal_op_arrow_const_e867b().op_arrow(),
                 descriptors.internal_op_deref_const_6bcd5(),
@@ -3894,6 +4206,9 @@ impl Map {
             );
             is_connected = true;
         } else if transition_kind == PROTOTYPE_TRANSITION || Bootstrapper::IsActive(Isolate::bootstrapper(isolate)) {
+            // Prototype transitions are always between root maps. UpdatePrototype
+            // uses the MapUpdater and instance migration. Thus, field generalization
+            // is allowed to happen lazily.
             Self::InitializeDescriptors(
                 result.internal_op_arrow_const_e867b().op_arrow(),
                 descriptors.internal_op_deref_const_6bcd5(),
@@ -3935,10 +4250,10 @@ impl Map {
         result
     }
 
-    // Creates transition tree starting from |split_map| and adding all descriptors
-    // starting from descriptor with index |split_map|.NumberOfOwnDescriptors().
-    // The way how it is done is tricky because of GC and special descriptors
-    // marking logic.
+    /// Creates transition tree starting from |split_map| and adding all descriptors
+    /// starting from descriptor with index |split_map|.NumberOfOwnDescriptors().
+    /// The way how it is done is tricky because of GC and special descriptors
+    /// marking logic.
     pub unsafe fn AddMissingTransitions(
         isolate: *mut Isolate,
         split_map: DirectHandle<Self>,
@@ -3980,7 +4295,7 @@ impl Map {
             let new_map = DirectHandle::<Self>::internal_new_T_674_f08ef(Self::CopyDropDescriptors(isolate, map));
             // Force connection of these maps to prevent split_map being a root map to
             // be treated as detached.
-            Self::InstallDescriptors(isolate, map, new_map, i, descriptors, true);
+            Self::InstallDescriptors(isolate, map, new_map, i, descriptors, /* force_connect */ true);
             map = new_map;
             InternalIndex::op_inc(&raw mut begin_1);
         }
@@ -3997,8 +4312,8 @@ impl Map {
         last_map
     }
 
-    // Since this method is used to rewrite an existing transition tree, it can
-    // always insert transitions without checking.
+    /// Since this method is used to rewrite an existing transition tree, it can
+    /// always insert transitions without checking.
     pub unsafe fn InstallDescriptors(
         isolate: *mut Isolate,
         parent: DirectHandle<Self>,
@@ -4039,7 +4354,6 @@ impl Map {
         Self::ConnectTransition(isolate, parent, child, name, SIMPLE_PROPERTY_TRANSITION, force_connect);
     }
 
-    // static
     pub unsafe fn AsDetachedTypedArray(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         let mut new_map = Handle::<Self>::new();
@@ -4083,8 +4397,11 @@ impl Map {
         kind: ElementsKind,
         flag: TransitionFlag,
     ) -> Handle<Self> {
+        // Only certain objects are allowed to have non-terminal fast transitional
+        // elements kinds.
         let mut maybe_elements_transition_map = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
         if flag == INSERT_TRANSITION {
+            // Ensure we are requested to add elements kind transition "near the root".
             maybe_elements_transition_map = Self::ElementsTransitionMap(
                 map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 isolate,
@@ -4118,6 +4435,9 @@ impl Map {
         new_map
     }
 
+    /// Returns a copy of the map, prepared for inserting into the transition
+    /// tree (if the |map| owns descriptors then the new one will share
+    /// descriptors with |map|).
     pub unsafe fn CopyForElementsTransition(isolate: *mut Isolate, map: DirectHandle<Self>) -> Handle<Self> {
         let new_map = Self::CopyDropDescriptors(isolate, map);
         if Self::owns_descriptors(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -4147,6 +4467,8 @@ impl Map {
         new_map
     }
 
+    /// Returns a copy of the map, prepared for inserting into the transition
+    /// tree as a prototype transition.
     pub unsafe fn CopyForPrototypeTransition(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -4159,6 +4481,8 @@ impl Map {
         new_map
     }
 
+    /// Returns a copy of the map, with all transitions dropped from the
+    /// instance descriptors.
     pub unsafe fn Copy_(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -4385,7 +4709,6 @@ pub unsafe fn UpdateDescriptorForValue(
 }
 
 impl Map {
-    // static
     pub unsafe fn PrepareForDataProperty(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -4393,6 +4716,8 @@ impl Map {
         constness: PropertyConstness,
         value: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
+        // The map should already be fully updated before storing the property.
+        // Dictionaries can store any property value.
         UpdateDescriptorForValue(isolate, map, descriptor, constness, value)
     }
 
@@ -4468,6 +4793,7 @@ impl Map {
         setter: DirectHandle<Object>,
         attributes: PropertyAttributes,
     ) -> DirectHandle<Self> {
+        // At least one of the accessors needs to be a new value.
         // Migrate to the newest map before transitioning to the new property.
         map = Self::Update(isolate, map);
         // Dictionary maps can always have additional data properties.
@@ -4744,6 +5070,8 @@ impl Map {
         flag: TransitionFlag,
     ) -> Handle<Self> {
         let key = Descriptor::GetKey(descriptor);
+        // This function does not support replacing property fields as
+        // that would break property field counters.
         let new_descriptors = DescriptorArray::CopyUpTo(
             isolate,
             descriptors,
@@ -4777,7 +5105,14 @@ impl Map {
         )
     }
 
+    /// Computes a hash value for this map, to be used e.g. in HashTables. The
+    /// prototype value should be either the Map's prototype or another prototype
+    /// in case the hash is supposed to be computed for a copy of this map with a
+    /// changed prototype value.
     pub unsafe fn Hash(this: *mut Self, isolate: *mut Isolate, prototype: Tagged_HeapObject) -> i32 {
+        // Hash the prototype, instance type and bit_field2, mixing their bits before
+        // NormalizedMapCache reduces the hash to a cache index.
+
         let prototype_hash: i32 = if IsNull_Tagged_HeapObject(prototype) {
             // No identity hash for null, so just pick a random number.
             1
@@ -4864,6 +5199,11 @@ impl Map {
         true
     }
 
+    /// Compares this map to another to see if they describe equivalent objects,
+    /// up to the given |elements_kind| and |prototype|. If |mode| is set to
+    /// CLEAR_INOBJECT_PROPERTIES, |other| is treated as if it had exactly zero
+    /// inobject properties. The "shared" flags of both this map and |other| are
+    /// ignored.
     pub unsafe fn EquivalentToForNormalization(
         this: *const Self,
         other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -4873,6 +5213,7 @@ impl Map {
     ) -> bool {
         let properties: i32 =
             if mode == CLEAR_INOBJECT_PROPERTIES { 0 } else { Self::GetInObjectProperties(other.op_arrow()) };
+        // Make sure the elements_kind bits are in bit_field2.
         let adjusted_other_bit_field2 = Self::bit_field2(other.op_arrow()).with_elements_kind(elements_kind);
         CheckEquivalentModuloProto(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), other)
             && Self::prototype(this).base.base.op_eq::<1>(other_prototype.base)
@@ -4882,7 +5223,10 @@ impl Map {
                 == JSObject::GetEmbedderFieldCount_Tagged_Map(other)
     }
 
+    /// Computes inobject slack for the transition tree starting at this initial
+    /// map.
     pub unsafe fn ComputeMinObjectSlack(this: *mut Self, isolate: *mut Isolate) -> i32 {
+        // Has to be an initial map.
         let mut slack = Self::UnusedPropertyFields(this);
         let mut transitions =
             TransitionsAccessor::new(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), false);
@@ -4921,7 +5265,8 @@ impl Map {
         Self::SetNumberOfOwnDescriptors(this, number_of_own_descriptors);
     }
 
-    // static
+    /// PrototypeInfo is created lazily using this helper (which installs it on
+    /// the given prototype's map).
     pub unsafe fn GetOrCreatePrototypeInfo_DirectHandle_JSReceiver(
         prototype: DirectHandle<JSReceiver>,
         isolate: *mut Isolate,
@@ -4961,7 +5306,6 @@ impl Map {
         proto_info
     }
 
-    // static
     pub unsafe fn GetOrCreatePrototypeInfo(
         prototype_map: DirectHandle<Self>,
         isolate: *mut Isolate,
@@ -5002,7 +5346,6 @@ impl Map {
         proto_info
     }
 
-    // static
     pub unsafe fn SetShouldBeFastPrototypeMap(map: DirectHandle<Self>, value: bool, isolate: *mut Isolate) {
         if value == false && !Self::has_prototype_info(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             // "False" is the implicit default value, so there's nothing to do.
@@ -5014,7 +5357,14 @@ impl Map {
         );
     }
 
-    // static
+    /// [prototype chain validity cell]: Associated with a prototype object,
+    /// stored in that object's map, indicates that prototype chains through this
+    /// object are currently valid. The cell will be invalidated and replaced when
+    /// the prototype chain changes. When there's nothing to guard (for example,
+    /// when direct prototype is null or Proxy) this function returns Smi
+    /// |kNoValidityCellSentinel| value.
+    /// If |out_prototype_info| is provided then the function sets it to
+    /// the PrototypeInfo object that corresponds to validity cell's owner.
     pub unsafe fn GetOrCreatePrototypeChainValidityCell(
         map: DirectHandle<Self>,
         isolate: *mut Isolate,
@@ -5111,7 +5461,6 @@ impl Map {
         Handle_Union_Smi_Cell::new_T_172::<Cell>(cell)
     }
 
-    // static
     pub unsafe fn SetPrototype(
         isolate: *mut Isolate,
         map: DirectHandle<Self>,
@@ -5155,6 +5504,7 @@ impl Map {
         );
     }
 
+    /// Starts the tracking by initializing object constructions countdown counter.
     pub unsafe fn StartInobjectSlackTracking(this: *mut Self) {
         if Self::UnusedPropertyFields(this) == 0 {
             return;
@@ -5435,10 +5785,10 @@ pub unsafe fn ToString(visitor_id: VisitorId) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Objects with the same visitor id are processed in the same way by
-// the heap visitors. The visitor ids for data only objects must precede
-// other visitor ids. We rely on kDataOnlyVisitorIdCount for quick check
-// of whether an object contains only data or may contain pointers.
+/// Objects with the same visitor id are processed in the same way by
+/// the heap visitors. The visitor ids for data only objects must precede
+/// other visitor ids. We rely on kDataOnlyVisitorIdCount for quick check
+/// of whether an object contains only data or may contain pointers.
 pub type VisitorId = u32;
 pub const kVisitBigInt: VisitorId = 0;
 pub const kVisitCoverageInfo: VisitorId = 1;
@@ -5613,14 +5963,14 @@ pub struct Map {
 }
 
 impl Map {
-    // Index of the constructor function in the native context (primitives only),
-    // or the special sentinel value to indicate that there is no object wrapper
-    // for the primitive (i.e. in case of null or undefined).
+    /// Index of the constructor function in the native context (primitives only),
+    /// or the special sentinel value to indicate that there is no object wrapper
+    /// for the primitive (i.e. in case of null or undefined).
     pub const kNoConstructorFunctionIndex: i32 = 0;
 
-    // Instance type.
-    // Inline definition here to avoid a circular dependency in map-inl.h
-    // with instance-types-inl.h
+    /// Instance type.
+    /// Inline definition here to avoid a circular dependency in map-inl.h
+    /// with instance-types-inl.h
     #[inline]
     pub unsafe fn instance_type(this: *const Self) -> InstanceType {
         // TODO(solanes, v8:7790, v8:11353, v8:11945): Make this and the setter
@@ -5632,14 +5982,14 @@ impl Map {
     }
 }
 
-//
-// Bit positions for |bit_field|. The order must match MapBits1 in
-// map.tq.
-//
-// The compilers test is_callable | is_undetectable (typeof checks) and
-// has_named_interceptor | is_access_check_needed (special receiver checks)
-// as one mask each. Keeping the bits of each pair adjacent makes those masks
-// contiguous, so they encode as arm64 logical immediates.
+///
+/// Bit positions for |bit_field|. The order must match MapBits1 in
+/// map.tq.
+///
+/// The compilers test is_callable | is_undetectable (typeof checks) and
+/// has_named_interceptor | is_access_check_needed (special receiver checks)
+/// as one mask each. Keeping the bits of each pair adjacent makes those masks
+/// contiguous, so they encode as arm64 logical immediates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Map_Bits1 {
@@ -5651,10 +6001,10 @@ impl Map_Bits1 {
     pub unsafe fn new(p1: u8) -> Self { Self { base: BitFieldGroup::<Self, u8>::new_T(p1) } }
 }
 
-//
-// Bit field 2.
-//
-// Bit positions for |bit_field2|.
+///
+/// Bit field 2.
+///
+/// Bit positions for |bit_field2|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Map_Bits2 {
@@ -5679,10 +6029,10 @@ impl Map_Bits2 {
     }
 }
 
-//
-// Bit field 3.
-//
-// Bit positions for |bit_field3|.
+///
+/// Bit field 3.
+///
+/// Bit positions for |bit_field3|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Map_Bits3 {
@@ -5775,15 +6125,44 @@ impl Map {
 
     pub const kNoSlackTracking: i32 = 0;
 
+    // Inobject slack tracking is the way to reclaim unused inobject space.
+    //
+    // The instance size is initially determined by adding some slack to
+    // expected_nof_properties (to allow for a few extra properties added
+    // after the constructor). There is no guarantee that the extra space
+    // will not be wasted.
+    //
+    // Here is the algorithm to reclaim the unused inobject space:
+    // - Detect the first constructor call for this JSFunction.
+    //   When it happens enter the "in progress" state: initialize construction
+    //   counter in the initial_map.
+    // - While the tracking is in progress initialize unused properties of a new
+    //   object with one_pointer_filler_map instead of undefined_value (the "used"
+    //   part is initialized with undefined_value as usual). This way they can
+    //   be resized quickly and safely.
+    // - Once enough objects have been created  compute the 'slack'
+    //   (traverse the map transition tree starting from the
+    //   initial_map and find the lowest value of unused_property_fields).
+    // - Traverse the transition tree again and decrease the instance size
+    //   of every map. Existing objects will resize automatically (they are
+    //   filled with one_pointer_filler_map). All further allocations will
+    //   use the adjusted instance size.
+    // - SharedFunctionInfo's expected_nof_properties left unmodified since
+    //   allocations made using different closures could actually create different
+    //   kind of objects (see prototype inheritance pattern).
+    //
+    //  Important: inobject slack tracking is not attempted during the snapshot
+    //  creation.
+
     pub const kGenerousAllocationCount: i32 = Self::kSlackTrackingCounterStart - Self::kSlackTrackingCounterEnd + 1;
 
-    // Invalid state for prototype validity cell. Everything else is considered
-    // as valid state.
+    /// Invalid state for prototype validity cell. Everything else is considered
+    /// as valid state.
     pub const kPrototypeChainInvalid: Tagged_ClearedWeakValue = kClearedWeakValue;
 
-    // This sentinel is used in IC data handlers instead of actual validity cell
-    // when there's nothing to guard against (when direct prototype is null or
-    // Proxy).
+    /// This sentinel is used in IC data handlers instead of actual validity cell
+    /// when there's nothing to guard against (when direct prototype is null or
+    /// Proxy).
     pub const kNoValidityCellSentinel: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 0 } };
 }
 
@@ -5880,7 +6259,7 @@ pub struct ExtendedMap {
     pub bit_field_ex_: __Cr_atomic_d82f7<ExtendedMap_BitsEx, __atomic_base_BitsEx_0>,
 }
 
-// Bit positions for |bit_field_ex|.
+/// Bit positions for |bit_field_ex|.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExtendedMap_BitsEx {
@@ -5914,16 +6293,16 @@ impl ExtendedMap_BitsEx {
 }
 
 impl ExtendedMap {
-    // Defined out-of-line because offsetof / sizeof on ExtendedMap cannot appear
-    // inside ExtendedMap's own class body.
+    /// Defined out-of-line because offsetof / sizeof on ExtendedMap cannot appear
+    /// inside ExtendedMap's own class body.
     pub const kMinimumSize: i32 = 44;
 
     pub const kStartOfStrongExtendedFieldsOffset: i32 = Self::kMinimumSize;
 }
 
-// The cache for maps used by normalized (dictionary mode) objects.
-// Such maps do not have property descriptors, so a typical program
-// needs very limited number of distinct normalized maps.
+/// The cache for maps used by normalized (dictionary mode) objects.
+/// Such maps do not have property descriptors, so a typical program
+/// needs very limited number of distinct normalized maps.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NormalizedMapCache {

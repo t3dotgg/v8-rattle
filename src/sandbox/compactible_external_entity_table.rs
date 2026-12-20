@@ -38,6 +38,11 @@ use crate::src::sandbox::segmented_table::{SegmentedTable, SegmentedTable_Freeli
 use crate::src::sandbox::tagged_payload::TaggedPayload;
 
 impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Allocate an EPT entry from the space's freelist, or add a freshly-allocated
+    /// segment to the space and allocate there.  If the space is compacting but
+    /// the new index is above the evacuation threshold, abort compaction.
     #[inline]
     pub unsafe fn internal_AllocateEntry_Space_ptr_ca0c4(
         this: *mut Self,
@@ -171,6 +176,8 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
         if old_handle == ExternalEntityTableCompactionTraits_CppHeapPointerTableEntry::kNullHandle {
             return false;
         }
+        // Every non-null handle must be a valid handle; if not, memory corruption
+        // occurred.
         rt::check!(
             ExternalEntityTableCompactionTraits_CppHeapPointerTableEntry::IsValidHandle(old_handle),
             V8_Fatal,
@@ -443,6 +450,8 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
         if old_handle == ExternalEntityTableCompactionTraits_ExternalPointerTableEntry::kNullHandle {
             return false;
         }
+        // Every non-null handle must be a valid handle; if not, memory corruption
+        // occurred.
         rt::check!(
             ExternalEntityTableCompactionTraits_ExternalPointerTableEntry::IsValidHandle(old_handle),
             V8_Fatal,
@@ -589,6 +598,7 @@ impl CompactibleExternalEntityTable_SweepAndCompactSegment_Lambda<ExternalPointe
 }
 
 impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
+    /// Routines for compaction. See the comment about table compaction above.
     #[inline]
     pub unsafe fn StartCompacting(this: *mut Self, start_of_evacuation_area: u32) {
         __atomic_base_ForceState_0::store(
@@ -670,6 +680,8 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
         }
     }
 
+    /// Determine if compaction is needed and if so start the compaction.
+    /// This is expected to be called at the start of the GC marking phase.
     pub unsafe fn StartCompactingIfNeeded<const N: usize, const M: usize, const K: usize>(this: *mut Self) {
         // Take the lock so that we can be sure that no other thread modifies the
         // segments set concurrently.
@@ -756,76 +768,86 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
     }
 }
 
-// Specifies how the marking bit of an entry should be handled during
-// evacuation.
+/// Specifies how the marking bit of an entry should be handled during
+/// evacuation.
 pub type EvacuateMarkMode = i32;
 pub mod evacuate_mark_mode {
+    /// Verify the entry is unmarked and leave it unmarked. Used during table
+    /// compaction when entries in the evacuation area have already been swept and
+    /// unmarked, and during Scavenger promotion when entries in the young space
+    /// are unmarked.
     pub const kLeaveUnmarked: i32 = 0;
+    /// Explicitly clear the marking bit on the destination entry. Used during GC
+    /// promotion when marked young entries are promoted and should start unmarked
+    /// in old space.
     pub const kClearMark: i32 = 1;
 }
 
-// Outcome of external pointer table compaction to use for the
-// ExternalPointerTableCompactionOutcome histogram.
+/// Outcome of external pointer table compaction to use for the
+/// ExternalPointerTableCompactionOutcome histogram.
 pub type ExternalEntityTableCompactionOutcome = i32;
 pub mod external_entity_table_compaction_outcome {
+    /// Compaction was successful.
     pub const kSuccess: i32 = 0;
+    /// Outcome 1, partial success, is no longer supported.
+    /// Compaction was aborted because the freelist grew too short.
     pub const kAborted: i32 = 2;
 }
 
-// *
-// An intermediate table class that abstracts garbage collection mechanism
-// for pointer tables that support compaction.
-//
-// Table compaction:
-// -----------------
-// The table's spaces are to some degree self-compacting: since the freelists
-// are sorted in ascending order, segments at the start of the table will
-// usually be fairly well utilized, while later segments might become
-// completely free, in which case they will be deallocated.
-// However, as a single live entry may keep an entire segment alive, the
-// following simple algorithm is used to compact a space if that is deemed
-// necessary:
-// - At the start of the GC marking phase, determine if a space needs to be
-//   compacted. This decision is mostly based on the absolute and relative
-//   size of the freelist.
-// - If compaction is needed, this algorithm determines by how many segments
-//   it would like to shrink the space (N). It will then attempt to move all
-//   live entries out of these segments so that they can be deallocated
-//   afterwards during sweeping.
-// - The algorithm then simply selects the last N segments for evacuation, and
-//   it "marks" them for evacuation simply by remembering the start of the
-//   first selected segment. Everything after this threshold value then
-//   becomes the evacuation area. In this way, it becomes very cheap to test
-//   if an entry or segment should be evacuated: only a single integer
-//   comparison against the threshold is required. It also establishes a
-//   simple compaction invariant: compaction always moves an entry at or above
-//   the threshold to a new position before the threshold.
-// - During marking, whenever a live entry inside the evacuation area is
-//   found, a new "evacuation entry" is allocated from the freelist (which is
-//   assumed to have enough free slots) and the address of the handle in the
-//   object owning the table entry is written into it.
-// - During sweeping, these evacuation entries are resolved: the content of
-//   the old entry is copied into the new entry and the handle in the object
-//   is updated to point to the new entry.
-//
-// When compacting, it is expected that the evacuation area contains few live
-// entries and that the freelist will be able to serve all evacuation entry
-// allocations. In that case, compaction is essentially free (very little
-// marking overhead, no memory overhead). However, it can happen that the
-// application allocates a large number of table entries during marking, in
-// which case we might end up allocating new entries inside the evacuation area
-// or even allocate entire new segments for the space that's being compacted.
-// If that situation is detected, compaction is aborted during marking.
-//
-// This algorithm assumes that table entries (except for the null entry) are
-// never shared between multiple objects. Otherwise, the following could
-// happen: object A initially has handle H1 and is scanned during incremental
-// marking. Next, object B with handle H2 is scanned and marked for
-// evacuation. Afterwards, object A copies the handle H2 from object B.
-// During sweeping, only object B's handle will be updated to point to the
-// new entry while object A's handle is now dangling. If shared entries ever
-// become necessary, setting pointer handles would have to be guarded by
-// write barriers to avoid this scenario.
+/// *
+/// An intermediate table class that abstracts garbage collection mechanism
+/// for pointer tables that support compaction.
+///
+/// Table compaction:
+/// -----------------
+/// The table's spaces are to some degree self-compacting: since the freelists
+/// are sorted in ascending order, segments at the start of the table will
+/// usually be fairly well utilized, while later segments might become
+/// completely free, in which case they will be deallocated.
+/// However, as a single live entry may keep an entire segment alive, the
+/// following simple algorithm is used to compact a space if that is deemed
+/// necessary:
+/// - At the start of the GC marking phase, determine if a space needs to be
+///   compacted. This decision is mostly based on the absolute and relative
+///   size of the freelist.
+/// - If compaction is needed, this algorithm determines by how many segments
+///   it would like to shrink the space (N). It will then attempt to move all
+///   live entries out of these segments so that they can be deallocated
+///   afterwards during sweeping.
+/// - The algorithm then simply selects the last N segments for evacuation, and
+///   it "marks" them for evacuation simply by remembering the start of the
+///   first selected segment. Everything after this threshold value then
+///   becomes the evacuation area. In this way, it becomes very cheap to test
+///   if an entry or segment should be evacuated: only a single integer
+///   comparison against the threshold is required. It also establishes a
+///   simple compaction invariant: compaction always moves an entry at or above
+///   the threshold to a new position before the threshold.
+/// - During marking, whenever a live entry inside the evacuation area is
+///   found, a new "evacuation entry" is allocated from the freelist (which is
+///   assumed to have enough free slots) and the address of the handle in the
+///   object owning the table entry is written into it.
+/// - During sweeping, these evacuation entries are resolved: the content of
+///   the old entry is copied into the new entry and the handle in the object
+///   is updated to point to the new entry.
+///
+/// When compacting, it is expected that the evacuation area contains few live
+/// entries and that the freelist will be able to serve all evacuation entry
+/// allocations. In that case, compaction is essentially free (very little
+/// marking overhead, no memory overhead). However, it can happen that the
+/// application allocates a large number of table entries during marking, in
+/// which case we might end up allocating new entries inside the evacuation area
+/// or even allocate entire new segments for the space that's being compacted.
+/// If that situation is detected, compaction is aborted during marking.
+///
+/// This algorithm assumes that table entries (except for the null entry) are
+/// never shared between multiple objects. Otherwise, the following could
+/// happen: object A initially has handle H1 and is scanned during incremental
+/// marking. Next, object B with handle H2 is scanned and marked for
+/// evacuation. Afterwards, object A copies the handle H2 from object B.
+/// During sweeping, only object B's handle will be updated to point to the
+/// new entry while object A's handle is now dangling. If shared entries ever
+/// become necessary, setting pointer handles would have to be guarded by
+/// write barriers to avoid this scenario.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactibleExternalEntityTable<Entry> {
@@ -847,16 +869,16 @@ impl<Entry: Copy> CompactibleExternalEntityTable<Entry> {
     }
 }
 
-// The Spaces used by pointer tables also contain the state related
-// to compaction.
+/// The Spaces used by pointer tables also contain the state related
+/// to compaction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactibleExternalEntityTable_Space<Entry> {
-    // The freelist used by this space.
-    // This contains both the index of the first entry in the freelist and the
-    // total length of the freelist as both values need to be updated together
-    // in a single atomic operation to stay consistent in the case of concurrent
-    // entry allocations.
+    /// The freelist used by this space.
+    /// This contains both the index of the first entry in the freelist and the
+    /// total length of the freelist as both values need to be updated together
+    /// in a single atomic operation to stay consistent in the case of concurrent
+    /// entry allocations.
     pub freelist_head_: __Cr_atomic_d82f7<
         SegmentedTable_FreelistHead<Entry, 536870912>,
         __Cr___atomic_base_65f19<
@@ -864,7 +886,7 @@ pub struct CompactibleExternalEntityTable_Space<Entry> {
             __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<Entry, 536870912>>,
         >,
     >,
-    // The collection of segments belonging to this space.
+    /// The collection of segments belonging to this space.
     pub segments_: set<
         SegmentedTable_Segment<Entry, 536870912>,
         __Cr_less_755af<SegmentedTable_Segment<Entry, 536870912>>,
@@ -875,47 +897,47 @@ pub struct CompactibleExternalEntityTable_Space<Entry> {
             allocator<SegmentedTable_Segment<Entry, 536870912>>,
         >,
     >,
-    // Whether this is the internal RO space, which has special semantics:
-    // - read-only page permissions after initialization,
-    // - the space is not swept since slots are live by definition,
-    // - contains exactly one segment, located at offset 0, and
-    // - the segment's lifecycle is managed by `owning_table_`.
+    /// Whether this is the internal RO space, which has special semantics:
+    /// - read-only page permissions after initialization,
+    /// - the space is not swept since slots are live by definition,
+    /// - contains exactly one segment, located at offset 0, and
+    /// - the segment's lifecycle is managed by `owning_table_`.
     pub is_internal_read_only_space_: bool,
-    // Mutex guarding access to the segments_ set.
+    /// Mutex guarding access to the segments_ set.
     pub mutex_: Mutex,
     pub allocate_black_: bool,
-    // When compacting this space, this field contains the index of the first
-    // entry in the evacuation area. The evacuation area then consists of all
-    // segments above this threshold, and the goal of compaction is to move all
-    // live entries out of these segments so that they can be deallocated after
-    // sweeping. The field can have the following values:
-    // - kNotCompactingMarker: compaction is not currently running.
-    // - A kEntriesPerSegment aligned value within: compaction is running and
-    //   all entries after this value should be evacuated.
-    // - A value that has kCompactionAbortedMarker in its top bits:
-    //   compaction has been aborted during marking. The original start of the
-    //   evacuation area is still contained in the lower bits.
+    /// When compacting this space, this field contains the index of the first
+    /// entry in the evacuation area. The evacuation area then consists of all
+    /// segments above this threshold, and the goal of compaction is to move all
+    /// live entries out of these segments so that they can be deallocated after
+    /// sweeping. The field can have the following values:
+    /// - kNotCompactingMarker: compaction is not currently running.
+    /// - A kEntriesPerSegment aligned value within: compaction is running and
+    ///   all entries after this value should be evacuated.
+    /// - A value that has kCompactionAbortedMarker in its top bits:
+    ///   compaction has been aborted during marking. The original start of the
+    ///   evacuation area is still contained in the lower bits.
     pub start_of_evacuation_area_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
-    // List of external pointer fields that have been invalidated.
-    // Only used when table compaction is running.
-    // We expect very few (usually none at all) fields to be invalidated during
-    // a GC, so a std::vector is probably better than a std::set or similar.
+    /// List of external pointer fields that have been invalidated.
+    /// Only used when table compaction is running.
+    /// We expect very few (usually none at all) fields to be invalidated during
+    /// a GC, so a std::vector is probably better than a std::set or similar.
     pub invalidated_fields_: vector_ElementOfImplCorpusType,
-    // Mutex guarding access to the invalidated_fields_ set.
+    /// Mutex guarding access to the invalidated_fields_ set.
     pub invalidated_fields_mutex_: Mutex,
     pub _of: std::marker::PhantomData<Entry>,
 }
 
-// This value indicates that this space is not currently being compacted. It
-// is set to uint32_t max so that determining whether an entry should be
-// evacuated becomes a single comparison:
-// `bool should_be_evacuated = index >= start_of_evacuation_area`.
+/// This value indicates that this space is not currently being compacted. It
+/// is set to uint32_t max so that determining whether an entry should be
+/// evacuated becomes a single comparison:
+/// `bool should_be_evacuated = index >= start_of_evacuation_area`.
 pub const kNotCompactingMarker: u32 = u32::MAX;
 
-// This value may be ORed into the start of evacuation area threshold
-// during the GC marking phase to indicate that compaction has been
-// aborted because the freelist grew too short and so evacuation entry
-// allocation is no longer possible. This will prevent any further
-// evacuation attempts as entries will be evacuated if their index is at or
-// above the start of the evacuation area, which is now a huge value.
+/// This value may be ORed into the start of evacuation area threshold
+/// during the GC marking phase to indicate that compaction has been
+/// aborted because the freelist grew too short and so evacuation entry
+/// allocation is no longer possible. This will prevent any further
+/// evacuation attempts as entries will be evacuated if their index is at or
+/// above the start of the evacuation area, which is now a huge value.
 pub const kCompactionAbortedMarker: u32 = 0xf0000000;

@@ -107,6 +107,7 @@ impl ReadOnlyHeapImageDeserializer {
                     Self::DeserializeSegment(this);
                 }
                 kRelocateSegment => {
+                    // Handled together with kSegment.
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 kReadOnlyRootsTable => {
@@ -187,7 +188,7 @@ impl ReadOnlyDeserializer {
             SnapshotData::UntrustedPayload(data),
             SnapshotData::TrustedPayload(data),
             SerializedData::GetMagicNumber(data as *const SerializedData),
-            false,
+            /* deserializing_user_code */ false,
             can_rehash,
             deserializer_snapshot_trust_level::kTrusted,
         );
@@ -234,7 +235,12 @@ impl ReadOnlyDeserializer {
     }
 }
 
-pub unsafe fn NoExternalReferencesCallback() { rt::fatal!(V8_Fatal, c"No external references provided via API") }
+pub unsafe fn NoExternalReferencesCallback() {
+    // The following check will trigger if a function or object template with
+    // references to native functions have been deserialized from snapshot, but
+    // no actual external references were provided when the isolate was created.
+    rt::fatal!(V8_Fatal, c"No external references provided via API")
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -339,7 +345,9 @@ impl ObjectPostProcessor {
         }
         if IsCode_InstanceType(instance_type) {
             Self::PostProcessCode(this, TrustedCast_Tagged_HeapObject::<Code>(o, SourceLocation::CurrentIfDebug()));
+            return;
         }
+        // If we reach here, no postprocessing is needed for this object.
     }
 
     #[inline]
@@ -386,7 +394,7 @@ impl ObjectPostProcessor {
         //
         // We have to create a new ExternalPointerSlot here because the incoming
         // ExternalPointerSlot has a tag range, but here we need an exact tag.
-        vector_ExternalPointerSlot::__Cr_emplace_back_T_1088_2584d(
+        vector_ExternalPointerSlot::__Cr_emplace_back_T_1091_2584d(
             &raw mut (*this).external_pointer_slots_,
             ExternalPointerSlot::new(slot.base.address(), tag),
         );
@@ -427,7 +435,7 @@ impl ObjectPostProcessor {
             //
             // We have to create a new ExternalPointerSlot here because the incoming
             // ExternalPointerSlot has a tag range, but here we need an exact tag.
-            vector_ExternalPointerSlot::__Cr_emplace_back_T_1088_2584d(
+            vector_ExternalPointerSlot::__Cr_emplace_back_T_1091_2584d(
                 &raw mut (*this).external_pointer_slots_,
                 ExternalPointerSlot::new(slot.base.address(), tag),
             );
@@ -651,8 +659,11 @@ impl ObjectPostProcessor {
     pub unsafe fn PostProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
         ExposedTrustedObject::InitAndPublish(o.op_arrow() as *mut ExposedTrustedObject, (*this).isolate_);
         CodeWrapper::set_code(Code::wrapper(o.op_arrow()).op_arrow(), o, UPDATE_WRITE_BARRIER);
+        // RO space only contains builtin Code objects which don't have an
+        // attached InstructionStream.
         let builtin = Code::builtin_id(o.op_arrow());
         Builtins::set_code(Isolate::builtins((*this).isolate_), builtin, o);
+        // Mark disabled builtins as such (RO space serializer resets this flag).
         if Builtins::IsDisabled(builtin) {
             Code::set_is_disabled_builtin(o.op_arrow(), true);
         }
@@ -666,6 +677,11 @@ impl ObjectPostProcessor {
 
 impl ReadOnlyDeserializer {
     pub unsafe fn PostProcessNewObjects(this: *mut Self) {
+        // Since we are not deserializing individual objects we need to scan the
+        // heap and search for objects that need post-processing.
+        //
+        // See also Deserializer<IsolateT>::PostProcessNewObject.
+
         let _unseal_scope = rt::scoped(SegmentedTableBase_UnsealReadOnlySegmentScope::new(
             &raw mut (*Isolate::external_pointer_table(Deserializer::<Isolate>::isolate(
                 this as *const Deserializer<Isolate>,
@@ -747,7 +763,7 @@ impl ReadOnlyDeserializer {
     }
 }
 
-// Deserializes the read-only blob and creates the read-only roots table.
+/// Deserializes the read-only blob and creates the read-only roots table.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadOnlyDeserializer {

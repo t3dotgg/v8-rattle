@@ -44,6 +44,8 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl BasicBlock {
+    /// Moves all nodes after |node| to the resulting ZoneVector, while keeping all
+    /// nodes before |node| (inclusive) in the basic block.
     pub unsafe fn Split(ret: *mut ZoneVector<*mut Node>, this: *mut Self, node: *mut Node, zone: *mut Zone) {
         let mut split: usize = 0;
         while split < ZoneVector::<*mut Node>::size(&raw const (*this).nodes_) {
@@ -65,6 +67,8 @@ impl BasicBlock {
         ZoneVector::<*mut Node>::internal_resize_usize_c82b9(&raw mut (*this).nodes_, split);
     }
 
+    /// Truncates the basic block to end just before |node|, dropping |node| and
+    /// all subsequent nodes.
     pub unsafe fn TruncateAt(this: *mut Self, node: *mut Node) {
         let it = __Cr_find_T_T_T_232_68ed5::<Node>(
             ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes_),
@@ -103,7 +107,7 @@ pub struct BasicBlock {
     pub nodes_: ZoneVector<*mut Node>,
     pub control_node_: *mut ControlNode,
     pub state_: *mut MergePointInterpreterFrameState,
-    // For kEdgeSplit and kOther blocks.
+    /// For kEdgeSplit and kOther blocks.
     pub predecessor_: *mut BasicBlock,
     pub label_: Label,
 }
@@ -308,8 +312,8 @@ impl BasicBlock {
         MergePointInterpreterFrameState::predecessor_at((*this).state_, i)
     }
 
-    // Only loop headers of non-resumable loops are guaranteed to have a forward
-    // edge; a resumable loop can be entered through its resume edges alone.
+    /// Only loop headers of non-resumable loops are guaranteed to have a forward
+    /// edge; a resumable loop can be entered through its resume edges alone.
     #[inline]
     pub unsafe fn forward_predecessor(this: *const Self) -> *mut Self { Self::predecessor_at(this, 0) }
 
@@ -789,9 +793,9 @@ impl BasicBlock {
         Self::maglev_ForEachSuccessorFollowing_Lambda_ref_ControlNode_ptr_Lambda_ref_248_9050f(control, functor);
     }
 
-    // Invokes `f` on every NodeBase in the block: each phi (if any), then each
-    // (non-null) node, then the control node. Avoids repeating the
-    // phi/node/control walk at call sites. The block must not be dead.
+    /// Invokes `f` on every NodeBase in the block: each phi (if any), then each
+    /// (non-null) node, then the control node. Avoids repeating the
+    /// phi/node/control walk at call sites. The block must not be dead.
     #[inline]
     pub unsafe fn maglev_ForEachNodeAndControl_Lambda_Lambda_ref_275_7207a(
         this: *mut Self,
@@ -913,7 +917,11 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn label(this: *mut Self) -> *mut Label { &raw mut (*this).label_ }
+    pub unsafe fn label(this: *mut Self) -> *mut Label {
+        // If this fails, jump threading is missing for the node. See
+        // MaglevCodeGeneratingNodeProcessor::PatchJumps.
+        &raw mut (*this).label_
+    }
 
     #[inline]
     pub unsafe fn state(this: *const Self) -> *mut MergePointInterpreterFrameState { (*this).state_ }
@@ -926,8 +934,8 @@ impl BasicBlock {
         Self::has_state(this) && MergePointInterpreterFrameState::is_exception_handler((*this).state_)
     }
 
-    // If the basic block is an empty (unnecessary) block containing only an
-    // unconditional jump to the successor block, return the successor block.
+    /// If the basic block is an empty (unnecessary) block containing only an
+    /// unconditional jump to the successor block, return the successor block.
     #[inline]
     pub unsafe fn ComputeRealJumpTarget(this: *mut Self) -> *mut Self {
         let mut current = this;

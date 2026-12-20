@@ -24,20 +24,20 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::generate_real::
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// absl::beta_distribution:
-// Generate a floating-point variate conforming to a Beta distribution:
-//   pdf(x) \propto x^(alpha-1) * (1-x)^(beta-1),
-// where the params alpha and beta are both strictly positive real values.
-//
-// The support is the open interval (0, 1), but the return value might be equal
-// to 0 or 1, due to numerical errors when alpha and beta are very different.
-//
-// Usage note: One usage is that alpha and beta are counts of number of
-// successes and failures. When the total number of trials are large, consider
-// approximating a beta distribution with a Gaussian distribution with the same
-// mean and variance. One could use the skewness, which depends only on the
-// smaller of alpha and beta when the number of trials are sufficiently large,
-// to quantify how far a beta distribution is from the normal distribution.
+/// absl::beta_distribution:
+/// Generate a floating-point variate conforming to a Beta distribution:
+///   pdf(x) \propto x^(alpha-1) * (1-x)^(beta-1),
+/// where the params alpha and beta are both strictly positive real values.
+///
+/// The support is the open interval (0, 1), but the return value might be equal
+/// to 0 or 1, due to numerical errors when alpha and beta are very different.
+///
+/// Usage note: One usage is that alpha and beta are counts of number of
+/// successes and failures. When the total number of trials are large, consider
+/// approximating a beta distribution with a Gaussian distribution with the same
+/// mean and variance. One could use the skewness, which depends only on the
+/// smaller of alpha and beta when the number of trials are sufficiently large,
+/// to quantify how far a beta distribution is from the normal distribution.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct beta_distribution<RealType> {
@@ -50,15 +50,21 @@ pub struct beta_distribution<RealType> {
 pub struct beta_distribution_param_type<RealType> {
     pub alpha_: RealType,
     pub beta_: RealType,
+    /// the smaller of {alpha, beta}, or 1.0/alpha_ in JOEHNK
     pub a_: RealType,
+    /// the larger of {alpha, beta}, or 1.0/beta_ in JOEHNK
     pub b_: RealType,
+    /// alpha + beta, or the result in degenerate cases
     pub x_: RealType,
+    /// log(x_)
     pub log_x_: RealType,
+    /// "beta" in Cheng
     pub y_: RealType,
+    /// "gamma" in Cheng
     pub gamma_: RealType,
     pub method_: beta_distribution_param_type_Method,
-    // Placing this last for optimal alignment.
-    // Whether alpha_ != a_, i.e. true iff alpha_ > beta_.
+    /// Placing this last for optimal alignment.
+    /// Whether alpha_ != a_, i.e. true iff alpha_ > beta_.
     pub inverted_: bool,
 }
 
@@ -132,19 +138,22 @@ impl beta_distribution_param_type<f64> {
         (*this).gamma_ = (*this).a_ + 1.0 / (*this).y_;
     }
 
-    // The threshold for whether std::exp(1/a) is finite.
-    // Note that this value is quite large, and a smaller a_ is NOT abnormal.
+    // MSVC does not have constexpr implementations for std::log and std::exp
+    // so they are computed at runtime.
+
+    /// The threshold for whether std::exp(1/a) is finite.
+    /// Note that this value is quite large, and a smaller a_ is NOT abnormal.
     #[inline]
     pub unsafe fn absl_ThresholdForSmallA_2ca30() -> f64 { 1.0 / log_f64(f64::MAX) }
 
-    // The threshold for whether a * std::log(a) is finite.
+    /// The threshold for whether a * std::log(a) is finite.
     #[inline]
     pub unsafe fn absl_ThresholdForLargeA_d2c4e() -> f64 {
         exp(log_f64(f64::MAX) - log_f64(log_f64(f64::MAX)) - Self::absl_ThresholdPadding_7bb0c())
     }
 
-    // Pad the threshold for large A for long double on PPC. This is done via a
-    // template specialization below.
+    /// Pad the threshold for large A for long double on PPC. This is done via a
+    /// template specialization below.
     #[inline]
     pub unsafe fn absl_ThresholdPadding_7bb0c() -> f64 { 0.0 }
 }
@@ -239,10 +248,22 @@ impl beta_distribution_param_type<f32> {
 }
 
 pub type beta_distribution_param_type_Method = u32;
+/// Uses algorithm Joehnk
 pub const JOEHNK: beta_distribution_param_type_Method = 0;
+/// Uses algorithm BA in Cheng
 pub const CHENG_BA: beta_distribution_param_type_Method = 1;
+/// Uses algorithm BB in Cheng
 pub const CHENG_BB: beta_distribution_param_type_Method = 2;
+// Note: See also:
+//   Hung et al. Evaluation of beta generation algorithms. Communications
+//   in Statistics-Simulation and Computation 38.4 (2009): 750-770.
+// especially:
+//   Zechner, Heinz, and Ernst Stadlober. Generating beta variates via
+//   patchwork rejection. Computing 50.1 (1993): 1-18.
+
+/// a_ is abnormally small.
 pub const DEGENERATE_SMALL: beta_distribution_param_type_Method = 3;
+/// a_ is abnormally large.
 pub const DEGENERATE_LARGE: beta_distribution_param_type_Method = 4;
 
 impl beta_distribution<f64> {
@@ -254,12 +275,13 @@ impl beta_distribution<f64> {
         this
     }
 
-    // Generating functions
+    /// Generating functions
     #[inline]
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_214_3dc65(
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> f64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_383_4218e(
             this,
             g,
@@ -276,6 +298,7 @@ impl beta_distribution<f64> {
         if (*p).method_ == DEGENERATE_SMALL && (*p).alpha_ == (*p).beta_ {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits<u8>);
+            // pick any single bit.
             return ((FastUniformBits::<u8>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_3ed35(
                 &raw mut fast_u8,
                 g,
@@ -290,6 +313,10 @@ impl beta_distribution<f64> {
         g: *mut FuzzingMockStream,
         p: *const beta_distribution_param_type<f64>,
     ) -> f64 {
+        // Based on Joehnk, M. D. Erzeugung von betaverteilten und gammaverteilten
+        // Zufallszahlen. Metrika 8.1 (1964): 5-15.
+        // This method is described in Knuth, Vol 2 (Third Edition), pp 134.
+
         let mut u = 0.0f64;
         let mut v = 0.0f64;
         let mut x = 0.0f64;
@@ -428,6 +455,7 @@ impl beta_distribution<f32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> f32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_383_9f508(
             this,
             g,
@@ -444,6 +472,7 @@ impl beta_distribution<f32> {
         if (*p).method_ == DEGENERATE_SMALL && (*p).alpha_ == (*p).beta_ {
             // Returns 0 or 1 with equal probability.
             let mut fast_u8 = rt::room!(FastUniformBits<u8>);
+            // pick any single bit.
             return ((FastUniformBits::<u8>::random_internal_call_FuzzingMockStream_FuzzingMockStream_ref_122_3ed35(
                 &raw mut fast_u8,
                 g,
@@ -458,6 +487,10 @@ impl beta_distribution<f32> {
         g: *mut FuzzingMockStream,
         p: *const beta_distribution_param_type<f32>,
     ) -> f32 {
+        // Based on Joehnk, M. D. Erzeugung von betaverteilten und gammaverteilten
+        // Zufallszahlen. Metrika 8.1 (1964): 5-15.
+        // This method is described in Knuth, Vol 2 (Third Edition), pp 134.
+
         let mut u = 0.0f32;
         let mut v = 0.0f32;
         let mut x = 0.0f32;
@@ -574,13 +607,15 @@ impl beta_distribution<f32> {
     }
 }
 
-// Based on Cheng, Russell CH. Generating beta variates with nonintegral
-// shape parameters. Communications of the ACM 21.4 (1978): 317-322.
-// (https://dl.acm.org/citation.cfm?id=359482).
+/// Based on Cheng, Russell CH. Generating beta variates with nonintegral
+/// shape parameters. Communications of the ACM 21.4 (1978): 317-322.
+/// (https://dl.acm.org/citation.cfm?id=359482).
+/// log(4)
 pub const beta_distribution_f32_AlgorithmCheng_FuzzingMockStream_kLogFour: f32 = 1.3862944;
 
 pub const beta_distribution_AlgorithmCheng_FuzzingMockStream_kLogFour: f64 = 1.3862943611198906;
 
+/// 1+log(5)
 pub const beta_distribution_f32_AlgorithmCheng_FuzzingMockStream_kS: f32 = 2.609438;
 
 pub const beta_distribution_AlgorithmCheng_FuzzingMockStream_kS: f64 = 2.6094379124341005;

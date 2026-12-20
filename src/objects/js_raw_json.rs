@@ -23,6 +23,12 @@ use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 
 impl JSRawJson {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// Returns whether this raw JSON object has the initial layout and the
+    /// "rawJSON" property can be directly accessed at sizeof(JSRawJson).
     #[inline]
     pub unsafe fn HasInitialLayout(this: *const Self, isolate: *mut Isolate) -> bool {
         HeapObject::map(&raw const (*this).base.base.base)
@@ -31,7 +37,7 @@ impl JSRawJson {
             .op_eq::<1>(Isolate::js_raw_json_map(isolate).internal_op_deref_const_a21ff().base.base)
     }
 
-    // https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
+    /// https://tc39.es/proposal-json-parse-with-source/#sec-json.rawjson
     pub unsafe fn Create(isolate: *mut Isolate, text: Handle<Object>) -> MaybeDirectHandle<Self> {
         let mut json_string = Handle::<String_>::new();
         if !Object::ToString_Object_Handle(isolate, text).internal_To_T_const_80_722a3(&raw mut json_string) {

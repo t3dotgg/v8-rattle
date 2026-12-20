@@ -305,62 +305,62 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     internal_AutodetectTypePrinter_658_d6e31,
 };
 
-// `DomainBase` is the base class for all domain implementations.
-//
-// The type parameters are as follows:
-//
-// - `Derived`: Instead of virtual inheritance, the domain hierarchy uses the
-//   Curiously Recurring Template Pattern (CRTP). A class `X` deriving from
-//   `DomainBase` needs to instantiate the template with `Derived = X`.
-// - `ValueType`: The type of the user-facing values the domain represents.
-//   If the deriving class is itself a template parameterized by its user value
-//   type (as the first type parameter), you may omit this parameter.
-// - `CorpusType`: The type of the corpus values that the domain implementation
-//   uses internally. Typically this is the same as `ValueType` (which is the
-//   default), but sometimes the domain may need to maintain different or
-//   additional information to be able to efficiently perform value mutation.
-//
-// The domain implementation can access `ValueType` and `CorpusType` through
-// the type members `DomainBase::value_type` and `DomainBase::corpus_type`.
-//
-// To implement a domain, a deriving class should implement at least the
-// following methods. See the documentation of the interface class `Domain<T>`
-// for a detailed description of each method.
-//
-// - corpus_type Init(absl::BitGenRef prng)
-//
-//   The method that returns an initial value. To support seeding, this function
-//   may first call `MaybeGetRandomSeed()` and return its non-nullopt result.
-//   TODO(b/303324603): Move the call to `MaybeGetRandomSeed()` to a wrapper.
-//
-// - void Mutate(corpus_type& val, absl::BitGenRef prng,
-//               const MutationMetadata& metadata, bool only_shrink)
-//
-//   The method that mutates the corpus value.
-//
-// - absl::Status ValidateCorpusValue(const corpus_type& val) const
-//
-//   The method to validate that the corpus value satisfies the domain's
-//   constraints.
-//
-// - auto GetPrinter() const
-//
-//   The method that returns the domain's printer---a class that provides one of
-//   the following two methods for printing user/corpus values.
-//   TODO(b/303324603): Add more documentation about printers.
-//
-//     void PrintUserValue(const value_type& val,
-//                         RawSink out,
-//                         PrintMode mode) const
-//
-//     void PrintCorpusValue(const corpus_type& val,
-//                           RawSink out,
-//                           PrintMode mode) const
-//
-// In addition, if the domain has a custom `CorpusType`, it will need to
-// override (by shadowing) the methods `GetValue()`, `FromValue()`,
-// `ParseCorpus()`, and `SerializeCorpus()`. See the default implementations of
-// these methods below.
+/// `DomainBase` is the base class for all domain implementations.
+///
+/// The type parameters are as follows:
+///
+/// - `Derived`: Instead of virtual inheritance, the domain hierarchy uses the
+///   Curiously Recurring Template Pattern (CRTP). A class `X` deriving from
+///   `DomainBase` needs to instantiate the template with `Derived = X`.
+/// - `ValueType`: The type of the user-facing values the domain represents.
+///   If the deriving class is itself a template parameterized by its user value
+///   type (as the first type parameter), you may omit this parameter.
+/// - `CorpusType`: The type of the corpus values that the domain implementation
+///   uses internally. Typically this is the same as `ValueType` (which is the
+///   default), but sometimes the domain may need to maintain different or
+///   additional information to be able to efficiently perform value mutation.
+///
+/// The domain implementation can access `ValueType` and `CorpusType` through
+/// the type members `DomainBase::value_type` and `DomainBase::corpus_type`.
+///
+/// To implement a domain, a deriving class should implement at least the
+/// following methods. See the documentation of the interface class `Domain<T>`
+/// for a detailed description of each method.
+///
+/// - corpus_type Init(absl::BitGenRef prng)
+///
+///   The method that returns an initial value. To support seeding, this function
+///   may first call `MaybeGetRandomSeed()` and return its non-nullopt result.
+///   TODO(b/303324603): Move the call to `MaybeGetRandomSeed()` to a wrapper.
+///
+/// - void Mutate(corpus_type& val, absl::BitGenRef prng,
+///               const MutationMetadata& metadata, bool only_shrink)
+///
+///   The method that mutates the corpus value.
+///
+/// - absl::Status ValidateCorpusValue(const corpus_type& val) const
+///
+///   The method to validate that the corpus value satisfies the domain's
+///   constraints.
+///
+/// - auto GetPrinter() const
+///
+///   The method that returns the domain's printer---a class that provides one of
+///   the following two methods for printing user/corpus values.
+///   TODO(b/303324603): Add more documentation about printers.
+///
+///     void PrintUserValue(const value_type& val,
+///                         RawSink out,
+///                         PrintMode mode) const
+///
+///     void PrintCorpusValue(const corpus_type& val,
+///                           RawSink out,
+///                           PrintMode mode) const
+///
+/// In addition, if the domain has a custom `CorpusType`, it will need to
+/// override (by shadowing) the methods `GetValue()`, `FromValue()`,
+/// `ParseCorpus()`, and `SerializeCorpus()`. See the default implementations of
+/// these methods below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainBase<Derived, ValueType, CorpusType, T, U> {
@@ -478,9 +478,9 @@ impl domain_implementor_DomainBase_0147_a0147 {
         this
     }
 
-    // Returns a random user value from the domain. In general, doesn't provide
-    // guarantees on the distribution of the returned values. Provides the same
-    // stability/reproducibility guarantees as `prng`.
+    /// Returns a random user value from the domain. In general, doesn't provide
+    /// guarantees on the distribution of the returned values. Provides the same
+    /// stability/reproducibility guarantees as `prng`.
     #[inline]
     pub unsafe fn domain_implementor_GetRandomValue_BitGenRef_0dc37(
         this: *mut Self,
@@ -492,12 +492,12 @@ impl domain_implementor_DomainBase_0147_a0147 {
         )
     }
 
-    // Stores `seeds` to be occasionally sampled from during value initialization.
-    // When called multiple times, appends to the previously added seeds.
-    //
-    // Note: Beware of the weird corner case when calling `.WithSeeds({0})`. This
-    // will result in an ambiguous call, since `{0}` can be interpreted as
-    // `std::function`. Use `.WithSeeds(std::vector{0})` instead.
+    /// Stores `seeds` to be occasionally sampled from during value initialization.
+    /// When called multiple times, appends to the previously added seeds.
+    ///
+    /// Note: Beware of the weird corner case when calling `.WithSeeds({0})`. This
+    /// will result in an ambiguous call, since `{0}` can be interpreted as
+    /// `std::function`. Use `.WithSeeds(std::vector{0})` instead.
     #[inline]
     pub unsafe fn WithSeeds_vector_array_i32_4_ref(
         this: *mut Self,
@@ -549,9 +549,9 @@ impl domain_implementor_DomainBase_0147_a0147 {
         Self::derived(this)
     }
 
-    // Default implementation of GetRandomCorpusValue() without guarantees on the
-    // distribution of the returned values. If possible, the derived domain should
-    // override this with a better implementation.
+    /// Default implementation of GetRandomCorpusValue() without guarantees on the
+    /// distribution of the returned values. If possible, the derived domain should
+    /// override this with a better implementation.
     #[inline]
     pub unsafe fn domain_implementor_GetRandomCorpusValue_BitGenRef_f8fb9(
         this: *mut Self,
@@ -571,14 +571,14 @@ impl domain_implementor_DomainBase_0147_a0147 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
         corpus_val
     }
 
-    // `Derived::Init()` can use this to sample seeds for this domain.
+    /// `Derived::Init()` can use this to sample seeds for this domain.
     #[inline]
     pub unsafe fn domain_implementor_MaybeGetRandomSeed_BitGenRef_ff55f(
         this: *mut Self,
@@ -780,7 +780,7 @@ impl DomainBase_f898 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -1001,7 +1001,7 @@ impl DomainBase_8546 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -1228,7 +1228,7 @@ impl DomainBase_5722 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -1454,7 +1454,7 @@ impl DomainBase_92b0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -1668,7 +1668,7 @@ impl DomainBase_f0e4 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -1879,7 +1879,7 @@ impl DomainBase_dc40 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -2100,7 +2100,7 @@ impl DomainBase_2360 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -2308,7 +2308,7 @@ impl DomainBase_7ff8 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -2524,7 +2524,7 @@ impl DomainBase_29c2 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -2740,7 +2740,7 @@ impl DomainBase_04c2 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -2953,7 +2953,7 @@ impl DomainBase_49a0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -3168,7 +3168,7 @@ impl DomainBase_e618 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -3388,7 +3388,7 @@ impl DomainBase_2799 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -3660,7 +3660,7 @@ impl DomainBase_7be0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -3858,7 +3858,7 @@ impl DomainBase_0ac7 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -4053,7 +4053,7 @@ impl DomainBase_052d {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -4269,7 +4269,7 @@ impl DomainBase_58c0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -4491,7 +4491,7 @@ impl DomainBase_adc5 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -4708,7 +4708,7 @@ impl DomainBase_f3e1 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -4938,7 +4938,7 @@ impl DomainBase_4868 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -5162,7 +5162,7 @@ impl DomainBase_10e0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -5380,7 +5380,7 @@ impl DomainBase_af1a {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -5593,7 +5593,7 @@ impl DomainBase_b87e {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -5813,7 +5813,7 @@ impl DomainBase_d879 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -6021,7 +6021,7 @@ impl DomainBase_cc43 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -6232,7 +6232,7 @@ impl DomainBase_c587 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -6457,7 +6457,7 @@ impl DomainBase_5a85 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -6676,7 +6676,7 @@ impl DomainBase_1172 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -6884,7 +6884,7 @@ impl DomainBase_1f4d {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -7088,7 +7088,7 @@ impl DomainBase_ee4a {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -7295,7 +7295,7 @@ impl DomainBase_ab03 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -7501,7 +7501,7 @@ impl DomainBase_7e63 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -7724,7 +7724,7 @@ impl DomainBase_2741 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -7943,7 +7943,7 @@ impl DomainBase_e3a6 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -8154,7 +8154,7 @@ impl DomainBase_33c5 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -8377,7 +8377,7 @@ impl DomainBase_0d2b {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -8578,7 +8578,7 @@ impl DomainBase_9550 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -9065,7 +9065,7 @@ impl DomainBase_ArbitraryImpl_f64_f64 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -9760,7 +9760,7 @@ impl DomainBase_83d0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -9998,7 +9998,7 @@ impl DomainBase_ee10 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -10207,7 +10207,7 @@ impl DomainBase_d061 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -10415,7 +10415,7 @@ impl DomainBase_a74b {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -10667,7 +10667,7 @@ impl DomainBase_f526 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -10828,7 +10828,7 @@ impl DomainBase_0517 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -11038,7 +11038,7 @@ impl DomainBase_51e0 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<DefaultExportKind, vector_JsType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<DefaultExportKind, vector_JsType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -11271,7 +11271,7 @@ impl DomainBase_317a {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -11502,7 +11502,7 @@ impl DomainBase_25d2 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -11728,7 +11728,7 @@ impl DomainBase_345e {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -11962,7 +11962,7 @@ impl DomainBase_9756 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -12199,7 +12199,7 @@ impl DomainBase_6bb3 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -12430,7 +12430,7 @@ impl DomainBase_f5fa {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -12616,7 +12616,7 @@ impl DomainBase_ed6c {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -12867,7 +12867,7 @@ impl DomainBase_89a5 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -13067,7 +13067,7 @@ impl DomainBase_8c46 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -13295,7 +13295,7 @@ impl DomainBase_86e0 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<Nullability, vector_Nullability>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<Nullability, vector_Nullability>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -13521,7 +13521,7 @@ impl DomainBase_34b5 {
         let kMaxMutations: i32 = 1000;
         let mut i = Uniform_i32_BitGenRef_ref(&raw mut prng, 0, kMaxMutations);
         while i > 0 {
-            ElementOfImpl::<ValueType, vector_ValueType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, false);
+            ElementOfImpl::<ValueType, vector_ValueType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(Self::derived(this), &raw mut corpus_val, prng, &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() }, /* only_shrink= */ false);
             i = i.wrapping_sub(1);
         }
         corpus_val
@@ -13751,7 +13751,7 @@ impl DomainBase_13ac {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -13989,7 +13989,7 @@ impl DomainBase_8136 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -14191,7 +14191,7 @@ impl DomainBase_FilterImpl_Flags_f0f9 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -14414,7 +14414,7 @@ impl DomainBase_InRegexpImpl_string_vector_Edge {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -14672,7 +14672,7 @@ impl DomainBase_1879 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -14869,7 +14869,7 @@ impl DomainBase_8c57 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -15135,7 +15135,7 @@ impl DomainBase_dcb6 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -15356,7 +15356,7 @@ impl DomainBase_477f {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -15553,7 +15553,7 @@ impl DomainBase_8d27 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -15777,7 +15777,7 @@ impl DomainBase_6998 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -15989,7 +15989,7 @@ impl DomainBase_0266 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -16199,7 +16199,7 @@ impl DomainBase_9dba {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -16407,7 +16407,7 @@ impl DomainBase_dafb {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -16656,7 +16656,7 @@ impl DomainBase_b413 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -16866,7 +16866,7 @@ impl DomainBase_5e44 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -17074,7 +17074,7 @@ impl DomainBase_bd3e {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -17288,7 +17288,7 @@ impl DomainBase_9140 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -17526,7 +17526,7 @@ impl DomainBase_35d0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -17782,7 +17782,7 @@ impl DomainBase_e16f {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -18036,7 +18036,7 @@ impl DomainBase_4eac {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -18267,7 +18267,7 @@ impl DomainBase_4325 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -18543,7 +18543,7 @@ impl DomainBase_5dd0 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -18757,7 +18757,7 @@ impl DomainBase_ca60 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -18960,7 +18960,7 @@ impl DomainBase_1dfc {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -19228,7 +19228,7 @@ impl DomainBase_c53e {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -19494,7 +19494,7 @@ impl DomainBase_0ed8 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -19692,7 +19692,7 @@ impl DomainBase_5ae9 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -19892,7 +19892,7 @@ impl DomainBase_793b {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -20096,7 +20096,7 @@ impl DomainBase_e9ab {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -20302,7 +20302,7 @@ impl DomainBase_e71a {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -20506,7 +20506,7 @@ impl domain_implementor_DomainBase_0147_00147 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -20710,7 +20710,7 @@ impl DomainBase_fff4 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -20916,7 +20916,7 @@ impl DomainBase_8806 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -21123,7 +21123,7 @@ impl DomainBase_b825 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -21326,7 +21326,7 @@ impl DomainBase_63e2 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -21532,7 +21532,7 @@ impl DomainBase_d883 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -21739,7 +21739,7 @@ impl DomainBase_d4a1 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -21950,7 +21950,7 @@ impl DomainBase_af7a {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -22156,7 +22156,7 @@ impl DomainBase_9fc2 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -22358,7 +22358,7 @@ impl DomainBase_21bd {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -22469,7 +22469,7 @@ impl DomainBase_5c71 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -22542,7 +22542,7 @@ impl DomainBase_57a8 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -23238,7 +23238,7 @@ impl DomainBase_1128 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -23401,7 +23401,7 @@ impl DomainBase_ElementOfImpl_i8_7875 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -23568,7 +23568,7 @@ impl DomainBase_529d {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -23736,7 +23736,7 @@ impl DomainBase_603d {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -24461,7 +24461,7 @@ impl DomainBase_2914 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -24626,7 +24626,7 @@ impl DomainBase_0b2a {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -24791,7 +24791,7 @@ impl DomainBase_97b8 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -24959,7 +24959,7 @@ impl DomainBase_2aef {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25124,7 +25124,7 @@ impl DomainBase_8c62 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25289,7 +25289,7 @@ impl DomainBase_7676 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25465,7 +25465,7 @@ impl DomainBase_b566 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25627,7 +25627,7 @@ impl DomainBase_1a5a {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25790,7 +25790,7 @@ impl DomainBase_9b20 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -25959,7 +25959,7 @@ impl DomainBase_20f1 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26124,7 +26124,7 @@ impl DomainBase_4bd9 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26303,7 +26303,7 @@ impl DomainBase_37e8 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26467,7 +26467,7 @@ impl DomainBase_b357 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26636,7 +26636,7 @@ impl DomainBase_e4a2 {
                 &raw mut corpus_val,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26808,7 +26808,7 @@ impl DomainBase_9fdc {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -26985,7 +26985,7 @@ impl DomainBase_1034 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -27162,7 +27162,7 @@ impl DomainBase_5831 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -27341,7 +27341,7 @@ impl DomainBase_70c2 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -27518,7 +27518,7 @@ impl DomainBase_b453 {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -27697,7 +27697,7 @@ impl DomainBase_861d {
                 ret,
                 prng,
                 &MutationMetadata { cmp_tables: std::ptr::null::<TablesOfRecentCompares>() },
-                false,
+                /* only_shrink= */ false,
             );
             i = i.wrapping_sub(1);
         }
@@ -27741,8 +27741,8 @@ impl DomainBase_861d {
 }
 
 impl<Derived: Copy, ValueType: Copy, T: Copy> DomainBase<Derived, ValueType, ValueType, T, T> {
-    // Default GetValue and FromValue functions for !has_custom_corpus_type
-    // domains.
+    /// Default GetValue and FromValue functions for !has_custom_corpus_type
+    /// domains.
     #[inline]
     pub unsafe fn GetValue(this: *const Self, v: ValueType) -> ValueType { v }
 

@@ -24,15 +24,15 @@
 
 use crate::lib::string::string;
 
-// This type represent information about an unrecognized flag in the command
-// line.
+/// This type represent information about an unrecognized flag in the command
+/// line.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnrecognizedFlag {
-    // This field indicates where we found this flag: on the original command line
-    // or read in some flag file.
+    /// This field indicates where we found this flag: on the original command line
+    /// or read in some flag file.
     pub source: UnrecognizedFlag_Source,
-    // Name of the flag we did not recognize in --flag_name=value or --flag_name.
+    /// Name of the flag we did not recognize in --flag_name=value or --flag_name.
     pub flag_name: string,
 }
 

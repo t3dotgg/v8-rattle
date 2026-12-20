@@ -24,17 +24,27 @@ pub struct FrameStateData {
     pub int_operands: base_Vector_02473<u32>,
 }
 
-// The data is encoded as a pre-traversal of a tree.
+/// The data is encoded as a pre-traversal of a tree.
 pub type FrameStateData_Instr = u8;
 pub mod frame_state_data_instr {
+    /// 1 Operand: input machine type
     pub const kInput: u8 = 0;
     pub const kUnusedRegister: u8 = 1;
+    /// 2 Operands: id, field_count
     pub const kDematerializedObject: u8 = 2;
+    /// 1 Operand: id
     pub const kDematerializedObjectReference: u8 = 3;
+    /// 1 Operand: type
     pub const kArgumentsElements: u8 = 4;
     pub const kArgumentsLength: u8 = 5;
     pub const kRestLength: u8 = 6;
+    /// 1 Operand: id
     pub const kDematerializedStringConcat: u8 = 7;
+    /// TODO(dmercadier): do escape analysis for objects and string-concat in a
+    /// single pass, and always use kDematerializedObjectReference rather than
+    /// kDematerializedStringConcatReference (and thus remove
+    /// kDematerializedStringConcatReference).
+    /// 1 Operand: id
     pub const kDematerializedStringConcatReference: u8 = 8;
 }
 

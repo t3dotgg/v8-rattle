@@ -121,6 +121,7 @@ impl StringTableTest_HasString_Test {
         >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
             this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
         ));
+        // Initially, neither is in the table.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
@@ -313,6 +314,7 @@ impl StringTableTest_HasString_Test {
                 }
             }
         }
+        // Now 'foo' should be in the table, but 'bar' should not.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
@@ -457,6 +459,7 @@ impl StringTableTest_HasString_Test {
                 }
             }
         }
+        // Check with the internalized handle itself.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(
@@ -553,6 +556,7 @@ impl StringTableTest_HasString_Test {
                 }
             }
         }
+        // Both should be in the table now.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(StringTable::HasString(

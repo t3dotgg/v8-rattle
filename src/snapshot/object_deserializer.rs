@@ -40,8 +40,8 @@ impl ObjectDeserializer {
             SerializedCodeData::UntrustedPayload(data),
             SerializedCodeData::TrustedPayload(data),
             SerializedData::GetMagicNumber(data as *const SerializedData),
-            true,
-            false,
+            /* deserializing_user_code */ true,
+            /* can_rehash */ false,
             deserializer_snapshot_trust_level::kUntrustedWithTrustedSection,
         );
         *(this as *mut *const rt::Table) = &raw const ObjectDeserializer_VTABLE.0.0.slots as *const rt::Table;
@@ -72,6 +72,7 @@ impl ObjectDeserializer {
         }
     }
 
+    /// Deserialize an object graph. Fail gracefully.
     pub unsafe fn Deserialize(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
         let mut scope = HandleScope::new(Deserializer::<Isolate>::isolate(this as *const Deserializer<Isolate>));
         let _scope = rt::guard(&raw mut scope);
@@ -134,8 +135,8 @@ impl OffThreadObjectDeserializer {
             SerializedCodeData::UntrustedPayload(data),
             SerializedCodeData::TrustedPayload(data),
             SerializedData::GetMagicNumber(data as *const SerializedData),
-            true,
-            false,
+            /* deserializing_user_code */ true,
+            /* can_rehash */ false,
             deserializer_snapshot_trust_level::kUntrustedWithTrustedSection,
         );
         *(this as *mut *const rt::Table) = &raw const OffThreadObjectDeserializer_VTABLE.0.0.slots as *const rt::Table;
@@ -170,6 +171,7 @@ impl OffThreadObjectDeserializer {
         )
     }
 
+    /// Deserialize an object graph. Fail gracefully.
     pub unsafe fn Deserialize(
         this: *mut Self,
         deserialized_scripts: *mut vector_Handle_Script,
@@ -203,6 +205,7 @@ impl OffThreadObjectDeserializer {
     }
 
     pub unsafe fn CommitPostProcessedObjects(this: *mut Self, deserialized_scripts: *mut vector_Handle_Script) {
+        // TODO(leszeks): Figure out a better way of dealing with scripts.
         let _cmp = CmpEQImpl_usize_i32(
             Deserializer::<LocalIsolate>::new_scripts(this as *const Deserializer<LocalIsolate>).size(),
             1,
@@ -237,7 +240,7 @@ impl OffThreadObjectDeserializer {
     }
 }
 
-// Deserializes the object graph rooted at a given object.
+/// Deserializes the object graph rooted at a given object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectDeserializer {
@@ -310,7 +313,7 @@ impl ObjectDeserializer {
     }
 }
 
-// Deserializes the object graph rooted at a given object.
+/// Deserializes the object graph rooted at a given object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffThreadObjectDeserializer {

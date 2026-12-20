@@ -26,48 +26,48 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::Edits;
 
-// *
-// Unicode normalization functionality for standard Unicode normalization or
-// for using custom mapping tables.
-// All instances of this class are unmodifiable/immutable.
-// Instances returned by getInstance() are singletons that must not be deleted by the caller.
-// The Normalizer2 class is not intended for public subclassing.
-//
-// The primary functions are to produce a normalized string and to detect whether
-// a string is already normalized.
-// The most commonly used normalization forms are those defined in
-// http://www.unicode.org/unicode/reports/tr15/
-// However, this API supports additional normalization forms for specialized purposes.
-// For example, NFKC_Casefold is provided via getInstance("nfkc_cf", COMPOSE)
-// and can be used in implementations of UTS #46.
-//
-// Not only are the standard compose and decompose modes supplied,
-// but additional modes are provided as documented in the Mode enum.
-//
-// Some of the functions in this class identify normalization boundaries.
-// At a normalization boundary, the portions of the string
-// before it and starting from it do not interact and can be handled independently.
-//
-// The spanQuickCheckYes() stops at a normalization boundary.
-// When the goal is a normalized string, then the text before the boundary
-// can be copied, and the remainder can be processed with normalizeSecondAndAppend().
-//
-// The hasBoundaryBefore(), hasBoundaryAfter() and isInert() functions test whether
-// a character is guaranteed to be at a normalization boundary,
-// regardless of context.
-// This is used for moving from one normalization boundary to the next
-// or preceding boundary, and for performing iterative normalization.
-//
-// Iterative normalization is useful when only a small portion of a
-// longer string needs to be processed.
-// For example, in ICU, iterative normalization is used by the NormalizationTransliterator
-// (to avoid replacing already-normalized text) and ucol_nextSortKeyPart()
-// (to process only the substring for which sort key bytes are computed).
-//
-// The set of normalization boundaries returned by these functions may not be
-// complete: There may be more boundaries that could be returned.
-// Different functions may return different boundaries.
-// @stable ICU 4.4
+/// *
+/// Unicode normalization functionality for standard Unicode normalization or
+/// for using custom mapping tables.
+/// All instances of this class are unmodifiable/immutable.
+/// Instances returned by getInstance() are singletons that must not be deleted by the caller.
+/// The Normalizer2 class is not intended for public subclassing.
+///
+/// The primary functions are to produce a normalized string and to detect whether
+/// a string is already normalized.
+/// The most commonly used normalization forms are those defined in
+/// http://www.unicode.org/unicode/reports/tr15/
+/// However, this API supports additional normalization forms for specialized purposes.
+/// For example, NFKC_Casefold is provided via getInstance("nfkc_cf", COMPOSE)
+/// and can be used in implementations of UTS #46.
+///
+/// Not only are the standard compose and decompose modes supplied,
+/// but additional modes are provided as documented in the Mode enum.
+///
+/// Some of the functions in this class identify normalization boundaries.
+/// At a normalization boundary, the portions of the string
+/// before it and starting from it do not interact and can be handled independently.
+///
+/// The spanQuickCheckYes() stops at a normalization boundary.
+/// When the goal is a normalized string, then the text before the boundary
+/// can be copied, and the remainder can be processed with normalizeSecondAndAppend().
+///
+/// The hasBoundaryBefore(), hasBoundaryAfter() and isInert() functions test whether
+/// a character is guaranteed to be at a normalization boundary,
+/// regardless of context.
+/// This is used for moving from one normalization boundary to the next
+/// or preceding boundary, and for performing iterative normalization.
+///
+/// Iterative normalization is useful when only a small portion of a
+/// longer string needs to be processed.
+/// For example, in ICU, iterative normalization is used by the NormalizationTransliterator
+/// (to avoid replacing already-normalized text) and ucol_nextSortKeyPart()
+/// (to process only the substring for which sort key bytes are computed).
+///
+/// The set of normalization boundaries returned by these functions may not be
+/// complete: There may be more boundaries that could be returned.
+/// Different functions may return different boundaries.
+/// @stable ICU 4.4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Normalizer2 {

@@ -759,6 +759,7 @@ impl WasmCapiTest_Recursion_Test {
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
+        // Muck with the parameter to ensure callers don't depend on its value.
         let mut code_fibo: [u8; 42] = [
             kExprLocalGet as u8,
             0,
@@ -998,7 +999,7 @@ pub unsafe fn PlusOne(args: *const vec<Val>, results: *mut vec<Val>) -> __Cr_uni
         });
         let a_10 = t_9.live();
         Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, 4), a_10);
-    }
+    } // No +1 for Refs.
     __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
@@ -1043,7 +1044,7 @@ pub unsafe fn PlusOneWithManyArgs(
         });
         let a_10 = t_9.live();
         Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, 4), a_10);
-    }
+    } // No +1 for Refs.
     let a5 = Val::i32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, 5));
     {
         rt::temp!(t_12, Val);

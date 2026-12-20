@@ -27,10 +27,10 @@ use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStr
 use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 
-// Returns a duplicate of `fd` with the close-on-exec flag set, or returns -1
-// if duplication fails.
-//
-// This function is signal-safe.
+/// Returns a duplicate of `fd` with the close-on-exec flag set, or returns -1
+/// if duplication fails.
+///
+/// This function is signal-safe.
 pub unsafe fn DupLocally(fd: i32) -> i32 {
     let dup_fd = dup(fd);
     // Error conditions below are extremely unlikely, so we don't spend too much
@@ -64,10 +64,18 @@ pub static stderr_file_guard_: rt::Global<Mutex> = rt::Global::zeroed();
 
 pub static stderr_file_: rt::Global<*mut _IO_FILE> = rt::Global::zeroed();
 
+/// Never accessed concurrently.
 pub static stdout_file_: rt::Global<*mut _IO_FILE> = rt::Global::zeroed();
 
 pub unsafe fn start_stdout_file_() { *stdout_file_.p() = *stdout.p(); }
 
+// TODO(b/422182911): Remove this library.
+
+/// Returns a dup-ed file descriptor pointing to the original stderr if possible.
+/// Otherwise returns -1 (in which case the original stderr may be used, while it
+/// can be silenced - see below).
+///
+/// This function is signal-safe.
 pub unsafe fn GetStderrFdDup() -> i32 {
     if GetStderrFdDup_fd_guard.begin() {
         *GetStderrFdDup_fd.p() = DupLocally(2);
@@ -80,6 +88,7 @@ pub static GetStderrFdDup_fd: rt::Global<i32> = rt::Global::zeroed();
 
 pub static GetStderrFdDup_fd_guard: rt::StaticGuard = rt::StaticGuard::new();
 
+/// Returns the current FILE pointing to the original stderr.
 pub unsafe fn GetStderr() -> *mut _IO_FILE {
     rt::local!(lock, MutexLock);
     MutexLock::ctor(lock, stderr_file_guard_.p());
@@ -159,11 +168,11 @@ pub unsafe fn Silence(fd: i32) {
     }
 }
 
-// Only accepts 1 or 2 (stdout or stderr).
-// If it's stdout, silence it after duping it as a global temporary, which
-// will be used when restoring the stdout.
-// If it's a stderr, silence it after duping it as the global stderr, which
-// will be used internally to log and be used when restoring the stderr.
+/// Only accepts 1 or 2 (stdout or stderr).
+/// If it's stdout, silence it after duping it as a global temporary, which
+/// will be used when restoring the stdout.
+/// If it's a stderr, silence it after duping it as the global stderr, which
+/// will be used internally to log and be used when restoring the stderr.
 pub unsafe fn DupAndSilence(fd: i32) {
     {
         rt::temp!(t_1, LogMessageFatal);
@@ -252,11 +261,15 @@ pub unsafe fn DupAndSilence(fd: i32) {
     Silence(fd);
 }
 
+/// Silences all output sent to stdout and stderr, except the fuzzer's own log.
+/// Fuzzer should log to GetStderrFdDup()/GetStderr().
 pub unsafe fn SilenceTargetStdoutAndStderr() {
     DupAndSilence(1);
     DupAndSilence(2);
 }
 
+/// Revive the silenced stdout and stderr of target.
+/// Also redirect GetStderr() to stderr.
 pub unsafe fn RestoreTargetStdoutAndStderr() {
     // The CHECK-s below call GetStderr(), which accesses stderr_file_, which
     // would lead to a deadlock if we kept the guard locked and the CHECK-s
@@ -350,6 +363,7 @@ pub unsafe fn RestoreTargetStdoutAndStderr() {
     *stdout_file_.p() = *stdout.p();
 }
 
+/// Check if FUZZTEST_SILENCE_TARGET env set.
 pub unsafe fn IsSilenceTargetEnabled() -> bool {
     op_eq_i8_char_traits_i8_1(
         NullSafeStringView(getenv(c"FUZZTEST_SILENCE_TARGET".as_ptr())),

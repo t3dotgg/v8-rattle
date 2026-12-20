@@ -29,6 +29,10 @@ use crate::lib::string::{
 };
 use crate::lib::string_view::basic_string_view;
 
+// "redline parse": parses JavaScript into FAST, optionally prints it back and
+// checks that printing is a fixpoint (parse -> print -> parse -> print gives
+// the same text). This is the smallest black-box test of the frontend.
+
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"parse".as_ptr());
 
 pub static kUsage: rt::Const<[i8; 914]> = rt::Const::new(rt::chars(b"usage: redline parse [flags] FILE...\n       redline parse [flags] --source=CODE\n\nParses JavaScript into the fuzzer's AST (FAST) and checks that\nprinting it is a fixpoint. Exit status is non-zero if any input\nfails to parse or to round-trip.\n\nflags:\n  --source=CODE      parse this snippet instead of files\n  --print            print the program as JavaScript\n  --compact          print everything on one line\n  --ids              annotate printed statements with node ids\n  --no-fixpoint      skip the print/reparse/print check\n  --no-natives       reject %Native() calls\n  --strict           parse as strict mode code\n  --scopes           dump the scope analysis (scopes, bindings, refs)\n  --rename[=all]     rename all variables (or also functions/classes)\n                     to fresh names before printing\n  --stats            print node count and timings per input\n  --quiet            only report failures\n"));
@@ -257,6 +261,8 @@ pub unsafe fn ProcessOne(
             }
         }
         if CountNodes(Tree::root(second.op_arrow()) as *const Node) != (*ret).nodes && (*ret).fixpoint {
+            // Not necessarily wrong (e.g. parentheses are not nodes) but worth
+            // knowing about while the printer is young.
             Log(
                 log_level::kVerbose,
                 *kLog.p(),
@@ -415,7 +421,7 @@ pub unsafe fn RunParse(flags: *const Flags) -> i32 {
             _of: std::marker::PhantomData,
         },
     ) {
-        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1088_e1ee8(
+        vector_pair_string_string::__Cr_emplace_back_i8_array_ref_string_ref_i8_array_ref_string_ref_1091_e1ee8(
             &raw mut inputs,
             c"<source>".as_ptr() as *const [i8; 9],
             inline_source,

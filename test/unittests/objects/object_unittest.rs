@@ -4571,6 +4571,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
             rt::check!(_cmp, V8_Fatal, c"4 == dict->Capacity()");
             i = i.wrapping_add(1);
         }
+        // 4th element triggers growth.
         while i <= 5 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
                 WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
@@ -4592,6 +4593,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
             rt::check!(_cmp, V8_Fatal, c"8 == dict->Capacity()");
             i = i.wrapping_add(1);
         }
+        // 6th element triggers growth.
         while i <= 11 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
                 WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
@@ -4613,6 +4615,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
             rt::check!(_cmp, V8_Fatal, c"16 == dict->Capacity()");
             i = i.wrapping_add(1);
         }
+        // 12th element triggers growth.
         while i <= 21 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
                 WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
@@ -4634,6 +4637,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
             rt::check!(_cmp, V8_Fatal, c"32 == dict->Capacity()");
             i = i.wrapping_add(1);
         }
+        // 22nd element triggers growth.
         while i <= 43 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
                 WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
@@ -4655,6 +4659,7 @@ impl ObjectWithIsolate_DictionaryGrowth_Test {
             rt::check!(_cmp, V8_Fatal, c"64 == dict->Capacity()");
             i = i.wrapping_add(1);
         }
+        // 44th element triggers growth.
         while i <= 50 {
             dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::Add_Isolate_Handle(
                 WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
@@ -5055,6 +5060,7 @@ pub static TestWithNativeContext_InitialObjects_Test_VTABLE: rt::Const<(
 
 impl TestWithNativeContext_InitialObjects_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        // Initial ArrayIterator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<JSObject, JSObject>(
@@ -5093,6 +5099,7 @@ impl TestWithNativeContext_InitialObjects_Test {
                 }
             }
         }
+        // Initial Array prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<JSObject, JSObject>(
@@ -5131,6 +5138,7 @@ impl TestWithNativeContext_InitialObjects_Test {
                 }
             }
         }
+        // Initial Generator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<JSObject, JSObject>(
@@ -5169,6 +5177,7 @@ impl TestWithNativeContext_InitialObjects_Test {
                 }
             }
         }
+        // Initial Iterator prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<JSObject, JSObject>(
@@ -5207,6 +5216,7 @@ impl TestWithNativeContext_InitialObjects_Test {
                 }
             }
         }
+        // Initial Object prototype.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_4b4fb::<JSObject, JSObject>(
@@ -6779,6 +6789,7 @@ impl ObjectTest_EnumCache_Test {
             ),
             SourceLocation::CurrentIfDebug(),
         );
+        // Check the transition tree.
         let _cmp = base_CmpEQImpl_T_T_424_74a09::<DescriptorArray, DescriptorArray>(
             Map::instance_descriptors(
                 HeapObject::map(a.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
@@ -6823,6 +6834,7 @@ impl ObjectTest_EnumCache_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"b->map()->instance_descriptors() != cc->map()->instance_descriptors()");
+        // Check that the EnumLength is unset.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Map::EnumLength(
                 HeapObject::map(a.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
@@ -6855,6 +6867,7 @@ impl ObjectTest_EnumCache_Test {
             kInvalidEnumCacheSentinel,
         );
         rt::check!(_cmp, V8_Fatal, c"cc->map()->EnumLength() == kInvalidEnumCacheSentinel");
+        // Check that the EnumCache is empty.
         let _cmp = base_CmpEQImpl_T_T_424_74a09::<EnumCache, EnumCache>(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(
@@ -7202,6 +7215,7 @@ impl ObjectTest_EnumCache_Test {
                 .internal_op_deref_const_a21ff(),
         );
         rt::check!(_cmp, V8_Fatal, c"enum_cache != *factory->empty_enum_cache()");
+        // The keys and indices caches are updated.
         let _cmp = base_CmpEQImpl_T_T_424_74a09::<EnumCache, EnumCache>(
             enum_cache,
             previous_enum_cache.internal_op_deref_const_6bcd5(),
@@ -7241,6 +7255,8 @@ impl ObjectTest_EnumCache_Test {
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"enum_cache->indices()->length().value() == 3u");
+        // The enum cache is shared on the descriptor array of maps {a}, {b} and
+        // {c} only.
         let _cmp = base_CmpNEImpl_T_T_425_42c5b::<EnumCache>(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(
@@ -7383,6 +7399,7 @@ impl ObjectTest_EnumCache_Test {
                 .internal_op_deref_const_a21ff(),
         );
         rt::check!(_cmp, V8_Fatal, c"enum_cache != *factory->empty_enum_cache()");
+        // The keys and indices caches are not updated.
         let _cmp = base_CmpEQImpl_T_T_424_74a09::<EnumCache, EnumCache>(
             enum_cache,
             previous_enum_cache.internal_op_deref_const_6bcd5(),
@@ -7412,6 +7429,8 @@ impl ObjectTest_EnumCache_Test {
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"enum_cache->indices()->length().value() == 3u");
+        // The enum cache is shared on the descriptor array of maps {a}, {b} and
+        // {c} only.
         let _cmp = base_CmpNEImpl_T_T_425_42c5b::<EnumCache>(
             DescriptorArray::enum_cache(
                 Map::instance_descriptors(
@@ -9595,6 +9614,7 @@ impl ObjectTest_ConstructorInstanceTypes_Test {
                     rt::check!(_cmp, V8_Fatal, c"instance_type == FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 _ => {
+                    // All the other functions must have the default instance type.
                     rt::check!(
                         IsJSFunction_InstanceType(instance_type),
                         V8_Fatal,
@@ -10272,6 +10292,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
         );
         let str_ = v8_str(ii, c"some boom".as_ptr());
         let length_str = v8_str(ii, c"length".as_ptr());
+        // Various "abc".blah like lookups.
         rt::check!(
             !{
                 rt::local!(t_1, LookupIterator);
@@ -10318,6 +10339,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                 Smi::ToInt(Object::GetProperty(it, false).ToHandleChecked().internal_op_deref_const_2e33d()),
             );
             rt::check!(_cmp, V8_Fatal, c"9 == Smi::ToInt(*Object::GetProperty(&it).ToHandleChecked())");
+            // Try to set property using both throwing and non-throwing modes.
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(
@@ -10347,6 +10369,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                 V8_Fatal,
                 c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
             );
+            // Try to set property using both throwing and non-throwing modes.
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(
@@ -10376,6 +10399,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                 V8_Fatal,
                 c"v8_str(ii, \"o\")->Equals( Cast<String>(*Object::GetProperty(&it).ToHandleChecked()))"
             );
+            // Try to set property using both throwing and non-throwing modes.
             let _cmp = CmpEQImpl_bool_bool(
                 false,
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(
@@ -10390,7 +10414,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
             Isolate::clear_exception(ii);
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 2]>() {
+        while i < rt::len(ObjectTest_LookupIteratorWithStringLookupStartObject_Test_TestBody_non_existent_indices.p()) {
             {
                 // Various operations with indexed properties.
                 rt::local!(it, LookupIterator);
@@ -10409,6 +10433,7 @@ impl ObjectTest_LookupIteratorWithStringLookupStartObject_Test {
                     V8_Fatal,
                     c"IsUndefined(*Object::GetProperty(&it).ToHandleChecked())"
                 );
+                // Try to set property using both throwing and non-throwing modes.
                 let _cmp = CmpEQImpl_bool_bool(
                     false,
                     Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetProperty(

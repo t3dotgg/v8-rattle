@@ -15,8 +15,17 @@ use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::third_party::inspector_protocol::crdtp::span::{SpanEquals_span_const_u8, SpanLessThan_span_const_u8};
 
-// In this variant, the template parameter |T| is a value type and a
-// |default_value| is provided.
+// =============================================================================
+// FindByFirst - Retrieval from a sorted vector that's keyed by span<uint8_t>.
+// =============================================================================
+
+// Given a vector of pairs sorted by the first element of each pair, find
+// the corresponding value given a key to be compared to the first element.
+// Together with std::inplace_merge and pre-sorting or std::sort, this can
+// be used to implement a minimalistic equivalent of Chromium's flat_map.
+
+/// In this variant, the template parameter |T| is a value type and a
+/// |default_value| is provided.
 pub unsafe fn FindByFirst_T<T: Copy>(
     sorted_by_first: *const __Cr_vector_a38e9<
         pair<__Cr_span_af3c9<u8, *const u8>, T>,
@@ -59,8 +68,8 @@ impl<T: Copy> FindByFirst_Lambda_34<T> {
     }
 }
 
-// In this variant, the template parameter |T| is a class or struct that's
-// instantiated in std::unique_ptr, and we return either a T* or a nullptr.
+/// In this variant, the template parameter |T| is a class or struct that's
+/// instantiated in std::unique_ptr, and we return either a T* or a nullptr.
 pub unsafe fn FindByFirst<T: Copy>(
     sorted_by_first: *const __Cr_vector_a38e9<
         pair<__Cr_span_af3c9<u8, *const u8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,

@@ -135,6 +135,7 @@ impl StatisticsExtension {
         >(info) as *mut crate::src::execution::isolate::Isolate;
         let heap = crate::src::execution::isolate::Isolate::heap(isolate);
         if FunctionCallbackInfo::<Value>::Length(info) > 0 {
+            // GC if first argument evaluates to true.
             if Value::IsBoolean(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -349,9 +350,11 @@ impl StatisticsExtension {
                 counter: Counters::number_string_cache_double_misses(counters),
                 name: c"number_string_cache_double_misses".as_ptr(),
             },
-        ];
+        ]; // End counter_list array.
+        // clang-format on
+
         let mut i: usize = 0;
-        while i < size_of::<[i8; 46]>() {
+        while i < rt::len(&raw const counter_list) {
             AddCounter(
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -500,7 +503,7 @@ impl StatisticsExtension {
             },
         ];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 22]>() {
+        while i < rt::len(&raw const numbers) {
             AddNumber(
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },

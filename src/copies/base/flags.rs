@@ -28,7 +28,7 @@ impl Flags_63e2 {
         }
     }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn ctor(this: *mut Self, flags: initializer_list<u8>) {
         *this = Self::base_new_38cc5();
@@ -48,7 +48,7 @@ impl Flags_63e2 {
         }
     }
 
-    // Sets or clears given flag.
+    /// Sets or clears given flag.
     #[inline]
     pub unsafe fn set_IsolateExecutionModeFlag(
         this: *mut Self,
@@ -58,7 +58,7 @@ impl Flags_63e2 {
         Self::set_Flags_63e2_ref(this, &mut Self::new_IsolateExecutionModeFlag(flag), value)
     }
 
-    // Sets or clears given flags.
+    /// Sets or clears given flags.
     #[inline]
     pub unsafe fn set_Flags_63e2_ref(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
         if value {
@@ -96,7 +96,7 @@ impl Flags_63e2 {
         ));
     }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn base_to_u8_const_e224c(this: *const Self) -> u8 {
         __atomic_base_WaitState_0::to_u8(&raw const (*this).mask_ as *const __atomic_base_WaitState_0)

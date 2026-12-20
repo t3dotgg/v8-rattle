@@ -103,7 +103,8 @@ pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32,
 }
 
 impl ExpectationBase {
-    // Constructs an ExpectationBase object.
+    /// source_text is the EXPECT_CALL(...) source that created this Expectation.
+    /// Constructs an ExpectationBase object.
     pub unsafe fn ctor(this: *mut Self, a_file: *const i8, a_line: i32, a_source_text: *const string) {
         (*this).vptr = &raw const ExpectationBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).file_ = a_file;
@@ -124,7 +125,7 @@ impl ExpectationBase {
         Mutex::ctor(&raw mut (*this).mutex_);
     }
 
-    // Destructs an ExpectationBase object.
+    /// Destructs an ExpectationBase object.
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const ExpectationBase_VTABLE.0.0.slots as *const rt::Table;
         Mutex::dtor(&raw mut (*this).mutex_);
@@ -135,14 +136,20 @@ impl ExpectationBase {
         string::__Cr_dtor_8796b(&raw mut (*this).source_text_);
     }
 
-    // Explicitly specifies the cardinality of this expectation.  Used by
-    // the subclasses to implement the .Times() clause.
+    /// Explicitly specifies the cardinality of this expectation.  Used
+    /// by the subclasses to implement the .Times() clause.
+    /// Explicitly specifies the cardinality of this expectation.  Used by
+    /// the subclasses to implement the .Times() clause.
     pub unsafe fn SpecifyCardinality(this: *mut Self, a_cardinality: *const Cardinality) {
         (*this).cardinality_specified_ = true;
         Cardinality::op_assign(&raw mut (*this).cardinality_, *a_cardinality);
     }
 
-    // Retires all pre-requisites of this expectation.
+    // The following group of methods should only be called after the
+    // EXPECT_CALL() statement, and only when g_gmock_mutex is held by
+    // the current thread.
+
+    /// Retires all pre-requisites of this expectation.
     pub unsafe fn RetireAllPreRequisites(this: *mut Self) {
         if Self::is_retired(this) {
             // We can take this short-cut as we never retire an expectation
@@ -173,8 +180,10 @@ impl ExpectationBase {
         }
     }
 
-    // Returns true if and only if all pre-requisites of this expectation
-    // have been satisfied.
+    /// Returns true if and only if all pre-requisites of this expectation are
+    /// satisfied.
+    /// Returns true if and only if all pre-requisites of this expectation
+    /// have been satisfied.
     pub unsafe fn AllPrerequisitesAreSatisfied(this: *const Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         rt::local!(expectations, vector_const_ExpectationBase_ptr);
@@ -202,7 +211,7 @@ impl ExpectationBase {
         true
     }
 
-    // Adds unsatisfied pre-requisites of this expectation to 'result'.
+    /// Adds unsatisfied pre-requisites of this expectation to 'result'.
     pub unsafe fn FindUnsatisfiedPrerequisites(this: *const Self, result: *mut ExpectationSet) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         rt::local!(expectations, vector_const_ExpectationBase_ptr);
@@ -240,8 +249,8 @@ impl ExpectationBase {
         }
     }
 
-    // Describes how many times a function call matching this
-    // expectation has occurred.
+    /// Describes how many times a function call matching this
+    /// expectation has occurred.
     pub unsafe fn DescribeCallCountTo(this: *const Self, os: *mut ostream) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         // Describes how many times the function is expected to be called.
@@ -271,10 +280,10 @@ impl ExpectationBase {
         );
     }
 
-    // Checks the action count (i.e. the number of WillOnce() and
-    // WillRepeatedly() clauses) against the cardinality if this hasn't
-    // been done before.  Prints a warning if there are too many or too
-    // few actions.
+    /// Checks the action count (i.e. the number of WillOnce() and
+    /// WillRepeatedly() clauses) against the cardinality if this hasn't
+    /// been done before.  Prints a warning if there are too many or too
+    /// few actions.
     pub unsafe fn CheckActionCountIfNotDone(this: *const Self) {
         let mut should_check = false;
         {
@@ -304,7 +313,7 @@ impl ExpectationBase {
                     false
                 } else {
                     return;
-                };
+                }; // True if there are too many actions, or false
             rt::local!(ss, stringstream);
             stringstream::ctor(ss);
             let _ss = rt::guard(ss);
@@ -353,11 +362,11 @@ impl ExpectationBase {
                 rt::temp!(t_1, string);
                 stringstream::str__const(t_1.p(), ss);
                 Log(kWarning, t_1.live(), -1);
-            }
+            } // -1 means "don't print stack trace".
         }
     }
 
-    // Implements the .Times() clause.
+    /// Implements the .Times() clause.
     pub unsafe fn UntypedTimes(this: *mut Self, a_cardinality: *const Cardinality) {
         if (*this).last_clause_ == Self::kTimes {
             {
@@ -390,8 +399,8 @@ pub unsafe fn start_g_gmock_implicit_sequence() {
     rt::at_exit!(g_gmock_implicit_sequence.p());
 }
 
-// Reports an uninteresting call (whose description is in msg) in the
-// manner specified by 'reaction'.
+/// Reports an uninteresting call (whose description is in msg) in the
+/// manner specified by 'reaction'.
 pub unsafe fn ReportUninterestingCall(reaction: CallReaction, msg: *const string) {
     // Include a stack trace only if --gmock_verbose=info is specified.
     let stack_frames_to_skip: i32 =
@@ -409,6 +418,7 @@ pub unsafe fn ReportUninterestingCall(reaction: CallReaction, msg: *const string
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), msg, c"\nNOTE: You can safely ignore the above warning unless this call should not happen.  Do not suppress it by adding an EXPECT_CALL() if you don't mean to enforce the call.  See https://github.com/google/googletest/blob/main/docs/gmock_cook_book.md#knowing-when-to-expect-useoncall for details.\n".as_ptr());
             Log(kWarning, t_1.live(), stack_frames_to_skip);
         }
+        // FAIL
         _ => {
             Expect(false, std::ptr::null::<i8>(), -1, msg);
         }
@@ -430,10 +440,10 @@ impl UntypedFunctionMockerBase {
         vector_const_void_ptr::__Cr_dtor_6810b(&raw mut (*this).untyped_on_call_specs_);
     }
 
-    // Sets the mock object this mock method belongs to, and registers
-    // this information in the global mock registry.  Will be called
-    // whenever an EXPECT_CALL() or ON_CALL() is executed on this mock
-    // method.
+    /// Sets the mock object this mock method belongs to, and registers
+    /// this information in the global mock registry.  Will be called
+    /// whenever an EXPECT_CALL() or ON_CALL() is executed on this mock
+    /// method.
     pub unsafe fn RegisterOwner(this: *mut Self, mock_obj: *const rt::c_void) {
         {
             rt::local!(l, GTestMutexLock);
@@ -444,9 +454,12 @@ impl UntypedFunctionMockerBase {
         Mock::Register(mock_obj, this);
     }
 
-    // Sets the mock object this mock method belongs to, and sets the name
-    // of the mock function.  Will be called upon each invocation of this
-    // mock function.
+    /// Sets the mock object this mock method belongs to, and sets the
+    /// name of the mock function.  Will be called upon each invocation
+    /// of this mock function.
+    /// Sets the mock object this mock method belongs to, and sets the name
+    /// of the mock function.  Will be called upon each invocation of this
+    /// mock function.
     pub unsafe fn SetOwnerAndName(this: *mut Self, mock_obj: *const rt::c_void, name: *const i8) {
         // We protect name_ under g_gmock_mutex in case this mock function
         // is called from two threads concurrently.
@@ -457,8 +470,11 @@ impl UntypedFunctionMockerBase {
         (*this).name_ = name;
     }
 
-    // Returns the name of the function being mocked.  Must be called
-    // after RegisterOwner() or SetOwnerAndName() has been called.
+    /// Returns the mock object this mock method belongs to.  Must be
+    /// called after RegisterOwner() or SetOwnerAndName() has been
+    /// called.
+    /// Returns the name of the function being mocked.  Must be called
+    /// after RegisterOwner() or SetOwnerAndName() has been called.
     pub unsafe fn MockObject(this: *const Self) -> *const rt::c_void {
         let mock_obj: *const rt::c_void = {
             // We protect mock_obj_ under g_gmock_mutex in case this mock
@@ -483,8 +499,8 @@ impl UntypedFunctionMockerBase {
         mock_obj
     }
 
-    // Returns the name of this mock method.  Must be called after
-    // SetOwnerAndName() has been called.
+    /// Returns the name of this mock method.  Must be called after
+    /// SetOwnerAndName() has been called.
     pub unsafe fn Name(this: *const Self) -> *const i8 {
         let name: *const i8 = {
             // We protect name_ under g_gmock_mutex in case this mock
@@ -513,8 +529,8 @@ impl UntypedFunctionMockerBase {
         name
     }
 
-    // Returns an Expectation object that references and co-owns exp,
-    // which must be an expectation on this mock function.
+    /// Returns an Expectation object that references and co-owns exp,
+    /// which must be an expectation on this mock function.
     pub unsafe fn GetHandleOf(ret: *mut Expectation, this: *mut Self, exp: *mut ExpectationBase) {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
@@ -541,9 +557,9 @@ impl UntypedFunctionMockerBase {
         Expectation::ctor(ret);
     }
 
-    // Verifies that all expectations on this mock function have been
-    // satisfied.  Reports one or more Google Test non-fatal failures
-    // and returns false if not.
+    /// Verifies that all expectations on this mock function have been
+    /// satisfied.  Reports one or more Google Test non-fatal failures
+    /// and returns false if not.
     pub unsafe fn VerifyAndClearExpectationsLocked(this: *mut Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         let mut expectations_met = true;
@@ -636,19 +652,21 @@ pub unsafe fn intToCallReaction(mock_behavior: i32) -> CallReaction {
     kWarn
 }
 
-// The current state of a mock object.  Such information is needed for
-// detecting leaked mock objects and explicitly verifying a mock's
-// expectations.
+/// The current state of a mock object.  Such information is needed for
+/// detecting leaked mock objects and explicitly verifying a mock's
+/// expectations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockObjectState {
-    // Where in the source file an ON_CALL or EXPECT_CALL is first
-    // invoked on this mock object.
+    /// Where in the source file an ON_CALL or EXPECT_CALL is first
+    /// invoked on this mock object.
     pub first_used_file: *const i8,
     pub first_used_line: i32,
     pub first_used_test_suite: string,
     pub first_used_test: string,
+    /// true if and only if it's OK to leak the object.
     pub leakable: bool,
+    /// All registered methods of the object.
     pub function_mockers: set_UntypedFunctionMockerBase_ptr,
 }
 
@@ -671,10 +689,10 @@ impl MockObjectState {
     }
 }
 
-// A global registry holding the state of all mock objects that are
-// alive.  A mock object is added to this registry the first time
-// Mock::AllowLeak(), ON_CALL(), or EXPECT_CALL() is called on it.  It
-// is removed from the registry in the mock object's destructor.
+/// A global registry holding the state of all mock objects that are
+/// alive.  A mock object is added to this registry the first time
+/// Mock::AllowLeak(), ON_CALL(), or EXPECT_CALL() is called on it.  It
+/// is removed from the registry in the mock object's destructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockObjectRegistry {
@@ -690,10 +708,10 @@ impl MockObjectRegistry {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { map_const_void_ptr_MockObjectState::ctor(&raw mut (*this).states_); }
 
-    // This destructor will be called when a program exits, after all
-    // tests in it have been run.  By then, there should be no mock
-    // object alive.  Therefore we report any living object as test
-    // failure, unless the user explicitly asked us to ignore it.
+    /// This destructor will be called when a program exits, after all
+    /// tests in it have been run.  By then, there should be no mock
+    /// object alive.  Therefore we report any living object as test
+    /// failure, unless the user explicitly asked us to ignore it.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         'body: {
@@ -714,6 +732,7 @@ impl MockObjectRegistry {
                 ),
             ) {
                 'next: {
+                    // The user said it's fine to leak this object.
                     if (*__map_const_iterator::<__tree_const_iterator_1207>::__Cr_op_arrow_const_d574b(&raw const it))
                         .second
                         .leakable
@@ -770,6 +789,8 @@ impl MockObjectRegistry {
                 op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(cout.p(), c"\nERROR: ".as_ptr()), leaked_count), c" leaked mock ".as_ptr()), if leaked_count == 1 { c"object".as_ptr() } else { c"objects".as_ptr() }), c" found at program exit. Expectations on a mock object are verified when the object is destructed. Leaking a mock means that its expectations aren't verified, which is usually a test bug. If you really intend to leak a mock, you can suppress this error using testing::Mock::AllowLeak(mock_object), or you may use a fake or stub instead of a mock.\n".as_ptr());
                 ostream::flush(cout.p());
                 ostream::flush(cerr.p());
+                // We cannot call exit() as it is not reentrant and
+                // may already have been called.
                 _Exit(1);
             }
         }
@@ -780,7 +801,7 @@ impl MockObjectRegistry {
     pub unsafe fn states(this: *mut Self) -> *mut map_const_void_ptr_MockObjectState { &raw mut (*this).states_ }
 }
 
-// Protected by g_gmock_mutex.
+/// Protected by g_gmock_mutex.
 pub static g_mock_object_registry: rt::Global<MockObjectRegistry> = rt::Global::zeroed();
 
 pub unsafe fn start_g_mock_object_registry() {
@@ -788,8 +809,8 @@ pub unsafe fn start_g_mock_object_registry() {
     rt::at_exit!(g_mock_object_registry.p());
 }
 
-// Maps a mock object to the reaction Google Mock should have when an
-// uninteresting method is called.  Protected by g_gmock_mutex.
+/// Maps a mock object to the reaction Google Mock should have when an
+/// uninteresting method is called.  Protected by g_gmock_mutex.
 pub unsafe fn UninterestingCallReactionMap() -> *mut unordered_map_usize_CallReaction {
     if UninterestingCallReactionMap_map_guard.begin() {
         *UninterestingCallReactionMap_map.p() = rt::new_at(
@@ -805,8 +826,8 @@ pub static UninterestingCallReactionMap_map: rt::Global<*mut unordered_map_usize
 
 pub static UninterestingCallReactionMap_map_guard: rt::StaticGuard = rt::StaticGuard::new();
 
-// Sets the reaction Google Mock should have when an uninteresting
-// method of the given mock object is called.
+/// Sets the reaction Google Mock should have when an uninteresting
+/// method of the given mock object is called.
 pub unsafe fn SetReactionOnUninterestingCalls(mock_obj: usize, reaction: CallReaction) {
     rt::local!(l, GTestMutexLock);
     GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -818,20 +839,24 @@ pub unsafe fn SetReactionOnUninterestingCalls(mock_obj: usize, reaction: CallRea
 }
 
 impl Mock {
-    // Tells Google Mock to allow uninteresting calls on the given mock
-    // object.
+    /// Tells Google Mock to allow uninteresting calls on the given mock
+    /// object.
     pub unsafe fn AllowUninterestingCalls(mock_obj: usize) { SetReactionOnUninterestingCalls(mock_obj, kAllow); }
 
-    // Tells Google Mock to warn the user about uninteresting calls on the
-    // given mock object.
+    /// Tells Google Mock to warn the user about uninteresting calls on
+    /// the given mock object.
+    /// Tells Google Mock to warn the user about uninteresting calls on the
+    /// given mock object.
     pub unsafe fn WarnUninterestingCalls(mock_obj: usize) { SetReactionOnUninterestingCalls(mock_obj, kWarn); }
 
-    // Tells Google Mock to fail uninteresting calls on the given mock
-    // object.
+    /// Tells Google Mock to fail uninteresting calls on the given mock
+    /// object.
     pub unsafe fn FailUninterestingCalls(mock_obj: usize) { SetReactionOnUninterestingCalls(mock_obj, kFail); }
 
-    // Tells Google Mock the given mock object is being destroyed and its
-    // entry in the call-reaction table should be removed.
+    /// Tells Google Mock the given mock object is being destroyed and
+    /// its entry in the call-reaction table should be removed.
+    /// Tells Google Mock the given mock object is being destroyed and its
+    /// entry in the call-reaction table should be removed.
     pub unsafe fn UnregisterCallReaction(mock_obj: usize) {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -839,8 +864,8 @@ impl Mock {
         unordered_map_usize_CallReaction::__Cr_erase_usize_ref_6d37f(UninterestingCallReactionMap(), &{ mock_obj });
     }
 
-    // Returns the reaction Google Mock will have on uninteresting calls
-    // made on the given mock object.
+    /// Returns the reaction Google Mock will have on uninteresting calls
+    /// made on the given mock object.
     pub unsafe fn GetReactionOnUninterestingCalls(mock_obj: *const rt::c_void) -> CallReaction {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -856,8 +881,12 @@ impl Mock {
         }
     }
 
-    // Tells Google Mock to ignore mock_obj when checking for leaked mock
-    // objects.
+    // The following public methods can be called concurrently.
+
+    /// Tells Google Mock to ignore mock_obj when checking for leaked
+    /// mock objects.
+    /// Tells Google Mock to ignore mock_obj when checking for leaked mock
+    /// objects.
     pub unsafe fn AllowLeak(mock_obj: *const rt::c_void) {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -869,9 +898,12 @@ impl Mock {
         .leakable = true;
     }
 
-    // Verifies and clears all expectations on the given mock object.  If
-    // the expectations aren't satisfied, generates one or more Google
-    // Test non-fatal failures and returns false.
+    /// Verifies and clears all expectations on the given mock object.
+    /// If the expectations aren't satisfied, generates one or more
+    /// Google Test non-fatal failures and returns false.
+    /// Verifies and clears all expectations on the given mock object.  If
+    /// the expectations aren't satisfied, generates one or more Google
+    /// Test non-fatal failures and returns false.
     pub unsafe fn VerifyAndClearExpectations(mock_obj: *mut rt::c_void) -> bool {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -879,9 +911,9 @@ impl Mock {
         Self::VerifyAndClearExpectationsLocked(mock_obj)
     }
 
-    // Verifies all expectations on the given mock object and clears its
-    // default actions and expectations.  Returns true if and only if the
-    // verification was successful.
+    /// Verifies all expectations on the given mock object and clears its
+    /// default actions and expectations.  Returns true if and only if the
+    /// verification was successful.
     pub unsafe fn VerifyAndClear(mock_obj: *mut rt::c_void) -> bool {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -890,9 +922,12 @@ impl Mock {
         Self::VerifyAndClearExpectationsLocked(mock_obj)
     }
 
-    // Verifies and clears all expectations on the given mock object.  If
-    // the expectations aren't satisfied, generates one or more Google
-    // Test non-fatal failures and returns false.
+    /// Verifies that all expectations on the given mock object have been
+    /// satisfied.  Reports one or more Google Test non-fatal failures
+    /// and returns false if not.
+    /// Verifies and clears all expectations on the given mock object.  If
+    /// the expectations aren't satisfied, generates one or more Google
+    /// Test non-fatal failures and returns false.
     pub unsafe fn VerifyAndClearExpectationsLocked(mock_obj: *mut rt::c_void) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         if map_const_void_ptr_MockObjectState::count_void_ptr_ref(
@@ -935,19 +970,22 @@ impl Mock {
         expectations_met
     }
 
+    /// Returns whether the mock was created as a naggy mock (default)
     pub unsafe fn IsNaggy(mock_obj: *mut rt::c_void) -> bool {
         Self::GetReactionOnUninterestingCalls(mock_obj) == kWarn
     }
 
+    /// Returns whether the mock was created as a nice mock
     pub unsafe fn IsNice(mock_obj: *mut rt::c_void) -> bool {
         Self::GetReactionOnUninterestingCalls(mock_obj) == kAllow
     }
 
+    /// Returns whether the mock was created as a strict mock
     pub unsafe fn IsStrict(mock_obj: *mut rt::c_void) -> bool {
         Self::GetReactionOnUninterestingCalls(mock_obj) == kFail
     }
 
-    // Registers a mock object and a mock method it owns.
+    /// Registers a mock object and a mock method it owns.
     pub unsafe fn Register(mock_obj: *const rt::c_void, mocker: *mut UntypedFunctionMockerBase) {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -962,9 +1000,9 @@ impl Mock {
         );
     }
 
-    // Tells Google Mock where in the source code mock_obj is used in an
-    // ON_CALL or EXPECT_CALL.  In case mock_obj is leaked, this
-    // information helps the user identify which object it is.
+    /// Tells Google Mock where in the source code mock_obj is used in an
+    /// ON_CALL or EXPECT_CALL.  In case mock_obj is leaked, this
+    /// information helps the user identify which object it is.
     pub unsafe fn RegisterUseByOnCallOrExpectCall(mock_obj: *const rt::c_void, file: *const i8, line: i32) {
         rt::local!(l, GTestMutexLock);
         GTestMutexLock::ctor(l, g_gmock_mutex.p());
@@ -984,10 +1022,14 @@ impl Mock {
         }
     }
 
-    // Unregisters a mock method; removes the owning mock object from the
-    // registry when the last mock method associated with it has been
-    // unregistered.  This is called only in the destructor of
-    // FunctionMockerBase.
+    /// Unregisters a mock method; removes the owning mock object from
+    /// the registry when the last mock method associated with it has
+    /// been unregistered.  This is called only in the destructor of
+    /// FunctionMocker.
+    /// Unregisters a mock method; removes the owning mock object from the
+    /// registry when the last mock method associated with it has been
+    /// unregistered.  This is called only in the destructor of
+    /// FunctionMockerBase.
     pub unsafe fn UnregisterLocked(mocker: *mut UntypedFunctionMockerBase) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         let mut it = map_const_void_ptr_MockObjectState::begin::<__tree_node_ae30>(MockObjectRegistry::states(
@@ -1016,7 +1058,7 @@ impl Mock {
         }
     }
 
-    // Clears all ON_CALL()s set on the given mock object.
+    /// Clears all ON_CALL()s set on the given mock object.
     pub unsafe fn ClearDefaultActionsLocked(mock_obj: *mut rt::c_void) {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         if map_const_void_ptr_MockObjectState::count_void_ptr_ref(
@@ -1050,10 +1092,13 @@ impl Mock {
             ((**(this_1 as *const *const UntypedFunctionMockerBase_vtable)).ClearDefaultActionsLocked)(this_1);
             __tree_const_iterator_bcc8::op_inc(&raw mut it);
         }
+        // We don't clear the content of mockers, as they may still be
+        // needed by VerifyAndClearExpectationsLocked().
     }
 }
 
 impl Expectation {
+    /// Constructs a null object that doesn't reference any expectation.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).expectation_base_ = shared_ptr::<ExpectationBase, *mut ExpectationBase>::__Cr_new_2f63b();
     }
@@ -1072,7 +1117,9 @@ impl Expectation {
 }
 
 impl Sequence {
-    // Adds an expectation to a sequence.
+    /// Adds an expectation to this sequence.  The caller must ensure
+    /// that no other thread is accessing this Sequence object.
+    /// Adds an expectation to a sequence.
     pub unsafe fn AddExpectation(this: *const Self, expectation: *const Expectation) {
         if Expectation::op_ne((*this).last_expectation_.op_deref(), expectation) {
             if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<ExpectationBase>(
@@ -1090,7 +1137,7 @@ impl Sequence {
 }
 
 impl InSequence {
-    // Creates the implicit sequence if there isn't one.
+    /// Creates the implicit sequence if there isn't one.
     pub unsafe fn ctor(this: *mut Self) {
         if (*ThreadLocal::<*mut Sequence>::internal_get_const_e4aa4(g_gmock_implicit_sequence.p())).is_null() {
             ThreadLocal::<*mut Sequence>::set(
@@ -1103,8 +1150,8 @@ impl InSequence {
         }
     }
 
-    // Deletes the implicit sequence if it was created by the constructor
-    // of this object.
+    /// Deletes the implicit sequence if it was created by the constructor
+    /// of this object.
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).sequence_created_ {
             let p_1 = *ThreadLocal::<*mut Sequence>::internal_get_const_e4aa4(g_gmock_implicit_sequence.p());

@@ -54,11 +54,17 @@ use crate::third_party::fast_float::src::include::fast_float::parse_number::{
     from_chars_advanced_f64_i8_i8_ptr, from_chars_advanced_f64_u16_u16_ptr,
 };
 
-// The fast double-to-unsigned-int conversion routine does not guarantee
-// rounding towards zero, or any reasonable value if the argument is larger
-// than what fits in an unsigned 32-bit integer.
+// Include the non-inl header before the rest of the headers.
+
+/// The fast double-to-unsigned-int conversion routine does not guarantee
+/// rounding towards zero, or any reasonable value if the argument is larger
+/// than what fits in an unsigned 32-bit integer.
 #[inline]
 pub unsafe fn FastD2UI(mut x: f64) -> u32 {
+    // There is no unsigned version of lrint, so there is no fast path
+    // in this function as there is in FastD2I. Using lrint doesn't work
+    // for values of 2^31 and above.
+
     // Convert "small enough" doubles to uint32_t by fixing the 32
     // least significant non-fractional bits in the low 32 bits of the
     // double, and reading them from there.
@@ -75,10 +81,13 @@ pub unsafe fn FastD2UI(mut x: f64) -> u32 {
         return if negative { (!result).wrapping_add(1) } else { result };
     }
     // Large number (outside uint32 range), Infinity or NaN.
+    // Return integer indefinite.
     0x80000000
 }
 
-// Adopted from https://gist.github.com/rygorous/2156668
+/// This function should match the exact semantics of truncating x to
+/// IEEE 754-2019 binary16 format using roundTiesToEven mode.
+/// Adopted from https://gist.github.com/rygorous/2156668
 #[inline]
 pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
     let mut in_ = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value);
@@ -87,32 +96,40 @@ pub unsafe fn DoubleToFloat16(value: f64) -> u16 {
     in_ ^= sign;
     let mut out: u16 = if in_ >= kFP16InfinityAndNaNInfimum {
         // Result is infinity or NaN.
+        // NaN->qNaN
         if in_ > kFP64Infinity { kFP16qNaN } else { kFP16Infinity }
-    } else if in_ < kFP16DenormalThreshold {
-        // Result is a denormal or zero. Use the magic value and FP addition to
-        // align 10 mantissa bits at the bottom of the float. Depends on FP
-        // addition being round-to-nearest-even.
-        let temp = base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const in_)
-            + base_bit_cast_T_144_2b5b3::<usize, f64>(kFP64To16DenormalMagic_.p());
-        base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const temp).wrapping_sub(kFP64To16DenormalMagic) as u16
     } else {
-        // Remember if the result mantissa will be odd before rounding.
-        let mant_odd = in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) & 1;
-        // Update the exponent and round to nearest even.
-        //
-        // Rounding to nearest even is handled in two parts. First, adding
-        // kFP64To16RebiasExponentAndRound has the effect of rebiasing the
-        // exponent and that if any of the lower 41 bits of the mantissa are set,
-        // the 11th mantissa bit from the front becomes set. Second, adding
-        // mant_odd ensures ties are rounded to even.
-        in_ = in_.wrapping_add(kFP64To16RebiasExponentAndRound);
-        in_ = in_.wrapping_add(mant_odd);
-        in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) as u16
+        // Result is a (de)normalized number or zero.
+
+        if in_ < kFP16DenormalThreshold {
+            // Result is a denormal or zero. Use the magic value and FP addition to
+            // align 10 mantissa bits at the bottom of the float. Depends on FP
+            // addition being round-to-nearest-even.
+            let temp = base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const in_)
+                + base_bit_cast_T_144_2b5b3::<usize, f64>(kFP64To16DenormalMagic_.p());
+            base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const temp).wrapping_sub(kFP64To16DenormalMagic) as u16
+        } else {
+            // Result is not a denormal.
+
+            // Remember if the result mantissa will be odd before rounding.
+            let mant_odd = in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) & 1;
+            // Update the exponent and round to nearest even.
+            //
+            // Rounding to nearest even is handled in two parts. First, adding
+            // kFP64To16RebiasExponentAndRound has the effect of rebiasing the
+            // exponent and that if any of the lower 41 bits of the mantissa are set,
+            // the 11th mantissa bit from the front becomes set. Second, adding
+            // mant_odd ensures ties are rounded to even.
+            in_ = in_.wrapping_add(kFP64To16RebiasExponentAndRound);
+            in_ = in_.wrapping_add(mant_odd);
+            in_.wrapping_shr((kFP64MantissaBits - kFP16MantissaBits) as u32) as u16
+        }
     };
     out |= (sign >> 48) as u16;
     out
 }
 
+/// This function should match the exact semantics of ECMA-262 20.2.2.17.
 #[inline]
 pub unsafe fn DoubleToFloat32(x: f64) -> f32 {
     if x > f32::MAX as f64 {
@@ -137,18 +154,19 @@ pub unsafe fn DoubleToFloat32(x: f64) -> f32 {
     x as f32
 }
 
-// kRoundingThreshold is the maximum double that rounds down to
-// the maximum representable float. Its mantissa bits are:
-// 1111111111111111111111101111111111111111111111111111
-// [<--- float range --->]
-// Note the zero-bit right after the float mantissa range, which
-// determines the rounding-down.
+/// kRoundingThreshold is the maximum double that rounds down to
+/// the maximum representable float. Its mantissa bits are:
+/// 1111111111111111111111101111111111111111111111111111
+/// [<--- float range --->]
+/// Note the zero-bit right after the float mantissa range, which
+/// determines the rounding-down.
 pub const DoubleToFloat32_kRoundingThreshold_115: f64 = 3.4028235677973362e+38;
 
-// Same as above, mirrored to negative numbers.
+/// Same as above, mirrored to negative numbers.
 pub const DoubleToFloat32_kRoundingThreshold_121: f64 = -3.4028235677973362e+38;
 
-// https://tc39.es/ecma262/#sec-tointegerorinfinity
+/// This function should match the exact semantics of ECMA-262 9.4.
+/// https://tc39.es/ecma262/#sec-tointegerorinfinity
 #[inline]
 pub unsafe fn DoubleToInteger(x: f64) -> f64 {
     // ToIntegerOrInfinity normalizes -0 to +0. Special case 0 for performance.
@@ -162,7 +180,8 @@ pub unsafe fn DoubleToInteger(x: f64) -> f64 {
     (if x > 0.0 { rt::math::floor(x) } else { rt::math::ceil(x) }) + 0.0
 }
 
-// Implements most of https://tc39.es/ecma262/#sec-toint32.
+/// This function should match the exact semantics of ECMA-262 9.5.
+/// Implements most of https://tc39.es/ecma262/#sec-toint32.
 #[inline]
 pub unsafe fn DoubleToInt32(x: f64) -> i32 {
     if isfinite_f64(x) && x <= 2147483647.0 && x >= (-2147483647i32).wrapping_sub(1) as f64 {
@@ -188,9 +207,9 @@ pub unsafe fn DoubleToInt32(x: f64) -> i32 {
     d.Sign().wrapping_mul(bits as i32)
 }
 
-// Implements https://heycam.github.io/webidl/#abstract-opdef-converttoint for
-// the general case (step 1 and steps 8 to 12). Support for Clamp and
-// EnforceRange will come in the future.
+/// Implements https://heycam.github.io/webidl/#abstract-opdef-converttoint for
+/// the general case (step 1 and steps 8 to 12). Support for Clamp and
+/// EnforceRange will come in the future.
 #[inline]
 pub unsafe fn DoubleToWebIDLInt64(x: f64) -> isize {
     if isfinite_f64(x) && x <= kMaxSafeInteger && x >= kMinSafeInteger {
@@ -221,6 +240,8 @@ pub unsafe fn DoubleToWebIDLInt64(x: f64) -> isize {
 #[inline]
 pub unsafe fn DoubleToWebIDLUint64(x: f64) -> usize { DoubleToWebIDLInt64(x) as usize }
 
+/// Returns true if value can be converted to a SMI, and returns the resulting
+/// integer value of the SMI in |smi_int_value|.
 #[inline]
 pub unsafe fn DoubleToSmiInteger(value: f64, smi_int_value: *mut i32) -> bool {
     if !IsSmiDouble(value) {
@@ -238,16 +259,27 @@ pub unsafe fn IsSmiDouble(value: f64) -> bool {
         && value == FastI2D(FastD2I(value))
 }
 
+/// Integer32 is an integer that can be represented as a signed 32-bit
+/// integer. It has to be in the range [-2^31, 2^31 - 1].
+/// We also have to check for negative 0 as it is not an Integer32.
 #[inline]
 pub unsafe fn IsInt32Double(value: f64) -> bool {
     value >= kMinInt as f64 && value <= kMaxInt as f64 && !IsMinusZero(value) && value == FastI2D(FastD2I(value))
 }
 
+/// UInteger32 is an integer that can be represented as an unsigned 32-bit
+/// integer. It has to be in the range [0, 2^32 - 1].
+/// We also have to check for negative 0 as it is not a UInteger32.
 #[inline]
 pub unsafe fn IsUint32Double(value: f64) -> bool {
     !IsMinusZero(value) && value >= 0.0 && value <= kMaxUInt32 as f64 && value == FastUI2D(FastD2UI(value))
 }
 
+/// Tries to convert |value| to a uint32, setting the result in |uint32_value|.
+/// If the output does not compare equal to the input, returns false and the
+/// value in |uint32_value| is left unspecified.
+/// Used for conversions such as in ECMA-262 15.4.2.2, which check "ToUint32(len)
+/// is equal to len".
 #[inline]
 pub unsafe fn DoubleToUint32IfEqualToSelf(value: f64, uint32_value: *mut u32) -> bool {
     let k2Pow52: f64 = 4503599627370496.0;
@@ -257,6 +289,18 @@ pub unsafe fn DoubleToUint32IfEqualToSelf(value: f64, uint32_value: *mut u32) ->
     // bits of the exponent, by effectively setting the (implicit) top bit of the
     // significand. Note that this addition also normalises 0.0 and -0.0.
     let shifted_value = value + k2Pow52;
+    // At this point, a valid uint32 valued double will be represented as:
+    //
+    // sign = 0
+    // exponent = 52
+    // significand = 1. 00...00 <value>
+    //       implicit^          ^^^^^^^ 32 bits
+    //                  ^^^^^^^^^^^^^^^ 52 bits
+    //
+    // Therefore, we can first check the top 32 bits to make sure that the sign,
+    // exponent and remaining significand bits are valid, and only then check the
+    // value in the bottom 32 bits.
+
     let result = base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const shifted_value);
     if result >> 32 == kValidTopBits as usize {
         *uint32_value = (result & kBottomBitMask) as u32;
@@ -287,6 +331,7 @@ pub unsafe fn NumberToUint32(number: Tagged_Object) -> u32 {
     ))
 }
 
+/// Convert from Number object to C integer.
 #[inline]
 pub unsafe fn PositiveNumberToUint32(number: Tagged_Object) -> u32 {
     if IsSmi_Tagged_Object(number) {
@@ -393,6 +438,7 @@ pub unsafe fn TryNumberToSize(number: Tagged_Object, result: *mut usize) -> bool
     }
 }
 
+/// Converts a number into size_t.
 #[inline]
 pub unsafe fn NumberToSize(number: Tagged_Object) -> usize {
     let mut result: usize = 0;
@@ -401,8 +447,15 @@ pub unsafe fn NumberToSize(number: Tagged_Object) -> usize {
     result
 }
 
+/// This function should match the exact semantics of ECMA-262 9.6.
 #[inline]
 pub unsafe fn DoubleToUint32(x: f64) -> u32 { DoubleToInt32(x) as u32 }
+
+// STLPort doesn't import fpclassify into the std namespace.
+
+// SignificandToChars and its helpers are heavily inspired by
+// dragonbox::to_chars.
+// See //third_party/dragonbox/src/source/dragonbox_to_chars.cc
 
 pub static kRadix100Table: rt::Const<[i8; 200]> = rt::Const::new(rt::chars(b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"));
 
@@ -416,7 +469,7 @@ pub unsafe fn Convert2Digits(n: u8, buffer: *mut i8) {
     );
 }
 
-// Returns count of digits written.
+/// Returns count of digits written.
 pub unsafe fn ConvertHeadDigits(n: u8, buffer: *mut i8) -> u8 {
     let digit_count = 1i32.wrapping_add((n >= 10) as i32) as u8;
     MemCopy(
@@ -443,7 +496,7 @@ pub unsafe fn Convert8Digits(n: u32, buffer: *mut i8) {
 
 pub const Convert8Digits_kUint32Mask: u32 = kMaxUInt32;
 
-// Returns count of digits written.
+/// Returns count of digits written.
 pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
     if n >= 100_000_000 {
         // 9 digits.
@@ -512,7 +565,7 @@ pub unsafe fn ConvertUpTo9Digits(n: u32, mut buffer: *mut i8) -> u8 {
 
 pub const ConvertUpTo9Digits_kUint32Mask: u32 = kMaxUInt32;
 
-// Returns count of digits written.
+/// Returns count of digits written.
 pub unsafe fn SignificandToChars(n: usize, buffer: *mut i8) -> u8 {
     if n >= 100_000_000 {
         // If we have at least 9 digits, split into 2 blocks. The second one always
@@ -527,10 +580,10 @@ pub unsafe fn SignificandToChars(n: usize, buffer: *mut i8) -> u8 {
     }
 }
 
-// Helper class for building result strings in a character buffer. The
-// purpose of the class is to use safe operations that checks the
-// buffer bounds on all operations in debug mode.
-// This simple base class does not allow formatted output.
+/// Helper class for building result strings in a character buffer. The
+/// purpose of the class is to use safe operations that checks the
+/// buffer bounds on all operations in debug mode.
+/// This simple base class does not allow formatted output.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimpleStringBuilder {
@@ -556,12 +609,15 @@ impl SimpleStringBuilder {
         }
     }
 
-    // Get the current position in the builder.
+    /// Get the current position in the builder.
     #[inline]
     pub unsafe fn position(this: *const Self) -> usize {
         rt::ptr_diff((*this).cursor_, (*this).buffer_.begin()) as usize
     }
 
+    /// Add a single character to the builder. It is not allowed to add
+    /// 0-characters; use the Finalize() method to terminate the string
+    /// instead.
     #[inline(always)]
     pub unsafe fn AddCharacter(this: *mut Self, c: i8) {
         let v_1 = (*this).cursor_;
@@ -569,26 +625,33 @@ impl SimpleStringBuilder {
         *v_1 = c;
     }
 
+    /// Add an entire string to the builder. 'len' must be equal to strlen().
     #[inline(always)]
     pub unsafe fn AddString(this: *mut Self, s: *const i8, len: usize) { Self::AddSubstring(this, s, len); }
 
-    // Add a string literal to the builder.
+    /// Add a string literal to the builder.
     #[inline(always)]
     pub unsafe fn AddStringLiteral_3(this: *mut Self, s: *const [i8; 3]) {
         Self::AddSubstring(this, s as *const i8, 3 - 1);
     }
 
+    /// Add the first 'n' characters of the given 0-terminated string 's' to the
+    /// builder. The input string must have enough characters.
     #[inline(always)]
     pub unsafe fn AddSubstring(this: *mut Self, s: *const i8, n: usize) {
         MemCopy((*this).cursor_ as *mut rt::c_void, s as *const rt::c_void, n.wrapping_mul(kCharSize as usize));
         (*this).cursor_ = (*this).cursor_.add(n);
     }
 
+    /// Add character padding to the builder. If count is non-positive,
+    /// nothing is added to the builder.
     #[inline(always)]
     pub unsafe fn AddPadding(this: *mut Self, c: i8, count: i32) {
         (*this).cursor_ = fill_n::<i8>((*this).cursor_, count, &raw const c);
     }
 
+    /// Add the decimal representation of the value. The value is expected to be
+    /// a positive integer with at most 3 digits.
     #[inline(always)]
     pub unsafe fn AddExponent(this: *mut Self, value: i32) {
         if value >= 100 {
@@ -607,8 +670,8 @@ impl SimpleStringBuilder {
         }
     }
 
-    // Finalize the string by, checking that there is no null-character in the
-    // content. Returns a pointer one past the last character.
+    /// Finalize the string by, checking that there is no null-character in the
+    /// content. Returns a pointer one past the last character.
     #[inline]
     pub unsafe fn Finalize(this: *mut Self) -> *mut i8 {
         let ret_ = (*this).cursor_;
@@ -659,8 +722,8 @@ pub unsafe fn SubStringEquals_u16(current: *mut *const u16, end: *const u16, mut
     true
 }
 
-// Returns true if a nonspace character has been found and false if the
-// end was been reached before finding a nonspace character.
+/// Returns true if a nonspace character has been found and false if the
+/// end was been reached before finding a nonspace character.
 #[inline]
 pub unsafe fn AdvanceToNonspace_u8(current: *mut *const u8, end: *const u8) -> bool {
     while *current != end {
@@ -683,8 +746,8 @@ pub unsafe fn AdvanceToNonspace_u16(current: *mut *const u16, end: *const u16) -
     false
 }
 
-// Parsing integers with radix 2, 4, 8, 16, 32. Assumes current != end.
-pub unsafe fn InternalStringToIntDouble<const radix_log_2: i32>(
+/// Parsing integers with radix 2, 4, 8, 16, 32. Assumes current != end.
+pub unsafe fn InternalStringToIntDouble<const RADIX_LOG_2: i32>(
     start: *const u8,
     end: *const u8,
     negative: bool,
@@ -700,10 +763,10 @@ pub unsafe fn InternalStringToIntDouble<const radix_log_2: i32>(
     }
     let mut number: isize = 0;
     let mut exponent: i32 = 0;
-    let radix: i32 = 1 << radix_log_2;
-    let lim_0 = b'0' as i32 + if 1i32 << radix_log_2 < 10 { 1 << radix_log_2 } else { 10 };
-    let lim_a = b'a' as i32 + ((1 << radix_log_2) - 10);
-    let lim_A = b'A' as i32 + ((1 << radix_log_2) - 10);
+    let radix: i32 = 1 << RADIX_LOG_2;
+    let lim_0 = b'0' as i32 + if 1i32 << RADIX_LOG_2 < 10 { 1 << RADIX_LOG_2 } else { 10 };
+    let lim_a = b'a' as i32 + ((1 << RADIX_LOG_2) - 10);
+    let lim_A = b'A' as i32 + ((1 << RADIX_LOG_2) - 10);
     loop {
         let digit: i32 = if *current >= b'0' && (*current as i32) < lim_0 {
             (*current as i8 as i32).wrapping_sub(b'0' as i32)
@@ -745,7 +808,7 @@ pub unsafe fn InternalStringToIntDouble<const radix_log_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0';
                 if exponent <= kMaxExponent {
-                    exponent = exponent.wrapping_add(radix_log_2);
+                    exponent = exponent.wrapping_add(RADIX_LOG_2);
                 }
             }
             if !allow_trailing_junk && AdvanceToNonspace_u8(&raw mut current, end) {
@@ -753,12 +816,12 @@ pub unsafe fn InternalStringToIntDouble<const radix_log_2: i32>(
             }
             let middle_value: i32 = 1i32.wrapping_shl(overflow_bits_count.wrapping_sub(1) as u32);
             if dropped_bits > middle_value {
-                number = number.wrapping_add(1);
+                number = number.wrapping_add(1); // Rounding up.
             } else if dropped_bits == middle_value {
                 // Rounding to even to consistency with decimals: half-way case rounds
                 // up if significant part is odd and down otherwise.
                 if (number & 1) != 0 || !zero_tail {
-                    number = number.wrapping_add(1);
+                    number = number.wrapping_add(1); // Rounding up.
                 }
             }
             // Rounding up may cause overflow.
@@ -785,7 +848,7 @@ pub unsafe fn InternalStringToIntDouble<const radix_log_2: i32>(
     rt::math::ldexp(if negative { number.wrapping_neg() } else { number } as f64, exponent)
 }
 
-pub unsafe fn InternalStringToIntDouble_u16_ptr<const radix_log_2: i32>(
+pub unsafe fn InternalStringToIntDouble_u16_ptr<const RADIX_LOG_2: i32>(
     start: *const u16,
     end: *const u16,
     negative: bool,
@@ -801,10 +864,10 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const radix_log_2: i32>(
     }
     let mut number: isize = 0;
     let mut exponent: i32 = 0;
-    let radix: i32 = 1 << radix_log_2;
-    let lim_0 = b'0' as i32 + if 1i32 << radix_log_2 < 10 { 1 << radix_log_2 } else { 10 };
-    let lim_a = b'a' as i32 + ((1 << radix_log_2) - 10);
-    let lim_A = b'A' as i32 + ((1 << radix_log_2) - 10);
+    let radix: i32 = 1 << RADIX_LOG_2;
+    let lim_0 = b'0' as i32 + if 1i32 << RADIX_LOG_2 < 10 { 1 << RADIX_LOG_2 } else { 10 };
+    let lim_a = b'a' as i32 + ((1 << RADIX_LOG_2) - 10);
+    let lim_A = b'A' as i32 + ((1 << RADIX_LOG_2) - 10);
     loop {
         let digit: i32 = if *current >= b'0' as u16 && (*current as i32) < lim_0 {
             (*current as i8 as i32).wrapping_sub(b'0' as i32)
@@ -846,7 +909,7 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const radix_log_2: i32>(
                 }
                 zero_tail = zero_tail && *current == b'0' as u16;
                 if exponent <= kMaxExponent {
-                    exponent = exponent.wrapping_add(radix_log_2);
+                    exponent = exponent.wrapping_add(RADIX_LOG_2);
                 }
             }
             if !allow_trailing_junk && AdvanceToNonspace_u16(&raw mut current, end) {
@@ -854,12 +917,12 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const radix_log_2: i32>(
             }
             let middle_value: i32 = 1i32.wrapping_shl(overflow_bits_count.wrapping_sub(1) as u32);
             if dropped_bits > middle_value {
-                number = number.wrapping_add(1);
+                number = number.wrapping_add(1); // Rounding up.
             } else if dropped_bits == middle_value {
                 // Rounding to even to consistency with decimals: half-way case rounds
                 // up if significant part is odd and down otherwise.
                 if (number & 1) != 0 || !zero_tail {
-                    number = number.wrapping_add(1);
+                    number = number.wrapping_add(1); // Rounding up.
                 }
             }
             // Rounding up may cause overflow.
@@ -886,7 +949,7 @@ pub unsafe fn InternalStringToIntDouble_u16_ptr<const radix_log_2: i32>(
     rt::math::ldexp(if negative { number.wrapping_neg() } else { number } as f64, exponent)
 }
 
-// Subclasses of StringToIntHelper get access to internal state:
+/// Subclasses of StringToIntHelper get access to internal state:
 pub type State = i32;
 pub mod state {
     pub const kRunning: i32 = 0;
@@ -904,9 +967,9 @@ pub mod sign {
     pub const kNone: i32 = 2;
 }
 
-// ES6 18.2.5 parseInt(string, radix) (with NumberParseIntHelper subclass);
-// and BigInt parsing cases from https://tc39.es/proposal-bigint/
-// (with StringToBigIntHelper subclass).
+/// ES6 18.2.5 parseInt(string, radix) (with NumberParseIntHelper subclass);
+/// and BigInt parsing cases from https://tc39.es/proposal-bigint/
+/// (with StringToBigIntHelper subclass).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringToIntHelper_vtable {
@@ -965,7 +1028,7 @@ impl StringToIntHelper {
         (*this).state_ = state::kRunning;
     }
 
-    // Used for the NumberParseInt operation
+    /// Used for the NumberParseInt operation
     #[inline]
     pub unsafe fn new_i32(subject: *const u8, radix: i32, length: usize) -> Self {
         Self {
@@ -1002,7 +1065,7 @@ impl StringToIntHelper {
         }
     }
 
-    // Used for the StringToBigInt operation.
+    /// Used for the StringToBigInt operation.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, subject: DirectHandle<String_>) {
         (*this).vptr = &raw const StringToIntHelper_VTABLE.0.0.slots as *const rt::Table;
@@ -1019,8 +1082,8 @@ impl StringToIntHelper {
         (*this).state_ = state::kRunning;
     }
 
-    // Used for parsing BigInt literals, where the input is a Zone-allocated
-    // buffer of one-byte digits, along with an optional radix prefix.
+    /// Used for parsing BigInt literals, where the input is a Zone-allocated
+    /// buffer of one-byte digits, along with an optional radix prefix.
     #[inline]
     pub unsafe fn new(subject: *const u8, length: usize) -> Self {
         Self {
@@ -1042,8 +1105,8 @@ impl StringToIntHelper {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Subclass constructors should call these for configuration before calling
-    // ParseInt().
+    /// Subclass constructors should call these for configuration before calling
+    /// ParseInt().
     #[inline]
     pub unsafe fn set_allow_binary_and_octal_prefixes(this: *mut Self) {
         (*this).allow_binary_and_octal_prefixes_ = true;
@@ -1123,6 +1186,7 @@ impl StringToIntHelper {
     #[inline]
     pub unsafe fn set_state(this: *mut Self, state: State) { (*this).state_ = state; }
 
+    /// Subclasses must call this to do all the work.
     pub unsafe fn ParseInt(this: *mut Self) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         if Self::IsOneByte(this) {
@@ -1527,10 +1591,10 @@ impl NumberParseIntHelper {
     }
 }
 
-// Use '0' as the decimal point so that after scanning the integer digits,
-// fast_float never matches a fractional part (since the integer loop stops
-// at a non-digit, which cannot be '0'), while chars_format::fixed disables
-// exponent parsing.
+/// Use '0' as the decimal point so that after scanning the integer digits,
+/// fast_float never matches a fractional part (since the integer loop stops
+/// at a non-digit, which cannot be '0'), while chars_format::fixed disables
+/// exponent parsing.
 pub const NumberParseIntHelper_HandleBaseTenCase_u16_kOptions: parse_options_t<u16> =
     parse_options_t::<u16> { format: 20, decimal_point: b'0' as u16, base: 10 };
 
@@ -1539,6 +1603,11 @@ pub const NumberParseIntHelper_HandleBaseTenCase_u8_kOptions: parse_options_t<i8
 
 impl NumberParseIntHelper {
     pub unsafe fn HandleGenericCase_u8(this: *mut Self, mut current: *const u8, end: *const u8) {
+        // The following code causes accumulating rounding error for numbers greater
+        // than ~2^56. It's explicitly allowed in the spec: "if R is not 2, 4, 8, 10,
+        // 16, or 32, then mathInt may be an implementation-dependent approximation to
+        // the mathematical integer value" (15.1.2.2).
+
         let lim_0 = (b'0' as i32).wrapping_add(if StringToIntHelper::radix(this as *mut StringToIntHelper) < 10 {
             StringToIntHelper::radix(this as *mut StringToIntHelper)
         } else {
@@ -1548,6 +1617,10 @@ impl NumberParseIntHelper {
             (b'a' as i32).wrapping_add(StringToIntHelper::radix(this as *mut StringToIntHelper).wrapping_sub(10));
         let lim_A =
             (b'A' as i32).wrapping_add(StringToIntHelper::radix(this as *mut StringToIntHelper).wrapping_sub(10));
+        // NOTE: The code for computing the value may seem a bit complex at
+        // first glance. It is structured to use 32-bit multiply-and-add
+        // loops as long as possible to avoid losing precision.
+
         let mut done = false;
         loop {
             // Parse the longest part of the string starting at {current}
@@ -1599,6 +1672,11 @@ impl NumberParseIntHelper {
     }
 
     pub unsafe fn HandleGenericCase_u16(this: *mut Self, mut current: *const u16, end: *const u16) {
+        // The following code causes accumulating rounding error for numbers greater
+        // than ~2^56. It's explicitly allowed in the spec: "if R is not 2, 4, 8, 10,
+        // 16, or 32, then mathInt may be an implementation-dependent approximation to
+        // the mathematical integer value" (15.1.2.2).
+
         let lim_0 = (b'0' as i32).wrapping_add(if StringToIntHelper::radix(this as *mut StringToIntHelper) < 10 {
             StringToIntHelper::radix(this as *mut StringToIntHelper)
         } else {
@@ -1608,6 +1686,10 @@ impl NumberParseIntHelper {
             (b'a' as i32).wrapping_add(StringToIntHelper::radix(this as *mut StringToIntHelper).wrapping_sub(10));
         let lim_A =
             (b'A' as i32).wrapping_add(StringToIntHelper::radix(this as *mut StringToIntHelper).wrapping_sub(10));
+        // NOTE: The code for computing the value may seem a bit complex at
+        // first glance. It is structured to use 32-bit multiply-and-add
+        // loops as long as possible to avoid losing precision.
+
         let mut done = false;
         loop {
             // Parse the longest part of the string starting at {current}
@@ -1659,7 +1741,7 @@ impl NumberParseIntHelper {
     }
 }
 
-// Converts a string to a double value.
+/// Converts a string to a double value.
 pub unsafe fn InternalStringToDouble_u8(
     mut current: *const u8,
     end: *const u8,
@@ -1691,18 +1773,21 @@ pub unsafe fn InternalStringToDouble_u8(
             if *prefixed == b'x' || *prefixed == b'X' {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0x".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble::<4>(prefixed, end, false, false);
             } else if *prefixed == b'o' || *prefixed == b'O' {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0o".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble::<3>(prefixed, end, false, false);
             } else if *prefixed == b'b' || *prefixed == b'B' {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0b".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble::<1>(prefixed, end, false, false);
@@ -1729,6 +1814,7 @@ pub unsafe fn InternalStringToDouble_u8(
         }
         return value;
     }
+    // Failed to parse any number -- handle ±Infinity before giving up.
     let on_1 = *current;
     match on_1 {
         b'+' | 73 => {
@@ -1801,18 +1887,21 @@ pub unsafe fn InternalStringToDouble_u16(
             if *prefixed == b'x' as u16 || *prefixed == b'X' as u16 {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0x".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble_u16_ptr::<4>(prefixed, end, false, false);
             } else if *prefixed == b'o' as u16 || *prefixed == b'O' as u16 {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0o".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble_u16_ptr::<3>(prefixed, end, false, false);
             } else if *prefixed == b'b' as u16 || *prefixed == b'B' as u16 {
                 prefixed = prefixed.add(1);
                 if prefixed == end {
+                    // "0b".
                     return JunkStringValue();
                 }
                 return InternalStringToIntDouble_u16_ptr::<1>(prefixed, end, false, false);
@@ -1839,6 +1928,7 @@ pub unsafe fn InternalStringToDouble_u16(
         }
         return value;
     }
+    // Failed to parse any number -- handle ±Infinity before giving up.
     let on_1 = *current;
     match on_1 {
         43 /* '+' */ | 73 => {
@@ -1888,6 +1978,7 @@ pub const InternalStringToDouble_u8_kOptions: parse_options_t<i8> =
 
 pub static InternalStringToDouble_kInfinityString: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"Infinity"));
 
+/// This version expects a zero-terminated character array.
 pub unsafe fn StringToDouble(str_: *const i8, flags: ConversionFlag, empty_string_val: f64) -> f64 {
     // We use {base::OneByteVector} instead of {std::string_view} to avoid
     // instantiating the InternalStringToDouble() template for {const char*} as
@@ -1895,6 +1986,7 @@ pub unsafe fn StringToDouble(str_: *const i8, flags: ConversionFlag, empty_strin
     StringToDouble_Vector_const_u8(OneByteVector(str_), flags, empty_string_val)
 }
 
+/// Converts a string into a double value according to ECMA-262 9.3.1
 pub unsafe fn StringToDouble_Vector_const_u8(
     str_: base_Vector_d161b<u8>,
     flags: ConversionFlag,
@@ -1911,18 +2003,27 @@ pub unsafe fn StringToDouble_Vector_const_u16(
     InternalStringToDouble_u16(str_.begin(), str_.end(), flags, empty_string_val)
 }
 
+/// Converts a binary string (of the form `0b[0-1]*`) into a double value
+/// according to https://tc39.es/ecma262/#sec-numericvalue
 pub unsafe fn BinaryStringToDouble(str_: base_Vector_d161b<u8>) -> f64 {
     InternalStringToIntDouble::<1>(str_.begin().add(2), str_.end(), false, false)
 }
 
+/// Converts an octal string (of the form `0o[0-8]*`) into a double value
+/// according to https://tc39.es/ecma262/#sec-numericvalue
 pub unsafe fn OctalStringToDouble(str_: base_Vector_d161b<u8>) -> f64 {
     InternalStringToIntDouble::<3>(str_.begin().add(2), str_.end(), false, false)
 }
 
+/// Converts a hex string (of the form `0x[0-9a-f]*`) into a double value
+/// according to https://tc39.es/ecma262/#sec-numericvalue
 pub unsafe fn HexStringToDouble(str_: base_Vector_d161b<u8>) -> f64 {
     InternalStringToIntDouble::<4>(str_.begin().add(2), str_.end(), false, false)
 }
 
+/// Converts an implicit octal string (a.k.a. LegacyOctalIntegerLiteral, of the
+/// form `0[0-7]*`) into a double value according to
+/// https://tc39.es/ecma262/#sec-numericvalue
 pub unsafe fn ImplicitOctalStringToDouble(str_: base_Vector_d161b<u8>) -> f64 {
     InternalStringToIntDouble::<3>(str_.begin(), str_.end(), false, false)
 }
@@ -1980,7 +2081,7 @@ impl StringToBigIntHelper<Isolate> {
         StringToIntHelper::dtor(this as *mut StringToIntHelper);
     }
 
-    // Used for StringToBigInt operation (BigInt constructor and == operator).
+    /// Used for StringToBigInt operation (BigInt constructor and == operator).
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: DirectHandle<String_>) {
         StringToIntHelper::ctor(this as *mut StringToIntHelper, string);
@@ -1993,8 +2094,8 @@ impl StringToBigIntHelper<Isolate> {
         StringToIntHelper::set_disallow_trailing_junk(this as *mut StringToIntHelper);
     }
 
-    // Used for parsing BigInt literals, where the input is a buffer of
-    // one-byte ASCII digits, along with an optional radix prefix.
+    /// Used for parsing BigInt literals, where the input is a buffer of
+    /// one-byte ASCII digits, along with an optional radix prefix.
     #[inline]
     pub unsafe fn ctor_u8_ptr(this: *mut Self, isolate: *mut Isolate, string: *const u8, length: usize) {
         *(this as *mut StringToIntHelper) = StringToIntHelper::new(string, length);
@@ -2147,8 +2248,8 @@ impl StringToBigIntHelper<LocalIsolate> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Used for converting BigInt literals. The scanner has already checked
-    // that the literal is valid and not too big, so this always succeeds.
+    /// Used for converting BigInt literals. The scanner has already checked
+    /// that the literal is valid and not too big, so this always succeeds.
     #[inline]
     pub unsafe fn DecimalString(this: *mut Self, processor: *mut Processor) -> pair_SandboxChars_u32 {
         StringToIntHelper::ParseInt(this as *mut StringToIntHelper);
@@ -2259,6 +2360,8 @@ impl<IsolateT: Copy> StringToBigIntHelper<IsolateT> {
     }
 }
 
+/// This follows https://tc39.es/proposal-bigint/#sec-string-to-bigint
+/// semantics: "" => 0n.
 pub unsafe fn StringToBigInt(isolate: *mut Isolate, mut string: DirectHandle<String_>) -> MaybeHandle<BigInt> {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
     rt::local!(helper, StringToBigIntHelper<Isolate>);
@@ -2267,6 +2370,11 @@ pub unsafe fn StringToBigInt(isolate: *mut Isolate, mut string: DirectHandle<Str
     StringToBigIntHelper::<Isolate>::internal_GetResult_39d4b(helper)
 }
 
+/// This version expects a zero-terminated character array. Radix will
+/// be inferred from string prefix (case-insensitive):
+///   0x -> hex
+///   0o -> octal
+///   0b -> binary
 pub unsafe fn BigIntLiteral_Isolate(isolate: *mut Isolate, string: *const i8) -> MaybeHandle<BigInt> {
     Processor::ResetInterruptCheckBudget(Isolate::bigint_processor(isolate));
     rt::local!(helper, StringToBigIntHelper<Isolate>);
@@ -2414,6 +2522,7 @@ pub unsafe fn IntToStringView(mut n: i32, buffer: base_Vector_02473<i8>) -> basi
     basic_string_view::<i8, char_traits_i8>::new_i8_ptr_i8_ptr_340(buffer.begin().add(i), buffer.end())
 }
 
+/// Additional number to string conversions for the number type.
 pub unsafe fn DoubleToFixedStringView(
     value: f64,
     f: i32,
@@ -2540,6 +2649,7 @@ pub unsafe fn DoubleToExponentialStringView(
     mut f: i32,
     buffer: base_Vector_02473<i8>,
 ) -> basic_string_view<i8, char_traits_i8> {
+    // f might be -1 to signal that f was undefined in JavaScript.
     let mut negative = false;
     if value < 0.0 {
         value = -value;
@@ -2551,6 +2661,8 @@ pub unsafe fn DoubleToExponentialStringView(
     // f corresponds to the digits after the point. There is always one digit
     // before the point. The number of requested_digits equals hence f + 1.
     // And we have to add one character for the null-terminator.
+    // Make sure that the buffer is big enough, even if we fall back to the
+    // shortest representation (which happens when f equals -1).
     rt::local!(decimal_rep, [i8; (kMaxFractionDigits + 1 + 1) as usize]);
     let mut decimal_rep_length: i32 = 0;
     if f == -1 {
@@ -2668,6 +2780,9 @@ pub unsafe fn DoubleToRadixStringView(
     radix: i32,
     buffer: base_Vector_02473<i8>,
 ) -> basic_string_view<i8, char_traits_i8> {
+    // We don't expect to see zero here (callers should handle it).
+    // Certain invalid inputs will cause this function to corrupt memory (write
+    // out-of-bounds of the given buffer), so defend against that with CHECKs.
     rt::check!(radix >= 2 && radix <= 36, V8_Fatal, c"radix >= 2 && radix <= 36");
     rt::check!(isfinite_f64(value), V8_Fatal, c"std::isfinite(value)");
     // Character array used for conversion.
@@ -2762,11 +2877,11 @@ pub unsafe fn DoubleToRadixStringView(
     )
 }
 
-// Character array used for conversion.
+/// Character array used for conversion.
 pub static DoubleToRadixStringView_chars: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
 
-// ES6 18.2.4 parseFloat(string)
+/// ES6 18.2.4 parseFloat(string)
 pub unsafe fn StringToDouble_Isolate_ptr(
     isolate: *mut Isolate,
     string: DirectHandle<String_>,
@@ -2883,21 +2998,24 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
     if !IsDecimalDigit((*buffer)[0] as u32) {
         if (*buffer)[0] == b'-' as u16 {
             if length == 1 {
+                // Just '-' is bad.
                 return false;
             }
             if !IsDecimalDigit((*buffer)[1] as u32) {
-                if !((*buffer)[1] == b'I' as u16 && length == 9) {
+                if (*buffer)[1] == b'I' as u16 && length == 9 {
+                    // Allow matching of '-Infinity' below.
+                } else {
                     return false;
                 }
             }
             offset = offset.wrapping_add(1);
-        } else if !((*buffer)[0] == b'I' as u16 && length == 8) {
-            if (*buffer)[0] == b'N' as u16 && length == 3 {
-                // Match NaN.
-                return (*buffer)[1] == b'a' as u16 && (*buffer)[2] == b'N' as u16;
-            } else {
-                return false;
-            }
+        } else if (*buffer)[0] == b'I' as u16 && length == 8 {
+            // Allow matching of 'Infinity' below.
+        } else if (*buffer)[0] == b'N' as u16 && length == 3 {
+            // Match NaN.
+            return (*buffer)[1] == b'a' as u16 && (*buffer)[2] == b'N' as u16;
+        } else {
+            return false;
         }
     }
     // Expected fast path: key is an integer.
@@ -2923,8 +3041,8 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
         return false;
     }
     // Compute reverse string.
-    rt::local!(reverse_buffer, [i8; 25]);
-    let reverse_vector = base_Vector_02473::<i8>::new_T_usize(reverse_buffer as *mut i8, size_of::<[i8; 25]>());
+    rt::local!(reverse_buffer, [i8; 25]); // Result will be /0 terminated.
+    let reverse_vector = base_Vector_02473::<i8>::new_T_usize(reverse_buffer as *mut i8, rt::len(reverse_buffer));
     let reverse_string = DoubleToStringView(d, reverse_vector);
     if reverse_string.length() != length as usize {
         return false;
@@ -2937,16 +3055,17 @@ pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
     true
 }
 
-// Expected fast path: key is an integer.
+/// Expected fast path: key is an integer.
+/// (-)XXXXXXXXXXXXXXX
 pub const IsSpecialIndex_kRepresentableIntegerLength: u32 = 15;
 
 pub unsafe fn DoubleToFloat32_NoInline(x: f64) -> f32 { DoubleToFloat32(x) }
 
 pub unsafe fn DoubleToInt32_NoInline(x: f64) -> i32 { DoubleToInt32(x) }
 
-// uint64_t constants prefixed with kFP64 are bit patterns of doubles.
-// uint64_t constants prefixed with kFP16 are bit patterns of doubles encoding
-// limits of half-precision floating point values.
+/// uint64_t constants prefixed with kFP64 are bit patterns of doubles.
+/// uint64_t constants prefixed with kFP16 are bit patterns of doubles encoding
+/// limits of half-precision floating point values.
 pub const kFP64ExponentBits: i32 = 11;
 
 pub const kFP64MantissaBits: i32 = 52;
@@ -2969,16 +3088,16 @@ pub const kFP16qNaN: u16 = 0x7e00;
 
 pub const kFP16Infinity: u16 = 0x7c00;
 
-// A value that, when added, rebiases the exponent of a double to the range of
-// the half precision and performs rounding as described above in
-// kFP64To16RoundingAddend. Note that 15-kFP64ExponentBias overflows into the
-// sign bit, but that bit is implicitly cut off when assigning the 64-bit double
-// to a 16-bit output.
+/// A value that, when added, rebiases the exponent of a double to the range of
+/// the half precision and performs rounding as described above in
+/// kFP64To16RoundingAddend. Note that 15-kFP64ExponentBias overflows into the
+/// sign bit, but that bit is implicitly cut off when assigning the 64-bit double
+/// to a 16-bit output.
 pub const kFP64To16RebiasExponentAndRound: usize = 13907117848343347199;
 
-// A magic value that aligns 10 mantissa bits at the bottom of the double when
-// added to a double using floating point addition. Depends on floating point
-// addition being round-to-nearest-even.
+/// A magic value that aligns 10 mantissa bits at the bottom of the double when
+/// added to a double using floating point addition. Depends on floating point
+/// addition being round-to-nearest-even.
 pub const kFP64To16DenormalMagic: usize =
     (kFP16MinExponent + (kFP64MantissaBits - kFP16MantissaBits) as usize) << kFP64MantissaBits;
 
@@ -2992,37 +3111,38 @@ pub const kFP32MaxFP16Representable: u32 = 0x47800000;
 
 pub const kFP32SubnormalThresholdOfFP16: u32 = 0x38800000;
 
-// The limit for the fractionDigits/precision for toFixed, toPrecision
-// and toExponential.
+/// The limit for the fractionDigits/precision for toFixed, toPrecision
+/// and toExponential.
 pub const kMaxFractionDigits: i32 = 100;
 
 pub const kDoubleToFixedMaxDigitsBeforePoint: i32 = 21;
 
-// Leave room in the result for appending a minus and a period.
+/// Leave room in the result for appending a minus and a period.
 pub const kDoubleToFixedMaxChars: i32 = kDoubleToFixedMaxDigitsBeforePoint + kMaxFractionDigits + 2;
 
-// Leave room in the result for appending a minus, for a period, up to 5 zeros
-// padding after the period and a zero in front of the period.
+/// Leave room in the result for appending a minus, for a period, up to 5 zeros
+/// padding after the period and a zero in front of the period.
 pub const kDoubleToPrecisionMaxChars: i32 = kMaxFractionDigits + 8;
 
-// Leave room in the result for one digit before the period, a minus, a period,
-// the letter 'e', a minus or a plus depending on the exponent, and a three
-// digit exponent.
+/// Leave room in the result for one digit before the period, a minus, a period,
+/// the letter 'e', a minus or a plus depending on the exponent, and a three
+/// digit exponent.
 pub const kDoubleToExponentialMaxChars: i32 = kMaxFractionDigits + 8;
 
-// The algorithm starts with the decimal point in the middle and writes to the
-// left for the integer part and to the right for the fractional part.
-// 1024 characters for the exponent and 52 for the mantissa either way, with
-// additional space for sign and decimal point.
+/// The algorithm starts with the decimal point in the middle and writes to the
+/// left for the integer part and to the right for the fractional part.
+/// 1024 characters for the exponent and 52 for the mantissa either way, with
+/// additional space for sign and decimal point.
 pub const kDoubleToRadixMaxChars: i32 = 2200;
 
-// The fast double-to-(unsigned-)int conversion routine does not guarantee
-// rounding towards zero.
-// If x is NaN, the result is INT_MIN.  Otherwise the result is the argument x,
-// clamped to [INT_MIN, INT_MAX] and then rounded to an integer.
+/// The fast double-to-(unsigned-)int conversion routine does not guarantee
+/// rounding towards zero.
+/// If x is NaN, the result is INT_MIN.  Otherwise the result is the argument x,
+/// clamped to [INT_MIN, INT_MAX] and then rounded to an integer.
 #[inline]
 pub unsafe fn FastD2IChecked(x: f64) -> i32 {
     if !(x >= (-2147483647i32).wrapping_sub(1) as f64) {
+        // Negation to catch NaNs.
         return (-2147483647i32).wrapping_sub(1);
     }
     if x > 2147483647.0 {
@@ -3031,10 +3151,10 @@ pub unsafe fn FastD2IChecked(x: f64) -> i32 {
     rt::f64_to_i32(x)
 }
 
-// The fast double-to-(unsigned-)int conversion routine does not guarantee
-// rounding towards zero.
-// The result is undefined if x is infinite or NaN, or if the rounded
-// integer value is outside the range of type int.
+/// The fast double-to-(unsigned-)int conversion routine does not guarantee
+/// rounding towards zero.
+/// The result is undefined if x is infinite or NaN, or if the rounded
+/// integer value is outside the range of type int.
 #[inline]
 pub unsafe fn FastD2I(x: f64) -> i32 { rt::f64_to_i32(x) }
 
@@ -3054,8 +3174,8 @@ pub unsafe fn FastUI2D(x: u32) -> f64 {
     x as f64
 }
 
-// Enumeration for allowing radix prefixes or ignoring junk when converting
-// strings to numbers. We never need to be able to allow both.
+/// Enumeration for allowing radix prefixes or ignoring junk when converting
+/// strings to numbers. We never need to be able to allow both.
 pub type ConversionFlag = u32;
 pub const NO_CONVERSION_FLAG: ConversionFlag = 0;
 pub const ALLOW_NON_DECIMAL_PREFIX: ConversionFlag = 1;

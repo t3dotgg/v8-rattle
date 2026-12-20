@@ -2347,7 +2347,7 @@ pub unsafe fn detail_tuple_for_each_with_index_impl_tuple_Input_ref_Lambda_ref_i
     );
 }
 
-// Get the first N elements from a tuple.
+/// Get the first N elements from a tuple.
 #[inline]
 pub unsafe fn tuple_head_1_c8f0(tpl: *mut tuple_d722) -> __Cr_tuple_39ed7<Handle<FeedbackVector>> {
     tuple_slice_impl_0_1c76(tpl, rt::zeroed!(integer_sequence_usize_0))
@@ -2571,7 +2571,7 @@ pub unsafe fn tuple_head_5_b22c(tpl: *mut tuple_Input_Input_d82d) -> tuple_Input
     tuple_slice_impl_0_45a6(tpl, rt::zeroed!(__Cr_integer_sequence_092f5<usize>))
 }
 
-// Drop the first N elements from a tuple.
+/// Drop the first N elements from a tuple.
 #[inline]
 pub unsafe fn tuple_drop_0_dd60(
     tpl: *mut __Cr_tuple_39ed7<transform_view<CallWithSpread_args_no_spread_Lambda>>,
@@ -2865,9 +2865,9 @@ pub unsafe fn tuple_drop_5_e7fd(tpl: *mut tuple_Input_Input_d82d) -> __Cr_tuple_
     tuple_slice_impl_5_9f80(tpl, rt::zeroed!(integer_sequence_usize_0))
 }
 
-// Calls `function(v, i)` for each `v` in the tuple, with index `i`. The index
-// `i` is passed as an std::integral_constant<size_t>, rather than a raw size_t,
-// to allow it to be used
+/// Calls `function(v, i)` for each `v` in the tuple, with index `i`. The index
+/// `i` is passed as an std::integral_constant<size_t>, rather than a raw size_t,
+/// to allow it to be used
 #[inline]
 pub unsafe fn tuple_for_each_with_index_fd02(
     tpl: *mut tuple_i32_Input_Input_Input_Input,
@@ -3351,8 +3351,8 @@ pub unsafe fn base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_da8b
     );
 }
 
-// Find SearchT in Ts. SearchT must be present at most once in Ts, and returns
-// sizeof...(Ts) if not found.
+/// Find SearchT in Ts. SearchT must be present at most once in Ts, and returns
+/// sizeof...(Ts) if not found.
 pub const base_index_of_type_v_60a18: usize = 1;
 
 pub const base_index_of_type_v_9d5de: usize = 0;

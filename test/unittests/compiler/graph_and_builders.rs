@@ -15,7 +15,7 @@ use crate::src::zone::zone::Zone;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphAndBuilders {
-    // Prefixed with main_ to avoid naming conflicts.
+    /// Prefixed with main_ to avoid naming conflicts.
     pub main_graph_: *mut TFGraph,
     pub main_common_: CommonOperatorBuilder,
     pub main_machine_: MachineOperatorBuilder,

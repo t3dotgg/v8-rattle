@@ -132,11 +132,10 @@ pub unsafe fn __max_element___less_ref_f053(
 ) -> __wrap_iter<*const CanonicalTypeIndex> {
     if !__Cr_op_eq_T_T_1f82b::<CanonicalTypeIndex>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*const CanonicalTypeIndex>::__Cr_op_inc_9f5ff(&raw mut i)
-                as *const __wrap_iter<*const CanonicalTypeIndex>;
-            __Cr_op_eq_T_T_1f82b::<CanonicalTypeIndex>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_1f82b::<CanonicalTypeIndex>(
+            *__wrap_iter::<*const CanonicalTypeIndex>::__Cr_op_inc_9f5ff(&raw mut i),
+            __last,
+        ) {
             if __comp.call_6d42(*__first.op_deref(), *i.op_deref()) {
                 __first = i;
             }

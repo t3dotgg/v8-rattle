@@ -1532,6 +1532,7 @@ impl SandboxTest_Contains_Test {
                 }
             }
         }
+        // ReservationContains also takes the guard regions into account.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Sandbox::ReservationContains(
@@ -1928,7 +1929,7 @@ impl SandboxTest_PageAllocation_Test {
             WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*root_vas).base.base,
         );
-        let kNumAllocations = size_of::<[i8; 9]>() as i32;
+        let kNumAllocations = rt::len(SandboxTest_PageAllocation_Test_TestBody_kAllocatinSizesInPages.p()) as i32;
         let vas = Sandbox::address_space(&raw const sandbox);
         let allocation_granularity = crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(vas);
         let mut allocations = vector_ElementOfImplCorpusType::new();

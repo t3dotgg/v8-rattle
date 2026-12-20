@@ -1343,14 +1343,14 @@ pub unsafe fn generateCustomPreview(
 
 pub const kMaxCustomPreviewDepth: i32 = 20;
 
-// Limits the total size of the JSONML that custom formatters can produce for a
-// single preview (including nested ["object", {...}] tags).
+/// Limits the total size of the JSONML that custom formatters can produce for a
+/// single preview (including nested ["object", {...}] tags).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomPreviewBudget {
-    // The remaining number of array elements and object properties.
+    /// The remaining number of array elements and object properties.
     pub values: u32,
-    // The remaining number of characters in strings and property names.
+    /// The remaining number of characters in strings and property names.
     pub characters: u32,
     pub exhausted: bool,
 }
@@ -1359,9 +1359,9 @@ impl CustomPreviewBudget {
     #[inline]
     pub unsafe fn new() -> Self { Self { values: 100_000, characters: kMaxArrayLength, exhausted: false } }
 
-    // Charges array elements or object properties against the remaining
-    // custom-preview budget. When |count| exceeds the remaining budget, clamps
-    // |values| to 0, sets |exhausted = true|, and returns false.
+    /// Charges array elements or object properties against the remaining
+    /// custom-preview budget. When |count| exceeds the remaining budget, clamps
+    /// |values| to 0, sets |exhausted = true|, and returns false.
     #[inline]
     pub unsafe fn takeValues(this: *mut Self, count: u32) -> bool {
         if count > (*this).values {
@@ -1373,9 +1373,9 @@ impl CustomPreviewBudget {
         true
     }
 
-    // Charges UTF-16 code units against the remaining custom-preview budget.
-    // When |count| exceeds the remaining budget, clamps |characters| to 0,
-    // sets |exhausted = true|, and returns false.
+    /// Charges UTF-16 code units against the remaining custom-preview budget.
+    /// When |count| exceeds the remaining budget, clamps |characters| to 0,
+    /// sets |exhausted = true|, and returns false.
     #[inline]
     pub unsafe fn takeCharacters(this: *mut Self, count: usize) -> bool {
         if count > (*this).characters as usize {

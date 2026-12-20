@@ -13,15 +13,15 @@ use crate::include::v8_wasm::WasmModuleObject;
 use crate::lib::__memory::unique_ptr::unique_ptr_SharedObjectConveyorHandles;
 use crate::src::api::api::{ValueDeserializer_PrivateData, ValueSerializer_PrivateData};
 
-// *
-// A move-only class for managing the lifetime of shared value conveyors used
-// by V8 to keep JS shared values alive in transit when serialized.
-//
-// This class is not directly constructible and is always passed to a
-// ValueSerializer::Delegate via ValueSerializer::SetSharedValueConveyor.
-//
-// The embedder must not destruct the SharedValueConveyor until the associated
-// serialized data will no longer be deserialized.
+/// *
+/// A move-only class for managing the lifetime of shared value conveyors used
+/// by V8 to keep JS shared values alive in transit when serialized.
+///
+/// This class is not directly constructible and is always passed to a
+/// ValueSerializer::Delegate via ValueSerializer::SetSharedValueConveyor.
+///
+/// The embedder must not destruct the SharedValueConveyor until the associated
+/// serialized data will no longer be deserialized.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedValueConveyor {
@@ -33,9 +33,9 @@ impl rt::Destroy for SharedValueConveyor {
     unsafe fn destroy(this: *mut SharedValueConveyor) { SharedValueConveyor::dtor(this) }
 }
 
-// *
-// Value serialization compatible with the HTML structured clone algorithm.
-// The format is backward-compatible (i.e. safe to store to disk).
+/// *
+/// Value serialization compatible with the HTML structured clone algorithm.
+/// The format is backward-compatible (i.e. safe to store to disk).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializer {
@@ -115,9 +115,9 @@ pub mod value_serializer_shared_immutable_array_buffer_mode {
     pub const kEnabled: i32 = 1;
 }
 
-// *
-// Deserializes values from data written with ValueSerializer, or a compatible
-// implementation.
+/// *
+/// Deserializes values from data written with ValueSerializer, or a compatible
+/// implementation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueDeserializer {

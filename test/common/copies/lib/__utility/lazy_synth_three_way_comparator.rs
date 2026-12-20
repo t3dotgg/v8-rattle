@@ -30,6 +30,7 @@ impl __lazy_compare_result<Expectation_Less, Expectation> {
 }
 
 impl __lazy_synth_three_way_comparator_less_vector_u16_vector_u16 {
+    /// Same comment as above.
     #[inline]
     pub unsafe fn call_vector_u16_ref(__lhs: *const vector_u16, __rhs: *const vector_u16) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(

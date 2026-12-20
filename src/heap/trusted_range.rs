@@ -81,11 +81,11 @@ impl TrustedRange {
     }
 }
 
-// When the sandbox is enabled, the heap's trusted spaces are located outside
-// of the sandbox so that an attacker cannot corrupt their contents. This
-// special virtual memory cage hosts them. It also acts as a pointer
-// compression cage inside of which compressed pointers can be used to
-// reference objects. We have one trusted range per isolate group.
+/// When the sandbox is enabled, the heap's trusted spaces are located outside
+/// of the sandbox so that an attacker cannot corrupt their contents. This
+/// special virtual memory cage hosts them. It also acts as a pointer
+/// compression cage inside of which compressed pointers can be used to
+/// reference objects. We have one trusted range per isolate group.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedRange {

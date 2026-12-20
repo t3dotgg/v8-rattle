@@ -13,9 +13,9 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
 use crate::src::utils::ostreams::PrintIteratorRange;
 
-// Print any collection which can be iterated via std::begin and std::end.
-// {Iterator} is the common type of {std::begin} and {std::end} called on a
-// {const T&}. This function is only instantiable if that type exists.
+/// Print any collection which can be iterated via std::begin and std::end.
+/// {Iterator} is the common type of {std::begin} and {std::end} called on a
+/// {const T&}. This function is only instantiable if that type exists.
 pub unsafe fn PrintCollection_initializer_list_string(
     collection: initializer_list<string>,
 ) -> PrintIteratorRange<*const string> {

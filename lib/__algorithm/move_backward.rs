@@ -62,7 +62,7 @@ impl __move_backward_impl__ClassicAlgPolicy {
         }
     }
 
-    // At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
+    /// At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
     #[inline]
     pub unsafe fn __Cr_call_T_T_T_const_110_fe953<_In: Copy>(
         self,

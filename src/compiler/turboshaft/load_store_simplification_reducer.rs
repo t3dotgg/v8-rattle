@@ -38,20 +38,20 @@ pub struct LoadStoreSimplificationConfiguration {
 }
 
 impl LoadStoreSimplificationConfiguration {
-    // We don't want to encode INT32_MIN in the offset because instruction
-    // selection might not be able to put this into an immediate operand.
+    /// We don't want to encode INT32_MIN in the offset because instruction
+    /// selection might not be able to put this into an immediate operand.
     pub const kMinOffset: i32 = i32::MIN + 1;
 
     pub const kMaxOffset: i32 = i32::MAX;
 
-    // Turboshaft's loads and stores follow the pattern of
-    // *(base + index * element_size_log2 + displacement), but architectures
-    // typically support only a limited `element_size_log2`.
+    /// Turboshaft's loads and stores follow the pattern of
+    /// *(base + index * element_size_log2 + displacement), but architectures
+    /// typically support only a limited `element_size_log2`.
     pub const kMaxElementSizeLog2: i32 = 3;
 }
 
-// This reducer simplifies Turboshaft's "complex" loads and stores into
-// simplified ones that are supported on the given target architecture.
+/// This reducer simplifies Turboshaft's "complex" loads and stores into
+/// simplified ones that are supported on the given target architecture.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadStoreSimplificationReducer<Next> {
@@ -136,6 +136,11 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducer_926a> {
                 base,
             ));
             if ConstantOp::IsIntegral(const_base) || (*const_base).kind == constant_op_kind::kSmi {
+                // It never makes sense to have a WriteBarrier for a store to a raw
+                // address. We should thus be in unreachable code.
+                // The instruction selector / register allocator don't handle this very
+                // well, so it's easier to emit an Unreachable rather than emitting a
+                // weird store that will never be executed.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Unreachable_8de5d(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this))
                         .base_GraphVisitor_0735
@@ -400,6 +405,11 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducer_4b8e> {
                 base,
             ));
             if ConstantOp::IsIntegral(const_base) || (*const_base).kind == constant_op_kind::kSmi {
+                // It never makes sense to have a WriteBarrier for a store to a raw
+                // address. We should thus be in unreachable code.
+                // The instruction selector / register allocator don't handle this very
+                // well, so it's easier to emit an Unreachable rather than emitting a
+                // weird store that will never be executed.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Unreachable_1fc23(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this))
                         .base_GraphVisitor_d752
@@ -659,6 +669,11 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducer_
                 base,
             ));
             if ConstantOp::IsIntegral(const_base) || (*const_base).kind == constant_op_kind::kSmi {
+                // It never makes sense to have a WriteBarrier for a store to a raw
+                // address. We should thus be in unreachable code.
+                // The instruction selector / register allocator don't handle this very
+                // well, so it's easier to emit an Unreachable rather than emitting a
+                // weird store that will never be executed.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_9ba4>>::turboshaft_Unreachable_175ec(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this))
                         .base_GraphVisitor_d150
@@ -882,6 +897,11 @@ impl LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<Emi
                 base,
             ));
             if ConstantOp::IsIntegral(const_base) || (*const_base).kind == constant_op_kind::kSmi {
+                // It never makes sense to have a WriteBarrier for a store to a raw
+                // address. We should thus be in unreachable code.
+                // The instruction selector / register allocator don't handle this very
+                // well, so it's easier to emit an Unreachable rather than emitting a
+                // weird store that will never be executed.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_e6c1>>::turboshaft_Unreachable_9ef21(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this))
                         .base_GraphVisitor_0378

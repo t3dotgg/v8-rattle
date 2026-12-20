@@ -331,10 +331,10 @@ impl __tree_0d79 {
             allocator_traits::<allocator<__tree_node_ae30>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_ae30>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_4f2b(__Cr_unique_ptr_141e_5141e::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*__Cr_unique_ptr_141e_5141e::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -436,10 +436,10 @@ impl __tree_8493 {
             allocator_traits::<allocator_a564>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator_a564>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_bdf2(unique_ptr_c0bd::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_c0bd::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -546,10 +546,10 @@ impl __tree_9e4a {
             allocator_traits::<allocator<__tree_node_050a>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_050a>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_7ef4(unique_ptr_1b56::op_deref(&raw const h), *na, __args, __args_2);
         (*unique_ptr_1b56::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -626,6 +626,8 @@ impl __tree_3565 {
         );
     }
 
+    /// FIXME: Make this function const qualified. Unfortunately doing so
+    /// breaks existing code which uses non-const callable comparators.
     pub unsafe fn __find_equal_vector_u16(
         this: *mut Self,
         __v: *const vector_u16,
@@ -702,10 +704,10 @@ impl __tree_3565 {
             allocator_traits::<allocator_ce09>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator_ce09>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_0f9b(unique_ptr_abc7::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_abc7::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -720,10 +722,10 @@ impl __tree_3565 {
             allocator_traits::<allocator_ce09>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator_ce09>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_c1a2(unique_ptr_abc7::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_abc7::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -863,10 +865,10 @@ impl __tree_9d5c {
             allocator_traits::<allocator<__tree_node_4bde>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_4bde>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_5235(unique_ptr_2de0::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_2de0::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -979,10 +981,10 @@ impl __tree_Expectation_Less_709c {
             allocator_traits::<allocator___tree_node_Expectation_void_ptr>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator___tree_node_Expectation_void_ptr>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_f9f1(unique_ptr_53e9::op_deref(&raw const h), *na, __args);
         (*unique_ptr_53e9::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -1026,7 +1028,7 @@ impl __tree_0d79___emplace_unique_d44a_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_0d79::__construct_node_35fa((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_0d79::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1066,7 +1068,7 @@ impl __tree_8493___emplace_unique_8bc3_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_8493::__construct_node_cee4((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_8493::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1109,7 +1111,7 @@ impl __tree_7fba___emplace_unique_eb7f_Lambda_1078 {
                 __args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_7fba::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1154,7 +1156,7 @@ impl __tree_7745___emplace_unique_b071_Lambda_1078 {
                 *__args2_3,
                 __args2_4,
             );
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_7745::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1191,7 +1193,7 @@ impl __tree_9e4a___emplace_unique_string_1af0_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_9e4a::__construct_node_string_4fa8((*this).this_, __args2, __args2_3);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_9e4a::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1231,7 +1233,7 @@ impl __tree_3565___emplace_unique_1513_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_3565::__construct_node_bb10((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_3565::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1272,7 +1274,7 @@ impl __tree_3565___emplace_unique_5f6a_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_3565::__construct_node_ffa4((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_3565::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1310,7 +1312,7 @@ impl __tree_9d5c___emplace_unique_24f8_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_9d5c::__construct_node_ab2e((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_9d5c::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -1348,7 +1350,7 @@ impl __tree_Expectation_Less_709c___emplace_unique_Expectation_ref_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_Expectation_Less_709c::__construct_node_Expectation_ref((*this).this_, __args2);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_Expectation_Less_709c::__insert_node_at(
                 (*this).this_,
                 *parent,

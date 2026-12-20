@@ -21,11 +21,11 @@ use crate::test_::unittests::compiler::sloppy_equality_unittest::{
 use crate::test_::unittests::compiler::value_numbering_reducer_unittest::TestOperator;
 
 impl Zone {
-    // Allocates memory for T instance and constructs object by calling respective
-    // Args... constructor.
-    //
-    // When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
-    // associated with the T type.
+    /// Allocates memory for T instance and constructs object by calling respective
+    /// Args... constructor.
+    ///
+    /// When V8_ENABLE_PRECISE_ZONE_STATS is defined, the allocated bytes are
+    /// associated with the T type.
     #[inline]
     pub unsafe fn New_OptimizedCompilationInfo(
         this: *mut Self,

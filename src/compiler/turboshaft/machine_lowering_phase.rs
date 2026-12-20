@@ -17,6 +17,8 @@ impl MachineLoweringPhase {
         // and it would be better to not tie the Maglev graph builder to
         // SimplifiedLowering just yet, so I'm hijacking MachineLoweringPhase to run
         // JSGenericLoweringReducer without requiring a whole phase just for that.
+        // We need the `WasmLoweringReducer` for lowering, e.g., `global.get` etc.
+        // if we ended up inlining any Wasm calls.
         CopyingPhase_9847::Run(data, temp_zone);
     }
 }

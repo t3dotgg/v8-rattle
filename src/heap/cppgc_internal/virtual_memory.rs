@@ -8,6 +8,9 @@ use crate::include::v8_platform::{PageAllocator, PageAllocator_vtable};
 use crate::src::base::macros::RoundUp_usize;
 
 impl VirtualMemory {
+    /// Reserves virtual memory containing an area of the given size that is
+    /// aligned per |alignment| rounded up to the |page_allocator|'s allocate page
+    /// size. The |size| is aligned with |page_allocator|'s commit page size.
     pub unsafe fn ctor_PageAllocator_ptr_usize_usize_void_ptr(
         this: *mut Self,
         page_allocator: *mut PageAllocator,
@@ -33,6 +36,7 @@ impl VirtualMemory {
         }
     }
 
+    /// Takes already reserved virtual memory.
     pub unsafe fn ctor_PageAllocator_ptr_void_ptr_usize(
         this: *mut Self,
         page_allocator: *mut PageAllocator,
@@ -44,6 +48,8 @@ impl VirtualMemory {
         (*this).size_ = size;
     }
 
+    /// Releases the reserved memory, if any, controlled by this VirtualMemory
+    /// object.
     pub unsafe fn dtor(this: *mut Self) {
         if Self::IsReserved(this) {
             ((**((*this).page_allocator_ as *const *const PageAllocator_vtable)).FreePages)(
@@ -69,13 +75,14 @@ impl VirtualMemory {
         this
     }
 
+    /// Resets to the default state.
     pub unsafe fn Reset(this: *mut Self) {
         (*this).start_ = std::ptr::null_mut::<rt::c_void>();
         (*this).size_ = 0;
     }
 }
 
-// Represents and controls an area of reserved memory.
+/// Represents and controls an area of reserved memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualMemory {
@@ -90,7 +97,7 @@ impl rt::Destroy for VirtualMemory {
 }
 
 impl VirtualMemory {
-    // Returns whether the memory has been reserved.
+    /// Returns whether the memory has been reserved.
     #[inline]
     pub unsafe fn IsReserved(this: *const Self) -> bool { !(*this).start_.is_null() }
 

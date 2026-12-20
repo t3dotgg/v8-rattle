@@ -51,6 +51,16 @@ impl temporal_rs_PartialDuration {
 
     #[inline]
     pub unsafe fn AsFFI(this: *const Self) -> capi_PartialDuration {
+        // .years =
+        // .months =
+        // .weeks =
+        // .days =
+        // .hours =
+        // .minutes =
+        // .seconds =
+        // .milliseconds =
+        // .microseconds =
+        // .nanoseconds =
         capi_PartialDuration {
             years: if (*this).years.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 OptionI64 {

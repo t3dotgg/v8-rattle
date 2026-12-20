@@ -8394,6 +8394,7 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Converts the given boolean condition to JavaScript boolean value.
     #[inline]
     pub unsafe fn internal_ToBoolean_bool_3796a(this: *mut Self, value: bool) -> Handle<Boolean> {
         if value {
@@ -9891,6 +9892,7 @@ impl FactoryBase<Factory> {
         handle_87::<HeapNumber>(p_1, Self::internal_isolate_1fb15(this))
     }
 
+    /// Create an empty AccessorPair in old space.
     pub unsafe fn internal_NewAccessorPair_f605e(this: *mut Self) -> Handle<AccessorPair> {
         indirect_handle_Isolate_ptr::<AccessorPair>(
             Self::internal_New_AccessorPair_1_94_e5255(this),
@@ -10034,6 +10036,7 @@ impl FactoryBase<Factory> {
         Self::internal_New_CodeWrapper_1_94_c113e(this)
     }
 
+    /// Allocates a fixed array initialized with undefined values.
     pub unsafe fn internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
         this: *mut Self,
         length: u32,
@@ -10043,6 +10046,7 @@ impl FactoryBase<Factory> {
         FixedArray::New_Isolate(Self::internal_isolate_1fb15(this), length, allocation, hint)
     }
 
+    /// Allocates a trusted fixed array in trusted space, initialized with zeros.
     pub unsafe fn internal_NewTrustedFixedArray_u32_AllocationType_26428(
         this: *mut Self,
         length: u32,
@@ -10056,6 +10060,7 @@ impl FactoryBase<Factory> {
         TrustedFixedArray::New_Isolate(Self::internal_isolate_1fb15(this), length, allocation)
     }
 
+    /// Allocates a protected fixed array in trusted space, initialized with zeros.
     pub unsafe fn internal_NewProtectedFixedArray_u32_39d13(
         this: *mut Self,
         length: u32,
@@ -10066,12 +10071,16 @@ impl FactoryBase<Factory> {
         ProtectedFixedArray::New_Isolate(Self::internal_isolate_1fb15(this), length)
     }
 
+    /// Allocates a fixed array-like object with given map and initialized with
+    /// undefined values.
     pub unsafe fn internal_NewFixedArrayWithMap_DirectHandle_Map_u32_AllocationType_844d4(
         this: *mut Self,
         map: DirectHandle<Map>,
         length: u32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
+        // Zero-length case must be handled outside, where the knowledge about
+        // the map is.
         Self::internal_NewFixedArrayWithFiller_DirectHandle_Map_u32_DirectHandle_HeapObject_Al_66176(
             this,
             map,
@@ -10083,6 +10092,7 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Allocate a new fixed array with non-existing entries (the hole).
     pub unsafe fn internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
         this: *mut Self,
         length: u32,
@@ -10130,6 +10140,7 @@ impl FactoryBase<Factory> {
         internal_handle_T_Isolate_ptr_72_3c72b::<FixedArray>(array, Self::internal_isolate_1fb15(this))
     }
 
+    /// Allocate a new fixed array with Tagged<Smi>(0) entries.
     pub unsafe fn internal_NewFixedArrayWithZeroes_u32_AllocationType_5042a(
         this: *mut Self,
         length: u32,
@@ -10168,6 +10179,9 @@ impl FactoryBase<Factory> {
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<FixedArray>(array, Self::internal_isolate_1fb15(this))
     }
 
+    /// Allocate a new uninitialized fixed double array.
+    /// The function returns a pre-allocated empty fixed array for length = 0,
+    /// so the return type must be the general fixed array class.
     pub unsafe fn internal_NewFixedDoubleArray_u32_AllocationType_461a8(
         this: *mut Self,
         length: u32,
@@ -10176,12 +10190,15 @@ impl FactoryBase<Factory> {
         FixedDoubleArray::New_Isolate(Self::internal_isolate_1fb15(this), length, allocation)
     }
 
+    /// Allocates a weak fixed array-like object with given map and initialized
+    /// with undefined values. Length must be > 0.
     pub unsafe fn internal_NewWeakFixedArrayWithMap_Tagged_Map_u32_AllocationType_4fa69(
         this: *mut Self,
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         length: u32,
         allocation: AllocationType,
     ) -> Handle<WeakFixedArray> {
+        // Zero-length case must be handled outside.
         let result = Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
             this,
             TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(length as i32),
@@ -10216,6 +10233,9 @@ impl FactoryBase<Factory> {
         internal_handle_T_Isolate_ptr_72_3c72b::<WeakFixedArray>(array, Self::internal_isolate_1fb15(this))
     }
 
+    /// Allocates a fixed array which may contain in-place weak references. The
+    /// array is initialized with undefined values
+    /// The function returns a pre-allocated empty weak fixed array for length = 0.
     pub unsafe fn internal_NewWeakFixedArray_u32_AllocationType_84294(
         this: *mut Self,
         length: u32,
@@ -10229,6 +10249,8 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Allocates a trusted weak fixed array in trusted space, initialized with
+    /// zeros.
     pub unsafe fn internal_NewTrustedWeakFixedArray_u32_51fea(
         this: *mut Self,
         length: u32,
@@ -10241,6 +10263,8 @@ impl FactoryBase<Factory> {
         TrustedWeakFixedArray::New_Isolate(Self::internal_isolate_1fb15(this), length)
     }
 
+    /// Allocates a protected weak fixed array in trusted space, initialized with
+    /// zeros.
     pub unsafe fn internal_NewProtectedWeakFixedArray_u32_49e0a(
         this: *mut Self,
         length: u32,
@@ -10253,6 +10277,7 @@ impl FactoryBase<Factory> {
         ProtectedWeakFixedArray::New_Isolate(Self::internal_isolate_1fb15(this), length)
     }
 
+    /// The function returns a pre-allocated empty byte array for length = 0.
     pub unsafe fn internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
         this: *mut Self,
         length: u32,
@@ -10262,6 +10287,7 @@ impl FactoryBase<Factory> {
         ByteArray::New_Isolate(Self::internal_isolate_1fb15(this), length, allocation, alignment)
     }
 
+    /// Allocates a trusted byte array in trusted space, initialized with zeros.
     pub unsafe fn internal_NewTrustedByteArray_u32_AllocationType_a67e0(
         this: *mut Self,
         length: u32,
@@ -10297,6 +10323,10 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Allocates a BytecodeArray object.
+    /// The returned object will not yet be "published" (accessible from within
+    /// the sandbox) as it must first be verified by the sandbox's
+    /// BytecodeVerifier. Only afterwards will the object be usable.
     pub unsafe fn internal_NewBytecodeArray_i32_u8_ptr_i32_u16_u16_DirectHandle_TrustedFixe_d8286(
         this: *mut Self,
         length: i32,
@@ -10478,6 +10508,8 @@ impl FactoryBase<Factory> {
         shared
     }
 
+    /// Create a copy of a given SharedFunctionInfo for use as a placeholder in
+    /// off-thread compilation
     pub unsafe fn internal_CloneSharedFunctionInfo_DirectHandle_SharedFunctionInfo_4c0e9(
         this: *mut Self,
         mut other: DirectHandle<SharedFunctionInfo>,
@@ -10722,6 +10754,8 @@ impl FactoryBase<Factory> {
         }
         let mut function_data = DirectHandle::<HeapObject>::new();
         if maybe_function_data.internal_ToHandle_T_const_282_87837(&raw mut function_data) {
+            // If we pass function_data then we shouldn't pass a builtin index, and
+            // the function_data should not be code with a builtin.
             if IsExposedTrustedObject(function_data.internal_op_deref_const_e170f()) {
                 SharedFunctionInfo::SetTrustedData(
                     raw.op_arrow(),
@@ -10752,6 +10786,8 @@ impl FactoryBase<Factory> {
         shared
     }
 
+    /// Allocates a fixed array for name-value pairs of boilerplate properties and
+    /// records the number of properties we need to store in the backing store.
     pub unsafe fn internal_NewObjectBoilerplateDescription_u32_u32_16bff(
         this: *mut Self,
         boilerplate: u32,
@@ -10765,6 +10801,7 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Create a new ArrayBoilerplateDescription struct.
     pub unsafe fn internal_NewArrayBoilerplateDescription_ElementsKind_DirectHandle_FixedArrayBase_874f1(
         this: *mut Self,
         mut elements_kind: ElementsKind,
@@ -10788,6 +10825,7 @@ impl FactoryBase<Factory> {
         Self::New_c5da(this, &raw mut data, &raw mut flags)
     }
 
+    /// Create a new TemplateObjectDescription struct.
     pub unsafe fn internal_NewTemplateObjectDescription_DirectHandle_FixedArray_DirectHandle_FixedArray_6bdee(
         this: *mut Self,
         mut raw_strings: DirectHandle<FixedArray>,
@@ -10799,6 +10837,7 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Allocates a FeedbackMetadata object and zeroes the data section.
     pub unsafe fn internal_NewFeedbackMetadata_i32_i32_AllocationType_a947a(
         this: *mut Self,
         slot_count: i32,
@@ -10959,9 +10998,9 @@ impl FactoryBase<Factory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             MemCopy(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4) as *mut rt::c_void,
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
+                    as *mut rt::c_void,
                 str_.begin() as *const rt::c_void,
                 str_.length() as usize,
             );
@@ -10986,9 +11025,9 @@ impl FactoryBase<Factory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             MemCopy(
-                SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4) as *mut rt::c_void,
+                SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
+                    as *mut rt::c_void,
                 str_.begin() as *const rt::c_void,
                 str_.length().wrapping_mul(kUC16Size) as usize,
             );
@@ -11012,9 +11051,8 @@ impl FactoryBase<Factory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.op_arrow().internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             CopyChars_u16_u8(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4),
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live()),
                 str_.begin(),
                 str_.length() as usize,
             );
@@ -11033,10 +11071,10 @@ impl FactoryBase<Factory> {
         hint: AllocationHint,
     ) -> MaybeHandle<SeqOneByteString> {
         if length > String_::kMaxLength {
-            let isolate__ = Self::internal_isolate_1fb15(this);
+            let isolate = Self::internal_isolate_1fb15(this);
             Isolate::Throw(
-                isolate__,
-                Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -11072,10 +11110,10 @@ impl FactoryBase<Factory> {
         hint: AllocationHint,
     ) -> MaybeHandle<SeqTwoByteString> {
         if length > String_::kMaxLength {
-            let isolate__ = Self::internal_isolate_1fb15(this);
+            let isolate = Self::internal_isolate_1fb15(this);
             Isolate::Throw(
-                isolate__,
-                Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -11103,6 +11141,9 @@ impl FactoryBase<Factory> {
         ))
     }
 
+    /// Allocates and partially initializes an one-byte or two-byte String. The
+    /// characters of the string are uninitialized. Currently used in regexp code
+    /// only, where they are allocated in old space.
     pub unsafe fn internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
         this: *mut Self,
         length: u32,
@@ -11177,6 +11218,7 @@ impl FactoryBase<Factory> {
         )
     }
 
+    /// Create a new cons string object which consists of a pair of strings.
     pub unsafe fn internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(
         this: *mut Self,
         mut left: DirectHandle<String_>,
@@ -11243,10 +11285,10 @@ impl FactoryBase<Factory> {
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String_::kMaxLength || length < 0 {
-            let isolate__ = Self::internal_isolate_1fb15(this);
+            let isolate = Self::internal_isolate_1fb15(this);
             Isolate::Throw(
-                isolate__,
-                Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -11260,6 +11302,10 @@ impl FactoryBase<Factory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::kMinLength {
             // Note that neither of the two inputs can be a slice because:
+            // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
+            // background compilation will never end up here, because they only call
+            // into this function with sufficiently long strings (see static_assert in
+            // ConcatenateStrings).
             if is_one_byte {
                 let result = DirectHandle::<SeqOneByteString>::internal_new_T_674_f08ef(
                     Self::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
@@ -11406,10 +11452,10 @@ impl FactoryBase<Factory> {
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String_::kMaxLength || length < 0 {
-            let isolate__ = Self::internal_isolate_1fb15(this);
+            let isolate = Self::internal_isolate_1fb15(this);
             Isolate::Throw(
-                isolate__,
-                Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -11421,6 +11467,10 @@ impl FactoryBase<Factory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::kMinLength {
             // Note that neither of the two inputs can be a slice because:
+            // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
+            // background compilation will never end up here, because they only call
+            // into this function with sufficiently long strings (see static_assert in
+            // ConcatenateStrings).
             if is_one_byte {
                 let result = Self::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
                     this,
@@ -11513,6 +11563,8 @@ impl FactoryBase<Factory> {
                 _of: std::marker::PhantomData,
             },
         );
+        // If either of the inputs is thin, it means this is a background compilation
+        // thread and the main thread made it thin after our check.
         let result = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ConsString>(
             if one_byte {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_5b7ee(
@@ -11555,6 +11607,8 @@ impl FactoryBase<Factory> {
         ))
     }
 
+    /// Creates a single character string where the character has given code.
+    /// A cache is used for Latin1 codes.
     pub unsafe fn internal_LookupSingleCharacterStringFromCode_u16_1a98a(
         this: *mut Self,
         code: u16,
@@ -11590,10 +11644,10 @@ impl FactoryBase<Factory> {
             );
         }
         if length > String_::kMaxLength as usize {
-            let isolate__ = Self::internal_isolate_1fb15(this);
+            let isolate = Self::internal_isolate_1fb15(this);
             Isolate::Throw(
-                isolate__,
-                Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                isolate,
+                Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
@@ -11624,9 +11678,8 @@ impl FactoryBase<Factory> {
             )
             .op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             CopyChars_u8_u8(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4),
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live()),
                 string.begin(),
                 length,
             );
@@ -11696,7 +11749,7 @@ impl FactoryBase<Factory> {
             Handle::<String_>::new_T_172::<InternalizedString>(Self::internal_NaN_string_18e0c(this))
         } else {
             rt::local!(arr, [i8; kNumberToStringBufferSize as usize]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 32]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             let string = DoubleToStringView(value, buffer);
             StringViewToString_Factory(this, string, mode)
         };
@@ -11733,6 +11786,8 @@ impl FactoryBase<Factory> {
                 Self::internal_isolate_1fb15(this),
             );
         }
+        // LINT.ThenChange(/src/codegen/code-stub-assembler.cc:CheckPreallocatedNumberStrings)
+
         // LocalFactory does not have access to the number_string_cache, only
         // main thread Factory does (since it's a mutable root).
         let mut entry = InternalIndex::NotFound();
@@ -11750,7 +11805,7 @@ impl FactoryBase<Factory> {
         }
         let result: Handle<String_> = {
             rt::local!(arr, [i8; kNumberToStringBufferSize as usize]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 32]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             let string = IntToStringView(number.value(), buffer);
             StringViewToString_Factory(this, string, mode)
         };
@@ -11776,6 +11831,8 @@ impl FactoryBase<Factory> {
         result
     }
 
+    /// Allocates a new BigInt with {length} digits. Only to be used by
+    /// MutableBigInt::New*.
     pub unsafe fn internal_NewBigInt_u32_AllocationType_cc592(
         this: *mut Self,
         length: u32,
@@ -11801,6 +11858,7 @@ impl FactoryBase<Factory> {
         internal_handle_T_Isolate_ptr_72_3c72b::<FreshlyAllocatedBigInt>(bigint, Self::internal_isolate_1fb15(this))
     }
 
+    /// Create a serialized scope info.
     pub unsafe fn internal_NewScopeInfo_i32_AllocationType_d0bfc(
         this: *mut Self,
         length: i32,
@@ -11867,6 +11925,7 @@ impl FactoryBase<Factory> {
         allocation: AllocationType,
     ) -> Handle<DescriptorArray> {
         let number_of_all_descriptors = number_of_descriptors.wrapping_add(slack);
+        // Zero-length case must be handled outside.
         let size = DescriptorArray::SizeFor(number_of_all_descriptors);
         let obj = Self::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(
             this,
@@ -11916,6 +11975,7 @@ impl FactoryBase<Factory> {
     ) -> Handle<SeqOneByteString> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
+        // The canonical empty_string is the only zero-length string we allow.
         let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).internalized_one_byte_string_map(),
         );
@@ -11986,6 +12046,7 @@ impl FactoryBase<Factory> {
         internal_handle_T_Isolate_ptr_72_3c72b::<SeqTwoByteString>(answer, Self::internal_isolate_1fb15(this))
     }
 
+    /// Allocate memory for an uninitialized array (e.g., a FixedArray or similar).
     pub unsafe fn internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
         this: *mut Self,
         size: i32,
@@ -12071,6 +12132,9 @@ impl FactoryBase<Factory> {
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
+        // TODO(delphick): Potentially you could also pass an immortal immovable Map
+        // from OLD_SPACE here, like external_map or message_object_map, but currently
+        // no one does so this check is sufficient.
         let result = Self::internal_AllocateRaw_i32_AllocationType_AllocationAlignment_Allocati_e602d(
             this, size, allocation, alignment, hint,
         );
@@ -21092,6 +21156,8 @@ impl FactoryBase<LocalFactory> {
         Self::New_36a4(this, 1, args, args_2)
     }
 
+    /// Numbers (e.g. literals) are allocated in old space by the parser.
+    /// The return value may be a smi or a heap number.
     #[inline]
     pub unsafe fn NewNumber_1(this: *mut Self, value: f64) -> Handle_Number {
         // Materialize as a SMI if possible.
@@ -21356,6 +21422,8 @@ impl FactoryBase<LocalFactory> {
         length: u32,
         allocation: AllocationType,
     ) -> Handle<FixedArray> {
+        // Zero-length case must be handled outside, where the knowledge about
+        // the map is.
         Self::internal_NewFixedArrayWithFiller_DirectHandle_Map_u32_DirectHandle_HeapObject_Al_79c82(
             this,
             map,
@@ -21466,6 +21534,7 @@ impl FactoryBase<LocalFactory> {
         length: u32,
         allocation: AllocationType,
     ) -> Handle<WeakFixedArray> {
+        // Zero-length case must be handled outside.
         let result = Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(
             this,
             TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(length as i32),
@@ -22004,6 +22073,8 @@ impl FactoryBase<LocalFactory> {
         }
         let mut function_data = DirectHandle::<HeapObject>::new();
         if maybe_function_data.internal_ToHandle_T_const_282_87837(&raw mut function_data) {
+            // If we pass function_data then we shouldn't pass a builtin index, and
+            // the function_data should not be code with a builtin.
             if IsExposedTrustedObject(function_data.internal_op_deref_const_e170f()) {
                 SharedFunctionInfo::SetTrustedData(
                     raw.op_arrow(),
@@ -22213,9 +22284,9 @@ impl FactoryBase<LocalFactory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             MemCopy(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4) as *mut rt::c_void,
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
+                    as *mut rt::c_void,
                 str_.begin() as *const rt::c_void,
                 str_.length() as usize,
             );
@@ -22240,9 +22311,9 @@ impl FactoryBase<LocalFactory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             MemCopy(
-                SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4) as *mut rt::c_void,
+                SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live())
+                    as *mut rt::c_void,
                 str_.begin() as *const rt::c_void,
                 str_.length().wrapping_mul(kUC16Size) as usize,
             );
@@ -22266,9 +22337,8 @@ impl FactoryBase<LocalFactory> {
             rt::temp!(t_3, SharedStringAccessGuardIfNeeded);
             let this_1 = result.op_arrow().internal_op_arrow_const_e867b().op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             CopyChars_u16_u8(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4),
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live()),
                 str_.begin(),
                 str_.length() as usize,
             );
@@ -22287,10 +22357,10 @@ impl FactoryBase<LocalFactory> {
         hint: AllocationHint,
     ) -> MaybeHandle<SeqOneByteString> {
         if length > String_::kMaxLength {
-            let isolate__ = Self::internal_isolate_b3545(this);
+            let isolate = Self::internal_isolate_b3545(this);
             LocalIsolate::Throw(
-                isolate__,
-                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate__))
+                isolate,
+                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate))
                     .internal_op_deref_const_1a7e3(),
             );
             return MaybeHandle::<SeqOneByteString>::new_NullMaybeType(kNullMaybe);
@@ -22324,10 +22394,10 @@ impl FactoryBase<LocalFactory> {
         hint: AllocationHint,
     ) -> MaybeHandle<SeqTwoByteString> {
         if length > String_::kMaxLength {
-            let isolate__ = Self::internal_isolate_b3545(this);
+            let isolate = Self::internal_isolate_b3545(this);
             LocalIsolate::Throw(
-                isolate__,
-                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate__))
+                isolate,
+                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate))
                     .internal_op_deref_const_1a7e3(),
             );
             return MaybeHandle::<SeqTwoByteString>::new_NullMaybeType(kNullMaybe);
@@ -22493,10 +22563,10 @@ impl FactoryBase<LocalFactory> {
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String_::kMaxLength || length < 0 {
-            let isolate__ = Self::internal_isolate_b3545(this);
+            let isolate = Self::internal_isolate_b3545(this);
             LocalIsolate::Throw(
-                isolate__,
-                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate__))
+                isolate,
+                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate))
                     .internal_op_deref_const_1a7e3(),
             );
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
@@ -22509,6 +22579,10 @@ impl FactoryBase<LocalFactory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::kMinLength {
             // Note that neither of the two inputs can be a slice because:
+            // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
+            // background compilation will never end up here, because they only call
+            // into this function with sufficiently long strings (see static_assert in
+            // ConcatenateStrings).
             if is_one_byte {
                 let result = DirectHandle::<SeqOneByteString>::internal_new_T_674_f08ef(
                     Self::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_9e39e(
@@ -22659,10 +22733,10 @@ impl FactoryBase<LocalFactory> {
         // Make sure that an out of memory exception is thrown if the length
         // of the new cons string is too large.
         if length > String_::kMaxLength || length < 0 {
-            let isolate__ = Self::internal_isolate_b3545(this);
+            let isolate = Self::internal_isolate_b3545(this);
             LocalIsolate::Throw(
-                isolate__,
-                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate__))
+                isolate,
+                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate))
                     .internal_op_deref_const_1a7e3(),
             );
             return MaybeHandle::<String_>::new_NullMaybeType(kNullMaybe);
@@ -22673,6 +22747,10 @@ impl FactoryBase<LocalFactory> {
         // If the resulting string is small make a flat string.
         if length < ConsString::kMinLength {
             // Note that neither of the two inputs can be a slice because:
+            // This branch doesn't handle ThinStrings correctly. But Maglev or Turbofan
+            // background compilation will never end up here, because they only call
+            // into this function with sufficiently long strings (see static_assert in
+            // ConcatenateStrings).
             if is_one_byte {
                 let result = Self::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_9e39e(
                     this,
@@ -22769,6 +22847,8 @@ impl FactoryBase<LocalFactory> {
                 _of: std::marker::PhantomData,
             },
         );
+        // If either of the inputs is thin, it means this is a background compilation
+        // thread and the main thread made it thin after our check.
         let result = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ConsString>(
             if one_byte {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_f3c2a(
@@ -22846,10 +22926,10 @@ impl FactoryBase<LocalFactory> {
             );
         }
         if length > String_::kMaxLength as usize {
-            let isolate__ = Self::internal_isolate_b3545(this);
+            let isolate = Self::internal_isolate_b3545(this);
             LocalIsolate::Throw(
-                isolate__,
-                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate__))
+                isolate,
+                LocalFactory::NewInvalidStringLengthError(LocalIsolate::factory(isolate))
                     .internal_op_deref_const_1a7e3(),
             );
             return MaybeHandle::<String_>::new_NullMaybeType(kNullMaybe);
@@ -22879,9 +22959,8 @@ impl FactoryBase<LocalFactory> {
             )
             .op_arrow();
             SharedStringAccessGuardIfNeeded::NotNeeded(t_3.p());
-            let a_4 = t_3.live() as *const SharedStringAccessGuardIfNeeded;
             CopyChars_u8_u8(
-                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, a_4),
+                SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(this_1, no_gc, t_3.live()),
                 string.begin(),
                 length,
             );
@@ -22936,7 +23015,7 @@ impl FactoryBase<LocalFactory> {
             Handle::<String_>::new_T_172::<InternalizedString>(Self::internal_NaN_string_b65a5(this))
         } else {
             rt::local!(arr, [i8; kNumberToStringBufferSize as usize]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 32]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             let string = DoubleToStringView(value, buffer);
             StringViewToString_LocalFactory(this, string, mode)
         };
@@ -22965,11 +23044,13 @@ impl FactoryBase<LocalFactory> {
                 Self::internal_isolate_b3545(this),
             );
         }
+        // LINT.ThenChange(/src/codegen/code-stub-assembler.cc:CheckPreallocatedNumberStrings)
+
         // LocalFactory does not have access to the number_string_cache, only
         // main thread Factory does (since it's a mutable root).
         let result: Handle<String_> = {
             rt::local!(arr, [i8; kNumberToStringBufferSize as usize]);
-            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, size_of::<[i8; 32]>());
+            let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
             let string = IntToStringView(number.value(), buffer);
             StringViewToString_LocalFactory(this, string, mode)
         };
@@ -23078,6 +23159,7 @@ impl FactoryBase<LocalFactory> {
         allocation: AllocationType,
     ) -> Handle<DescriptorArray> {
         let number_of_all_descriptors = number_of_descriptors.wrapping_add(slack);
+        // Zero-length case must be handled outside.
         let size = DescriptorArray::SizeFor(number_of_all_descriptors);
         let obj = Self::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_f4994(
             this,
@@ -23127,6 +23209,7 @@ impl FactoryBase<LocalFactory> {
     ) -> Handle<SeqOneByteString> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
+        // The canonical empty_string is the only zero-length string we allow.
         let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).internalized_one_byte_string_map(),
         );
@@ -23282,6 +23365,9 @@ impl FactoryBase<LocalFactory> {
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
+        // TODO(delphick): Potentially you could also pass an immortal immovable Map
+        // from OLD_SPACE here, like external_map or message_object_map, but currently
+        // no one does so this check is sufficient.
         let result = Self::internal_AllocateRaw_i32_AllocationType_AllocationAlignment_Allocati_d3ada(
             this, size, allocation, alignment, hint,
         );
@@ -23559,7 +23645,7 @@ pub unsafe fn UnwrapAllocationArg_Handle_Object(arg: Handle<Object>) -> Tagged_O
 
 impl FactoryBase<Factory> {
     #[inline]
-    pub unsafe fn NewNumber<const allocation: u8>(this: *mut Self, value: f64) -> Handle_Number {
+    pub unsafe fn NewNumber<const ALLOCATION: u8>(this: *mut Self, value: f64) -> Handle_Number {
         // Materialize as a SMI if possible.
         let mut int_value: i32 = 0;
         if DoubleToSmiInteger(value, &raw mut int_value) {
@@ -23568,11 +23654,11 @@ impl FactoryBase<Factory> {
                 FactoryBase::<Factory>::internal_isolate_1fb15(this),
             ));
         }
-        Handle_Number::new_T_172::<HeapNumber>(Self::NewHeapNumber::<allocation>(this, value))
+        Handle_Number::new_T_172::<HeapNumber>(Self::NewHeapNumber::<ALLOCATION>(this, value))
     }
 
     #[inline]
-    pub unsafe fn NewNumberFromUint<const allocation: u8>(this: *mut Self, value: u32) -> Handle_Number {
+    pub unsafe fn NewNumberFromUint<const ALLOCATION: u8>(this: *mut Self, value: u32) -> Handle_Number {
         let int32v = value as i32;
         if int32v >= 0 && Smi::IsValid_i32(int32v) {
             return Handle_Number::new_T_172::<Smi>(handle_Smi(
@@ -23580,17 +23666,17 @@ impl FactoryBase<Factory> {
                 FactoryBase::<Factory>::internal_isolate_1fb15(this),
             ));
         }
-        Handle_Number::new_T_172::<HeapNumber>(Self::NewHeapNumber::<allocation>(this, FastUI2D(value)))
+        Handle_Number::new_T_172::<HeapNumber>(Self::NewHeapNumber::<ALLOCATION>(this, FastUI2D(value)))
     }
 
     #[inline]
-    pub unsafe fn NewHeapNumber<const allocation: u8>(this: *mut Self, value: f64) -> Handle<HeapNumber> {
+    pub unsafe fn NewHeapNumber<const ALLOCATION: u8>(this: *mut Self, value: f64) -> Handle<HeapNumber> {
         let mut witness = rt::room!(AllocationWitness);
         FactoryBase::<Factory>::internal_AllocateWithWitness_i32_AllocationType_AllocationAlignment_Allocati_38c26(
             &raw mut witness,
             this,
             size_of::<HeapNumber>() as i32,
-            allocation,
+            ALLOCATION,
             kTaggedAligned,
             AllocationHint::new(),
         );
@@ -23603,13 +23689,13 @@ impl FactoryBase<Factory> {
     }
 
     #[inline]
-    pub unsafe fn NewHeapNumberFromBits<const allocation: u8>(this: *mut Self, bits: usize) -> Handle<HeapNumber> {
+    pub unsafe fn NewHeapNumberFromBits<const ALLOCATION: u8>(this: *mut Self, bits: usize) -> Handle<HeapNumber> {
         let mut witness = rt::room!(AllocationWitness);
         FactoryBase::<Factory>::internal_AllocateWithWitness_i32_AllocationType_AllocationAlignment_Allocati_38c26(
             &raw mut witness,
             this,
             size_of::<HeapNumber>() as i32,
-            allocation,
+            ALLOCATION,
             kTaggedAligned,
             AllocationHint::new(),
         );
@@ -23661,13 +23747,12 @@ pub struct FactoryBase_NewJSDispatchHandle_Lambda<Impl> {
 impl<Impl: Copy> FactoryBase_NewJSDispatchHandle_Lambda<Impl> {
     #[inline]
     pub unsafe fn call(this: *const Self) -> bool {
-        let from_1 = JSDispatchTable::TryAllocateAndInitializeEntry(
+        *(*this).result = JSDispatchTable::TryAllocateAndInitializeEntry(
             (*this).jdt,
             *(*this).space,
             *(*this).parameter_count,
             (*(*this).code).internal_op_deref_const_6bcd5(),
         );
-        *(*this).result = from_1;
         (*(*this).result).base.base.base.base.base.__Cr_has_value_const_bef97()
     }
 }
@@ -23700,8 +23785,8 @@ pub struct NewCodeOptions {
     pub deoptimization_data: MaybeHandle<DeoptimizationData>,
     pub bytecode_offset_table: MaybeHandle<TrustedByteArray>,
     pub source_position_table: MaybeHandle<TrustedByteArray>,
-    // Either instruction_stream is set and instruction_start is kNullAddress, or
-    // instruction_stream is empty and instruction_start a valid target.
+    /// Either instruction_stream is set and instruction_start is kNullAddress, or
+    /// instruction_stream is empty and instruction_start a valid target.
     pub instruction_stream: MaybeHandle<InstructionStream>,
     pub instruction_start: usize,
 }
@@ -23713,7 +23798,7 @@ pub struct FactoryBase<Impl> {
     pub _of: std::marker::PhantomData<Impl>,
 }
 
-// Must be large enough to fit any double, int, or size_t.
+/// Must be large enough to fit any double, int, or size_t.
 pub const kNumberToStringBufferSize: i32 = 32;
 
 impl<Impl: Copy> FactoryBase<Impl> {

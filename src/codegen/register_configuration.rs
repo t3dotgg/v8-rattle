@@ -58,16 +58,16 @@ pub unsafe fn get_num_simd128_registers() -> i32 { 0 }
 
 pub unsafe fn get_num_simd256_registers() -> i32 { 0 }
 
-// Callers on architectures other than Arm expect this to be be constant
-// between build and runtime. Avoid adding variability on other platforms.
+/// Callers on architectures other than Arm expect this to be be constant
+/// between build and runtime. Avoid adding variability on other platforms.
 pub unsafe fn get_num_allocatable_double_registers() -> i32 { kMaxAllocatableDoubleRegisterCount }
 
 pub unsafe fn get_num_allocatable_simd128_registers() -> i32 { 0 }
 
 pub unsafe fn get_num_allocatable_simd256_registers() -> i32 { 0 }
 
-// Callers on architectures other than Arm expect this to be be constant
-// between build and runtime. Avoid adding variability on other platforms.
+/// Callers on architectures other than Arm expect this to be be constant
+/// between build and runtime. Avoid adding variability on other platforms.
 pub unsafe fn get_allocatable_double_codes() -> *const i32 { kAllocatableDoubleCodes.p() as *const i32 }
 
 pub unsafe fn get_allocatable_simd128_codes() -> *const i32 { kAllocatableDoubleCodes.p() as *const i32 }
@@ -138,9 +138,9 @@ pub unsafe fn GetDefaultRegisterConfiguration() -> *mut ArchDefaultRegisterConfi
     LeakyObject::<ArchDefaultRegisterConfiguration, 480>::base_get_79fc9(GetDefaultRegisterConfiguration_object.p())
 }
 
-// RestrictedRegisterConfiguration uses the subset of allocatable general
-// registers the architecture support, which results into generating assembly
-// to use less registers. Currently, it's only used by RecordWrite code stub.
+/// RestrictedRegisterConfiguration uses the subset of allocatable general
+/// registers the architecture support, which results into generating assembly
+/// to use less registers. Currently, it's only used by RecordWrite code stub.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RestrictedRegisterConfiguration {
@@ -211,6 +211,7 @@ impl RestrictedRegisterConfiguration {
 }
 
 impl RegisterConfiguration {
+    /// Default RegisterConfigurations for the target architecture.
     pub unsafe fn Default_() -> *const Self { GetDefaultRegisterConfiguration() as *const Self }
 
     pub unsafe fn RestrictGeneralRegisters(registers: RegListBase<Register>) -> *const Self {
@@ -326,6 +327,7 @@ impl RegisterConfiguration {
             let mut i: i32 = 1;
             while i < (*this).num_allocatable_double_registers_ {
                 let next_simd128_code = *(*this).allocatable_double_codes_.offset(i as isize) / 2;
+                // This scheme assumes allocatable_double_codes_ are strictly increasing.
                 if last_simd128_code == next_simd128_code {
                     let v_3 = (*this).num_allocatable_simd128_registers_;
                     (*this).num_allocatable_simd128_registers_ = v_3.wrapping_add(1);
@@ -377,6 +379,10 @@ impl RegisterConfiguration {
         }
     }
 
+    /// Aliasing calculations for floating point registers, when fp_aliasing_kind()
+    /// is COMBINE. Currently only implemented for kFloat32, kFloat64, or kSimd128
+    /// reps. Returns the number of aliases, and if > 0, alias_base_index is set to
+    /// the index of the first alias.
     pub unsafe fn GetAliases(
         this: *const Self,
         rep: MachineRepresentation,
@@ -405,6 +411,9 @@ impl RegisterConfiguration {
         1
     }
 
+    /// Returns a value indicating whether two registers alias each other, when
+    /// fp_aliasing_kind() is COMBINE. Currently implemented for kFloat32,
+    /// kFloat64, or kSimd128 reps.
     pub unsafe fn AreAliases(
         this: *const Self,
         rep: MachineRepresentation,
@@ -474,7 +483,7 @@ pub static RegisterConfiguration_VTABLE: rt::Const<(rt::VTable<RegisterConfigura
     },));
 
 impl RegisterConfiguration {
-    // Architecture independent maxes.
+    /// Architecture independent maxes.
     pub const kMaxGeneralRegisters: i32 = 32;
 
     pub const kMaxFPRegisters: i32 = 32;
@@ -504,9 +513,9 @@ impl RegisterConfiguration {
     #[inline]
     pub unsafe fn num_allocatable_float_registers(this: *const Self) -> i32 { (*this).num_allocatable_float_registers_ }
 
-    // Caution: this value depends on the current cpu and may change between
-    // build and runtime. At the time of writing, the only architecture with a
-    // variable allocatable double register set is Arm.
+    /// Caution: this value depends on the current cpu and may change between
+    /// build and runtime. At the time of writing, the only architecture with a
+    /// variable allocatable double register set is Arm.
     #[inline]
     pub unsafe fn num_allocatable_double_registers(this: *const Self) -> i32 {
         (*this).num_allocatable_double_registers_

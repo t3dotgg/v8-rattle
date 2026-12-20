@@ -16,6 +16,7 @@ use crate::lib::__random::uniform_int_distribution::{
 use crate::lib::__type_traits::integral_constant::integral_constant;
 
 impl __independent_bits_engine_mt19937_usize {
+    /// generating functions
     #[inline]
     pub unsafe fn __Cr_call_5359d(this: *mut Self) -> usize {
         Self::__Cr___eval_true_type_80596(this, rt::zeroed!(integral_constant<bool>))

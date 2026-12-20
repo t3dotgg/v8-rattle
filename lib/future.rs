@@ -30,6 +30,7 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_0_fn_i32_FunctionRef_fn, get_1_fn_i32_FunctionRef_fn, get_2_fn_i32_FunctionRef_fn,
 };
 
+/// enum class future_errc
 pub type future_errc = i32;
 pub mod future_errc_ {
     pub const future_already_retrieved: i32 = 1;
@@ -38,6 +39,7 @@ pub mod future_errc_ {
     pub const broken_promise: i32 = 4;
 }
 
+/// enum class launch
 pub type launch = i32;
 pub mod launch_ {
     pub const async_: i32 = 1;
@@ -45,7 +47,7 @@ pub mod launch_ {
     pub const any: i32 = async_ | deferred;
 }
 
-// Declared above std::future_error
+/// Declared above std::future_error
 #[inline]
 pub unsafe fn __throw_future_error(__ev: future_errc) -> ! {
     __libcpp_verbose_abort_ade8d(c"future_error was thrown in -fno-exceptions mode".as_ptr())
@@ -104,7 +106,7 @@ impl __assoc_sub_state {
     pub unsafe fn __attach_future(this: *mut Self) {
         rt::local!(lk, lock_guard_mutex);
         lock_guard_mutex::ctor(lk, &raw mut (*this).__mut_);
-        let ___lk = rt::guard(lk);
+        let _lk = rt::guard(lk);
         let has_future_attached = ((*this).__state_ & Self::__future_attached) != 0;
         if has_future_attached {
             __throw_future_error(future_errc_::future_already_retrieved);
@@ -194,7 +196,7 @@ impl __assoc_state_i32 {
 
     pub unsafe fn move_(this: *mut Self) -> i32 {
         let mut lk = unique_lock_mutex::new(&raw mut (*this).__mut_);
-        let ___lk = rt::guard(&raw mut lk);
+        let _lk = rt::guard(&raw mut lk);
         __sub_wait(this as *mut __assoc_sub_state, &raw mut lk);
         if op_ne(
             &raw const (*this).__exception_,
@@ -367,6 +369,7 @@ impl future_i32 {
         }
     }
 
+    /// retrieving the value
     pub unsafe fn get(this: *mut Self) -> i32 {
         let _guard = rt::scoped(__Cr_unique_ptr_3dab3::<__shared_count, __release_shared_count>::new_165(
             (*this).__state_ as *mut __shared_count,
@@ -392,7 +395,7 @@ pub unsafe fn __make_deferred_assoc_state_i32_f110(ret: *mut future_i32, __f: *m
     let p_1 = rt::operator_new(size_of::<__deferred_assoc_state_i32_d511>()) as *mut __deferred_assoc_state_i32_d511;
     __deferred_assoc_state_i32_d511::ctor(p_1, __f);
     let mut h = __Cr_unique_ptr_3dab3::<__deferred_assoc_state_i32_d511, __release_shared_count>::new_165(p_1);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     *ret = future_i32::new___assoc_state_i32_ptr(h.get() as *mut __assoc_state_i32);
 }
 
@@ -400,7 +403,7 @@ pub unsafe fn __make_async_assoc_state_i32_3d77(ret: *mut future_i32, __f: *mut 
     let p_1 = rt::operator_new(size_of::<__async_assoc_state_i32_bc60>()) as *mut __async_assoc_state_i32_bc60;
     __async_assoc_state_i32_bc60::ctor(p_1, __f);
     let mut h = __Cr_unique_ptr_3dab3::<__async_assoc_state_i32_bc60, __release_shared_count>::new_165(p_1);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     let mut guard = rt::room!(__exception_guard_noexceptions<__make_async_assoc_state_i32_3d77_Lambda>);
     __Cr___make_exception_guard_T_135_366b1::<__make_async_assoc_state_i32_3d77_Lambda>(
         &raw mut guard,

@@ -32,7 +32,9 @@ use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::union::MaybeObject;
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-isfinite-number
     pub unsafe fn GlobalIsFinite(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-isfinite-number
         rt::local!(assembler, GlobalIsFiniteAssembler);
         GlobalIsFiniteAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -79,6 +81,7 @@ impl GlobalIsFiniteAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _return_false = rt::guard(return_false);
+        // We might need to loop once for ToNumber conversion.
         rt::local!(var_num, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_num,
@@ -180,6 +183,7 @@ impl GlobalIsFiniteAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-isfinite-number
     }
 
     #[inline]
@@ -188,6 +192,7 @@ impl GlobalIsFiniteAssembler {
         index: Builtin_GlobalIsFinite_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-isfinite-number
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -197,6 +202,7 @@ impl GlobalIsFiniteAssembler {
         index: Builtin_GlobalIsFinite_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-isfinite-number
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -205,7 +211,9 @@ impl GlobalIsFiniteAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-isnan-number
     pub unsafe fn GlobalIsNaN(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-isnan-number
         rt::local!(assembler, GlobalIsNaNAssembler);
         GlobalIsNaNAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -252,6 +260,7 @@ impl GlobalIsNaNAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _return_false = rt::guard(return_false);
+        // We might need to loop once for ToNumber conversion.
         rt::local!(var_num, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_num,
@@ -353,6 +362,7 @@ impl GlobalIsNaNAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-isnan-number
     }
 
     #[inline]
@@ -361,6 +371,7 @@ impl GlobalIsNaNAssembler {
         index: Builtin_GlobalIsNaN_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-isnan-number
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -370,6 +381,7 @@ impl GlobalIsNaNAssembler {
         index: Builtin_GlobalIsNaN_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-isnan-number
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 

@@ -59,9 +59,9 @@ impl PrimitiveArrayBase_ByteArray_u8 {
         *(ByteArray::values(Self::derived(this)) as *mut u8).offset(index as isize) = value;
     }
 
-    // Due to right-trimming (which creates a filler object before publishing the
-    // length through a release-store, see Heap::RightTrimArray), concurrent
-    // visitors need to read the length with acquire semantics.
+    /// Due to right-trimming (which creates a filler object before publishing the
+    /// length through a release-store, see Heap::RightTrimArray), concurrent
+    /// visitors need to read the length with acquire semantics.
     #[inline]
     pub unsafe fn internal_AllocatedSize_const_5c2e7(this: *const Self) -> i32 {
         Self::internal_SizeFor_i32_899b3(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
@@ -69,6 +69,9 @@ impl PrimitiveArrayBase_ByteArray_u8 {
         ) as i32)
     }
 
+    /// Gives access to raw memory which stores the array's data.
+    /// Note that on 32-bit archs and on 64-bit platforms with pointer compression
+    /// the pointers to 8-byte size elements are not guaranteed to be aligned.
     #[inline]
     pub unsafe fn internal_begin_d7ccd(this: *mut Self) -> *mut u8 {
         (ByteArray::values(Self::derived(this)) as *mut u8).add(0)
@@ -90,6 +93,8 @@ impl PrimitiveArrayBase_ByteArray_u8 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<ByteArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ByteArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -121,6 +126,8 @@ impl PrimitiveArrayBase_ByteArray_u8 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<ByteArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ByteArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_899b3(length as i32), allocation, AllocationHint::new(), alignment));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -137,6 +144,7 @@ impl PrimitiveArrayBase_ByteArray_u8 {
         handle_T_LocalIsolate_ptr_77::<ByteArray>(xs, isolate)
     }
 
+    /// TODO(375937549): Convert to use uint32_t.
     #[inline]
     pub unsafe fn internal_SizeFor_i32_899b3(length: i32) -> i32 {
         ((Self::internal_OffsetOfElementAt_i32_f163e(length) as isize).wrapping_add(kObjectAlignmentMask)
@@ -169,6 +177,8 @@ impl PrimitiveArrayBase_FixedDoubleArray_f64 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<FixedDoubleArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedDoubleArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -200,6 +210,8 @@ impl PrimitiveArrayBase_FixedDoubleArray_f64 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<FixedDoubleArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedDoubleArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_1c1a1(length as i32), allocation, AllocationHint::new(), alignment));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -223,8 +235,8 @@ impl PrimitiveArrayBase_FixedDoubleArray_f64 {
 
     pub const kElementSize: i32 = size_of::<UnalignedDoubleMember>() as i32;
 
-    // length() / set_length() are inherited from (Trusted)FixedArrayBase. For
-    // primitive arrays capacity() is an alias for length().
+    /// length() / set_length() are inherited from (Trusted)FixedArrayBase. For
+    /// primitive arrays capacity() is an alias for length().
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3(*Self::length_field(this))
@@ -280,6 +292,8 @@ impl PrimitiveArrayBase_TrustedByteArray_4388 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<TrustedByteArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedByteArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -311,6 +325,8 @@ impl PrimitiveArrayBase_TrustedByteArray_4388 {
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<TrustedByteArray> {
+        // Note 0-length is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-length instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedByteArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_8a283(length as i32), allocation, AllocationHint::new(), alignment));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -340,7 +356,8 @@ impl PrimitiveArrayBase_TrustedByteArray_4388 {
 }
 
 impl FixedDoubleArray {
-    // static
+    /// Note this returns FixedArrayBase due to canonicalization to
+    /// empty_fixed_array.
     #[inline]
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
@@ -385,7 +402,6 @@ impl FixedDoubleArray {
         Handle::<FixedArrayBase>::new_T_172::<Self>(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(PrimitiveArrayBase_FixedDoubleArray_f64::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_21747(isolate, length, &raw mut no_gc, allocation, kTaggedAligned), SourceLocation::CurrentIfDebug()))
     }
 
-    // static
     #[inline]
     pub unsafe fn New<T: Copy>(
         isolate: *mut Isolate,
@@ -417,6 +433,7 @@ impl FixedDoubleArray {
         Handle::<FixedArrayBase>::new_T_172::<Self>(array)
     }
 
+    /// Setter and getter for elements.
     #[inline]
     pub unsafe fn get_scalar(this: *mut Self, index: u32) -> f64 {
         UnalignedDoubleMember::value((Self::values(this) as *mut UnalignedDoubleMember).offset(index as isize))
@@ -531,7 +548,6 @@ impl FixedDoubleArray {
 }
 
 impl ByteArray {
-    // static
     #[inline]
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
@@ -588,7 +604,6 @@ impl ByteArray {
 }
 
 impl TrustedByteArray {
-    // static
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, length: u32, allocation_type: AllocationType) -> Handle<Self> {
         if length > kMaxLength {
@@ -635,6 +650,7 @@ impl TrustedByteArray {
 }
 
 impl TrustedFixedAddressArray {
+    /// {MoreArgs...} allows passing the `AllocationType` if `Base` is `ByteArray`.
     #[inline]
     pub unsafe fn New(isolate: *mut Isolate, length: u32) -> DirectHandle<Self> {
         DirectHandle::<Self>::internal_new_T_674_f08ef(internal_TrustedCast_T_SourceLocation_390_77a4d::<
@@ -650,6 +666,7 @@ impl TrustedFixedAddressArray {
 }
 
 impl<T: Copy> FixedIntegerArrayBase<T, ByteArray> {
+    /// {MoreArgs...} allows passing the `AllocationType` if `Base` is `ByteArray`.
     pub unsafe fn New(isolate: *mut Isolate, length: u32, more_args: *mut AllocationType) -> Handle<Self> {
         let mut byte_length: u32 = 0;
         let mut checked_byte_length = CheckedNumeric::<u32>::new_u32(length);
@@ -670,6 +687,7 @@ impl<T: Copy> FixedIntegerArrayBase<T, ByteArray> {
             .add((index as usize).wrapping_mul(size_of::<T>())) as usize
     }
 
+    /// Get/set the contents of this array.
     pub unsafe fn internal_get_u32_const_3915d(this: *const Self, index: u32) -> T {
         base_ReadUnalignedValue_usize_28_77a81::<T>(Self::internal_get_element_address_u32_const_60e25(this, index))
     }
@@ -733,7 +751,7 @@ impl FixedIntegerArrayBase<usize, TrustedByteArray> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01((len as usize / size_of::<usize>()) as u32)
     }
 
-    // Code Generation support.
+    /// Code Generation support.
     #[inline]
     pub unsafe fn internal_OffsetOfElementAt_i32_22cfa(index: i32) -> i32 {
         TrustedByteArray::OffsetOfDataStart_TrustedByteArray()
@@ -791,9 +809,9 @@ impl<Derived: Copy, ElementT_: Copy> PrimitiveArrayBase<Derived, ElementT_, Fixe
     }
 }
 
-// Maximal allowed length, in number of elements. Chosen s.t. the byte size
-// fits into a Smi which is necessary for being able to create a free space
-// filler.
+/// Maximal allowed length, in number of elements. Chosen s.t. the byte size
+/// fits into a Smi which is necessary for being able to create a free space
+/// filler.
 pub const kMaxLength: u32 = kMaxFixedArrayCapacity;
 
 #[repr(C)]
@@ -825,8 +843,8 @@ pub struct ByteArray {
 impl ByteArray {
     pub const kMapRootIndex: RootIndex = root_index::kByteArrayMap;
 
-    // Given the full object size in bytes, return the length that should be
-    // passed to New s.t. an object of the same size is created.
+    /// Given the full object size in bytes, return the length that should be
+    /// passed to New s.t. an object of the same size is created.
     #[inline]
     pub unsafe fn LengthFor(size_in_bytes: i32) -> u32 {
         size_in_bytes.wrapping_sub(Self::OffsetOfDataStart_ByteArray()) as u32

@@ -22,6 +22,25 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer_2ea3;
 
+// LayeredHashMap is a hash map whose elements are groupped into layers, such
+// that it's efficient to remove all of the items from the last inserted layer.
+// In addition to the regular Insert/Get/Contains functions of hash maps, it
+// thus provides two additional functions: StartLayer to indicate that future
+// insertions are part of a new layer, and DropLastLayer to remove all of the
+// items of the last layer.
+//
+// LayeredHashMap does not support inserting multiple values with the same key,
+// and does not support updating already-inserted items in the map. If you need
+// to update an existing key, you'll need to remove it (by calling DropLastLayer
+// as many times as needed), and then re-insert it.
+//
+// The implementation uses a regular ZoneVector for the main hash table, while
+// keeping a linked list of items per layer. When inserting an item in the
+// LayeredHashMap, we insert it into the ZoneVector and link it to the linked
+// list of the current (=latest) layer. In order to remove all of the items from
+// the last layer, we iterate its linked list, and remove the items one by one
+// from the ZoneVector, after which we drop the linked list alltogether.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LayeredHashMap<Value> {

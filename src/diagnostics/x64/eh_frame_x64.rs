@@ -22,15 +22,18 @@ pub static EhFrameConstants_kCodeAlignmentFactor: rt::Const<i32> = rt::Const::ne
 pub static EhFrameConstants_kDataAlignmentFactor: rt::Const<i32> = rt::Const::new(-8);
 
 impl EhFrameWriter {
+    /// Write the return address (pseudo) register code.
     pub unsafe fn WriteReturnAddressRegisterCode(this: *mut Self) { Self::WriteULeb128(this, kRipDwarfCode as u32); }
 
+    /// Write directives to build the initial state in the CIE.
     pub unsafe fn WriteInitialStateInCie(this: *mut Self) {
         Self::SetBaseAddressRegisterAndOffset(this, rsp, kSystemPointerSize);
         // x64 rip (r16) has no Register instance associated.
         Self::RecordRegisterSavedToStack(this, kRipDwarfCode, -kSystemPointerSize);
     }
 
-    // static
+    // Platform specific functions implemented in eh-frame-<arch>.cc
+
     pub unsafe fn RegisterToDwarfCode(name: Register) -> i32 {
         match name.base.code() as RegisterCode {
             kRegCode_rbp => kRbpDwarfCode,

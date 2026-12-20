@@ -24,20 +24,24 @@ pub struct CpuProfileDeoptFrame {
     pub position: usize,
 }
 
-// *
-// Identifies which component initiated CPU profiling for proper attribution.
+/// *
+/// Identifies which component initiated CPU profiling for proper attribution.
 pub type CpuProfileSource = u8;
 pub mod cpu_profile_source {
+    /// * Default value when no explicit source is specified.
     pub const kUnspecified: u8 = 0;
+    /// * Profiling initiated via the DevTools Inspector protocol.
     pub const kInspector: u8 = 1;
+    /// * Profiling initiated by the embedder (e.g., Blink) via self-profiling API.
     pub const kSelfProfiling: u8 = 2;
+    /// * Profiling initiated internally by V8 (e.g., tracing CPU profiler).
     pub const kInternal: u8 = 3;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfileDeoptInfo {
-    // * A pointer to a static string owned by v8.
+    /// * A pointer to a static string owned by v8.
     pub deopt_reason: *const i8,
     pub stack: vector_CpuProfileDeoptFrame,
 }
@@ -72,8 +76,8 @@ impl CpuProfileDeoptInfo {
     pub unsafe fn dtor(this: *mut Self) { vector_CpuProfileDeoptFrame::__Cr_dtor_6810b(&raw mut (*this).stack); }
 }
 
-// *
-// CpuProfileNode represents a node in a call graph.
+/// *
+/// CpuProfileNode represents a node in a call graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfileNode {
@@ -83,21 +87,26 @@ pub struct CpuProfileNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfileNode_LineTick {
-    // * The 1-based number of the source line where the function originates.
+    /// * The 1-based number of the source line where the function originates.
     pub line: i32,
-    // * The 1-based number of the source column where the function originates.
+    /// * The 1-based number of the source column where the function originates.
     pub column: i32,
-    // * The count of samples associated with the source line.
+    /// * The count of samples associated with the source line.
     pub hit_count: u32,
 }
 
-// An annotation hinting at the source of a CpuProfileNode.
+/// An annotation hinting at the source of a CpuProfileNode.
 pub type CpuProfileNode_SourceType = u32;
 impl CpuProfileNode {
+    /// User-supplied script with associated resource information.
     pub const kScript: CpuProfileNode_SourceType = 0;
+    /// Native scripts and provided builtins.
     pub const kBuiltin: CpuProfileNode_SourceType = 1;
+    /// Callbacks into native code.
     pub const kCallback: CpuProfileNode_SourceType = 2;
+    /// VM-internal functions or state.
     pub const kInternal: CpuProfileNode_SourceType = 3;
+    /// A node that failed to symbolize.
     pub const kUnresolved: CpuProfileNode_SourceType = 4;
 
     pub const kNoLineNumberInfo: i32 = Message::kNoLineNumberInfo;
@@ -105,8 +114,8 @@ impl CpuProfileNode {
     pub const kNoColumnNumberInfo: i32 = Message::kNoColumnInfo;
 }
 
-// *
-// An interface for exporting data from V8, using "push" model.
+/// *
+/// An interface for exporting data from V8, using "push" model.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OutputStream_vtable {
@@ -153,14 +162,14 @@ impl OutputStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // * Get preferred output chunk size. Called only once.
+    /// * Get preferred output chunk size. Called only once.
     #[inline]
     pub unsafe fn GetChunkSize(this: *mut Self) -> i32 { 1024 }
 
-    // *
-    // Writes the next chunk of heap stats data into the stream. Writing
-    // can be stopped by returning kAbort as function result. EndOfStream
-    // will not be called in case writing was aborted.
+    /// *
+    /// Writes the next chunk of heap stats data into the stream. Writing
+    /// can be stopped by returning kAbort as function result. EndOfStream
+    /// will not be called in case writing was aborted.
     #[inline]
     pub unsafe fn WriteHeapStatsChunk(
         this: *mut Self,
@@ -171,9 +180,9 @@ impl OutputStream {
     }
 }
 
-// *
-// CpuProfile contains a CPU profile in a form of top-down call tree
-// (from main() down to functions that do all the work).
+/// *
+/// CpuProfile contains a CPU profile in a form of top-down call tree
+/// (from main() down to functions that do all the work).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfile {
@@ -182,25 +191,38 @@ pub struct CpuProfile {
 
 pub type CpuProfile_SerializationFormat = u32;
 impl CpuProfile {
+    /// See format description near 'Serialize' method.
     pub const kJSON: CpuProfile_SerializationFormat = 0;
 }
 
 pub type CpuProfilingMode = u32;
+/// In the resulting CpuProfile tree, intermediate nodes in a stack trace
+/// (from the root to a leaf) will have line numbers that point to the start
+/// line of the function, rather than the line of the callsite of the child.
 pub const kLeafNodeLineNumbers: CpuProfilingMode = 0;
+/// In the resulting CpuProfile tree, nodes are separated based on the line
+/// number of their callsite in their parent.
 pub const kCallerLineNumbers: CpuProfilingMode = 1;
 
-// Determines how names are derived for functions sampled.
+/// Determines how names are derived for functions sampled.
 pub type CpuProfilingNamingMode = u32;
+/// Use the immediate name of functions at compilation time.
 pub const kStandardNaming: CpuProfilingNamingMode = 0;
+/// Use more verbose naming for functions without names, inferred from scope
+/// where possible.
 pub const kDebugNaming: CpuProfilingNamingMode = 1;
 
 pub type CpuProfilingLoggingMode = u32;
+/// Enables logging when a profile is active, and disables logging when all
+/// profiles are detached.
 pub const kLazyLogging: CpuProfilingLoggingMode = 0;
+/// Enables logging for the lifetime of the CpuProfiler. Calls to
+/// StartRecording are faster, at the expense of runtime overhead.
 pub const kEagerLogging: CpuProfilingLoggingMode = 1;
 
-// Enum for returning profiling status. Once StartProfiling is called,
-// we want to return to clients whether the profiling was able to start
-// correctly, or return a descriptive error.
+/// Enum for returning profiling status. Once StartProfiling is called,
+/// we want to return to clients whether the profiling was able to start
+/// correctly, or return a descriptive error.
 pub type CpuProfilingStatus = i32;
 pub mod cpu_profiling_status {
     pub const kStarted: i32 = 0;
@@ -208,9 +230,9 @@ pub mod cpu_profiling_status {
     pub const kErrorTooManyProfilers: i32 = 2;
 }
 
-// *
-// Result from StartProfiling returning the Profiling Status, and
-// id of the started profiler, or 0 if profiler is not started
+/// *
+/// Result from StartProfiling returning the Profiling Status, and
+/// id of the started profiler, or 0 if profiler is not started
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfilingResult {
@@ -218,8 +240,8 @@ pub struct CpuProfilingResult {
     pub status: CpuProfilingStatus,
 }
 
-// *
-// Delegate for when max samples reached and samples are discarded.
+/// *
+/// Delegate for when max samples reached and samples are discarded.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscardedSamplesDelegate_vtable {
@@ -273,8 +295,8 @@ impl DiscardedSamplesDelegate {
     pub unsafe fn SetId(this: *mut Self, id: u32) { (*this).profiler_id_ = id; }
 }
 
-// *
-// Optional profiling attributes.
+/// *
+/// Optional profiling attributes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfilingOptions {
@@ -294,7 +316,7 @@ impl CpuProfilingOptions {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Global::<Context>::dtor(&raw mut (*this).filter_context_); }
 
-    // Indicates that the sample buffer size should not be explicitly limited.
+    /// Indicates that the sample buffer size should not be explicitly limited.
     pub const kNoSampleLimit: u32 = 2147483647 * 2 + 1;
 
     #[inline]
@@ -322,18 +344,18 @@ impl CpuProfilingOptions {
     pub unsafe fn has_filter_context(this: *const Self) -> bool { !(*this).filter_context_.base.base.IsEmpty() }
 }
 
-// *
-// Interface for controlling CPU profiling. Instance of the
-// profiler can be created using v8::CpuProfiler::New method.
+/// *
+/// Interface for controlling CPU profiling. Instance of the
+/// profiler can be created using v8::CpuProfiler::New method.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfiler {
     pub _empty: u8,
 }
 
-// *
-// HeapSnapshotEdge represents a directed connection between heap
-// graph nodes: from retainers to retained nodes.
+/// *
+/// HeapSnapshotEdge represents a directed connection between heap
+/// graph nodes: from retainers to retained nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapGraphEdge {
@@ -342,17 +364,28 @@ pub struct HeapGraphEdge {
 
 pub type HeapGraphEdge_Type = u32;
 impl HeapGraphEdge {
+    /// A variable from a function context.
     pub const kContextVariable: HeapGraphEdge_Type = 0;
+    /// An element of an array.
     pub const kElement: HeapGraphEdge_Type = 1;
+    /// A named object property.
     pub const kProperty: HeapGraphEdge_Type = 2;
+    /// A link that can't be accessed from JS,
+    /// thus, its name isn't a real property name
+    /// (e.g. parts of a ConsString).
     pub const kInternal: HeapGraphEdge_Type = 3;
+    /// A link that is needed for proper sizes
+    /// calculation, but may be hidden from user.
     pub const kHidden: HeapGraphEdge_Type = 4;
+    /// A link that must not be followed during
+    /// sizes calculation.
     pub const kShortcut: HeapGraphEdge_Type = 5;
+    /// A weak reference (ignored by the GC).
     pub const kWeak: HeapGraphEdge_Type = 6;
 }
 
-// *
-// HeapGraphNode represents a node in a heap graph.
+/// *
+/// HeapGraphNode represents a node in a heap graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapGraphNode {
@@ -361,25 +394,42 @@ pub struct HeapGraphNode {
 
 pub type HeapGraphNode_Type = u32;
 impl HeapGraphNode {
+    /// Hidden node, may be filtered when shown to user.
     pub const kHidden: HeapGraphNode_Type = 0;
+    /// An array of elements.
     pub const kArray: HeapGraphNode_Type = 1;
+    /// A string.
     pub const kString: HeapGraphNode_Type = 2;
+    /// A JS object (except for arrays and strings).
     pub const kObject: HeapGraphNode_Type = 3;
+    /// Compiled code.
     pub const kCode: HeapGraphNode_Type = 4;
+    /// Function closure.
     pub const kClosure: HeapGraphNode_Type = 5;
+    /// RegExp.
     pub const kRegExp: HeapGraphNode_Type = 6;
+    /// Number stored in the heap.
     pub const kHeapNumber: HeapGraphNode_Type = 7;
+    /// Native object (not from V8 heap).
     pub const kNative: HeapGraphNode_Type = 8;
+    /// Synthetic object, usually used for grouping
+    /// snapshot items together.
     pub const kSynthetic: HeapGraphNode_Type = 9;
+    /// Concatenated string. A pair of pointers to strings.
     pub const kConsString: HeapGraphNode_Type = 10;
+    /// Sliced string. A fragment of another string.
     pub const kSlicedString: HeapGraphNode_Type = 11;
+    /// A Symbol (ES6).
     pub const kSymbol: HeapGraphNode_Type = 12;
+    /// BigInt.
     pub const kBigInt: HeapGraphNode_Type = 13;
+    /// Internal data used for tracking the shapes (or
+    /// "hidden classes") of JS objects.
     pub const kObjectShape: HeapGraphNode_Type = 14;
 }
 
-// *
-// HeapSnapshots record the state of the JS heap at some moment.
+/// *
+/// HeapSnapshots record the state of the JS heap at some moment.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshot {
@@ -388,12 +438,13 @@ pub struct HeapSnapshot {
 
 pub type HeapSnapshot_SerializationFormat = u32;
 impl HeapSnapshot {
+    /// See format description near 'Serialize' method.
     pub const kJSON: HeapSnapshot_SerializationFormat = 0;
 }
 
-// *
-// An interface for reporting progress and controlling long-running
-// activities.
+/// *
+/// An interface for reporting progress and controlling long-running
+/// activities.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ActivityControl_vtable {
@@ -435,9 +486,9 @@ impl ActivityControl {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// AllocationProfile is a sampled profile of allocations done by the program.
-// This is structured as a call-graph.
+/// *
+/// AllocationProfile is a sampled profile of allocations done by the program.
+/// This is structured as a call-graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationProfile_vtable {
@@ -476,52 +527,52 @@ impl AllocationProfile {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationProfile_Allocation {
-    // *
-    // Size of the sampled allocation object.
+    /// *
+    /// Size of the sampled allocation object.
     pub size: usize,
-    // *
-    // The number of objects of such size that were sampled.
+    /// *
+    /// The number of objects of such size that were sampled.
     pub count: u32,
 }
 
-// *
-// Represents a node in the call-graph.
+/// *
+/// Represents a node in the call-graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationProfile_Node {
-    // *
-    // Name of the function. May be empty for anonymous functions or if the
-    // script corresponding to this function has been unloaded.
+    /// *
+    /// Name of the function. May be empty for anonymous functions or if the
+    /// script corresponding to this function has been unloaded.
     pub name: Local<String_>,
-    // *
-    // Name of the script containing the function. May be empty if the script
-    // name is not available, or if the script has been unloaded.
+    /// *
+    /// Name of the script containing the function. May be empty if the script
+    /// name is not available, or if the script has been unloaded.
     pub script_name: Local<String_>,
-    // *
-    // id of the script where the function is located. May be equal to
-    // v8::UnboundScript::kNoScriptId in cases where the script doesn't exist.
+    /// *
+    /// id of the script where the function is located. May be equal to
+    /// v8::UnboundScript::kNoScriptId in cases where the script doesn't exist.
     pub script_id: i32,
-    // *
-    // Start position of the function in the script.
+    /// *
+    /// Start position of the function in the script.
     pub start_position: i32,
-    // *
-    // 1-indexed line number where the function starts. May be
-    // kNoLineNumberInfo if no line number information is available.
+    /// *
+    /// 1-indexed line number where the function starts. May be
+    /// kNoLineNumberInfo if no line number information is available.
     pub line_number: i32,
-    // *
-    // 1-indexed column number where the function starts. May be
-    // kNoColumnNumberInfo if no line number information is available.
+    /// *
+    /// 1-indexed column number where the function starts. May be
+    /// kNoColumnNumberInfo if no line number information is available.
     pub column_number: i32,
-    // *
-    // Unique id of the node.
+    /// *
+    /// Unique id of the node.
     pub node_id: u32,
-    // *
-    // List of callees called from this node for which we have sampled
-    // allocations. The lifetime of the children is scoped to the containing
-    // AllocationProfile.
+    /// *
+    /// List of callees called from this node for which we have sampled
+    /// allocations. The lifetime of the children is scoped to the containing
+    /// AllocationProfile.
     pub children: __Cr_vector_Node_ptr_71f02,
-    // *
-    // List of self allocations done by this node in the call-graph.
+    /// *
+    /// List of self allocations done by this node in the call-graph.
     pub allocations: __Cr_vector_Allocation_53012,
 }
 
@@ -553,36 +604,36 @@ impl AllocationProfile_Node {
     }
 }
 
-// *
-// Represent a single sample recorded for an allocation.
+/// *
+/// Represent a single sample recorded for an allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationProfile_Sample {
-    // *
-    // id of the node in the profile tree.
+    /// *
+    /// id of the node in the profile tree.
     pub node_id: u32,
-    // *
-    // Size of the sampled allocation object.
+    /// *
+    /// Size of the sampled allocation object.
     pub size: usize,
-    // *
-    // The number of objects of such size that were sampled.
+    /// *
+    /// The number of objects of such size that were sampled.
     pub count: u32,
-    // *
-    // Unique time-ordered id of the allocation sample. Can be used to track
-    // what samples were added or removed between two snapshots.
+    /// *
+    /// Unique time-ordered id of the allocation sample. Can be used to track
+    /// what samples were added or removed between two snapshots.
     pub sample_id: usize,
-    // *
-    // Indicates whether the sampled allocation is still live or has already
-    // been collected by GC.
+    /// *
+    /// Indicates whether the sampled allocation is still live or has already
+    /// been collected by GC.
     pub is_live: bool,
-    // *
-    // Sample interval in bytes used when this sample was selected.
+    /// *
+    /// Sample interval in bytes used when this sample was selected.
     pub sample_interval: usize,
-    // *
-    // Value returned for this sample by the SampleContextExtractor passed to
-    // HeapProfiler::StartSamplingHeapProfiler, or nullptr if none was
-    // installed. The embedder is responsible for any pointee lifetime required
-    // when using it; V8 never dereferences it.
+    /// *
+    /// Value returned for this sample by the SampleContextExtractor passed to
+    /// HeapProfiler::StartSamplingHeapProfiler, or nullptr if none was
+    /// installed. The embedder is responsible for any pointee lifetime required
+    /// when using it; V8 never dereferences it.
     pub context: *mut rt::c_void,
 }
 
@@ -595,19 +646,19 @@ impl AllocationProfile {
     pub const kNoColumnNumberInfo: i32 = Message::kNoColumnInfo;
 }
 
-// *
-// An object graph consisting of embedder objects and V8 objects.
-// Edges of the graph are strong references between the objects.
-// The embedder can build this graph during heap snapshot generation
-// to include the embedder objects in the heap snapshot.
-// Usage:
-// 1) Define derived class of EmbedderGraph::Node for embedder objects.
-// 2) Set the build embedder graph callback on the heap profiler using
-//   HeapProfiler::AddBuildEmbedderGraphCallback.
-// 3) In the callback use graph->AddEdge(node1, node2) to add an edge from
-//   node1 to node2.
-// 4) To represent references from/to V8 object, construct V8 nodes using
-//   graph->V8Node(value).
+/// *
+/// An object graph consisting of embedder objects and V8 objects.
+/// Edges of the graph are strong references between the objects.
+/// The embedder can build this graph during heap snapshot generation
+/// to include the embedder objects in the heap snapshot.
+/// Usage:
+/// 1) Define derived class of EmbedderGraph::Node for embedder objects.
+/// 2) Set the build embedder graph callback on the heap profiler using
+///   HeapProfiler::AddBuildEmbedderGraphCallback.
+/// 3) In the callback use graph->AddEdge(node1, node2) to add an edge from
+///   node1 to node2.
+/// 4) To represent references from/to V8 object, construct V8 nodes using
+///   graph->V8Node(value).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderGraph_vtable {
@@ -694,12 +745,12 @@ pub static EmbedderGraph_Node_VTABLE: rt::Const<(rt::VTable<EmbedderGraph_Node_v
         },
     },));
 
-// *
-// Detachedness specifies whether an object is attached or detached from the
-// main application state. While unkown in general, there may be objects
-// that specifically know their state. V8 passes this information along in
-// the snapshot. Users of the snapshot may use it to annotate the object
-// graph.
+/// *
+/// Detachedness specifies whether an object is attached or detached from the
+/// main application state. While unkown in general, there may be objects
+/// that specifically know their state. V8 passes this information along in
+/// the snapshot. Users of the snapshot may use it to annotate the object
+/// graph.
 pub type EmbedderGraph_Node_Detachedness = u8;
 pub mod embedder_graph_node_detachedness {
     pub const kUnknown: u8 = 0;
@@ -714,59 +765,59 @@ impl EmbedderGraph_Node {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // *
-    // The corresponding V8 wrapper node if not null.
-    // During heap snapshot generation the embedder node and the V8 wrapper
-    // node will be merged into one node to simplify retaining paths.
+    /// *
+    /// The corresponding V8 wrapper node if not null.
+    /// During heap snapshot generation the embedder node and the V8 wrapper
+    /// node will be merged into one node to simplify retaining paths.
     #[inline]
     pub unsafe fn WrapperNode(this: *mut Self) -> *mut Self { std::ptr::null_mut::<Self>() }
 
     #[inline]
     pub unsafe fn IsRootNode(this: *mut Self) -> bool { false }
 
-    // * Must return true for non-V8 nodes.
+    /// * Must return true for non-V8 nodes.
     #[inline]
     pub unsafe fn IsEmbedderNode(this: *mut Self) -> bool { true }
 
-    // *
-    // Optional name prefix. It is used in Chrome for tagging detached nodes.
+    /// *
+    /// Optional name prefix. It is used in Chrome for tagging detached nodes.
     #[inline]
     pub unsafe fn NamePrefix(this: *mut Self) -> *const i8 { std::ptr::null::<i8>() }
 
-    // *
-    // Returns the NativeObject that can be used for querying the
-    // |HeapSnapshot|.
+    /// *
+    /// Returns the NativeObject that can be used for querying the
+    /// |HeapSnapshot|.
     #[inline]
     pub unsafe fn GetNativeObject(this: *mut Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
 
-    // *
-    // Detachedness state of a given object. While unkown in general, there may
-    // be objects that specifically know their state. V8 passes this information
-    // along in the snapshot. Users of the snapshot may use it to annotate the
-    // object graph.
+    /// *
+    /// Detachedness state of a given object. While unkown in general, there may
+    /// be objects that specifically know their state. V8 passes this information
+    /// along in the snapshot. Users of the snapshot may use it to annotate the
+    /// object graph.
     #[inline]
     pub unsafe fn GetDetachedness(this: *mut Self) -> EmbedderGraph_Node_Detachedness {
         embedder_graph_node_detachedness::kUnknown
     }
 
-    // *
-    // Returns the address of the object in the embedder heap, or nullptr to not
-    // specify the address. If this address is provided, then V8 can generate
-    // consistent IDs for objects across subsequent heap snapshots, which allows
-    // devtools to determine which objects were retained from one snapshot to
-    // the next. This value is used only if GetNativeObject returns nullptr.
+    /// *
+    /// Returns the address of the object in the embedder heap, or nullptr to not
+    /// specify the address. If this address is provided, then V8 can generate
+    /// consistent IDs for objects across subsequent heap snapshots, which allows
+    /// devtools to determine which objects were retained from one snapshot to
+    /// the next. This value is used only if GetNativeObject returns nullptr.
     #[inline]
     pub unsafe fn GetAddress(this: *mut Self) -> *const rt::c_void { std::ptr::null::<rt::c_void>() }
 }
 
 impl EmbedderGraph {
-    // *
-    // Adds an edge that represents a weak reference from the given
-    // node |from| to the given node |to|. The nodes must be added to the graph
-    // before calling this function.
-    //
-    // If name is nullptr, the edge will have auto-increment indexes, otherwise
-    // it will be named accordingly.
+    /// *
+    /// Adds an edge that represents a weak reference from the given
+    /// node |from| to the given node |to|. The nodes must be added to the graph
+    /// before calling this function.
+    ///
+    /// If name is nullptr, the edge will have auto-increment indexes, otherwise
+    /// it will be named accordingly.
     #[inline]
     pub unsafe fn AddWeakEdge(
         this: *mut Self,
@@ -777,12 +828,12 @@ impl EmbedderGraph {
         EmbedderGraphImpl::AddEdge(this as *mut EmbedderGraphImpl, from, to, name);
     }
 
-    // *
-    // Adds a count of bytes that are not associated with any particular Node.
-    // An embedder may use this to represent the size of nodes which were omitted
-    // from this EmbedderGraph despite being retained by the graph, or other
-    // overhead costs. This number will contribute to the total size in a heap
-    // snapshot, without being represented in the object graph.
+    /// *
+    /// Adds a count of bytes that are not associated with any particular Node.
+    /// An embedder may use this to represent the size of nodes which were omitted
+    /// from this EmbedderGraph despite being retained by the graph, or other
+    /// overhead costs. This number will contribute to the total size in a heap
+    /// snapshot, without being represented in the object graph.
     #[inline]
     pub unsafe fn AddNativeSize(this: *mut Self, size: usize) {}
 
@@ -826,9 +877,9 @@ impl QueryObjectPredicate {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// *
-// Interface for controlling heap profiling. Instance of the
-// profiler can be retrieved using v8::Isolate::GetHeapProfiler.
+/// *
+/// Interface for controlling heap profiling. Instance of the
+/// profiler can be retrieved using v8::Isolate::GetHeapProfiler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapProfiler {
@@ -842,18 +893,18 @@ impl HeapProfiler {
     pub const kSamplingIncludeObjectsCollectedByMajorGC: HeapProfiler_SamplingFlags = 1 << 1;
     pub const kSamplingIncludeObjectsCollectedByMinorGC: HeapProfiler_SamplingFlags = 1 << 2;
 
-    // *
-    // A constant for invalid SnapshotObjectId. GetSnapshotObjectId will return
-    // it in case heap profiler cannot find id  for the object passed as
-    // parameter. HeapSnapshot::GetNodeById will always return NULL for such id.
+    /// *
+    /// A constant for invalid SnapshotObjectId. GetSnapshotObjectId will return
+    /// it in case heap profiler cannot find id  for the object passed as
+    /// parameter. HeapSnapshot::GetNodeById will always return NULL for such id.
     pub const kUnknownObjectId: u32 = 0;
 }
 
 pub static HeapProfiler_kUnknownObjectId_: rt::Const<u32> = rt::Const::new(HeapProfiler::kUnknownObjectId);
 
-// *
-// Callback interface for retrieving user friendly names of a V8::Context
-// objects.
+/// *
+/// Callback interface for retrieving user friendly names of a V8::Context
+/// objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapProfiler_ContextNameResolver_vtable {
@@ -894,41 +945,50 @@ impl HeapProfiler_ContextNameResolver {
 
 pub type HeapProfiler_HeapSnapshotMode = i32;
 pub mod heap_profiler_heap_snapshot_mode {
+    /// *
+    /// Heap snapshot for regular developers.
     pub const kRegular: i32 = 0;
+    /// *
+    /// Heap snapshot is exposing internals that may be useful for experts.
     pub const kExposeInternals: i32 = 1;
 }
 
 pub type HeapProfiler_NumericsMode = i32;
 pub mod heap_profiler_numerics_mode {
+    /// *
+    /// Numeric values are hidden as they are values of the corresponding
+    /// objects.
     pub const kHideNumericValues: i32 = 0;
+    /// *
+    /// Numeric values are exposed in artificial fields.
     pub const kExposeNumericValues: i32 = 1;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapProfiler_HeapSnapshotOptions {
-    // *
-    // The control used to report intermediate progress to.
+    /// *
+    /// The control used to report intermediate progress to.
     pub control: *mut ActivityControl,
-    // *
-    // The resolver used by the snapshot generator to get names for v8::Context
-    // objects.
+    /// *
+    /// The resolver used by the snapshot generator to get names for v8::Context
+    /// objects.
     pub context_name_resolver: *mut HeapProfiler_ContextNameResolver,
-    // *
-    // Mode for taking the snapshot, see `HeapSnapshotMode`.
+    /// *
+    /// Mode for taking the snapshot, see `HeapSnapshotMode`.
     pub snapshot_mode: HeapProfiler_HeapSnapshotMode,
-    // *
-    // Mode for dealing with numeric values, see `NumericsMode`.
+    /// *
+    /// Mode for dealing with numeric values, see `NumericsMode`.
     pub numerics_mode: HeapProfiler_NumericsMode,
-    // *
-    // Whether stack is considered as a root set.
+    /// *
+    /// Whether stack is considered as a root set.
     pub stack_state: EmbedderStackState,
 }
 
 impl HeapProfiler_HeapSnapshotOptions {
-    // Manually define default constructor here to be able to use it in
-    // `TakeSnapshot()` below.
-    // NOLINTNEXTLINE
+    /// Manually define default constructor here to be able to use it in
+    /// `TakeSnapshot()` below.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -942,21 +1002,24 @@ impl HeapProfiler_HeapSnapshotOptions {
 }
 
 impl HeapProfiler {
-    // *
-    // Default value of persistent handle class ID. Must not be used to
-    // define a class. Can be used to reset a class of a persistent
-    // handle.
+    /// *
+    /// Default value of persistent handle class ID. Must not be used to
+    /// define a class. Can be used to reset a class of a persistent
+    /// handle.
     pub const kPersistentHandleNoClassId: u16 = 0;
 }
 
-// *
-// A struct for exporting HeapStats data from V8, using "push" model.
-// See HeapProfiler::GetHeapStats.
+/// *
+/// A struct for exporting HeapStats data from V8, using "push" model.
+/// See HeapProfiler::GetHeapStats.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatsUpdate {
+    /// Index of the time interval that was changed.
     pub index: u32,
+    /// New value of count field for the interval with this index.
     pub count: u32,
+    /// New value of size field for the interval with this index.
     pub size: u32,
 }
 
@@ -965,9 +1028,9 @@ impl HeapStatsUpdate {
     pub unsafe fn new(index: u32, count: u32, size: u32) -> Self { Self { index, count, size } }
 }
 
-// *
-// Note that this enum may be extended in the future. Please include a default
-// case if this enum is used in a switch statement.
+/// *
+/// Note that this enum may be extended in the future. Please include a default
+/// case if this enum is used in a switch statement.
 pub type CodeEventType = u32;
 pub const kUnknownType: CodeEventType = 0;
 pub const kBuiltinType: CodeEventType = 1;
@@ -983,16 +1046,16 @@ pub const kScriptType: CodeEventType = 10;
 pub const kStubType: CodeEventType = 11;
 pub const kRelocationType: CodeEventType = 12;
 
-// *
-// Representation of a code creation event
+/// *
+/// Representation of a code creation event
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEvent {
     pub _empty: u8,
 }
 
-// *
-// Interface to listen to code creation and code relocation events.
+/// *
+/// Interface to listen to code creation and code relocation events.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEventHandler_vtable {

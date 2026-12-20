@@ -93,7 +93,6 @@ impl String16 {
         (*this).hash_code = 0;
     }
 
-    // static
     pub unsafe fn fromInteger(ret: *mut Self, number: i32) {
         rt::local!(arr, [i8; 50]);
         let buffer = base_ArrayVector_T_243_ac2ff::<i8, 50>(arr);
@@ -101,7 +100,6 @@ impl String16 {
         Self::ctor_string_view(ret, str_);
     }
 
-    // static
     pub unsafe fn fromInteger_usize(ret: *mut Self, number: usize) {
         let kBufferSize: usize = 50;
         rt::local!(buffer, [i8; 50]);
@@ -109,14 +107,12 @@ impl String16 {
         Self::ctor_i8_ptr(ret, buffer as *const i8);
     }
 
-    // static
     pub unsafe fn fromInteger64(ret: *mut Self, number: isize) {
         rt::local!(buffer, [i8; 50]);
-        OS::SNPrintF(buffer as *mut i8, size_of::<[i8; 50]>(), c"%ld".as_ptr(), rt::va!(number));
+        OS::SNPrintF(buffer as *mut i8, rt::len(buffer), c"%ld".as_ptr(), rt::va!(number));
         Self::ctor_i8_ptr(ret, buffer as *const i8);
     }
 
-    // static
     pub unsafe fn fromDouble(ret: *mut Self, number: f64) {
         rt::local!(arr, [i8; 50]);
         let buffer = base_ArrayVector_T_243_ac2ff::<i8, 50>(arr);
@@ -124,7 +120,6 @@ impl String16 {
         Self::ctor_string_view(ret, str_);
     }
 
-    // static
     pub unsafe fn fromDouble_i32(ret: *mut Self, number: f64, precision: i32) {
         rt::local!(arr, [i8; kDoubleToPrecisionMaxChars as usize]);
         let buffer = base_ArrayVector_T_243_ac2ff::<i8, 108>(arr);
@@ -201,7 +196,7 @@ impl String16Builder {
     }
 
     pub unsafe fn append_u16_ptr(this: *mut Self, characters: *const u16, length: usize) {
-        vector_u16::__Cr_insert_T_T_T_539_8ec91(
+        vector_u16::__Cr_insert_T_T_T_542_8ec91(
             &raw mut (*this).m_buffer,
             __wrap_iter::<*const u16>::new_T_56(vector_u16::end(&raw mut (*this).m_buffer)),
             characters,
@@ -694,6 +689,7 @@ impl String16Builder {
 }
 
 impl String16 {
+    /// Defined later, since it uses the String16Builder.
     pub unsafe fn concat_i8_String16_i8(ret: *mut Self, args: i8, args_2: *mut Self, args_3: i8) {
         rt::local!(builder, String16Builder);
         String16Builder::ctor(builder);

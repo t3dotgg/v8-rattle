@@ -118,8 +118,8 @@ impl ITracer {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// A helper utility to decode bytes, integers, fields, varints, etc, from
-// a buffer of bytes.
+/// A helper utility to decode bytes, integers, fields, varints, etc, from
+/// a buffer of bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Decoder_vtable {
@@ -135,7 +135,7 @@ pub struct Decoder {
     pub start_: *const u8,
     pub pc_: *const u8,
     pub end_: *const u8,
-    // The offset of the current buffer in the module. Needed for streaming.
+    /// The offset of the current buffer in the module. Needed for streaming.
     pub buffer_offset_: u32,
     pub error_: WasmError,
 }
@@ -169,7 +169,7 @@ impl Decoder_NoValidationTag {
 }
 
 impl Decoder {
-    // Don't run validation, assume valid input.
+    /// Don't run validation, assume valid input.
     pub const kNoValidation: Decoder_NoValidationTag = Decoder_NoValidationTag { _empty: 0 };
 }
 
@@ -184,7 +184,7 @@ impl Decoder_FullValidationTag {
 }
 
 impl Decoder {
-    // Run full validation with error message and location.
+    /// Run full validation with error message and location.
     pub const kFullValidation: Decoder_FullValidationTag = Decoder_FullValidationTag { _empty: 0 };
 }
 
@@ -195,6 +195,7 @@ pub struct Decoder_NoName {
 }
 
 impl Decoder_NoName {
+    /// NOLINT(runtime/explicit)
     #[inline]
     pub unsafe fn new(p1: *const i8) -> Self { Self { _empty: 0 } }
 
@@ -235,7 +236,7 @@ impl Decoder {
         WasmError::dtor(&raw mut (*this).error_);
     }
 
-    // Reads an 8-bit unsigned integer.
+    /// Reads an 8-bit unsigned integer.
     #[inline]
     pub unsafe fn read_u8_FullValidationTag(this: *mut Self, pc: *const u8, msg: *const i8) -> u8 {
         Self::read_little_endian_u8_FullValidationTag(this, pc, msg)
@@ -246,7 +247,7 @@ impl Decoder {
         Self::read_little_endian_u8_NoValidationTag(this, pc, msg)
     }
 
-    // Reads a 32-bit unsigned integer (little endian).
+    /// Reads a 32-bit unsigned integer (little endian).
     #[inline]
     pub unsafe fn read_u32_FullValidationTag(this: *mut Self, pc: *const u8, msg: *const i8) -> u32 {
         Self::read_little_endian_u32_FullValidationTag(this, pc, msg)
@@ -257,7 +258,7 @@ impl Decoder {
         Self::read_little_endian_u32_NoValidationTag(this, pc, msg)
     }
 
-    // Reads a 64-bit unsigned integer (little endian).
+    /// Reads a 64-bit unsigned integer (little endian).
     #[inline]
     pub unsafe fn read_u64_FullValidationTag(this: *mut Self, pc: *const u8, msg: *const i8) -> usize {
         Self::read_little_endian_usize_FullValidationTag(this, pc, msg)
@@ -268,8 +269,8 @@ impl Decoder {
         Self::read_little_endian_usize_NoValidationTag(this, pc, msg)
     }
 
-    // Reads a variable-length unsigned integer (little endian). Returns the read
-    // value and the number of bytes read.
+    /// Reads a variable-length unsigned integer (little endian). Returns the read
+    /// value and the number of bytes read.
     #[inline]
     pub unsafe fn read_u32v_FullValidationTag(this: *mut Self, pc: *const u8, name: *const i8) -> pair<u32, u32> {
         Self::read_leb_u32_FullValidationTag_0_32(this, pc, name)
@@ -280,8 +281,8 @@ impl Decoder {
         Self::read_leb_u32_NoValidationTag_0_32(this, pc, name)
     }
 
-    // Reads a variable-length signed integer (little endian). Returns the read
-    // value and the number of bytes read.
+    /// Reads a variable-length signed integer (little endian). Returns the read
+    /// value and the number of bytes read.
     #[inline]
     pub unsafe fn read_i32v_FullValidationTag(this: *mut Self, pc: *const u8, name: *const i8) -> pair<i32, u32> {
         Self::read_leb_i32_FullValidationTag_0_32(this, pc, name)
@@ -292,8 +293,8 @@ impl Decoder {
         Self::read_leb_i32_NoValidationTag_0_32(this, pc, name)
     }
 
-    // Reads a variable-length unsigned integer (little endian). Returns the read
-    // value and the number of bytes read.
+    /// Reads a variable-length unsigned integer (little endian). Returns the read
+    /// value and the number of bytes read.
     #[inline]
     pub unsafe fn read_u64v_FullValidationTag(this: *mut Self, pc: *const u8, name: *const i8) -> pair<usize, u32> {
         Self::read_leb_usize_FullValidationTag_0_64(this, pc, name)
@@ -304,8 +305,8 @@ impl Decoder {
         Self::read_leb_usize_NoValidationTag_0_64(this, pc, name)
     }
 
-    // Reads a variable-length signed integer (little endian). Returns the read
-    // value and the number of bytes read.
+    /// Reads a variable-length signed integer (little endian). Returns the read
+    /// value and the number of bytes read.
     #[inline]
     pub unsafe fn read_i64v_FullValidationTag(this: *mut Self, pc: *const u8, name: *const i8) -> pair<isize, u32> {
         Self::read_leb_isize_FullValidationTag_0_64(this, pc, name)
@@ -316,8 +317,8 @@ impl Decoder {
         Self::read_leb_isize_NoValidationTag_0_64(this, pc, name)
     }
 
-    // Reads a variable-length 33-bit signed integer (little endian). Returns the
-    // read value and the number of bytes read.
+    /// Reads a variable-length 33-bit signed integer (little endian). Returns the
+    /// read value and the number of bytes read.
     #[inline]
     pub unsafe fn read_i33v_FullValidationTag(this: *mut Self, pc: *const u8, name: *const i8) -> pair<isize, u32> {
         Self::read_leb_isize_FullValidationTag_0_33(this, pc, name)
@@ -328,9 +329,9 @@ impl Decoder {
         Self::read_leb_isize_NoValidationTag_0_33(this, pc, name)
     }
 
-    // Reads a prefixed-opcode, possibly with variable-length index.
-    // Returns the read opcode and the number of bytes that make up this opcode,
-    // *including* the prefix byte. For most opcodes, it will be 2.
+    /// Reads a prefixed-opcode, possibly with variable-length index.
+    /// Returns the read opcode and the number of bytes that make up this opcode,
+    /// *including* the prefix byte. For most opcodes, it will be 2.
     #[inline]
     pub unsafe fn read_prefixed_opcode_FullValidationTag(
         this: *mut Self,
@@ -341,7 +342,7 @@ impl Decoder {
         let mut parts = Self::read_u32v_FullValidationTag(this, pc.add(1), c"prefixed opcode index".as_ptr());
         let index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
         let index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        let length = (*index_length).wrapping_add(1);
+        let length = (*index_length).wrapping_add(1); // 1 for prefix byte.
         // Only support opcodes that go up to 0xFFF (when decoded). Anything
         // bigger will need more than 2 bytes, and the '<< 12' below will be wrong.
         if Decoder_FullValidationTag::validate && *index > 0xfff {
@@ -366,7 +367,7 @@ impl Decoder {
             Self::read_u32v_NoValidationTag(this, pc.add(1), Decoder_NoName::new(c"prefixed opcode index".as_ptr()));
         let index = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
         let index_length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
-        let length = (*index_length).wrapping_add(1);
+        let length = (*index_length).wrapping_add(1); // 1 for prefix byte.
         // Only support opcodes that go up to 0xFFF (when decoded). Anything
         // bigger will need more than 2 bytes, and the '<< 12' below will be wrong.
         if Decoder_NoValidationTag::validate && *index > 0xfff {
@@ -380,7 +381,7 @@ impl Decoder {
         pair::<u32, u32>::__Cr_new_T_T_155_a811d(((*pc as u32) << 8) | *index, length)
     }
 
-    // Reads a 8-bit unsigned integer (byte) and advances {pc_}.
+    /// Reads a 8-bit unsigned integer (byte) and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u8(this: *mut Self, name: *const i8) -> u8 { Self::consume_little_endian_u8_1(this, name) }
 
@@ -393,7 +394,7 @@ impl Decoder {
         Self::consume_little_endian_u8_0(this, name)
     }
 
-    // Reads a single 32-bit unsigned integer (little endian) and advances {pc_}.
+    /// Reads a single 32-bit unsigned integer (little endian) and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u32(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> u32 {
         if !tracer.is_null() {
@@ -403,7 +404,7 @@ impl Decoder {
         Self::consume_little_endian_u32_0(this, name)
     }
 
-    // Reads a LEB128 variable-length unsigned 32-bit integer and advances {pc_}.
+    /// Reads a LEB128 variable-length unsigned 32-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u32v(this: *mut Self, name: *const i8) -> u32 {
         let mut parts = Self::read_leb_u32_FullValidationTag_1_32(this, (*this).pc_, name);
@@ -426,7 +427,7 @@ impl Decoder {
         *result
     }
 
-    // Reads a LEB128 variable-length signed 32-bit integer and advances {pc_}.
+    /// Reads a LEB128 variable-length signed 32-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_i32v(this: *mut Self, name: *const i8) -> i32 {
         let mut parts = Self::read_leb_i32_FullValidationTag_1_32(this, (*this).pc_, name);
@@ -436,7 +437,7 @@ impl Decoder {
         *result
     }
 
-    // Reads a LEB128 variable-length unsigned 64-bit integer and advances {pc_}.
+    /// Reads a LEB128 variable-length unsigned 64-bit integer and advances {pc_}.
     #[inline]
     pub unsafe fn consume_u64v(this: *mut Self, name: *const i8, tracer: *mut ITracer) -> usize {
         let mut parts = Self::read_leb_usize_FullValidationTag_0_64(this, (*this).pc_, name);
@@ -450,9 +451,10 @@ impl Decoder {
         *result
     }
 
-    // Consume {size} bytes and send them to the bit bucket, advancing {pc_}.
+    /// Consume {size} bytes and send them to the bit bucket, advancing {pc_}.
     #[inline]
     pub unsafe fn consume_bytes(this: *mut Self, size: u32, name: *const i8) {
+        // Only trace if the name is not null.
         if FlagValues::trace_wasm_decoder.to_bool() && !name.is_null() {
             PrintF(c"  +%u  %-20s: %u bytes\n".as_ptr(), rt::va!(Self::pc_offset(this), name, size));
         }
@@ -475,7 +477,7 @@ impl Decoder {
     #[inline]
     pub unsafe fn available_bytes(this: *const Self) -> u32 { rt::ptr_diff((*this).end_, (*this).pc_) as u32 }
 
-    // Check that at least {size} bytes exist between {pc_} and {end_}.
+    /// Check that at least {size} bytes exist between {pc_} and {end_}.
     #[inline]
     pub unsafe fn checkAvailable(this: *mut Self, size: u32) -> bool {
         if size > Self::available_bytes(this) {
@@ -485,8 +487,8 @@ impl Decoder {
         true
     }
 
-    // Do not inline error methods. This has measurable impact on validation time,
-    // see https://crbug.com/910432.
+    /// Do not inline error methods. This has measurable impact on validation time,
+    /// see https://crbug.com/910432.
     #[inline(never)]
     pub unsafe fn error_i8_ptr(this: *mut Self, msg: *const i8) {
         Self::errorf_const_i8_ptr_u32_i8_ptr_i8_ptr_336(this, Self::pc_offset(this), c"%s".as_ptr(), msg);
@@ -1065,11 +1067,11 @@ impl Decoder {
         terminators != 0
     }
 
-    // Packs the low 7 payload bits of each byte in {word} into a contiguous
-    // integer via pairwise SWAR stages:
-    //   bytes:    [.ddddddd .ccccccc .bbbbbbb .aaaaaaa]
-    //   pairs:    [..dddddd dccccccc ..bbbbbb baaaaaaa]  (14-bit halves)
-    //   gathered: [....dddd dddccccc ccbbbbbb baaaaaaa]  (28 contiguous bits)
+    /// Packs the low 7 payload bits of each byte in {word} into a contiguous
+    /// integer via pairwise SWAR stages:
+    ///   bytes:    [.ddddddd .ccccccc .bbbbbbb .aaaaaaa]
+    ///   pairs:    [..dddddd dccccccc ..bbbbbb baaaaaaa]  (14-bit halves)
+    ///   gathered: [....dddd dddccccc ccbbbbbb baaaaaaa]  (28 contiguous bits)
     #[inline(always)]
     pub unsafe fn gather_leb_bytes(word: u16) -> usize {
         let low = word as u32;
@@ -1077,9 +1079,9 @@ impl Decoder {
         pairs as usize
     }
 
-    // Cold fallback for LEBs near {end_} (< 8 bytes left in buffer), 9..10-byte
-    // 64-bit LEBs, --trace-wasm-decoder, and malformed LEBs (reporting the exact
-    // error offset and message).
+    /// Cold fallback for LEBs near {end_} (< 8 bytes left in buffer), 9..10-byte
+    /// 64-bit LEBs, --trace-wasm-decoder, and malformed LEBs (reporting the exact
+    /// error offset and message).
     #[inline(never)]
     pub unsafe fn read_leb_byte_by_byte_i8_ptr<const N: i32>(
         this: *mut Self,
@@ -1772,11 +1774,11 @@ impl Decoder {
         Self::verrorf(this, offset, format, rt::va!(args as i32));
     }
 
-    // Behavior triggered on first error, overridden in subclasses.
+    /// Behavior triggered on first error, overridden in subclasses.
     #[inline]
     pub unsafe fn onFirstError(this: *mut Self) {}
 
-    // Debugging helper to print a bytes range as hex bytes.
+    /// Debugging helper to print a bytes range as hex bytes.
     #[inline]
     pub unsafe fn traceByteRange(this: *mut Self, start: *const u8, end: *const u8) {
         let mut p = start;
@@ -1788,7 +1790,7 @@ impl Decoder {
         }
     }
 
-    // Debugging helper to print bytes up to the end.
+    /// Debugging helper to print bytes up to the end.
     #[inline]
     pub unsafe fn traceOffEnd(this: *mut Self) {
         Self::traceByteRange(this, (*this).pc_, (*this).end_);
@@ -1797,7 +1799,7 @@ impl Decoder {
         }
     }
 
-    // Converts the given value to a {Result}, copying the error if necessary.
+    /// Converts the given value to a {Result}, copying the error if necessary.
     #[inline]
     pub unsafe fn toResult_00c8(
         ret: *mut Result__shared_ptr_WasmModule,
@@ -1863,7 +1865,7 @@ impl Decoder {
         Result_::<pair_968c>::ctor_56e6(ret, val);
     }
 
-    // Resets the boundaries of this decoder.
+    /// Resets the boundaries of this decoder.
     #[inline]
     pub unsafe fn Reset_u8_ptr(this: *mut Self, start: *const u8, end: *const u8, buffer_offset: u32) {
         (*this).start_ = start;
@@ -1903,7 +1905,7 @@ impl Decoder {
     #[inline(always)]
     pub unsafe fn position(this: *const Self) -> u32 { rt::ptr_diff((*this).pc_, (*this).start_) as u32 }
 
-    // This needs to be inlined for performance (see https://crbug.com/910432).
+    /// This needs to be inlined for performance (see https://crbug.com/910432).
     #[inline(always)]
     pub unsafe fn pc_offset_u8_ptr(this: *const Self, pc: *const u8) -> u32 {
         (rt::ptr_diff(pc, (*this).start_) as u32).wrapping_add((*this).buffer_offset_)
@@ -1915,8 +1917,8 @@ impl Decoder {
     #[inline]
     pub unsafe fn buffer_offset(this: *const Self) -> u32 { (*this).buffer_offset_ }
 
-    // Takes an offset relative to the module start and returns an offset relative
-    // to the current buffer of the decoder.
+    /// Takes an offset relative to the module start and returns an offset relative
+    /// to the current buffer of the decoder.
     #[inline]
     pub unsafe fn GetBufferRelativeOffset(this: *const Self, offset: u32) -> u32 {
         offset.wrapping_sub((*this).buffer_offset_)
@@ -1928,7 +1930,7 @@ impl Decoder {
     #[inline]
     pub unsafe fn set_end(this: *mut Self, end: *const u8) { (*this).end_ = end; }
 
-    // Check if the uint8_t at {offset} from the current pc equals {expected}.
+    /// Check if the uint8_t at {offset} from the current pc equals {expected}.
     #[inline]
     pub unsafe fn lookahead(this: *mut Self, offset: i32, expected: u8) -> bool {
         rt::ptr_diff((*this).end_, (*this).pc_) > offset as isize && *(*this).pc_.offset(offset as isize) == expected
@@ -2082,8 +2084,8 @@ impl Decoder {
         val
     }
 
-    // The implementation of LEB-decoding; returns the value and the number of
-    // bytes read.
+    /// The implementation of LEB-decoding; returns the value and the number of
+    /// bytes read.
     #[inline(always)]
     pub unsafe fn read_leb_i32_FullValidationTag_0_32(
         this: *mut Self,
@@ -2108,6 +2110,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_i32_FullValidationTag_32_usize(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2151,6 +2155,8 @@ impl Decoder {
                 &mut Self::read_leb_swar_i32_FullValidationTag_32_usize(this, pc, name),
             );
         }
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2178,6 +2184,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_i32_NoValidationTag_32_usize(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2205,6 +2213,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_isize_FullValidationTag_33_u16(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2232,6 +2242,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_isize_FullValidationTag_64_usize(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2259,6 +2271,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_isize_NoValidationTag_33_u16(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2286,6 +2300,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_isize_NoValidationTag_64_usize(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2310,6 +2326,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_u32_FullValidationTag_32_u16(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2350,6 +2368,8 @@ impl Decoder {
                 &mut Self::read_leb_swar_u32_FullValidationTag_32_u16(this, pc, name),
             );
         }
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2374,6 +2394,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_u32_NoValidationTag_32_u16(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2398,6 +2420,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_usize_FullValidationTag_64_u32(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2422,6 +2446,8 @@ impl Decoder {
             &raw mut decoded,
             &mut Self::read_leb_swar_usize_NoValidationTag_64_u32(this, pc, name),
         );
+        // Single-byte LEBs already returned above, so multi-byte lengths are >= 2
+        // on success or 0 on validation failure.
         decoded
     }
 
@@ -2475,17 +2501,17 @@ impl Decoder {
         gathered | (Self::gather_leb_bytes_64_u32((word >> 32) as u32) << 28)
     }
 
-    // Multi-byte LEB decoding is split into V8_PRESERVE_MOST functions chained
-    // via V8_MUSTTAIL:
-    // 1. {read_leb_swar}: branchless SWAR decode over a {SwarWord} load
-    //    (starting with {uint16_t} for 2B u32v/i33v or {uint32_t} for <= 4B u64v
-    //    to avoid callee-saved register spills on the common short cases, then
-    //    chaining to {uint64_t} for up to 8 bytes).
-    // 2. {read_leb_byte_by_byte}: cold byte-by-byte loop for < 8-byte buffer
-    //    tails near {end_}, 9..10-byte 64-bit LEBs, --trace-wasm-decoder, and
-    //    error reporting. Isolating {errorf}/{error} here prevents their
-    //    argument-register setup from forcing callee-saved register spills in
-    //    {read_leb_swar}.
+    /// Multi-byte LEB decoding is split into V8_PRESERVE_MOST functions chained
+    /// via V8_MUSTTAIL:
+    /// 1. {read_leb_swar}: branchless SWAR decode over a {SwarWord} load
+    ///    (starting with {uint16_t} for 2B u32v/i33v or {uint32_t} for <= 4B u64v
+    ///    to avoid callee-saved register spills on the common short cases, then
+    ///    chaining to {uint64_t} for up to 8 bytes).
+    /// 2. {read_leb_byte_by_byte}: cold byte-by-byte loop for < 8-byte buffer
+    ///    tails near {end_}, 9..10-byte 64-bit LEBs, --trace-wasm-decoder, and
+    ///    error reporting. Isolating {errorf}/{error} here prevents their
+    ///    argument-register setup from forcing callee-saved register spills in
+    ///    {read_leb_swar}.
     #[inline(never)]
     pub unsafe fn read_leb_swar_i32_FullValidationTag_32_usize(
         this: *mut Self,

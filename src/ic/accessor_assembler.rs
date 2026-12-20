@@ -365,7 +365,7 @@ use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
 
 impl AccessorAssembler {
-    // Loads dataX field from the DataHandler object.
+    /// Loads dataX field from the DataHandler object.
     pub unsafe fn LoadHandlerDataField(
         this: *mut Self,
         handler: TNode<DataHandler>,
@@ -385,6 +385,9 @@ impl AccessorAssembler {
         )
     }
 
+    // IC dispatcher behavior.
+
+    /// Checks monomorphic case. Returns {feedback} entry of the vector.
     pub unsafe fn TryMonomorphicCase(
         this: *mut Self,
         slot: TNode<TaggedIndex>,
@@ -428,6 +431,8 @@ impl AccessorAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
+        // Try to quickly handle the monomorphic case without knowing for sure
+        // if we have a weak reference in feedback.
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
@@ -486,6 +491,9 @@ impl AccessorAssembler {
                 feedback,
             )),
         );
+        // This is a hand-crafted loop that iterates backwards and only compares
+        // against zero at the end, since we already know that we will have at least a
+        // single entry in the {feedback} array anyways.
         rt::local!(var_index, TypedCodeAssemblerVariable<Int32T>);
         TypedCodeAssemblerVariable::<Int32T>::ctor_T::<{ PhiMachineRepresentationOf }>(
             var_index,
@@ -723,6 +731,10 @@ impl AccessorAssembler {
             if_array_len,
             goto_hint::kNone,
         );
+        // Fallback checks -- decode the handler, and validate against the incoming
+        // map's descriptor array.
+
+        // Only field handlers are supported, this is ensured in ic.cc
         // Check that the descriptor index is in-bounds. This will also miss for
         // dictionary maps.
         CodeAssembler::GotoIfNot(
@@ -871,6 +883,7 @@ impl AccessorAssembler {
             UPDATE_WRITE_BARRIER,
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, execute_handler);
+        // 3. Execute.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, execute_handler);
         {
             rt::local!(var_double_value, TypedCodeAssemblerVariable<Float64T>);
@@ -1236,6 +1249,8 @@ impl AccessorAssembler {
                 ),
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
+            // The field is located in the properties backing store of {object}.
+            // The {index} is equal to the negated out of property index plus 1.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_outofobject);
             let properties = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyArray(
                 &mut CodeAssembler::Cast_T::<HeapObject>(
@@ -1280,6 +1295,8 @@ impl AccessorAssembler {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
         }
+        // The field is a Double field, either unboxed in the object on 64-bit
+        // architectures, or a mutable HeapNumber.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_double);
         {
             rt::local!(field, TypedCodeAssemblerVariable<Object>);
@@ -1456,6 +1473,7 @@ impl AccessorAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, no_enum_cache);
     }
 
+    /// LoadIC implementation.
     pub unsafe fn HandleLoadICHandlerCase(
         this: *mut Self,
         p: *const AccessorAssembler_LazyLoadICParameters,
@@ -1566,6 +1584,8 @@ impl AccessorAssembler {
             ic_mode,
             access_mode,
         );
+        // |handler| is a Smi, encoding what to do. See SmiHandler methods
+        // for the encoding format.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_smi_handler);
         Self::HandleLoadICSmiHandlerCase(
             this,
@@ -1612,6 +1632,8 @@ impl AccessorAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
+            // LoadIC case: the receiver is definitely not null or undefined.
+            // LoadSuperIC case: the receiver might be anything.
             let mode: ConvertReceiverMode = if AccessorAssembler_LazyLoadICParameters::lookup_start_object(p)
                 .to_Node_ptr()
                 == AccessorAssembler_LazyLoadICParameters::receiver(p).to_Node_ptr()
@@ -3513,6 +3535,9 @@ impl AccessorAssembler_HandleLoadICSmiHandlerLoadNamedCase_Lambda_1074 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> TNode<Object> {
         if *(*this).ic_mode == accessor_assembler_ic_mode::kGlobalIC {
+            // In case of LoadGlobalIC the lookup start object is JSGlobalObject
+            // and receiver is JSGlobalProxy, so instead of loading the global
+            // proxy from the former we just use the latter.
             TNode::<Object>::new_T::<JSAny>(AccessorAssembler_LazyLoadICParameters::receiver(*(*this).p))
         } else {
             TNode::<Object>::new_T::<JSAny>(AccessorAssembler_LazyLoadICParameters::lookup_start_object(*(*this).p))
@@ -3813,25 +3838,25 @@ impl AccessorAssembler {
         }
     }
 
-    // Performs actions common to both load and store handlers:
-    // 1. Checks prototype validity cell.
-    // 2. If |on_code_handler| is provided, then it checks if the sub handler is
-    //    a smi or code and if it's a code then it calls |on_code_handler| to
-    //    generate a code that handles Code handlers.
-    //    If |on_code_handler| is not provided, then only smi sub handler are
-    //    expected.
-    // 3. Does access check on lookup start object if
-    //    ICHandler::DoAccessCheckOnLookupStartObjectBits bit is set in the smi
-    //    handler.
-    // 4. Does dictionary lookup on receiver if
-    //    ICHandler::LookupOnLookupStartObjectBits bit is set in the smi handler. If
-    //    |on_found_on_lookup_start_object| is provided then it calls it to
-    //    generate a code that handles the "found on receiver case" or just misses
-    //    if the |on_found_on_lookup_start_object| is not provided.
-    // 5. Falls through in a case of a smi handler which is returned from this
-    //    function (tagged!).
-    // TODO(ishell): Remove templatezation once we move common bits from
-    // Load/StoreHandler to the base class.
+    /// Performs actions common to both load and store handlers:
+    /// 1. Checks prototype validity cell.
+    /// 2. If |on_code_handler| is provided, then it checks if the sub handler is
+    ///    a smi or code and if it's a code then it calls |on_code_handler| to
+    ///    generate a code that handles Code handlers.
+    ///    If |on_code_handler| is not provided, then only smi sub handler are
+    ///    expected.
+    /// 3. Does access check on lookup start object if
+    ///    ICHandler::DoAccessCheckOnLookupStartObjectBits bit is set in the smi
+    ///    handler.
+    /// 4. Does dictionary lookup on receiver if
+    ///    ICHandler::LookupOnLookupStartObjectBits bit is set in the smi handler. If
+    ///    |on_found_on_lookup_start_object| is provided then it calls it to
+    ///    generate a code that handles the "found on receiver case" or just misses
+    ///    if the |on_found_on_lookup_start_object| is not provided.
+    /// 5. Falls through in a case of a smi handler which is returned from this
+    ///    function (tagged!).
+    /// TODO(ishell): Remove templatezation once we move common bits from
+    /// Load/StoreHandler to the base class.
     pub unsafe fn HandleProtoHandler_LoadHandler_LazyLoadICParameters(
         this: *mut Self,
         p: *const AccessorAssembler_LazyLoadICParameters,
@@ -3850,6 +3875,8 @@ impl AccessorAssembler {
             offset_of!(LoadHandler, base.validity_cell_) as i32,
         );
         let validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+        // CheckPrototypeValidityCell guarantees that the returned value is not
+        // a cleared weak reference value.
         //
         // Check smi handler bits.
         //
@@ -3920,6 +3947,7 @@ impl AccessorAssembler {
                 done,
                 goto_hint::kNone,
             );
+            // Only one of the bits can be set at a time.
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSetWord_BitField_bool_4_1(
@@ -3951,6 +3979,11 @@ impl AccessorAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lookup_on_lookup_start_object);
             {
+                // Dictionary lookup on lookup start object is not necessary for
+                // Load/StoreGlobalIC (which is the only case when the
+                // lookup_start_object can be a JSGlobalObject) because prototype
+                // validity cell check already guards modifications of the global
+                // object.
                 let properties =
                     CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
                         HeapObject,
@@ -4029,6 +4062,8 @@ impl AccessorAssembler {
             offset_of!(StoreHandler, base.validity_cell_) as i32,
         );
         let validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+        // CheckPrototypeValidityCell guarantees that the returned value is not
+        // a cleared weak reference value.
         //
         // Check smi handler bits.
         //
@@ -4099,6 +4134,7 @@ impl AccessorAssembler {
                 done,
                 goto_hint::kNone,
             );
+            // Only one of the bits can be set at a time.
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSetWord_BitField_bool_4_1(
@@ -4130,6 +4166,11 @@ impl AccessorAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_lookup_on_lookup_start_object);
             {
+                // Dictionary lookup on lookup start object is not necessary for
+                // Load/StoreGlobalIC (which is the only case when the
+                // lookup_start_object can be a JSGlobalObject) because prototype
+                // validity cell check already guards modifications of the global
+                // object.
                 let properties =
                     CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
                         HeapObject,
@@ -4202,6 +4243,8 @@ impl AccessorAssembler {
         ic_mode: AccessorAssembler_ICMode,
         access_mode: AccessorAssembler_LoadAccessMode,
     ) {
+        // Code sub-handlers are not expected in LoadICs, so no |on_code_handler|.
+        // on_found_on_lookup_start_object
         let smi_handler: TNode<Smi> = {
             rt::temp!(t_2, __Cr_function_fn_963e8);
             rt::temp!(t_1, __Cr_function_fn_98549);
@@ -4271,6 +4314,8 @@ impl AccessorAssembler {
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_smi);
+        // If the "maybe_holder_or_constant" in the handler is a smi, then it's
+        // guaranteed that it's not a holder object, but a constant value.
         if access_mode == accessor_assembler_load_access_mode::kHas {
             ExitPoint::Return(
                 exit_point,
@@ -4289,6 +4334,10 @@ impl AccessorAssembler {
             );
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, load_from_cached_holder);
+        // For regular holders, having passed the receiver map check and
+        // the validity cell check implies that |holder| is
+        // alive. However, for global object receivers, |maybe_holder| may
+        // be cleared.
         let holder = CodeStubAssembler::GetHeapObjectAssumeWeak_CodeAssemblerLabel_ptr(
             this as *mut CodeStubAssembler,
             maybe_holder_or_constant,
@@ -4486,6 +4535,7 @@ impl AccessorAssembler {
             writable,
             goto_hint::kNone,
         );
+        // Fall through if it's an accessor property.
     }
 
     pub unsafe fn HandleStoreICNativeDataProperty(
@@ -4591,6 +4641,8 @@ impl AccessorAssembler {
             CodeAssemblerLabel::kNonDeferred,
         );
         let _if_generic = rt::guard(if_generic);
+        // |handler| is a Smi, encoding what to do. See SmiHandler methods
+        // for the encoding format.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_smi_handler);
         {
             let holder = TNode::<Object>::new_T::<JSAny>(AccessorAssembler_StoreICParameters::receiver(p));
@@ -4974,6 +5026,7 @@ impl AccessorAssembler {
             ic_mode,
             support_elements,
         );
+        // |handler| is a heap object. Must be code, call it.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_handler);
         let code_handler = Self::CastToCode(this, TNode::<MaybeObject>::new_T::<HeapObject>(strong_handler));
         CodeAssembler::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_4754f::<
@@ -4995,6 +5048,7 @@ impl AccessorAssembler {
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, store_transition_or_accessor);
         {
+            // Load value or miss if the {handler} weak cell is cleared.
             let strong_handler = CodeStubAssembler::GetHeapObjectAssumeWeak_CodeAssemblerLabel_ptr(
                 this as *mut CodeStubAssembler,
                 handler,
@@ -5213,6 +5267,7 @@ impl AccessorAssembler {
         );
     }
 
+    /// Updates flags on |dict| if |name| is an interesting property.
     pub unsafe fn UpdateMayHaveInterestingProperty(this: *mut Self, dict: TNode<NameDictionary>, name: TNode<Name>) {
         CodeAssembler::Comment(
             &raw mut (*this).base.base_CodeAssembler,
@@ -5640,6 +5695,9 @@ impl AccessorAssembler {
                 ),
             );
             if do_transitioning_store {
+                // Allocate mutable heap number before extending properties backing
+                // store to ensure that heap verifier will not see the heap in
+                // inconsistent state.
                 rt::local!(var_value, TypedCodeAssemblerVariable<Object>);
                 TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
                     var_value,
@@ -5876,6 +5934,8 @@ impl AccessorAssembler {
         TypedCodeAssemblerVariable::<MaybeObject>::value(var_cell_value)
     }
 
+    // StoreIC implementation.
+
     pub unsafe fn HandleStoreICProtoHandler(
         this: *mut Self,
         p: *const AccessorAssembler_StoreICParameters,
@@ -5901,6 +5961,7 @@ impl AccessorAssembler {
                 &mut AccessorAssembler_HandleStoreICProtoHandler_Lambda_2033 { this_: this, handler, p, miss },
             );
         }
+        // on_found_on_lookup_start_object
         let smi_handler: TNode<Object> = {
             rt::temp!(t_1, __Cr_function_fn_98549);
             Self::HandleProtoHandler_StoreHandler_StoreICParameters(
@@ -6318,6 +6379,8 @@ impl AccessorAssembler {
             {
                 let mut direct_exit = ExitPoint::new(this as *mut CodeStubAssembler);
                 let _direct_exit = rt::guard(&raw mut direct_exit);
+                // StoreGlobalIC_PropertyCellCase doesn't properly handle private names
+                // but they are not expected here anyway.
                 Self::StoreGlobalIC_PropertyCellCase(
                     this,
                     CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<
@@ -6545,6 +6608,7 @@ impl AccessorAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 AccessorAssembler_StoreICParameters::value(p),
             );
+            // The index case is handled earlier by the runtime.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_index);
             // TODO(mslekova): introduce TryToName that doesn't try to compute
             // the intptr index value
@@ -6722,6 +6786,7 @@ impl AccessorAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_aef4b.p() }),
             ),
         );
+        // V8_ENABLE_UNDEFINED_DOUBLE
         let double_value = CodeStubAssembler::TryTaggedToFloat64(
             this as *mut CodeStubAssembler,
             value,
@@ -6852,12 +6917,19 @@ impl AccessorAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
+    /// Double fields store double values in a mutable box, where stores are
+    /// writes into this box rather than HeapNumber assignment.
     pub unsafe fn CheckDescriptorConsidersNumbersMutable(
         this: *mut Self,
         handler_word: TNode<Word32T>,
         holder: TNode<JSObject>,
         bailout: *mut CodeAssemblerLabel,
     ) {
+        // We have to check that the representation is Double. Checking the value
+        // (either in the field or being assigned) is not enough, as we could have
+        // transitioned to Tagged but still be holding a HeapNumber, which would no
+        // longer be allowed to be mutable.
+
         // TODO(leszeks): We could skip the representation check in favor of a
         // constant value check in HandleStoreFieldAndReturn here, but then
         // HandleStoreFieldAndReturn would need an IsHeapNumber check in case both the
@@ -6965,6 +7037,8 @@ impl AccessorAssembler {
         let store_value_as_double = representation.IsDouble();
         let mut maybe_initializing_store = false;
         match mode {
+            // This might or might not be an initializing store; but this direction
+            // (setting maybe_initializing_store to true) is fine.
             accessor_assembler_store_ic_mode::kDefineNamedOwn
             | accessor_assembler_store_ic_mode::kDefineNamedOwnInLiteral
             | accessor_assembler_store_ic_mode::kDefineKeyedOwn => {
@@ -7204,6 +7278,8 @@ impl AccessorAssembler_HandleStoreFieldAndReturn_Lambda_2445 {
 }
 
 impl AccessorAssembler {
+    /// Extends properties backing store by JSObject::kFieldsAdded elements,
+    /// returns updated properties backing store.
     pub unsafe fn ExtendPropertiesBackingStore(
         this: *mut Self,
         object: TNode<HeapObject>,
@@ -7373,6 +7449,9 @@ impl AccessorAssembler {
                 TypedCodeAssemblerVariable::<IntPtrT>::value(var_length),
                 delta,
             );
+            // Grow properties array.
+            // The size of a new properties backing store is guaranteed to be small
+            // enough that the new backing store will be allocated in new space.
             let new_properties = CodeStubAssembler::AllocatePropertyArray(this as *mut CodeStubAssembler, new_capacity);
             TypedCodeAssemblerVariable::<HeapObject>::op_assign(
                 var_new_properties,
@@ -7612,6 +7691,10 @@ impl AccessorAssembler {
                 is_jsarray_condition,
                 out_of_bounds,
             );
+            // Handled by if_fast_packed.
+            // Handled by if_fast_holey.
+            // Handled by if_fast_double.
+            // Handled by if_fast_holey_double.
             let mut kinds: [i32; 12] = [
                 PACKED_SMI_ELEMENTS as i32,
                 PACKED_ELEMENTS as i32,
@@ -7626,6 +7709,10 @@ impl AccessorAssembler {
                 PACKED_DOUBLE_ELEMENTS as i32,
                 HOLEY_DOUBLE_ELEMENTS as i32,
             ];
+            // FAST_{SMI,}_ELEMENTS
+            // FAST_HOLEY_{SMI,}_ELEMENTS
+            // PACKED_DOUBLE_ELEMENTS
+            // HOLEY_DOUBLE_ELEMENTS
             let mut labels: [*mut CodeAssemblerLabel; 12] = [
                 if_fast_packed,
                 if_fast_packed,
@@ -7646,7 +7733,7 @@ impl AccessorAssembler {
                 unimplemented_elements_kind,
                 &raw mut kinds as *const i32,
                 &raw mut labels as *mut *mut CodeAssemblerLabel,
-                size_of::<[i8; 12]>(),
+                rt::len(&raw const kinds),
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast_packed);
             CodeAssembler::Comment(
@@ -8242,7 +8329,7 @@ impl AccessorAssembler {
                                 __ptr_: __Cr_source_location___impl_value_4bd86.p(),
                             }),
                         ),
-                    );
+                    ); // Handles UINT8_CLAMPED_ELEMENTS too.
                     let element = TNode::<Int32T>::new_T::<Uint8T>(CodeAssembler::Load_Uint8T_TNode_WordT(
                         &raw mut (*this).base.base_CodeAssembler,
                         TypedCodeAssemblerVariable::<RawPtrT>::value(data_ptr).to_Node_ptr(),
@@ -8585,6 +8672,8 @@ impl AccessorAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, cont);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, cont);
     }
+
+    // KeyedLoadIC_Generic implementation.
 
     pub unsafe fn GenericElementLoad(
         this: *mut Self,
@@ -9058,6 +9147,9 @@ impl AccessorAssembler {
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6f157.p() }),
                 ),
             );
+            // We checked for LAST_CUSTOM_ELEMENTS_RECEIVER before, which rules out
+            // seeing global objects here (which would need special handling).
+
             rt::local!(var_name_index, TypedCodeAssemblerVariable<IntPtrT>);
             TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                 var_name_index,
@@ -9284,6 +9376,8 @@ impl AccessorAssembler {
                     goto_slow,
                     CodeStubAssembler::kExpectingAnyReceiver,
                 );
+                // This trampoline and the next are required to appease Turbofan's
+                // variable merging.
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next_proto);
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, loop_);
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, goto_slow);
@@ -9369,6 +9463,8 @@ impl AccessorAssembler {
     }
 }
 
+// Stub cache access helpers.
+
 pub type AccessorAssembler_StubCacheTable = i32;
 impl AccessorAssembler {
     pub const kPrimary: AccessorAssembler_StubCacheTable = StubCache::kPrimary as i32;
@@ -9424,6 +9520,8 @@ impl AccessorAssembler {
     }
 
     pub unsafe fn StubCacheSecondaryOffset(this: *mut Self, name: TNode<Name>, map: TNode<Map>) -> TNode<IntPtrT> {
+        // See v8::internal::StubCache::SecondaryOffset().
+
         // Use the seed from the primary cache in the secondary cache.
         let name32 = CodeStubAssembler::TruncateIntPtrToInt32(
             this as *mut CodeStubAssembler,
@@ -9613,11 +9711,17 @@ impl AccessorAssembler {
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, if_miss);
     }
 
+    // Entry points into private implementation (one per stub).
+
+    /// Specialized LoadIC for inlined bytecode handler, hand-tuned to omit frame
+    /// construction on common paths.
     pub unsafe fn LoadIC_BytecodeHandler(
         this: *mut Self,
         p: *const AccessorAssembler_LazyLoadICParameters,
         exit_point: *mut ExitPoint,
     ) {
+        // Must be kept in sync with LoadIC.
+
         // This function is hand-tuned to omit frame construction for common cases,
         // e.g.: monomorphic field and constant loads through smi handlers.
         // Polymorphic ICs with a hit in the first two entries also omit frames.
@@ -9798,7 +9902,13 @@ impl AccessorAssembler {
         );
     }
 
+    // Stub generation entry points.
+
+    /// LoadIC contains the full LoadIC logic, while LoadIC_Noninlined contains
+    /// logic not inlined into Ignition bytecode handlers.
     pub unsafe fn LoadIC(this: *mut Self, p: *const AccessorAssembler_LoadICParameters) {
+        // Must be kept in sync with LoadIC_BytecodeHandler.
+
         let mut direct_exit = ExitPoint::new(this as *mut CodeStubAssembler);
         let _direct_exit = rt::guard(&raw mut direct_exit);
         rt::local!(var_handler, TypedCodeAssemblerVariable<MaybeObject>);
@@ -10154,6 +10264,9 @@ impl AccessorAssembler {
         let offset: TNode<IntPtrT>;
         let holder: TNode<HeapObject>;
         if field_index != Self::kNotSpecifiedFieldIndex {
+            // Specified field index.
+            // Currently we only support handlers for loading non-double fields with
+            // specified location and index.
             let field_offset: i32 = if field_location == accessor_assembler_field_location::kInObject {
                 JSObject::kHeaderSize.wrapping_add(field_index.wrapping_mul(kTaggedSize))
             } else {
@@ -10233,29 +10346,23 @@ impl AccessorAssembler {
                 );
             }
             offset = CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, field_offset as isize);
-            {
-                let mut t_1 = rt::room!(CodeAssembler_CheckedNode_Object_1);
-                let mut t_2 = rt::room!(CodeAssembler_CheckedNode_Object_1);
-                holder = if field_location == accessor_assembler_field_location::kInObject {
-                    t_1 = CodeAssembler::Cast_T::<Object>(
+            holder = if field_location == accessor_assembler_field_location::kInObject {
+                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    receiver,
+                    rt::EMPTY.as_ptr(),
+                ))
+            } else {
+                CodeStubAssembler::LoadFastProperties(
+                    this as *mut CodeStubAssembler,
+                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         receiver,
                         rt::EMPTY.as_ptr(),
-                    );
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&raw mut t_1)
-                } else {
-                    t_2 = CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        receiver,
-                        rt::EMPTY.as_ptr(),
-                    );
-                    CodeStubAssembler::LoadFastProperties(
-                        this as *mut CodeStubAssembler,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&raw mut t_2),
-                        true,
-                    )
-                };
-            }
+                    )),
+                    true,
+                )
+            };
         } else {
             // Not specified field index.
             CodeAssembler::GotoIfNot(
@@ -10277,11 +10384,13 @@ impl AccessorAssembler {
             let mut mask = (BitField_Kind_0_4::base_kMask_cbb72 | BitField_bool_18_1::base_kMask_2aca7) as i32;
             // Only check field location if it is not kNotSpecified.
             if field_location != accessor_assembler_field_location::kNotSpecified {
+                // For non-double field, the field location must be specified since we
+                // have handlers to deal with these situations.
                 mask |= BitField_bool_17_1::base_kMask_11d7b as i32;
             }
             // Compute target_handler.
             let target_handler = LoadHandler::LoadField_i32_bool_bool_InternalIndex(
-                0,
+                /* ignored */ 0,
                 field_location == accessor_assembler_field_location::kInObject,
                 field_kind == accessor_assembler_field_kind::kDouble,
                 InternalIndex::NotFound(),
@@ -10337,22 +10446,22 @@ impl AccessorAssembler {
                     this as *mut CodeStubAssembler, TNode::<Word32T>::new_T::<Int32T>(handler_word)
                 );
                 {
-                    rt::temp!(t_3, __Cr_function_7c2b3<TNode<HeapObject>>);
-                    rt::temp!(t_4, __Cr_function_7c2b3<TNode<HeapObject>>);
+                    rt::temp!(t_1, __Cr_function_7c2b3<TNode<HeapObject>>);
+                    rt::temp!(t_2, __Cr_function_7c2b3<TNode<HeapObject>>);
                     __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_1719c(
-                        t_3.p(),
+                        t_1.p(),
                         AccessorAssembler_LoadIC_Field_Lambda_3606 { this_: this, receiver: &raw mut receiver },
                     );
                     holder = CodeStubAssembler::Select::<HeapObject, { PhiMachineRepresentationOf_HeapObject }>(
                         this as *mut CodeStubAssembler,
                         is_inobject,
-                        t_3.live(),
+                        t_1.live(),
                         {
                             __Cr_function_7c2b3::<TNode<HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_c0586(
-                                t_4.p(),
+                                t_2.p(),
                                 AccessorAssembler_LoadIC_Field_Lambda_3607 { this_: this, receiver: &raw mut receiver },
                             );
-                            t_4.live()
+                            t_2.live()
                         },
                         branch_hint::kNone,
                     );
@@ -10459,6 +10568,7 @@ impl AccessorAssembler_LoadIC_Field_Lambda_3607 {
 }
 
 impl AccessorAssembler {
+    /// Can be used in the receiver != lookup_start_object case.
     pub unsafe fn LoadIC_Noninlined(
         this: *mut Self,
         p: *const AccessorAssembler_LoadICParameters,
@@ -10469,6 +10579,7 @@ impl AccessorAssembler {
         miss: *mut CodeAssemblerLabel,
         exit_point: *mut ExitPoint,
     ) {
+        // Not monomorphic -- this cases is handled in the bytecode handler.
         {
             rt::local!(try_megamorphic, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
@@ -10804,6 +10915,8 @@ impl AccessorAssembler {
         );
     }
 
+    // LoadGlobalIC implementation.
+
     pub unsafe fn LoadGlobalIC_TryPropertyCellCase(
         this: *mut Self,
         vector: TNode<FeedbackVector>,
@@ -10847,6 +10960,9 @@ impl AccessorAssembler {
             branch_hint::kNone,
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_property_cell);
+        // This branch also handles the "handler mode": the weak reference is
+        // cleared, the feedback extra is the handler. In that case we jump to
+        // try_handler. (See FeedbackNexus::ConfigureHandlerMode.)
         let property_cell =
             CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyCell(&mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -11075,6 +11191,7 @@ impl AccessorAssembler_LoadGlobalIC_TryHandlerCase_Lambda_3844 {
 }
 
 impl AccessorAssembler {
+    /// This is a copy of ScriptContextTable::Lookup. They should be kept in sync.
     pub unsafe fn ScriptContextTableLookup(
         this: *mut Self,
         name: TNode<Name>,
@@ -11530,6 +11647,7 @@ impl AccessorAssembler {
                 goto_hint::kNone,
             );
             {
+                // Try to internalize the {name} if it isn't already.
                 rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
                 TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                     var_index,
@@ -11905,6 +12023,9 @@ impl AccessorAssembler {
             ));
         let slot = AccessorAssembler_LoadICParameters::slot(p);
         let context = AccessorAssembler_LoadICParameters::context(p);
+        // When we get here, we know that the {name} matches the recorded
+        // feedback name in the {vector} and can safely be used for the
+        // LoadIC handler logic below.
         // Check if we have a matching handler for the {lookup_start_object_map}.
         let feedback_element = CodeStubAssembler::LoadFeedbackVectorSlot_TaggedIndex(
             this as *mut CodeStubAssembler,
@@ -12238,6 +12359,9 @@ impl AccessorAssembler {
             rt::local!(miss, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(miss, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _miss = rt::guard(miss);
+            // This branch also handles the "handler mode": the weak reference is
+            // cleared, the feedback extra is the handler. In that case we jump to
+            // try_handler. (See FeedbackNexus::ConfigureHandlerMode.)
             let property_cell = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_PropertyCell(
                 &mut CodeAssembler::Cast_T::<HeapObject>(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -12541,6 +12665,8 @@ impl AccessorAssembler {
         );
         ExitPoint::Return(exit_point, value);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, constant);
+        // Since |value| is never the hole, the equality check below also handles an
+        // invalidated property cell correctly.
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedEqual(
@@ -12801,6 +12927,7 @@ impl AccessorAssembler {
                     goto_hint::kNone,
                 );
                 {
+                    // Try to internalize the {name} if it isn't already.
                     rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
                     TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                         var_index,
@@ -13237,6 +13364,7 @@ impl AccessorAssembler {
                     goto_hint::kNone,
                 );
                 {
+                    // Try to internalize the {name} if it isn't already.
                     rt::local!(var_index, TypedCodeAssemblerVariable<IntPtrT>);
                     TypedCodeAssemblerVariable::<IntPtrT>::ctor::<{ PhiMachineRepresentationOf_IntPtrT }>(
                         var_index,
@@ -13716,6 +13844,8 @@ impl AccessorAssembler {
         );
     }
 
+    // Public methods.
+
     pub unsafe fn GenerateLoadIC(this: *mut Self) {
         let receiver = CodeAssembler::Parameter_JSAny(
             &raw mut (*this).base.base_CodeAssembler,
@@ -14183,6 +14313,9 @@ impl AccessorAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3dccc.p() }),
         );
         let vector = CodeStubAssembler::LoadFeedbackVectorFromBaseline(this as *mut CodeStubAssembler);
+        // lazy_context
+        // lazy_name
+        // lazy_slot
         rt::local!(lazy_p, AccessorAssembler_LazyLoadICParameters);
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<Context>>);
@@ -14350,6 +14483,8 @@ impl AccessorAssembler {
                 offset_of!(LoadHandler, base.validity_cell_) as i32,
             );
             let validity_cell_value = Self::CheckPrototypeValidityCell(this, maybe_validity_cell, miss);
+            // CheckPrototypeValidityCell guarantees that the returned value is not
+            // a cleared weak reference value.
             // Check handler's kind.
             let smi_handler = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -14713,6 +14848,9 @@ impl AccessorAssembler {
         );
         let mut direct_exit = ExitPoint::new(this as *mut CodeStubAssembler);
         let _direct_exit = rt::guard(&raw mut direct_exit);
+        // lazy_slot
+        // lazy_context
+        // lazy_name
         {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<TaggedIndex>>);
             rt::temp!(t_2, __Cr_function_7c2b3<TNode<Context>>);
@@ -14876,6 +15014,7 @@ impl AccessorAssembler {
                 )
             },
         );
+        // Slow path when we have to call out to the runtime.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let name = __Cr_function_7c2b3::<TNode<Object>>::call(lazy_name);
         let function_id: Runtime_FunctionId = if typeof_mode == typeof_mode::kInside {
@@ -15064,6 +15203,7 @@ impl AccessorAssembler {
             __Cr_function_7c2b3::<TNode<TaggedIndex>>::call(lazy_slot),
             __Cr_function_7c2b3::<TNode<FeedbackVector>>::call(lazy_feedback_vector),
         );
+        // Slow path when we have to call out to the runtime
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, slowpath);
         let function_id: Runtime_FunctionId = if typeof_mode == typeof_mode::kInside {
             Runtime::kLoadLookupSlotInsideTypeof
@@ -16607,6 +16747,10 @@ impl AccessorAssembler {
             CloneObjectWithVectorDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_921c4.p() }),
         );
+        // The CloneObjectIC_Slow implementation uses the same call interface as
+        // CloneObjectIC, so that it can be tail called from it. However, the feedback
+        // slot and vector are not used.
+
         // First try a fast case where we copy the properties with a CSA loop.
         rt::local!(try_fast_case, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
@@ -16618,6 +16762,7 @@ impl AccessorAssembler {
         rt::local!(call_runtime, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(call_runtime, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _call_runtime = rt::guard(call_runtime);
+        // For SMIs and non JSObjects we use 0 in object properties.
         rt::local!(number_of_properties, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
             number_of_properties,
@@ -16811,6 +16956,8 @@ impl AccessorAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<Object>::new_T::<JSObject>(result),
         );
+        // This is the fall-back case for the above fastcase, where we allocated an
+        // object, but failed to copy the properties in CSA.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, runtime_copy);
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_1410::<JSObject, Object>(
             &raw mut (*this).base.base_CodeAssembler,
@@ -16823,6 +16970,7 @@ impl AccessorAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<Object>::new_T::<JSObject>(result),
         );
+        // Final fallback is to call into the runtime version.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
@@ -17134,6 +17282,7 @@ impl AccessorAssembler {
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6ea88.p() }),
             ),
         );
+        // target_is_new
         let object =
             CodeStubAssembler::internal_FastCloneJSObject_Lambda_TNode_HeapObject_TNode_Map_TNode_Map_Lambda_ref_43815(
                 this as *mut CodeStubAssembler,
@@ -17778,7 +17927,7 @@ pub struct AccessorAssembler_LoadICParameters {
 }
 
 impl AccessorAssembler_LoadICParameters {
-    // Use MakeLoadICParameters() helper to construct this object.
+    /// Use MakeLoadICParameters() helper to construct this object.
     #[inline]
     pub unsafe fn new_TNode_Context(
         context: TNode<Context>,
@@ -17850,9 +17999,9 @@ impl AccessorAssembler_LoadICParameters {
         *__Cr_optional_15d95::<TNode<Object>>::__Cr_op_deref_const_d5249(&raw const (*this).cache_type_)
     }
 
-    // Usable in cases where the receiver and the lookup start object are
-    // expected to be the same, i.e., when "receiver != lookup_start_object"
-    // case is not supported or not expected by the surrounding code.
+    /// Usable in cases where the receiver and the lookup start object are
+    /// expected to be the same, i.e., when "receiver != lookup_start_object"
+    /// case is not supported or not expected by the surrounding code.
     #[inline]
     pub unsafe fn receiver_and_lookup_start_object(this: *const Self) -> TNode<JSAny> { (*this).receiver_ }
 
@@ -17861,9 +18010,9 @@ impl AccessorAssembler_LoadICParameters {
         (*this).lookup_start_object_map_
     }
 
-    // This is useful for figuring out whether we know anything about receiver
-    // type. If |receiver| and |lookup_start_object| are different TNodes
-    // then this ICParameters object belongs to LoadSuperIC.
+    /// This is useful for figuring out whether we know anything about receiver
+    /// type. If |receiver| and |lookup_start_object| are different TNodes
+    /// then this ICParameters object belongs to LoadSuperIC.
     #[inline]
     pub unsafe fn IsLoadSuperIC(this: *const Self) -> bool {
         (*this).lookup_start_object_.to_Node_ptr() != (*this).receiver_.to_Node_ptr()
@@ -17902,7 +18051,7 @@ impl AccessorAssembler_LazyLoadICParameters {
         __Cr_function_7c2b3::<TNode<Context>>::__Cr_dtor_8b3d9(&raw mut (*this).context_);
     }
 
-    // Use LazyMakeLoadICParameters() helper to construct this object.
+    /// Use LazyMakeLoadICParameters() helper to construct this object.
     #[inline]
     pub unsafe fn ctor_function_fn(
         this: *mut Self,
@@ -18011,9 +18160,9 @@ impl AccessorAssembler_LazyLoadICParameters {
         *__Cr_optional_15d95::<TNode<JSAny>>::__Cr_value_const_f94f7(&raw const (*this).lookup_start_object_)
     }
 
-    // Usable in cases where the receiver and the lookup start object are
-    // expected to be the same, i.e., when "receiver != lookup_start_object"
-    // case is not supported or not expected by the surrounding code.
+    /// Usable in cases where the receiver and the lookup start object are
+    /// expected to be the same, i.e., when "receiver != lookup_start_object"
+    /// case is not supported or not expected by the surrounding code.
     #[inline]
     pub unsafe fn receiver_and_lookup_start_object(this: *const Self) -> TNode<JSAny> { (*this).receiver_ }
 
@@ -18022,9 +18171,9 @@ impl AccessorAssembler_LazyLoadICParameters {
         *__Cr_optional_15d95::<TNode<Map>>::__Cr_value_const_f94f7(&raw const (*this).lookup_start_object_map_)
     }
 
-    // This is useful for figuring out whether we know anything about receiver
-    // type. If |receiver| and |lookup_start_object| are different TNodes
-    // then this ICParameters object belongs to LoadSuperIC.
+    /// This is useful for figuring out whether we know anything about receiver
+    /// type. If |receiver| and |lookup_start_object| are different TNodes
+    /// then this ICParameters object belongs to LoadSuperIC.
     #[inline]
     pub unsafe fn IsLoadSuperIC(this: *const Self) -> bool {
         op_ne_TNode_JSAny_TNode_JSAny_0(&raw const (*this).lookup_start_object_, &raw const (*this).receiver_)
@@ -18032,7 +18181,7 @@ impl AccessorAssembler_LazyLoadICParameters {
 }
 
 impl AccessorAssembler {
-    // Sanitizes receiver/lookup_start_object and creates the parameters object.
+    /// Sanitizes receiver/lookup_start_object and creates the parameters object.
     #[inline]
     pub unsafe fn MakeLoadICParameters(
         this: *mut Self,
@@ -18048,6 +18197,7 @@ impl AccessorAssembler {
         let mut lookup_start_object = TNode::<JSAny>::new();
         let mut lookup_start_object_map = TNode::<Map>::new();
         if maybe_lookup_start_object.__Cr_to_bool_const_b2e93() {
+            // Don't pass maybe_lookup_start_object in such a case.
             let mut t_2 = CodeStubAssembler::SanitizeReceiverAndLoadReceiverMap(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::new_T::<JSAny>(*__Cr_optional_15d95::<TNode<JSAny>>::__Cr_value_f7c19(
@@ -18083,7 +18233,7 @@ impl AccessorAssembler {
         )
     }
 
-    // Sanitizes receiver/lookup_start_object and creates the parameters object.
+    /// Sanitizes receiver/lookup_start_object and creates the parameters object.
     #[inline]
     pub unsafe fn MakeLazyLoadICParameters(
         ret: *mut AccessorAssembler_LazyLoadICParameters,
@@ -18098,6 +18248,7 @@ impl AccessorAssembler {
         let mut lookup_start_object = TNode::<JSAny>::new();
         let mut lookup_start_object_map = TNode::<Map>::new();
         if maybe_lookup_start_object.__Cr_to_bool_const_b2e93() {
+            // Don't pass maybe_lookup_start_object in such a case.
             let mut t_2 = CodeStubAssembler::SanitizeReceiverAndLoadReceiverMap(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::new_T::<JSAny>(*__Cr_optional_15d95::<TNode<JSAny>>::__Cr_value_f7c19(
@@ -18135,8 +18286,10 @@ impl AccessorAssembler {
 
 pub type AccessorAssembler_StoreICMode = i32;
 pub mod accessor_assembler_store_ic_mode {
+    /// TODO(v8:12548): rename to kDefineKeyedOwnInLiteral
     pub const kDefault: i32 = 0;
     pub const kDefineNamedOwn: i32 = 1;
+    /// Initializing store inside a literal; does not invalidate constness.
     pub const kDefineNamedOwnInLiteral: i32 = 2;
     pub const kDefineKeyedOwn: i32 = 3;
 }
@@ -18207,7 +18360,7 @@ impl AccessorAssembler_StoreICParameters {
     #[inline]
     pub unsafe fn vector(this: *const Self) -> TNode<HeapObject> { (*this).vector_ }
 
-    // These two are for the CSA code shared between LoadIC and StoreIC.
+    /// These two are for the CSA code shared between LoadIC and StoreIC.
     #[inline]
     pub unsafe fn lookup_start_object(this: *const Self) -> TNode<Object> {
         TNode::<Object>::new_T::<JSAny>(Self::receiver(this))
@@ -18267,7 +18420,7 @@ impl AccessorAssembler_StoreICParameters {
 }
 
 impl AccessorAssembler {
-    // Sanitizes receiver and creates the parameters object.
+    /// Sanitizes receiver and creates the parameters object.
     #[inline]
     pub unsafe fn MakeStoreICParameters(
         this: *mut Self,
@@ -18307,8 +18460,8 @@ impl AccessorAssembler {
         )
     }
 
-    // This constructor is for the cases when a receiver is known to be not
-    // a Smi and thus it does not require receiver sanitation.
+    /// This constructor is for the cases when a receiver is known to be not
+    /// a Smi and thus it does not require receiver sanitation.
     #[inline]
     pub unsafe fn MakeStoreICParameters_TNode_JSAnyNotSmi(
         this: *mut Self,
@@ -18369,9 +18522,9 @@ impl AccessorAssembler {
     pub const kDontUseStubCache: AccessorAssembler_UseStubCache = 1;
 }
 
-// Abstraction over direct and indirect exit points. Direct exits correspond to
-// tailcalls and Return, while indirect exits store the result in a variable
-// and then jump to an exit label.
+/// Abstraction over direct and indirect exit points. Direct exits correspond to
+/// tailcalls and Return, while indirect exits store the result in a variable
+/// and then jump to an exit label.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExitPoint {

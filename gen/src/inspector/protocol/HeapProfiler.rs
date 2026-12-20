@@ -41,6 +41,8 @@ use crate::third_party::inspector_protocol::crdtp::protocol_core::{
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{MakeSpan, SpanFrom};
 
+// ------------- Enum values from types.
+
 pub static Metainfo_domainName: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"HeapProfiler"));
 
 pub static Metainfo_commandPrefix: rt::Const<[i8; 14]> = rt::Const::new(rt::chars(b"HeapProfiler."));
@@ -437,6 +439,10 @@ impl SamplingHeapProfile {
 }
 
 impl Frontend {
+    // ------------- Enum values from params.
+
+    // ------------- Frontend notifications.
+
     pub unsafe fn addHeapSnapshotChunk(this: *mut Self, chunk: *const String16) {
         if (*this).frontend_channel_.is_null() {
             return;
@@ -562,6 +568,8 @@ impl Frontend {
     }
 }
 
+// --------------------- Dispatcher.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DomainDispatcherImpl {
@@ -603,9 +611,9 @@ impl DomainDispatcherImpl {
     pub unsafe fn dtor(this: *mut Self) { DomainDispatcher::dtor(this as *mut DomainDispatcher); }
 }
 
-// This helper method with a static map of command methods (instance methods
-// of DomainDispatcherImpl declared just above) by their name is used immediately below,
-// in the DomainDispatcherImpl::Dispatch method.
+/// This helper method with a static map of command methods (instance methods
+/// of DomainDispatcherImpl declared just above) by their name is used immediately below,
+/// in the DomainDispatcherImpl::Dispatch method.
 pub unsafe fn CommandByName(command_name: __Cr_span_af3c9<u8, *const u8>) -> rt::MemberFn {
     if CommandByName_commands_guard.begin() {
         *CommandByName_commands.p() = CommandByName_Lambda::call(&CommandByName_Lambda { _empty: 0 });
@@ -627,111 +635,99 @@ pub static CommandByName_commands_guard: rt::StaticGuard = rt::StaticGuard::new(
 impl CommandByName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> *mut vector_pair_span_const_u8_member {
-        let commands: *mut vector_pair_span_const_u8_member = {
-            let mut t_2 = rt::room!(rt::MemberFn);
-            let mut t_3 = rt::room!(rt::MemberFn);
-            let mut t_4 = rt::room!(rt::MemberFn);
-            let mut t_5 = rt::room!(rt::MemberFn);
-            let mut t_6 = rt::room!(rt::MemberFn);
-            let mut t_7 = rt::room!(rt::MemberFn);
-            let mut t_8 = rt::room!(rt::MemberFn);
-            let mut t_9 = rt::room!(rt::MemberFn);
-            let mut t_10 = rt::room!(rt::MemberFn);
-            let mut t_11 = rt::room!(rt::MemberFn);
-            let mut t_12 = rt::room!(rt::MemberFn);
-            let mut t_13 = rt::room!(rt::MemberFn);
-            let p_1 = rt::operator_new(size_of::<vector_pair_span_const_u8_member>())
-                as *mut vector_pair_span_const_u8_member;
-            let t_14: [pair_span_const_u8_member; 12] = [
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"addInspectedHeapObject".as_ptr()), {
-                    t_2 = rt::MemberFn::new(
-                        DomainDispatcherImpl::addInspectedHeapObject
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_2
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"collectGarbage".as_ptr()), {
-                    t_3 = rt::MemberFn::new(
-                        DomainDispatcherImpl::collectGarbage as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_3
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"disable".as_ptr()), {
-                    t_4 = rt::MemberFn::new(
-                        DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_4
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"enable".as_ptr()), {
-                    t_5 = rt::MemberFn::new(
-                        DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_5
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getHeapObjectId".as_ptr()), {
-                    t_6 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getHeapObjectId
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_6
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getObjectByHeapObjectId".as_ptr()), {
-                    t_7 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getObjectByHeapObjectId
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_7
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"getSamplingProfile".as_ptr()), {
-                    t_8 = rt::MemberFn::new(
-                        DomainDispatcherImpl::getSamplingProfile
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_8
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"startSampling".as_ptr()), {
-                    t_9 = rt::MemberFn::new(
-                        DomainDispatcherImpl::startSampling as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_9
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"startTrackingHeapObjects".as_ptr()), {
-                    t_10 = rt::MemberFn::new(
-                        DomainDispatcherImpl::startTrackingHeapObjects
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_10
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stopSampling".as_ptr()), {
-                    t_11 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stopSampling as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_11
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"stopTrackingHeapObjects".as_ptr()), {
-                    t_12 = rt::MemberFn::new(
-                        DomainDispatcherImpl::stopTrackingHeapObjects
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_12
-                }),
-                pair_span_const_u8_member::__Cr_new_T_T_155_eb143(SpanFrom(c"takeHeapSnapshot".as_ptr()), {
-                    t_13 = rt::MemberFn::new(
-                        DomainDispatcherImpl::takeHeapSnapshot
-                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                    );
-                    &raw mut t_13
-                }),
-            ];
-            vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
-                p_1,
-                initializer_list::<pair_span_const_u8_member> {
-                    __begin_: &raw const t_14 as *const pair_span_const_u8_member,
-                    __size_: 12,
-                },
-            );
-            p_1
-        };
+        let commands =
+            rt::operator_new(size_of::<vector_pair_span_const_u8_member>()) as *mut vector_pair_span_const_u8_member;
+        vector_pair_span_const_u8_member::__Cr_ctor_T_05a4d(
+            commands,
+            initializer_list::<pair_span_const_u8_member> {
+                __begin_: &[
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"addInspectedHeapObject".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::addInspectedHeapObject
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"collectGarbage".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::collectGarbage
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"disable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"enable".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getHeapObjectId".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getHeapObjectId
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getObjectByHeapObjectId".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getObjectByHeapObjectId
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"getSamplingProfile".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::getSamplingProfile
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"startSampling".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::startSampling
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"startTrackingHeapObjects".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::startTrackingHeapObjects
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stopSampling".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stopSampling
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"stopTrackingHeapObjects".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::stopTrackingHeapObjects
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                    pair_span_const_u8_member::__Cr_new_T_T_155_eb143(
+                        SpanFrom(c"takeHeapSnapshot".as_ptr()),
+                        &mut rt::MemberFn::new(
+                            DomainDispatcherImpl::takeHeapSnapshot
+                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                        ),
+                    ),
+                ] as *const [pair_span_const_u8_member; 12]
+                    as *const pair_span_const_u8_member,
+                __size_: 12,
+            },
+        );
         commands
     }
 }
@@ -972,6 +968,8 @@ impl CollectGarbageCallbackImpl {
 
 impl DomainDispatcherImpl {
     pub unsafe fn collectGarbage(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         V8HeapProfilerAgentImpl::collectGarbage(
             (*this).m_backend as *mut V8HeapProfilerAgentImpl,
             unique_ptr_CollectGarbageCallback::__Cr_new_T_192_5224d::<CollectGarbageCallbackImpl>(
@@ -985,6 +983,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -1005,6 +1005,8 @@ impl DomainDispatcherImpl {
     }
 
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
+        // Prepare input parameters.
+
         let mut weak = DomainDispatcher::weakPtr(this as *mut DomainDispatcher);
         let _weak = rt::guard(&raw mut weak);
         rt::local!(response, DispatchResponse);
@@ -2275,8 +2277,8 @@ impl DomainDispatcherImpl {
     }
 }
 
-// This helper method (with a static map of redirects) is used from Dispatcher::wire
-// immediately below.
+/// This helper method (with a static map of redirects) is used from Dispatcher::wire
+/// immediately below.
 pub unsafe fn SortedRedirects() -> *const vector_pair_span_const_u8_span_const_u8 {
     if SortedRedirects_redirects_guard.begin() {
         *SortedRedirects_redirects.p() = SortedRedirects_Lambda::call(&SortedRedirects_Lambda { _empty: 0 });
@@ -2308,7 +2310,6 @@ impl SortedRedirects_Lambda {
 }
 
 impl Dispatcher {
-    // static
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
         let mut dispatcher = __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backend_ptr_712_3176e(
             UberDispatcher::channel(uber),
@@ -2323,6 +2324,10 @@ impl Dispatcher {
         );
     }
 }
+
+// ------------- Forward and enum declarations.
+
+// ------------- Type and builder declarations.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2385,6 +2390,7 @@ impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrame(
         this: *mut Self,
@@ -2482,6 +2488,7 @@ impl SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSize(
         this: *mut Self,
@@ -2572,6 +2579,7 @@ impl SamplingHeapProfile_SamplingHeapProfileBuilder<0> {
         }
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setHead(
         this: *mut Self,
@@ -2608,11 +2616,12 @@ impl SamplingHeapProfile {
 }
 
 impl SamplingHeapProfileNode {
-    // ------------- Type and builder method definitions.
-    //
-    // These methods separate from the type declaration because of
-    // https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
-    // mutually recursive types, so we cannot simply reorder the types.
+    /// Defined below
+    /// ------------- Type and builder method definitions.
+    ///
+    /// These methods separate from the type declaration because of
+    /// https://github.com/llvm/llvm-project/issues/59966. The DevTools protocol has
+    /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const SamplingHeapProfileNode_VTABLE.0.0.slots as *const rt::Table;
@@ -2621,6 +2630,7 @@ impl SamplingHeapProfileNode {
         ProtocolObject::<Self>::v8_crdtp_dtor_fb759(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setCallFrame(this: *mut Self, mut value: __Cr_unique_ptr_CallFrame_2b440) {
         let _value = rt::guard(&raw mut value);
@@ -2630,12 +2640,15 @@ impl SamplingHeapProfileNode {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSelfSize(this: *mut Self, value: f64) { (*this).m_selfSize = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setId(this: *mut Self, value: i32) { (*this).m_id = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setChildren(this: *mut Self, mut value: unique_ptr_13db) {
         let _value = rt::guard(&raw mut value);
@@ -2644,6 +2657,7 @@ impl SamplingHeapProfileNode {
 }
 
 impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setSelfSize(
         this: *mut Self,
@@ -2655,6 +2669,7 @@ impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<2> {
 }
 
 impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<22> {
+    /// Defined below
     #[inline]
     pub unsafe fn setId(
         this: *mut Self,
@@ -2666,6 +2681,7 @@ impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<22> {
 }
 
 impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setChildren(
         this: *mut Self,
@@ -2678,6 +2694,7 @@ impl SamplingHeapProfileNode_SamplingHeapProfileNodeBuilder<6> {
 }
 
 impl SamplingHeapProfileNode {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
@@ -2695,22 +2712,27 @@ impl SamplingHeapProfileNode {
 }
 
 impl SamplingHeapProfileSample {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         ProtocolObject::<Self>::v8_crdtp_dtor_c2782(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSize(this: *mut Self, value: f64) { (*this).m_size = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setNodeId(this: *mut Self, value: i32) { (*this).m_nodeId = value; }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setOrdinal(this: *mut Self, value: f64) { (*this).m_ordinal = value; }
 }
 
 impl SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setNodeId(
         this: *mut Self,
@@ -2722,6 +2744,7 @@ impl SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder<2> {
 }
 
 impl SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder<6> {
+    /// Defined below
     #[inline]
     pub unsafe fn setOrdinal(
         this: *mut Self,
@@ -2733,6 +2756,7 @@ impl SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder<6> {
 }
 
 impl SamplingHeapProfileSample {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this =
@@ -2746,6 +2770,7 @@ impl SamplingHeapProfileSample {
 }
 
 impl SamplingHeapProfile {
+    /// Defined below
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const SamplingHeapProfile_VTABLE.0.0.slots as *const rt::Table;
@@ -2754,6 +2779,7 @@ impl SamplingHeapProfile {
         ProtocolObject::<Self>::v8_crdtp_dtor_e1a29(this as *mut ProtocolObject<Self>);
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setHead(this: *mut Self, mut value: unique_ptr_SamplingHeapProfileNode) {
         let _value = rt::guard(&raw mut value);
@@ -2763,6 +2789,7 @@ impl SamplingHeapProfile {
         );
     }
 
+    /// Defined below
     #[inline]
     pub unsafe fn setSamples(this: *mut Self, mut value: unique_ptr_c51f) {
         let _value = rt::guard(&raw mut value);
@@ -2771,6 +2798,7 @@ impl SamplingHeapProfile {
 }
 
 impl SamplingHeapProfile_SamplingHeapProfileBuilder<2> {
+    /// Defined below
     #[inline]
     pub unsafe fn setSamples(
         this: *mut Self,
@@ -2783,6 +2811,7 @@ impl SamplingHeapProfile_SamplingHeapProfileBuilder<2> {
 }
 
 impl SamplingHeapProfile {
+    /// Defined below
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
@@ -2794,6 +2823,8 @@ impl SamplingHeapProfile {
         this
     }
 }
+
+// ------------- Backend interface.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2943,6 +2974,8 @@ impl Backend_TakeHeapSnapshotCallback {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
+// ------------- Frontend interface.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frontend {
@@ -2953,6 +2986,8 @@ impl Frontend {
     #[inline]
     pub unsafe fn new(frontend_channel: *mut FrontendChannel) -> Self { Self { frontend_channel_: frontend_channel } }
 }
+
+// ------------- Dispatcher.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

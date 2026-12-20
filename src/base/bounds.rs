@@ -6,8 +6,8 @@
 
 use crate::src::parsing::keywords_gen::Enum;
 
-// Checks if value is in range [lower_limit, higher_limit] using a single
-// branch.
+/// Checks if value is in range [lower_limit, higher_limit] using a single
+/// branch.
 #[inline]
 pub unsafe fn base_IsInRange_T_T_T_20_32219(value: i8, lower_limit: i8, higher_limit: i8) -> bool {
     // Use static_cast to support enum classes.
@@ -86,14 +86,14 @@ pub unsafe fn base_IsInRange_T_T_T_20_87e67(value: u16, lower_limit: u16, higher
     value.wrapping_sub(lower_limit) <= higher_limit.wrapping_sub(lower_limit)
 }
 
-// Overload IsInRange for pointers. This can't be constexpr because of
-// reinterpret_cast.
+/// Overload IsInRange for pointers. This can't be constexpr because of
+/// reinterpret_cast.
 #[inline]
 pub unsafe fn IsInRange(value: *mut rt::c_void, lower_limit: *mut rt::c_void, higher_limit: *mut rt::c_void) -> bool {
     IsInRange_usize_usize(value as usize, lower_limit as usize, higher_limit as usize)
 }
 
-// Like IsInRange but for the half-open range [lower_limit, higher_limit).
+/// Like IsInRange but for the half-open range [lower_limit, higher_limit).
 #[inline]
 pub unsafe fn IsInHalfOpenRange_i32_i32(value: i32, lower_limit: i32, higher_limit: i32) -> bool {
     // Use static_cast to support enum classes.
@@ -112,8 +112,8 @@ pub unsafe fn IsInHalfOpenRange_usize_usize(value: usize, lower_limit: usize, hi
     value.wrapping_sub(lower_limit) < higher_limit.wrapping_sub(lower_limit)
 }
 
-// Checks if [index, index+length) is in range [0, max). Note that this check
-// works even if {index+length} would wrap around.
+/// Checks if [index, index+length) is in range [0, max). Note that this check
+/// works even if {index+length} would wrap around.
 #[inline]
 pub unsafe fn IsInBounds_u32(index: u32, length: u32, max: u32) -> bool {
     length <= max && index <= max.wrapping_sub(length)

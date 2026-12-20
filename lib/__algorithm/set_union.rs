@@ -23,6 +23,7 @@ pub struct __set_union_result_f43d {
 }
 
 impl __set_union_result_f43d {
+    /// need a constructor as C++03 aggregate init is hard
     #[inline]
     pub unsafe fn new(
         __in_iter1: __wrap_iter<*mut u32>,

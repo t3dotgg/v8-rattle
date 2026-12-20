@@ -37,7 +37,7 @@ impl WasmCodeCoverageReducer_4963 {
         (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_0103
     }
 
-    // Increments a coverage counter at a given address.
+    /// Increments a coverage counter at a given address.
     #[inline]
     pub unsafe fn ReduceWasmIncCoverageCounter(this: *mut Self, address: usize) -> V<None_> {
         let counter_address =

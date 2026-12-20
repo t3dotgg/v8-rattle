@@ -206,6 +206,9 @@ impl JSCreateLoweringTest {
     pub unsafe fn javascript(this: *mut Self) -> *mut JSOperatorBuilder { &raw mut (*this).javascript_ }
 }
 
+// -----------------------------------------------------------------------------
+// JSCreate
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLoweringTest_JSCreate_Test {
@@ -247,6 +250,8 @@ impl JSCreateLoweringTest_JSCreate_Test {
         JSCreateLoweringTest::ctor(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCreateLoweringTest_JSCreate_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSCreate
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -449,6 +454,9 @@ impl JSCreateLoweringTest_JSCreate_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCreateLoweringTest::dtor(this as *mut JSCreateLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSCreateArguments
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
@@ -492,6 +500,8 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test {
         JSCreateLoweringTest::ctor(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCreateLoweringTest_JSCreateArgumentsInlinedMapped_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSCreateArguments
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1175,6 +1185,9 @@ impl JSCreateLoweringTest_JSCreateArgumentsInlinedRestArray_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCreateLoweringTest::dtor(this as *mut JSCreateLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSCreateFunctionContext
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
@@ -1219,6 +1232,8 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
         *(this as *mut *const rt::Table) =
             &raw const JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSCreateFunctionContext
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1406,6 +1421,9 @@ impl JSCreateLoweringTest_JSCreateFunctionContextViaInlinedAllocation_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCreateLoweringTest::dtor(this as *mut JSCreateLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSCreateWithContext
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLoweringTest_JSCreateWithContext_Test {
@@ -1447,6 +1465,8 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
         JSCreateLoweringTest::ctor(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCreateLoweringTest_JSCreateWithContext_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSCreateWithContext
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1632,6 +1652,9 @@ impl JSCreateLoweringTest_JSCreateWithContext_Test {
     pub unsafe fn dtor(this: *mut Self) { JSCreateLoweringTest::dtor(this as *mut JSCreateLoweringTest); }
 }
 
+// -----------------------------------------------------------------------------
+// JSCreateCatchContext
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLoweringTest_JSCreateCatchContext_Test {
@@ -1674,6 +1697,8 @@ impl JSCreateLoweringTest_JSCreateCatchContext_Test {
         JSCreateLoweringTest::ctor(this as *mut JSCreateLoweringTest);
         *(this as *mut *const rt::Table) =
             &raw const JSCreateLoweringTest_JSCreateCatchContext_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // JSCreateCatchContext
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

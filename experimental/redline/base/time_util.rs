@@ -7,7 +7,7 @@
 use crate::imports::clock_gettime;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 
-// Monotonic clock in microseconds.
+/// Monotonic clock in microseconds.
 #[inline]
 pub unsafe fn MonotonicNowUs() -> usize {
     let mut ts = rt::room!(timespec);
@@ -15,7 +15,7 @@ pub unsafe fn MonotonicNowUs() -> usize {
     (ts.tv_sec as usize).wrapping_mul(1000000).wrapping_add(ts.tv_nsec as usize / 1000)
 }
 
-// Wall clock in milliseconds since the epoch (for event timestamps).
+/// Wall clock in milliseconds since the epoch (for event timestamps).
 #[inline]
 pub unsafe fn WallClockNowMs() -> usize {
     let mut ts = rt::room!(timespec);
@@ -23,7 +23,7 @@ pub unsafe fn WallClockNowMs() -> usize {
     (ts.tv_sec as usize).wrapping_mul(1000).wrapping_add(ts.tv_nsec as usize / 1000000)
 }
 
-// Simple stopwatch.
+/// Simple stopwatch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Stopwatch {

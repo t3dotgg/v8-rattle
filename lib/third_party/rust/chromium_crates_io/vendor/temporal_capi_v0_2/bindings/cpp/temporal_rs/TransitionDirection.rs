@@ -18,7 +18,7 @@ impl temporal_rs_TransitionDirection {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: Self::Next } }
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new_Value(v: TransitionDirection_Value) -> Self { Self { value: v } }
 

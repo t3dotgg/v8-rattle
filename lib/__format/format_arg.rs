@@ -31,24 +31,24 @@ use crate::test_::shared::copies::lib::__functional::invoke::{
     invoke_Lambda_i8_ref, invoke_Lambda_string_view_ref, invoke_Lambda_u128_ref, invoke_Lambda_void_ptr_ref,
 };
 
-// The type stored in @ref basic_format_arg.
-//
-// @note The 128-bit types are unconditionally in the list to avoid the values
-// of the enums to depend on the availability of 128-bit integers.
-//
-// @note The value is stored as a 5-bit value in the __packed_arg_t_bits. This
-// limits the maximum number of elements to 32.
-// When modifying update the test
-// test/libcxx/utilities/format/format.arguments/format.arg/arg_t.compile.pass.cpp
-// It could be packed in 4-bits but that means a new type directly becomes an
-// ABI break. The packed type is 64-bit so this reduces the maximum number of
-// packed elements from 16 to 12.
-//
-// @note Some members of this enum are an extension. These extensions need
-// special behaviour in visit_format_arg. There they need to be wrapped in a
-// handle to satisfy the user observable behaviour. The internal function
-// __visit_format_arg doesn't do this wrapping. So in the format functions
-// this function is used to avoid unneeded overhead.
+/// The type stored in @ref basic_format_arg.
+///
+/// @note The 128-bit types are unconditionally in the list to avoid the values
+/// of the enums to depend on the availability of 128-bit integers.
+///
+/// @note The value is stored as a 5-bit value in the __packed_arg_t_bits. This
+/// limits the maximum number of elements to 32.
+/// When modifying update the test
+/// test/libcxx/utilities/format/format.arguments/format.arg/arg_t.compile.pass.cpp
+/// It could be packed in 4-bits but that means a new type directly becomes an
+/// ABI break. The packed type is 64-bit so this reduces the maximum number of
+/// packed elements from 16 to 12.
+///
+/// @note Some members of this enum are an extension. These extensions need
+/// special behaviour in visit_format_arg. There they need to be wrapped in a
+/// handle to satisfy the user observable behaviour. The internal function
+/// __visit_format_arg doesn't do this wrapping. So in the format functions
+/// this function is used to avoid unneeded overhead.
 pub type __arg_t = u8;
 pub mod __arg_t_ {
     pub const __none: u8 = 0;
@@ -56,9 +56,11 @@ pub mod __arg_t_ {
     pub const __char_type: u8 = 2;
     pub const __int: u8 = 3;
     pub const __long_long: u8 = 4;
+    /// extension
     pub const __i128: u8 = 5;
     pub const __unsigned: u8 = 6;
     pub const __unsigned_long_long: u8 = 7;
+    /// extension
     pub const __u128: u8 = 8;
     pub const __float: u8 = 9;
     pub const __double: u8 = 10;
@@ -88,8 +90,8 @@ pub unsafe fn __get_packed_type(mut __types: usize, __id: usize) -> __arg_t {
     __types as __arg_t & __packed_arg_t_mask
 }
 
-// This function is not user observable, so it can directly use the non-standard
-// types of the "variant". See __arg_t for more details.
+/// This function is not user observable, so it can directly use the non-standard
+/// types of the "variant". See __arg_t for more details.
 pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_format_arg_format_context_104_d59d1(
     __vis: *mut __handle_replacement_field_c8a5_Lambda,
     mut __arg: basic_format_arg_format_context,
@@ -217,10 +219,10 @@ pub unsafe fn __Cr___visit_format_arg_Lambda_format_context_Lambda_ref_basic_for
     __libcpp_unreachable()
 }
 
-// Contains the values used in basic_format_arg.
-//
-// This is a separate type so it's possible to store the values and types in
-// separate arrays.
+/// Contains the values used in basic_format_arg.
+///
+/// This is a separate type so it's possible to store the values and types in
+/// separate arrays.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __basic_format_arg_value_format_context {
@@ -278,7 +280,7 @@ impl __basic_format_arg_value_format_context {
     }
 }
 
-// Contains the implementation for basic_format_arg::handle.
+/// Contains the implementation for basic_format_arg::handle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __basic_format_arg_value_format_context___handle {
@@ -287,6 +289,9 @@ pub struct __basic_format_arg_value_format_context___handle {
 }
 
 impl __basic_format_arg_value_format_context {
+    // These constructors contain the exact storage type used. If adjustments are
+    // required, these will be done in __create_format_arg.
+
     #[inline]
     pub unsafe fn new() -> Self { Self { __i128_: 0 } }
 
@@ -301,6 +306,16 @@ impl __basic_format_arg_value_format_context {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct basic_format_arg_format_context {
+    // TODO FMT Implement constrain [format.arg]/4
+    // Constraints: The template specialization
+    //   typename Context::template formatter_type<T>
+    // meets the Formatter requirements ([formatter.requirements]).  The extent
+    // to which an implementation determines that the specialization meets the
+    // Formatter requirements is unspecified, except that as a minimum the
+    // expression
+    //   typename Context::template formatter_type<T>()
+    //    .format(declval<const T&>(), declval<Context&>())
+    // shall be well-formed when treated as an unevaluated operand.
     pub __value_: __basic_format_arg_value_format_context,
     pub __type_: __arg_t,
 }

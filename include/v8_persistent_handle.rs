@@ -15,9 +15,9 @@ use crate::src::api::api::{
     MoveGlobalReference,
 };
 
-// *
-// Eternal handles are set-once handles that live for the lifetime of the
-// isolate.
+/// *
+/// Eternal handles are set-once handles that live for the lifetime of the
+/// isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Eternal<T> {
@@ -29,14 +29,15 @@ impl<T: Copy> Eternal<T> {
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: IndirectHandleBase::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Constructor for handling automatic up casting.
+    /// *
+    /// Constructor for handling automatic up casting.
     #[inline(always)]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, handle: Local<T>) {
         *(this as *mut IndirectHandleBase) = IndirectHandleBase::new();
         Self::Set::<T>(this, isolate, handle);
     }
 
+    /// Can only be safely called if already set.
     #[inline(always)]
     pub unsafe fn Get(this: *const Self, isolate: *mut Isolate) -> Local<T> {
         // The eternal handle will never go away, so as with the roots, we don't
@@ -51,18 +52,18 @@ impl<T: Copy> Eternal<T> {
     }
 }
 
-// *
-// An object reference that is independent of any handle scope.  Where
-// a Local handle only lives as long as the HandleScope in which it was
-// allocated, a PersistentBase handle remains valid until it is explicitly
-// disposed using Reset().
-//
-// A persistent handle contains a reference to a storage cell within
-// the V8 engine which holds an object value and which is updated by
-// the garbage collector whenever the object is moved.  A new storage
-// cell can be created using the constructor or PersistentBase::Reset and
-// existing handles can be disposed using PersistentBase::Reset.
-//
+/// *
+/// An object reference that is independent of any handle scope.  Where
+/// a Local handle only lives as long as the HandleScope in which it was
+/// allocated, a PersistentBase handle remains valid until it is explicitly
+/// disposed using Reset().
+///
+/// A persistent handle contains a reference to a storage cell within
+/// the V8 engine which holds an object value and which is updated by
+/// the garbage collector whenever the object is moved.  A new storage
+/// cell can be created using the constructor or PersistentBase::Reset and
+/// existing handles can be disposed using PersistentBase::Reset.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentBase<T> {
@@ -108,6 +109,7 @@ impl<T: Copy> PersistentBase<T> {
         )
     }
 
+    /// * Returns true if the handle's reference is weak.
     #[inline(always)]
     pub unsafe fn IsWeak(this: *const Self) -> bool {
         if (*this).base.IsEmpty() {
@@ -117,6 +119,9 @@ impl<T: Copy> PersistentBase<T> {
             == Internals::kNodeStateIsWeakValue
     }
 
+    /// *
+    /// If non-empty, destroy the underlying storage cell
+    /// IsEmpty() will return true after this call.
     #[inline(always)]
     pub unsafe fn Reset(this: *mut Self) {
         if (*this).base.IsEmpty() {
@@ -126,6 +131,9 @@ impl<T: Copy> PersistentBase<T> {
         IndirectHandleBase::Clear(this as *mut IndirectHandleBase);
     }
 
+    /// *
+    /// If non-empty, destroy the underlying storage cell
+    /// and create a new one with the contents of other if other is non empty
     #[inline(always)]
     pub unsafe fn v8_Reset_Isolate_ptr_T_465_379b9(this: *mut Self, isolate: *mut Isolate, other: *const Local<T>) {
         Self::Reset(this);
@@ -149,6 +157,9 @@ impl<T: Copy> PersistentBase<T> {
             Self::New(isolate, Local::<S>::op_deref(other) as *mut T);
     }
 
+    /// *
+    /// If non-empty, destroy the underlying storage cell
+    /// and create a new one with the contents of other if other is non empty
     #[inline(always)]
     pub unsafe fn Reset_Isolate_ptr_T_478(this: *mut Self, isolate: *mut Isolate, other: *const Self) {
         Self::Reset(this);
@@ -159,6 +170,17 @@ impl<T: Copy> PersistentBase<T> {
             Self::New(isolate, IndirectHandleBase::value::<T>(other as *const IndirectHandleBase));
     }
 
+    /// *
+    /// Install a finalization callback on this object.
+    /// NOTE: There is no guarantee as to *when* or even *if* the callback is
+    /// invoked. The invocation is performed solely on a best effort basis.
+    /// As always, GC-based finalization should *not* be relied upon for any
+    /// critical form of resource management!
+    ///
+    /// The callback is supposed to reset the handle. No further V8 API may be
+    /// called in this callback. In case additional work involving V8 needs to be
+    /// done, a second callback can be scheduled using
+    /// WeakCallbackInfo<void>::SetSecondPassCallback.
     #[inline(always)]
     pub unsafe fn SetWeak_T<P: Copy>(
         this: *mut Self,
@@ -184,6 +206,10 @@ impl<T: Copy> PersistentBase<T> {
         MakeWeak_usize_ptr(*IndirectHandleBase::slot(this as *mut IndirectHandleBase), parameter, callback, type_);
     }
 
+    /// *
+    /// Turns this handle into a weak phantom handle without finalization callback.
+    /// The handle will be reset automatically when the garbage collector detects
+    /// that the object is no longer reachable.
     #[inline(always)]
     pub unsafe fn SetWeak(this: *mut Self) { MakeWeak(IndirectHandleBase::slot(this as *mut IndirectHandleBase)); }
 
@@ -192,11 +218,18 @@ impl<T: Copy> PersistentBase<T> {
         ClearWeak(*IndirectHandleBase::slot(this as *mut IndirectHandleBase))
     }
 
+    /// *
+    /// Annotates the strong handle with the given label, which is then used by the
+    /// heap snapshot generator as a name of the edge from the root to the handle.
+    /// The function does not take ownership of the label and assumes that the
+    /// label is valid as long as the handle is valid.
     #[inline(always)]
     pub unsafe fn AnnotateStrongRetainer(this: *mut Self, label: *const i8) {
         AnnotateStrongRetainer(*IndirectHandleBase::slot(this as *mut IndirectHandleBase), label);
     }
 
+    /// *
+    /// Assigns a wrapper class ID to the handle.
     #[inline(always)]
     pub unsafe fn SetWrapperClassId(this: *mut Self, class_id: u16) {
         if (*this).base.IsEmpty() {
@@ -208,11 +241,11 @@ impl<T: Copy> PersistentBase<T> {
     }
 }
 
-// *
-// Default traits for Persistent. This class does not allow
-// use of the copy constructor or assignment operator.
-// At present kResetInDestructor is not set, but that will change in a future
-// version.
+/// *
+/// Default traits for Persistent. This class does not allow
+/// use of the copy constructor or assignment operator.
+/// At present kResetInDestructor is not set, but that will change in a future
+/// version.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NonCopyablePersistentTraits<T> {
@@ -222,15 +255,15 @@ pub struct NonCopyablePersistentTraits<T> {
 
 pub const kResetInDestructor: bool = false;
 
-// *
-// A PersistentBase which allows copy and assignment.
-//
-// Copy, assignment and destructor behavior is controlled by the traits
-// class M.
-//
-// CAVEAT: Persistent objects do not have proper destruction behavior by default
-// and as such will leak the object without explicit clear. Consider using
-// `v8::Global` instead which has proper destruction and move semantics.
+/// *
+/// A PersistentBase which allows copy and assignment.
+///
+/// Copy, assignment and destructor behavior is controlled by the traits
+/// class M.
+///
+/// CAVEAT: Persistent objects do not have proper destruction behavior by default
+/// and as such will leak the object without explicit clear. Consider using
+/// `v8::Global` instead which has proper destruction and move semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Persistent<T> {
@@ -244,13 +277,15 @@ impl<T: Copy> rt::Destroy for Persistent<T> {
 }
 
 impl<T: Copy> Persistent<T> {
+    /// *
+    /// A Persistent with no storage cell.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: PersistentBase::<T>::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Construct a Persistent from a Local with automatic up casting.
-    // When the Local is non-empty, a new storage cell is created
-    // pointing to the same object, and no flags are set.
+    /// *
+    /// Construct a Persistent from a Local with automatic up casting.
+    /// When the Local is non-empty, a new storage cell is created
+    /// pointing to the same object, and no flags are set.
     #[inline(always)]
     pub unsafe fn new_Isolate_ptr(isolate: *mut Isolate, that: Local<T>) -> Self {
         Self {
@@ -262,6 +297,10 @@ impl<T: Copy> Persistent<T> {
         }
     }
 
+    /// *
+    /// The destructor will dispose the Persistent based on the
+    /// kResetInDestructor flags in the traits class.  Since not calling dispose
+    /// can result in a memory leak, it is recommended to always set this flag.
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) {
         if kResetInDestructor {
@@ -270,10 +309,10 @@ impl<T: Copy> Persistent<T> {
     }
 }
 
-// *
-// A PersistentBase which has move semantics.
-//
-// Note: Persistent class hierarchy is subject to future changes.
+/// *
+/// A PersistentBase which has move semantics.
+///
+/// Note: Persistent class hierarchy is subject to future changes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Global<T> {
@@ -287,13 +326,15 @@ impl<T: Copy> rt::Destroy for Global<T> {
 }
 
 impl<T: Copy> Global<T> {
+    /// *
+    /// A Global with no storage cell.
     #[inline(always)]
     pub unsafe fn new() -> Self { Self { base: PersistentBase::<T>::new(), _of: std::marker::PhantomData } }
 
-    // *
-    // Construct a Global from a Local with automatic up casting.
-    // When the Local is non-empty, a new storage cell is created
-    // pointing to the same object, and no flags are set.
+    /// *
+    /// Construct a Global from a Local with automatic up casting.
+    /// When the Local is non-empty, a new storage cell is created
+    /// pointing to the same object, and no flags are set.
     #[inline(always)]
     pub unsafe fn new_Isolate_ptr_T_367(isolate: *mut Isolate, that: Local<T>) -> Self {
         Self {
@@ -305,10 +346,10 @@ impl<T: Copy> Global<T> {
         }
     }
 
-    // *
-    // Construct a Global from a PersistentBase with automatic up casting.
-    // When the Persistent is non-empty, a new storage cell is created
-    // pointing to the same object, and no flags are set.
+    /// *
+    /// Construct a Global from a PersistentBase with automatic up casting.
+    /// When the Persistent is non-empty, a new storage cell is created
+    /// pointing to the same object, and no flags are set.
     #[inline(always)]
     pub unsafe fn new_Isolate_ptr_T_378(isolate: *mut Isolate, that: *const PersistentBase<T>) -> Self {
         Self {
@@ -323,11 +364,13 @@ impl<T: Copy> Global<T> {
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) { PersistentBase::<T>::Reset(this as *mut PersistentBase<T>); }
 
-    // *
-    // Pass allows returning uniques from functions, etc.
+    /// *
+    /// Pass allows returning uniques from functions, etc.
     #[inline]
     pub unsafe fn Pass(ret: *mut Self, this: *mut Self) { Self::ctor(ret, this); }
 
+    /// *
+    /// Move constructor.
     #[inline(always)]
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         *(this as *mut PersistentBase<T>) =
@@ -341,6 +384,8 @@ impl<T: Copy> Global<T> {
         }
     }
 
+    /// *
+    /// Move via assignment.
     #[inline(always)]
     pub unsafe fn op_assign(this: *mut Self, rhs: *mut Self) -> *mut Self {
         if this != rhs {
@@ -359,8 +404,8 @@ impl<T: Copy> Global<T> {
     }
 }
 
-// *
-// Interface for iterating through all the persistent handles in the heap.
+/// *
+/// Interface for iterating through all the persistent handles in the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentHandleVisitor_vtable {

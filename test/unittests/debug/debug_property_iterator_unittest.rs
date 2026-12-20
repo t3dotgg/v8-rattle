@@ -1434,7 +1434,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnArrays_Test {
                 this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             ),
             &raw mut elements as *mut Local<Value>,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const elements),
         );
         let mut iterator = PropertyIterator::Create(
             WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
@@ -1687,7 +1687,7 @@ impl DebugPropertyIteratorTest_SkipsIndicesOnObjects_Test {
             )),
             &raw mut names as *mut Local<Name>,
             &raw mut values as *mut Local<Value>,
-            size_of::<[i8; 2]>(),
+            rt::len(&raw const names),
         );
         let mut iterator = PropertyIterator::Create(
             WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<

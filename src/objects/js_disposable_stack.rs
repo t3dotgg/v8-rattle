@@ -41,6 +41,10 @@ use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl JSDisposableStackBase {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn stack(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
         (*this).stack_.internal_load_const_2c95f()
@@ -208,8 +212,8 @@ impl JSDisposableStackBase {
         );
     }
 
-    // part of
-    // https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-createdisposableresource
+    /// part of
+    /// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-createdisposableresource
     #[inline]
     pub unsafe fn CheckValueAndGetDisposeMethod(
         isolate: *mut Isolate,
@@ -218,14 +222,20 @@ impl JSDisposableStackBase {
     ) -> MaybeDirectHandle<Object> {
         let mut method = DirectHandle::<Object>::new();
         if hint == dispose_method_hint::kSyncDispose {
+            // 1. If method is not present, then
+            //   a. If V is either null or undefined, then
+            //    i. Set V to undefined.
+            //    ii. Set method to undefined.
+            // We has already returned from the caller if V is null or undefined, when
+            // hint is `kSyncDispose`.
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !IsJSReceiver(value.internal_op_deref_const_8c205().base) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate__), message_template::kExpectAnObjectWithUsing)
+                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kExpectAnObjectWithUsing)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -235,6 +245,7 @@ impl JSDisposableStackBase {
                 );
                 return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
+            //   ii. Set method to ? GetDisposeMethod(V, hint).
             if !Object::GetProperty_Isolate_ptr(
                 isolate,
                 value,
@@ -251,12 +262,12 @@ impl JSDisposableStackBase {
             //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
             //   exception.
             if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
+                    isolate_3,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                            Isolate::factory(isolate___2),
+                            Isolate::factory(isolate_3),
                             message_template::kNotCallable,
                             FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -271,6 +282,8 @@ impl JSDisposableStackBase {
                 );
                 return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
+            //   iii. If method is undefined, throw a TypeError exception.
+            //   It is already checked in step ii.
         } else if hint == dispose_method_hint::kAsyncDispose {
             // 1. If method is not present, then
             //   a. If V is either null or undefined, then
@@ -286,23 +299,23 @@ impl JSDisposableStackBase {
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !IsJSReceiver(value.internal_op_deref_const_8c205().base) {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(
-                            Isolate::factory(isolate___3),
-                            message_template::kExpectAnObjectWithUsing,
-                        )
-                        .internal_op_deref_const_a21ff()
-                        .base
-                        .base,
+                        Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kExpectAnObjectWithUsing)
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base,
                     ),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
                 return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
             }
+            // https://tc39.es/proposal-explicit-resource-management/#sec-getdisposemethod
+            // 1. If hint is async-dispose, then
+            //   a. Let method be ? GetMethod(V, @@asyncDispose).
             if !Object::GetProperty_Isolate_ptr(
                 isolate,
                 value,
@@ -318,6 +331,7 @@ impl JSDisposableStackBase {
             }
             //   b. If method is undefined, then
             if IsNullOrUndefined(method.internal_op_deref_const_1a7e3()) {
+                //    i. Set method to ? GetMethod(V, @@dispose).
                 if !Object::GetProperty_Isolate_ptr(
                     isolate,
                     value,
@@ -334,12 +348,12 @@ impl JSDisposableStackBase {
                 //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
                 //   exception.
                 if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                    let isolate___4 = isolate;
+                    let isolate_5 = isolate;
                     Isolate::Throw(
-                        isolate___4,
+                        isolate_5,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                                Isolate::factory(isolate___4),
+                                Isolate::factory(isolate_5),
                                 message_template::kNotCallable,
                                 FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -356,6 +370,21 @@ impl JSDisposableStackBase {
                 }
                 //    ii. If method is not undefined, then
                 if !IsUndefined(method.internal_op_deref_const_1a7e3()) {
+                    //      1. Let closure be a new Abstract Closure with no parameters that
+                    //      captures method and performs the following steps when called:
+                    //        a. Let O be the this value.
+                    //        b. Let promiseCapability be ! NewPromiseCapability(%Promise%).
+                    //        c. Let result be Completion(Call(method, O)).
+                    //        d. IfAbruptRejectPromise(result, promiseCapability).
+                    //        e. Perform ? Call(promiseCapability.[[Resolve]], undefined, «
+                    //        undefined »).
+                    //        f. Return promiseCapability.[[Promise]].
+                    //      2. NOTE: This function is not observable to user code. It is
+                    //      used to ensure that a Promise returned from a synchronous
+                    //      @@dispose method will not be awaited and that any exception
+                    //      thrown will not be thrown synchronously.
+                    //      3. Return CreateBuiltinFunction(closure, 0, "", « »).
+
                     // (TODO:rezvan): Add `kAsyncFromSyncDispose` to the `DisposeMethodHint`
                     // enum and remove the following allocation of adapter closure.
                     let async_dispose_from_sync_dispose_context = Factory::NewBuiltinContext(
@@ -388,12 +417,12 @@ impl JSDisposableStackBase {
             //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
             //   exception.
             if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                let isolate___5 = isolate;
+                let isolate_6 = isolate;
                 Isolate::Throw(
-                    isolate___5,
+                    isolate_6,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                            Isolate::factory(isolate___5),
+                            Isolate::factory(isolate_6),
                             message_template::kNotCallable,
                             FactoryBase::<Factory>::internal_async_dispose_symbol_1c5c8(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -464,7 +493,7 @@ impl JSDisposableStackBase {
         );
     }
 
-    // https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposeresources
+    /// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposeresources
     pub unsafe fn DisposeResources(
         isolate: *mut Isolate,
         disposable_stack: DirectHandle<Self>,
@@ -474,6 +503,10 @@ impl JSDisposableStackBase {
             Self::stack(disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
+        // 1. Let needsAwait be false.
+        // 2. Let hasAwaited be false.
+        // `false` is assigned to both in the initialization of the DisposableStack.
+
         let mut length = Self::length(disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut result = MaybeDirectHandle::<Object>::new();
         // 3. For each element resource of
@@ -509,6 +542,11 @@ impl JSDisposableStackBase {
                 { DisposeHintBit::base_kMask_2b825 },
                 { base_kShift_41d33 },
             >(stack_type_case as u32);
+            //  d. If hint is sync-dispose and needsAwait is true and hasAwaited is
+            //  false, then
+            //    i. Perform ! Await(undefined).
+            //    ii. Set needsAwait to false.
+
             if hint == dispose_method_hint::kSyncDispose
                 && Self::needs_await(disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == true
                 && Self::has_awaited(disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == false
@@ -529,6 +567,8 @@ impl JSDisposableStackBase {
             }
             //  e. If method is not undefined, then
             if !IsUndefined(method.internal_op_deref_const_1a7e3()) {
+                //    i. Let result be Completion(Call(method, value)).
+
                 if call_type == dispose_method_call_type::kValueIsReceiver {
                     result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(Execution::Call(
                         isolate,
@@ -565,6 +605,18 @@ impl JSDisposableStackBase {
                         );
                         let resolved_promise = Self::ResolveAPromiseWithValueAndReturnIt(isolate, result_handle);
                         if resolved_promise.is_null() {
+                            //    iii. If result is a throw completion, then
+                            //      1. If completion is a throw completion, then
+                            //        a. Set result to result.[[Value]].
+                            //        b. Let suppressed be completion.[[Value]].
+                            //        c. Let error be a newly created SuppressedError object.
+                            //        d. Perform CreateNonEnumerableDataPropertyOrThrow(error,
+                            //        "error", result).
+                            //        e. Perform CreateNonEnumerableDataPropertyOrThrow(error,
+                            //         "suppressed", suppressed).
+                            //        f. Set completion to ThrowCompletion(error).
+                            //      2. Else,
+                            //        a. Set completion to result.
                             let current_error = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                                 Isolate::exception(isolate),
                                 isolate,
@@ -606,6 +658,8 @@ impl JSDisposableStackBase {
                     Self::HandleErrorInDisposal(isolate, disposable_stack, current_error, current_error_message);
                 }
             } else {
+                //  Else,
+                //    i. Assert: hint is async-dispose.
                 //    ii. Set needsAwait to true.
                 //    iii. NOTE: This can only indicate a case where either null or
                 //    undefined was the initialized value of an await using declaration.
@@ -881,33 +935,35 @@ impl JSAsyncDisposableStack {
     }
 }
 
-// Valid states for a DisposableStack.
-// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposablestack-objects
+// Has to be the last include (doesn't have include guards):
+
+/// Valid states for a DisposableStack.
+/// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposablestack-objects
 pub type DisposableStackState = i32;
 pub mod disposable_stack_state {
     pub const kDisposed: i32 = 0;
     pub const kPending: i32 = 1;
 }
 
-// kValueIsReceiver: Call the method with no argument
-// kValueIsArgument: Pass the value as the argument to the dispose method,
-// `disposablestack.prototype.adopt` is the only method that uses
-// kValueIsArgument as DisposeMethodCallType.
+/// kValueIsReceiver: Call the method with no argument
+/// kValueIsArgument: Pass the value as the argument to the dispose method,
+/// `disposablestack.prototype.adopt` is the only method that uses
+/// kValueIsArgument as DisposeMethodCallType.
 pub type DisposeMethodCallType = i32;
 pub mod dispose_method_call_type {
     pub const kValueIsReceiver: i32 = 0;
     pub const kValueIsArgument: i32 = 1;
 }
 
-// Valid hints for a DisposableStack.
-// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposableresource-records
+/// Valid hints for a DisposableStack.
+/// https://arai-a.github.io/ecma262-compare/?pr=3000&id=sec-disposableresource-records
 pub type DisposeMethodHint = i32;
 pub mod dispose_method_hint {
     pub const kSyncDispose: i32 = 0;
     pub const kAsyncDispose: i32 = 1;
 }
 
-// Types of disposable resources in a DisposableStack.
+/// Types of disposable resources in a DisposableStack.
 pub type DisposableStackResourcesType = i32;
 pub mod disposable_stack_resources_type {
     pub const kAllSync: i32 = 0;

@@ -30,6 +30,8 @@ use crate::lib::string::{
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize};
 
+/// --single-threaded stops the background compiler and GC tasks, so it can hide
+/// bugs in concurrent code. Thus the default probability is 0.
 pub static kFlagsSingleThreaded: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsSingleThreaded() {
@@ -652,6 +654,17 @@ pub unsafe fn start_kFlagsNoTurboshaftLoopUnrolling() {
     );
 }
 
+// The flags below come from the V8 profile of Fuzzilli (v8ProcessArgs in
+// Sources/Fuzzilli/Profiles/V8CommonProfile.swift) and from the fuzz
+// configurations of V8 (redline-generators skill, section 5). The default is
+// the probability of Fuzzilli. Fuzzilli draws some flags only after a flag
+// that a preset always sets, for example --no-turbofan. For these flags, the
+// default is the probability after that flag, and Redline draws them only
+// after that flag too. If Fuzzilli does not draw a
+// flag, the default is the probability of the V8 configurations. The value
+// ranges are the ranges of the same source.
+
+/// Flags of both profiles: tier-up, deoptimization and code generation.
 pub static kFlagsFuture: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsFuture() {
@@ -715,6 +728,8 @@ pub unsafe fn start_kFlagsNoSparkplug() {
     );
 }
 
+/// Fuzzilli picks `--shared-string-table` or `--shared-strings` with 0.25. V8
+/// deprecated `--shared-string-table`, so `--shared-strings` keeps 0.125.
 pub static kFlagsSharedStrings: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsSharedStrings() {
@@ -757,6 +772,8 @@ pub unsafe fn start_kFlagsProtoAssignSeqOptCountOne() {
     );
 }
 
+/// Fuzzilli picks `--verify-bytecode-light` or `--verify-bytecode-full` with
+/// 0.67. Thus each flag has the probability 0.335, and a draw has at most one.
 pub static kFlagsVerifyBytecodeFull: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsVerifyBytecodeFull() {
@@ -799,6 +816,9 @@ pub unsafe fn start_kFlagsVerifyBytecodeLight() {
     );
 }
 
+/// Only the TypeAssertionsPhase of Turbofan reads --assert-types. The flag
+/// also turns off concurrent recompilation, also for Maglev and Turbolev.
+/// Thus the default probability is 0.
 pub static kFlagsAssertTypes: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsAssertTypes() {
@@ -1177,6 +1197,8 @@ pub unsafe fn start_kFlagsStackSizeMax() {
     );
 }
 
+/// Fuzzilli adds one of its six CPU feature flags with the probability 0.05.
+/// Thus each of these flags has the probability 0.05 / 6, about 0.0083.
 pub static kFlagsNoEnableSse3: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsNoEnableSse3() {
@@ -1429,6 +1451,9 @@ pub unsafe fn start_kFlagsNoEnablePopcnt() {
     );
 }
 
+/// Flags of both profiles: features of the Maglev graph builder. Turbolev
+/// builds its graph with the Maglev graph builder, so these flags also change
+/// the code of Turbolev.
 pub static kFlagsNoMaglevInlining: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsNoMaglevInlining() {
@@ -1555,6 +1580,9 @@ pub unsafe fn start_kFlagsNoMaglevCse() {
     );
 }
 
+/// Flags of both profiles: garbage collection at more points, so that
+/// optimized code sees moved objects, trimmed descriptor arrays and flushed
+/// code.
 pub static kFlagsStressCompaction: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsStressCompaction() {
@@ -2039,6 +2067,7 @@ pub unsafe fn start_kFlagsPreciseObjectPinning() {
     );
 }
 
+/// Flags of the Maglev profile only.
 pub static kFlagsMaglevAsTopTier: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsMaglevAsTopTier() {
@@ -2066,6 +2095,7 @@ pub unsafe fn start_kFlagsMaglevInlineApiCalls() {
     );
 }
 
+/// Flags of the Turbolev profile only.
 pub static kFlagsOptimizeMaglevToTurbofan: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsOptimizeMaglevToTurbofan() {
@@ -2129,6 +2159,8 @@ pub unsafe fn start_kFlagsStressConcurrentInliningAttachCode() {
     );
 }
 
+/// Only the compile dispatcher of Turbofan and Turbolev reads the two flags
+/// below. Maglev has a different dispatcher.
 pub static kFlagsRecompilationQueueLength: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsRecompilationQueueLength() {
@@ -2459,6 +2491,7 @@ pub unsafe fn start_kFlagsTurbolevHeapNumInlinedSizeMax() {
     );
 }
 
+/// Only Turbolev reads --maglev-range-analysis.
 pub static kFlagsNoMaglevRangeAnalysis: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsNoMaglevRangeAnalysis() {
@@ -2501,6 +2534,8 @@ pub unsafe fn start_kFlagsNoStringConcatEscapeAnalysis() {
     );
 }
 
+/// Fuzzilli draws each instruction scheduling flag with the probability 0.05
+/// when Turbofan is on, and again with the probability 0.025.
 pub static kFlagsInstructionScheduling: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kFlagsInstructionScheduling() {
@@ -2690,7 +2725,7 @@ pub unsafe fn start_kFlagsTurboshaftVerifyTaggedness() {
     );
 }
 
-// The values of --deopt-every-n-times=N in the V8 profile of Fuzzilli.
+/// The values of --deopt-every-n-times=N in the V8 profile of Fuzzilli.
 pub static kDeoptEveryNTimesValues: rt::Const<[i32; 7]> = rt::Const::new([100, 250, 500, 1000, 2500, 5000, 10000]);
 
 pub static kFlagsTargetGuidedChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -2854,6 +2889,7 @@ impl ContainsFlag_Lambda {
     }
 }
 
+/// Removes duplicate, orphan and clashing flags from `flags`.
 pub unsafe fn SanitizeD8Flags(mut flags: *mut vector_string, fixed_args: *const vector_string) {
     let mut deduped = vector_string::new();
     let _deduped = rt::guard(&raw mut deduped);
@@ -3578,6 +3614,7 @@ impl SanitizeD8Flags_Lambda_586 {
     }
 }
 
+/// Parses "maglev" or "turbolev". Returns false for another name.
 pub unsafe fn ParseD8FlagProfile(name: *const string, profile: *mut D8FlagProfile) -> bool {
     if op_eq_i8_char_traits_i8_allocator_i8(name, c"maglev".as_ptr()) {
         *profile = d8_flag_profile::kMaglev;
@@ -3594,6 +3631,14 @@ pub unsafe fn D8FlagProfileName(profile: D8FlagProfile) -> *const i8 {
     if profile == d8_flag_profile::kTurbolev { c"turbolev".as_ptr() } else { c"maglev".as_ptr() }
 }
 
+/// A random set of d8 flags for one target process, like the random part of
+/// the V8 profile of Fuzzilli. The flags change how V8 compiles and checks
+/// code: compiler features, inlining limits, assertions, tier-up, feedback
+/// allocation and garbage collection. Each flag has a probability, which is a
+/// tunable (flags.*). A flag with a value also has tunables for the range of
+/// the value. A session with randomize_d8_flags draws a new set for each new
+/// target process. The flags come before `fixed_args`, so that a flag of the
+/// configuration wins. `RandomD8Flags` drops flags that clash with `fixed_args`.
 pub unsafe fn RandomD8Flags(
     ret: *mut vector_string,
     rng: *mut Random,
@@ -3922,12 +3967,12 @@ pub unsafe fn RandomD8Flags(
     );
     let verify_roll = Random::Double(rng);
     if verify_roll < Tunable::call(kFlagsVerifyBytecodeFull.p()) {
-        vector_string::__Cr_emplace_back_i8_array_ref_1088_ea7bf::<23>(
+        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<23>(
             ret,
             c"--verify-bytecode-full".as_ptr() as *const [i8; 23],
         );
     } else if verify_roll < Tunable::call(kFlagsVerifyBytecodeFull.p()) + Tunable::call(kFlagsVerifyBytecodeLight.p()) {
-        vector_string::__Cr_emplace_back_i8_array_ref_1088_ea7bf::<24>(
+        vector_string::__Cr_emplace_back_i8_array_ref_1091_ea7bf::<24>(
             ret,
             c"--verify-bytecode-light".as_ptr() as *const [i8; 24],
         );
@@ -4088,7 +4133,7 @@ impl RandomD8Flags_Lambda_619 {
     #[inline]
     pub unsafe fn call(this: *const Self, probability: *const Tunable, mut flag: *const i8) -> bool {
         if Random::Chance((*this).rng, Tunable::call(probability)) {
-            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1088_5fba9((*this).flags, &raw mut flag);
+            vector_string::__Cr_emplace_back_i8_ptr_ref_i8_ptr_ref_1091_5fba9((*this).flags, &raw mut flag);
             return true;
         }
         false
@@ -4164,6 +4209,9 @@ impl RandomD8Flags_Lambda_631 {
     }
 }
 
+/// Combines a target-hitting flag set `base` with a fresh random flag draw
+/// `extra`. Keeps each flag of `base` with probability flags.target_keep_chance,
+/// appends new flags from `extra`, and removes orphan or clashing flags.
 pub unsafe fn CombineD8Flags(
     ret: *mut vector_string,
     base: *const vector_string,
@@ -4189,6 +4237,8 @@ pub unsafe fn TargetGuidedChance() -> f64 { Tunable::call(kFlagsTargetGuidedChan
 
 pub unsafe fn TargetGuidedWarmup() -> i32 { Tunable::AsInt(kFlagsTargetGuidedWarmup.p()) }
 
+/// Multiplies `TargetGuidedChance()` by `(1 - hit_rate)` after
+/// `completed_children` reaches `TargetGuidedWarmup()`.
 pub unsafe fn EffectiveTargetGuidedChance(completed_children: usize, hit_children: usize) -> f64 {
     let base = Tunable::call(kFlagsTargetGuidedChance.p());
     let warmup = (Tunable::AsInt(kFlagsTargetGuidedWarmup.p()) as isize).max(0) as usize;
@@ -4205,13 +4255,13 @@ pub unsafe fn TargetTournament() -> i32 { Tunable::AsInt(kFlagsTargetTournament.
 
 pub unsafe fn TargetProbeExecs() -> i32 { Tunable::AsInt(kFlagsTargetProbeExecs.p()) }
 
-// The flag profiles of RandomD8Flags. Both profiles draw the common tier-up,
-// checking and bytecode flags, the flags of the Maglev graph builder, the CPU
-// feature flags and the garbage collection stress flags. kMaglev adds Maglev
-// features and inlining limits.
-// kTurbolev adds the Turbolev, Turboshaft and backend features, the inlining
-// limits of Turbolev, the concurrent recompilation flags and the
-// --stress-concurrent-inlining flags.
+/// The flag profiles of RandomD8Flags. Both profiles draw the common tier-up,
+/// checking and bytecode flags, the flags of the Maglev graph builder, the CPU
+/// feature flags and the garbage collection stress flags. kMaglev adds Maglev
+/// features and inlining limits.
+/// kTurbolev adds the Turbolev, Turboshaft and backend features, the inlining
+/// limits of Turbolev, the concurrent recompilation flags and the
+/// --stress-concurrent-inlining flags.
 pub type D8FlagProfile = i32;
 pub mod d8_flag_profile {
     pub const kMaglev: i32 = 0;

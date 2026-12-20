@@ -26,7 +26,7 @@ use crate::test_::unittests::copies::lib::__algorithm::find_if::{
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
 
-// generic implementation
+/// generic implementation
 #[inline]
 pub unsafe fn __find_generic_571b(
     __first: *const BasicMember_const_GCed_a77d,
@@ -95,7 +95,7 @@ pub unsafe fn __find_8ed3(
     __find_generic_571b(__first, __last, __value, __proj)
 }
 
-// trivially equality comparable implementations
+/// trivially equality comparable implementations
 #[inline]
 pub unsafe fn __find_const_i32_i32___identity_0(
     __first: *const i32,
@@ -103,6 +103,8 @@ pub unsafe fn __find_const_i32_i32___identity_0(
     __value: i32,
     p4: __identity,
 ) -> *const i32 {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let ret_ = __constexpr_wmemchr_i32_ptr(__first, __value, rt::ptr_diff(__last, __first) as usize);
     if !ret_.is_null() {
         return ret_;
@@ -117,6 +119,8 @@ pub unsafe fn __find_a0f7(
     __value: *const *const HeapBase,
     p4: __identity,
 ) -> *const *mut HeapBase {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __find_generic_dab2(__first, __last, __value, proj)
 }
@@ -128,11 +132,13 @@ pub unsafe fn __find_void_ptr_db43(
     __value: *const *const rt::c_void,
     p4: __identity,
 ) -> *mut *mut rt::c_void {
+    // wmemchr is very slow on apple platforms - we can do significantly better on our own.
+    // TODO: Remove this special-case once Apple's wmemchr is fixed.
     let proj = rt::room!(__identity);
     __find_generic_void_ptr_ptr_71be(__first, __last, __value, proj)
 }
 
-// public API
+/// public API
 #[inline]
 pub unsafe fn find_i32_ptr_i32(__first: *mut i32, __last: *mut i32, __value: i32) -> *mut i32 {
     let proj = rt::room!(__identity);

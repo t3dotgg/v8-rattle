@@ -19,22 +19,28 @@ use crate::src::diagnostics::disasm::{Disassembler, Disassembler_UnimplementedOp
 
 pub type OperandType = u32;
 pub const UNSET_OP_ORDER: OperandType = 0;
+/// Operand size decides between 16, 32 and 64 bit operands.
+/// Register destination, operand source.
 pub const REG_OPER_OP_ORDER: OperandType = 1;
+/// Operand destination, register source.
 pub const OPER_REG_OP_ORDER: OperandType = 2;
+/// Fixed 8-bit operands.
 pub const BYTE_SIZE_OPERAND_FLAG: OperandType = 4;
 pub const BYTE_REG_OPER_OP_ORDER: OperandType = REG_OPER_OP_ORDER | BYTE_SIZE_OPERAND_FLAG;
 pub const BYTE_OPER_REG_OP_ORDER: OperandType = OPER_REG_OP_ORDER | BYTE_SIZE_OPERAND_FLAG;
+/// XMM registers/operands can be mixed with normal operands.
 pub const OPER_XMMREG_OP_ORDER: OperandType = 7;
 pub const XMMREG_OPER_OP_ORDER: OperandType = 8;
 pub const XMMREG_XMMOPER_OP_ORDER: OperandType = 9;
 pub const XMMOPER_XMMREG_OP_ORDER: OperandType = 10;
 
-// ------------------------------------------------------------------
-// Tables
-// ------------------------------------------------------------------
+/// ------------------------------------------------------------------
+/// Tables
+/// ------------------------------------------------------------------
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ByteMnemonic {
+    /// -1 terminates, otherwise must be in range (0..255)
     pub b: i32,
     pub op_order_: OperandType,
     pub mnem: *const i8,
@@ -150,6 +156,7 @@ pub const ZERO_OPERANDS_INSTR: InstructionType = 1;
 pub const TWO_OPERANDS_INSTR: InstructionType = 2;
 pub const JUMP_CONDITIONAL_SHORT_INSTR: InstructionType = 3;
 pub const REGISTER_INSTR: InstructionType = 4;
+/// Has implicit 64-bit operand size.
 pub const PUSHPOP_INSTR: InstructionType = 5;
 pub const MOVE_REG_INSTR: InstructionType = 6;
 pub const CALL_JUMP_INSTR: InstructionType = 7;
@@ -175,6 +182,7 @@ pub struct InstructionDesc {
     pub mnem: *const i8,
     pub type_: InstructionType,
     pub op_order_: OperandType,
+    /// Fixed 8-bit operation.
     pub byte_size_operation: bool,
 }
 
@@ -251,7 +259,7 @@ impl InstructionTable {
         let mut b: u8 = 0x70;
         while b <= 0x7F {
             let id = (&raw mut (*this).instructions_ as *mut InstructionDesc).offset(b as isize);
-            (*id).mnem = std::ptr::null::<i8>();
+            (*id).mnem = std::ptr::null::<i8>(); // Computed depending on condition code.
             (*id).type_ = JUMP_CONDITIONAL_SHORT_INSTR;
             b = b.wrapping_add(1);
         }
@@ -402,8 +410,8 @@ pub unsafe fn Imm32_U(data: *const u8) -> u32 { base_ReadUnalignedValue_usize_28
 
 pub unsafe fn Imm64(data: *const u8) -> isize { base_ReadUnalignedValue_usize_28_77a81::<isize>(data as usize) }
 
-// A new DisassemblerX64 object is created to disassemble each instruction.
-// The object can only disassemble a single instruction.
+/// A new DisassemblerX64 object is created to disassemble each instruction.
+/// The object can only disassemble a single instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisassemblerX64 {
@@ -411,22 +419,30 @@ pub struct DisassemblerX64 {
     pub tmp_buffer_: __Cr_array_b7f31<i8, 128>,
     pub tmp_buffer_pos_: u32,
     pub abort_on_unimplemented_: bool,
-    // Prefixes parsed.
+    /// Prefixes parsed.
     pub rex_: u8,
+    /// 0x66 or (without group 3 prefix) 0x0.
     pub operand_size_: u8,
+    /// 0xF2, 0xF3, or (without group 1 prefix) 0.
     pub group_1_prefix_: u8,
+    /// 0x64 or (without group 2 prefix) 0.
     pub segment_prefix_: u8,
+    /// 0x67 or (without group 4 prefix) 0.
     pub address_size_prefix_: u8,
+    /// 0xC4 or 0xC5.
     pub vex_byte0_: u8,
     pub vex_byte1_: u8,
+    /// only for 3 bytes vex prefix.
     pub vex_byte2_: u8,
+    /// 0x62 if EVEX prefix.
     pub evex_byte0_: u8,
     pub evex_byte1_: u8,
     pub evex_byte2_: u8,
     pub evex_byte3_: u8,
+    /// 0xD5 if REX2 prefix.
     pub rex2_byte0_: u8,
     pub rex2_byte1_: u8,
-    // Byte size operand override.
+    /// Byte size operand override.
     pub byte_size_operand_: bool,
     pub hit_unimplemented_opcode_: bool,
     pub instruction_table_: *const InstructionTable,
@@ -479,7 +495,7 @@ impl DisassemblerX64 {
     #[inline]
     pub unsafe fn rex_b(this: *mut Self) -> bool { ((*this).rex_ & 1) != 0 }
 
-    // Actual number of base register given the low bits and the rex.b state.
+    /// Actual number of base register given the low bits and the rex.b state.
     #[inline]
     pub unsafe fn base_reg(this: *const Self, low_bits: i32) -> i32 { low_bits | ((((*this).rex_ & 1) as i32) << 3) }
 
@@ -563,7 +579,7 @@ impl DisassemblerX64 {
         !(checked as i32 >> 3) & 0xF
     }
 
-    // EVEX helpers.
+    /// EVEX helpers.
     #[inline]
     pub unsafe fn is_evex(this: *const Self) -> bool { (*this).evex_byte0_ as i32 == EVEX_PREFIX as i32 }
 
@@ -606,17 +622,20 @@ impl DisassemblerX64 {
     #[inline]
     pub unsafe fn evex_vvvv(this: *const Self) -> i32 { (!((*this).evex_byte2_ as i32) >> 3) & 0xF }
 
-    // Vector length in bytes decoded from EVEX.L'L (evex_byte3 bits 6:5):
-    // 0b00 = 16 (xmm), 0b01 = 32 (ymm), 0b10 = 64 (zmm). 0b11 is reserved (when
-    // EVEX.b selects embedded rounding the whole L'L field instead encodes the
-    // rounding mode); embedded rounding is not decoded here, so fall back to
-    // 128-bit for the reserved value.
+    /// Vector length in bytes decoded from EVEX.L'L (evex_byte3 bits 6:5):
+    /// 0b00 = 16 (xmm), 0b01 = 32 (ymm), 0b10 = 64 (zmm). 0b11 is reserved (when
+    /// EVEX.b selects embedded rounding the whole L'L field instead encodes the
+    /// rounding mode); embedded rounding is not decoded here, so fall back to
+    /// 128-bit for the reserved value.
     #[inline]
     pub unsafe fn evex_vector_length(this: *const Self) -> i32 {
         match ((*this).evex_byte3_ as i32 >> 5) & 3 {
             1 => 32,
             2 => 64,
-            _ => 16,
+            _ => {
+                // 0b00, and the reserved 0b11 fallback.
+                16
+            }
         }
     }
 
@@ -635,7 +654,7 @@ impl DisassemblerX64 {
     #[inline]
     pub unsafe fn evex_aaa(this: *const Self) -> i32 { ((*this).evex_byte3_ & 7) as i32 }
 
-    // true: zeroing ({z}); false: merging.
+    /// true: zeroing ({z}); false: merging.
     #[inline]
     pub unsafe fn evex_z(this: *const Self) -> bool { ((*this).evex_byte3_ & 0x80) != 0 }
 
@@ -646,10 +665,10 @@ impl DisassemblerX64 {
         (modrm_regop & 7) | r3 | r4
     }
 
-    // ModRM.rm register number for an APX legacy-integer (map 4) instruction:
-    // the high bits are EVEX.B3 (byte1 bit 5) and EVEX.B4 (byte1 bit 3). This is
-    // the GPR convention; AVX10/AVX-512 vector operands instead extend rm with
-    // EVEX.X (byte1 bit 6) and are decoded by get_modrm.
+    /// ModRM.rm register number for an APX legacy-integer (map 4) instruction:
+    /// the high bits are EVEX.B3 (byte1 bit 5) and EVEX.B4 (byte1 bit 3). This is
+    /// the GPR convention; AVX10/AVX-512 vector operands instead extend rm with
+    /// EVEX.X (byte1 bit 6) and are decoded by get_modrm.
     #[inline]
     pub unsafe fn evex_rm_gpr(this: *const Self, modrm_rm: i32) -> i32 {
         let b3: i32 = if ((*this).evex_byte1_ & 0x20) != 0 { 0 } else { 8 };
@@ -673,7 +692,7 @@ impl DisassemblerX64 {
         *c"bwlq".as_ptr().offset(Self::evex_operand_size(this) as isize)
     }
 
-    // REX2 helpers.
+    /// REX2 helpers.
     #[inline]
     pub unsafe fn is_rex2(this: *mut Self) -> bool { (*this).rex2_byte0_ as i32 == REX2_PREFIX as i32 }
 
@@ -690,9 +709,9 @@ impl DisassemblerX64 {
         low_bits | b | b4
     }
 
-    // Prefix/opcode-map/register accessors shared by VEX- and EVEX-encoded AVX
-    // instructions, so AVXVectorInstruction can dispatch on both. For VEX these
-    // forward to the vex_* helpers; for EVEX to the evex_* helpers.
+    /// Prefix/opcode-map/register accessors shared by VEX- and EVEX-encoded AVX
+    /// instructions, so AVXVectorInstruction can dispatch on both. For VEX these
+    /// forward to the vex_* helpers; for EVEX to the evex_* helpers.
     #[inline]
     pub unsafe fn simd_prefix_none(this: *mut Self) -> bool {
         if Self::is_evex(this) { Self::evex_pp_none(this) } else { Self::vex_none(this) }
@@ -808,8 +827,8 @@ pub static DisassemblerX64_NameOfKRegister_k_regs: rt::Global<[*const i8; 8]> = 
 ]);
 
 impl DisassemblerX64 {
-    // Returns the "{k1}" / "{k1}{z}" suffix for an EVEX-masked destination, or
-    // "" when there is no opmask (aaa == 0) or the instruction is not EVEX.
+    /// Returns the "{k1}" / "{k1}{z}" suffix for an EVEX-masked destination, or
+    /// "" when there is no opmask (aaa == 0) or the instruction is not EVEX.
     #[inline]
     pub unsafe fn EVEXMasking(this: *const Self) -> *const i8 {
         if !Self::is_evex(this) || Self::evex_aaa(this) == 0 {
@@ -853,7 +872,7 @@ impl DisassemblerX64 {
         NameConverter::NameOfAddress((*this).converter_, addr)
     }
 
-    // Disassembler helper functions.
+    /// Disassembler helper functions.
     #[inline]
     pub unsafe fn get_modrm(this: *mut Self, data: u8, mod_: *mut i32, regop: *mut i32, rm: *mut i32) {
         *mod_ = (data as i32 >> 6) & 3;
@@ -865,9 +884,9 @@ impl DisassemblerX64 {
             // rex_b already supplied the low extension bit above. Map 4 is APX, which
             // uses a different rm-extension bit and re-derives its own operands in
             // APXInstruction, so it keeps the plain rex_r/rex_b decode.
-            *regop |= if ((*this).evex_byte1_ & 0x10) != 0 { 0 } else { 16 };
+            *regop |= if ((*this).evex_byte1_ & 0x10) != 0 { 0 } else { 16 }; // EVEX.R'
             if *mod_ == 3 {
-                *rm |= if Self::rex_x(this) { 16 } else { 0 };
+                *rm |= if Self::rex_x(this) { 16 } else { 0 }; // EVEX.X (register-direct rm)
             }
         }
     }
@@ -936,6 +955,7 @@ impl DisassemblerX64 {
                     let mut index: i32 = 0;
                     let mut base: i32 = 0;
                     Self::get_sib(this, sib, &raw mut scale, &raw mut index, &raw mut base);
+                    // times_1
                     if index == 4 && (base & 7) == 4 && scale == 0 {
                         // index == rsp means no index. Only use sib byte with no index for
                         // rsp and r12 base.
@@ -977,6 +997,7 @@ impl DisassemblerX64 {
                     1
                 }
             }
+            // fall through
             1 | 2 => {
                 if (rm & 7) == 4 {
                     let sib = *modrmp.add(1);
@@ -991,6 +1012,7 @@ impl DisassemblerX64 {
                     } else {
                         (Imm8(modrmp.add(2)) as i32).wrapping_mul(cd8_scale as i32)
                     };
+                    // times_1
                     if index == 4 && (base & 7) == 4 && scale == 0 {
                         Self::AppendToBuffer(
                             this,
@@ -1123,11 +1145,11 @@ impl DisassemblerX64 {
         )
     }
 
-    // Prints the ModR/M "right" operand of an EVEX-encoded (AVX10/AVX-512) vector
-    // instruction. Register-direct operands use the 5-bit register number
-    // {EVEX.X:EVEX.B:ModRM.rm} (rex_x/rex_b are synthesized from the EVEX prefix by
-    // the caller); memory operands are printed with disp8*N compressed-displacement
-    // scaling selected by |tuple_type|.
+    /// Prints the ModR/M "right" operand of an EVEX-encoded (AVX10/AVX-512) vector
+    /// instruction. Register-direct operands use the 5-bit register number
+    /// {EVEX.X:EVEX.B:ModRM.rm} (rex_x/rex_b are synthesized from the EVEX prefix by
+    /// the caller); memory operands are printed with disp8*N compressed-displacement
+    /// scaling selected by |tuple_type|.
     pub unsafe fn PrintRightEVEXOperand(
         this: *mut Self,
         modrmp: *mut u8,
@@ -1142,8 +1164,8 @@ impl DisassemblerX64 {
         Self::PrintRightOperandHelper(this, modrmp, mapping, cd8_scale)
     }
 
-    // Returns number of bytes used including the current *data.
-    // Writes instruction's mnemonic, left and right operands to 'tmp_buffer_'.
+    /// Returns number of bytes used including the current *data.
+    /// Writes instruction's mnemonic, left and right operands to 'tmp_buffer_'.
     pub unsafe fn PrintOperands(this: *mut Self, mnem: *const i8, op_order: OperandType, data: *mut u8) -> i32 {
         let modrm = *data;
         let mut mod_: i32 = 0;
@@ -1203,8 +1225,8 @@ impl DisassemblerX64 {
         advance
     }
 
-    // Returns number of bytes used by machine instruction, including *data byte.
-    // Writes immediate instructions to 'tmp_buffer_'.
+    /// Returns number of bytes used by machine instruction, including *data byte.
+    /// Writes immediate instructions to 'tmp_buffer_'.
     pub unsafe fn PrintImmediateOp(this: *mut Self, data: *mut u8) -> i32 {
         let byte_size_immediate = *data != 0x81;
         let modrm = *data.add(1);
@@ -1255,7 +1277,7 @@ impl DisassemblerX64 {
         1i32.wrapping_add(count)
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn F6F7Instruction(this: *mut Self, data: *mut u8) -> i32 {
         let modrm = *data.add(1);
         let mut mod_: i32 = 0;
@@ -1296,12 +1318,12 @@ impl DisassemblerX64 {
                 2
             } else {
                 Self::AppendToBuffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-                let mut count = Self::PrintRightOperand(this, data.add(1));
+                let mut count = Self::PrintRightOperand(this, data.add(1)); // Use name of 64-bit register.
                 1i32.wrapping_add(count)
             }
         } else if regop == 0 {
             Self::AppendToBuffer(this, c"test%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
-            let mut count = Self::PrintRightOperand(this, data.add(1));
+            let mut count = Self::PrintRightOperand(this, data.add(1)); // Use name of 64-bit register.
             Self::AppendToBuffer(this, c",0x".as_ptr(), rt::va!());
             count = count.wrapping_add(Self::PrintImmediate(
                 this,
@@ -1328,7 +1350,7 @@ impl DisassemblerX64 {
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
         Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
-        regop &= 7;
+        regop &= 7; // The REX.R bit does not affect the operation.
         let mnem: *const i8 = match regop {
             0 => c"rol".as_ptr(),
             1 => c"ror".as_ptr(),
@@ -1359,7 +1381,7 @@ impl DisassemblerX64 {
         count
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn JumpShort(this: *mut Self, data: *mut u8) -> i32 {
         let b = *data.add(1);
         let dest = data.offset(b as i8 as isize).add(2);
@@ -1367,16 +1389,17 @@ impl DisassemblerX64 {
         2
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn JumpConditional(this: *mut Self, data: *mut u8) -> i32 {
         let cond = *data.add(1) & 0x0F;
         let dest = data.offset(Imm32(data.add(2)) as isize).add(6);
         let mnem = *(conditional_code_suffix.p() as *const *const i8).offset(cond as isize);
         Self::AppendToBuffer(this, c"j%s %s".as_ptr(), rt::va!(mnem, Self::NameOfAddress(this, dest)));
+        // includes 0x0F
         6
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn JumpConditionalShort(this: *mut Self, data: *mut u8) -> i32 {
         let cond = *data & 0x0F;
         let b = *data.add(1);
@@ -1386,12 +1409,13 @@ impl DisassemblerX64 {
         2
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn SetCC(this: *mut Self, data: *mut u8) -> i32 {
         let cond = *data.add(1) & 0x0F;
         let mnem = *(conditional_code_suffix.p() as *const *const i8).offset(cond as isize);
         Self::AppendToBuffer(this, c"set%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
         Self::PrintRightByteOperand(this, data.add(2));
+        // includes 0x0F
         3
     }
 }
@@ -1400,9 +1424,9 @@ pub static sf_str: rt::Global<[*const i8; 4]> =
     rt::Global::new([rt::EMPTY.as_ptr(), c"rl".as_ptr(), c"ra".as_ptr(), c"ll".as_ptr()]);
 
 impl DisassemblerX64 {
-    // TODO(v8:536954139): Audit shared VEX/EVEX opcode cases below. Cases using
-    // PrintRightOperand or PrintRightAVXOperand may require PrintRightEVEXOperand
-    // to correctly decode EVEX memory instructions.
+    /// TODO(v8:536954139): Audit shared VEX/EVEX opcode cases below. Cases using
+    /// PrintRightOperand or PrintRightAVXOperand may require PrintRightEVEXOperand
+    /// to correctly decode EVEX memory instructions.
     pub unsafe fn AVXVectorInstruction(this: *mut Self, data: *mut u8) -> i32 {
         let opcode = *data;
         let mut current = data.add(1);
@@ -3949,7 +3973,7 @@ impl DisassemblerX64 {
         rt::ptr_diff(current, data) as i32
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn FPUInstruction(this: *mut Self, data: *mut u8) -> i32 {
         let escape_opcode = *data;
         let modrm_byte = *data.add(1);
@@ -3967,7 +3991,7 @@ impl DisassemblerX64 {
         modrm_start: *mut u8,
     ) -> i32 {
         let mut mnem: *const i8 = c"?".as_ptr();
-        let regop = (modrm_byte >> 3) & 7;
+        let regop = (modrm_byte >> 3) & 7; // reg/op field of modrm byte.
         match escape_opcode {
             217 => match regop {
                 0 => {
@@ -4032,7 +4056,7 @@ impl DisassemblerX64 {
     }
 
     pub unsafe fn RegisterFPUInstruction(this: *mut Self, escape_opcode: i32, modrm_byte: u8) -> i32 {
-        let mut has_register = false;
+        let mut has_register = false; // Is the FPU register encoded in modrm_byte?
         let mut mnem: *const i8 = c"?".as_ptr();
         match escape_opcode {
             216 => {
@@ -4204,8 +4228,8 @@ impl DisassemblerX64 {
         2
     }
 
-    // Handle all two-byte opcodes, which start with 0x0F.
-    // These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix.
+    /// Handle all two-byte opcodes, which start with 0x0F.
+    /// These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix.
     pub unsafe fn TwoByteOpcodeInstruction(this: *mut Self, data: *mut u8) -> i32 {
         let opcode = *data.add(1);
         let mut current = data.add(2);
@@ -4218,6 +4242,7 @@ impl DisassemblerX64 {
         let mut rm: i32 = 0;
         Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
         if (*this).operand_size_ == 0x66 {
+            // These are three-byte opcodes, see ThreeByteOpcodeInstruction.
             // 0x66 0x0F prefix.
             if opcode == 0xC1 {
                 current =
@@ -4225,13 +4250,16 @@ impl DisassemblerX64 {
             } else if opcode == 0x1F {
                 current = current.add(1);
                 if rm == 4 {
+                    // SIB byte present.
                     current = current.add(1);
                 }
                 if mod_ == 1 {
+                    // Byte displacement.
                     current = current.add(1);
                 } else if mod_ == 2 {
+                    // 32-bit displacement.
                     current = current.add(4);
-                }
+                } // else no immediate displacement.
                 Self::AppendToBuffer(this, c"nop".as_ptr(), rt::va!());
             } else if opcode == 0x10 {
                 current = current
@@ -4765,13 +4793,16 @@ impl DisassemblerX64 {
             // NOP
             current = current.add(1);
             if rm == 4 {
+                // SIB byte present.
                 current = current.add(1);
             }
             if mod_ == 1 {
+                // Byte displacement.
                 current = current.add(1);
             } else if mod_ == 2 {
+                // 32-bit displacement.
                 current = current.add(4);
-            }
+            } // else no immediate displacement.
             Self::AppendToBuffer(this, c"nop".as_ptr(), rt::va!());
         } else if opcode == 0x28 {
             current = current
@@ -4927,16 +4958,18 @@ impl DisassemblerX64 {
         } else if opcode == 0x5F {
             current =
                 current.offset(Self::PrintOperands(this, c"maxps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            // clang-format on
         } else {
             Self::UnimplementedInstruction(this);
         }
         rt::ptr_diff(current, data) as i32
     }
 
-    // Handle all three-byte opcodes, which start with 0x0F38 or 0x0F3A.
-    // These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix, but we
-    // only have instructions prefixed with 0x66 for now.
+    /// Handle all three-byte opcodes, which start with 0x0F38 or 0x0F3A.
+    /// These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix, but we
+    /// only have instructions prefixed with 0x66 for now.
     pub unsafe fn ThreeByteOpcodeInstruction(this: *mut Self, data: *mut u8) -> i32 {
+        // Only support 3-byte opcodes prefixed with 0x66 for now.
         let second_byte = *data.add(1);
         let third_byte = *data.add(2);
         let mut current = data.add(3);
@@ -5244,15 +5277,16 @@ impl DisassemblerX64 {
         rt::ptr_diff(current, data) as i32
     }
 
-    // Mnemonics for two-byte opcode instructions starting with 0x0F.
-    // The argument is the second byte of the two-byte opcode.
-    // Returns nullptr if the instruction is not handled here.
+    /// Mnemonics for two-byte opcode instructions starting with 0x0F.
+    /// The argument is the second byte of the two-byte opcode.
+    /// Returns nullptr if the instruction is not handled here.
     pub unsafe fn TwoByteMnemonic(this: *mut Self, opcode: u8) -> *const i8 {
         if opcode >= 0xC8 && opcode <= 0xCF {
             return c"bswap".as_ptr();
         }
         match opcode {
             31 => c"nop".as_ptr(),
+            // F2/F3 prefix.
             42 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"cvtsi2sd".as_ptr() as *const [i8; 9]
@@ -5260,6 +5294,7 @@ impl DisassemblerX64 {
                     c"cvtsi2ss".as_ptr() as *const [i8; 9]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             81 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"sqrtsd".as_ptr() as *const [i8; 7]
@@ -5267,6 +5302,7 @@ impl DisassemblerX64 {
                     c"sqrtss".as_ptr() as *const [i8; 7]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             88 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"addsd".as_ptr() as *const [i8; 6]
@@ -5274,6 +5310,7 @@ impl DisassemblerX64 {
                     c"addss".as_ptr() as *const [i8; 6]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             89 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"mulsd".as_ptr() as *const [i8; 6]
@@ -5281,6 +5318,7 @@ impl DisassemblerX64 {
                     c"mulss".as_ptr() as *const [i8; 6]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             90 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"cvtsd2ss".as_ptr() as *const [i8; 9]
@@ -5288,7 +5326,9 @@ impl DisassemblerX64 {
                     c"cvtss2sd".as_ptr() as *const [i8; 9]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             91 => c"cvttps2dq".as_ptr(),
+            // F2/F3 prefix.
             93 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"minsd".as_ptr() as *const [i8; 6]
@@ -5296,6 +5336,7 @@ impl DisassemblerX64 {
                     c"minss".as_ptr() as *const [i8; 6]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             92 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"subsd".as_ptr() as *const [i8; 6]
@@ -5303,6 +5344,7 @@ impl DisassemblerX64 {
                     c"subss".as_ptr() as *const [i8; 6]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             94 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"divsd".as_ptr() as *const [i8; 6]
@@ -5310,6 +5352,7 @@ impl DisassemblerX64 {
                     c"divss".as_ptr() as *const [i8; 6]
                 }) as *const i8
             }
+            // F2/F3 prefix.
             95 => {
                 (if (*this).group_1_prefix_ == 0xF2 {
                     c"maxsd".as_ptr() as *const [i8; 6]
@@ -5335,7 +5378,7 @@ impl DisassemblerX64 {
         }
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn APXInstruction(this: *mut Self, mut data: *mut u8) -> i32 {
         let start = data;
         let opcode = *data;
@@ -5785,7 +5828,7 @@ impl DisassemblerX64 {
                             Self::NameOfCPURegister(this, full_rm & 0xF)
                         ),
                     );
-                    data = data.add(1);
+                    data = data.add(1); // modrm
                     return rt::ptr_diff(data, start) as i32;
                 }
             }
@@ -5802,7 +5845,7 @@ impl DisassemblerX64 {
                             Self::NameOfCPURegister(this, full_rm & 0xF)
                         ),
                     );
-                    data = data.add(1);
+                    data = data.add(1); // modrm
                     return rt::ptr_diff(data, start) as i32;
                 }
             }
@@ -5811,7 +5854,7 @@ impl DisassemblerX64 {
         rt::ptr_diff(data, start) as i32
     }
 
-    // Returns number of bytes used, including *data.
+    /// Returns number of bytes used, including *data.
     pub unsafe fn REX2Instruction(this: *mut Self, mut data: *mut u8) -> i32 {
         let start = data;
         let is_map1 = Self::rex2_m(this);
@@ -5855,24 +5898,30 @@ impl DisassemblerX64 {
         rt::ptr_diff(data, start) as i32
     }
 
-    // Disassembles the instruction at instr, and writes it into out_buffer.
+    /// Writes one disassembled instruction into 'buffer' (0-terminated).
+    /// Returns the length of the disassembled machine instruction in bytes.
+    /// Disassembles the instruction at instr, and writes it into out_buffer.
     pub unsafe fn InstructionDecode(this: *mut Self, out_buffer: base_Vector_02473<i8>, instr: *mut u8) -> i32 {
-        (*this).tmp_buffer_pos_ = 0;
+        (*this).tmp_buffer_pos_ = 0; // starting to write as position 0
         let mut data = instr;
-        let mut processed = true;
+        // Will be set to false if the current instruction
         // is not in 'instructions' table.
+        let mut processed = true;
         let mut current: u8 = 0;
         // Scan for prefixes.
         loop {
             current = *data;
             if current as i32 == OPERAND_SIZE_OVERRIDE_PREFIX as i32 {
+                // Group 3 prefix.
                 (*this).operand_size_ = current;
             } else if (current & 0xF0) == 0x40 {
+                // REX prefix.
                 Self::setRex(this, current);
                 if Self::rex_w(this) {
                     Self::AppendToBuffer(this, c"REX.W ".as_ptr(), rt::va!());
                 }
             } else if (current & 0xFE) == 0xF2 {
+                // Group 1 prefix (0xF2 or 0xF3).
                 (*this).group_1_prefix_ = current;
             } else if current as i32 == LOCK_PREFIX as i32 {
                 Self::AppendToBuffer(this, c"lock ".as_ptr(), rt::va!());
@@ -5885,12 +5934,14 @@ impl DisassemblerX64 {
                     (0x40 | (!((*this).vex_byte1_ as i32 >> 5) & 7) | (((*this).vex_byte2_ as i32 >> 4) & 8)) as u8,
                 );
                 data = data.add(3);
+                // Vex is the last prefix.
                 break;
             } else if current as i32 == VEX2_PREFIX as i32 {
                 (*this).vex_byte0_ = current;
                 (*this).vex_byte1_ = *data.add(1);
                 Self::setRex(this, (0x40 | (!((*this).vex_byte1_ as i32 >> 5) & 4)) as u8);
                 data = data.add(2);
+                // Vex is the last prefix.
                 break;
             } else if current as i32 == EVEX_PREFIX as i32 {
                 (*this).evex_byte0_ = current;
@@ -5898,17 +5949,20 @@ impl DisassemblerX64 {
                 (*this).evex_byte2_ = *data.add(2);
                 (*this).evex_byte3_ = *data.add(3);
                 data = data.add(4);
+                // EVEX is the last prefix.
                 break;
             } else if current as i32 == REX2_PREFIX as i32 {
                 (*this).rex2_byte0_ = current;
                 (*this).rex2_byte1_ = *data.add(1);
                 data = data.add(2);
+                // REX2 is the last prefix.
                 break;
             } else if current as i32 == SEGMENT_FS_OVERRIDE_PREFIX as i32 {
                 (*this).segment_prefix_ = current;
             } else if current as i32 == ADDRESS_SIZE_OVERRIDE_PREFIX as i32 {
                 (*this).address_size_prefix_ = current;
             } else {
+                // Not a prefix - an opcode.
                 break;
             }
             data = data.add(1);
@@ -6044,6 +6098,7 @@ impl DisassemblerX64 {
                     processed = false;
                 }
                 _ => {
+                    // This type is not implemented.
                     FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
                 }
             }
@@ -6057,6 +6112,7 @@ impl DisassemblerX64 {
                     Self::AppendToBuffer(this, c"ret 0x%x".as_ptr(), rt::va!(Imm16_U(data.add(1)) as i32));
                     data = data.add(3);
                 }
+                // fall through
                 105 | 107 => {
                     let mut count: i32 = 1;
                     count = count.wrapping_add(Self::PrintOperands(
@@ -6081,6 +6137,8 @@ impl DisassemblerX64 {
                     }
                     data = data.offset(count as isize);
                 }
+                // fall through
+                // 0x81 with sign extension bit set
                 128 | 129 | 131 => {
                     if on_1 == 128 {
                         (*this).byte_size_operand_ = true;
@@ -6131,6 +6189,8 @@ impl DisassemblerX64 {
                     }
                     data = data.offset(Self::PrintRightOperand(this, data) as isize);
                 }
+                // imm32, fall through
+                // imm8
                 199 | 198 => {
                     let is_byte = *data == 0xC6;
                     data = data.add(1);
@@ -6152,6 +6212,8 @@ impl DisassemblerX64 {
                         }
                     }
                 }
+                // 8bit, fall through
+                // 32bit
                 136 | 137 => {
                     let is_byte = *data == 0x88;
                     let mut mod_: i32 = 0;
@@ -6174,7 +6236,7 @@ impl DisassemblerX64 {
                     if (*this).group_1_prefix_ == 0xF3 && *data == 0x90 {
                         Self::AppendToBuffer(this, c"pause".as_ptr(), rt::va!());
                     } else if reg == 0 {
-                        Self::AppendToBuffer(this, c"nop".as_ptr(), rt::va!());
+                        Self::AppendToBuffer(this, c"nop".as_ptr(), rt::va!()); // Common name for xchg rax,rax.
                     } else {
                         Self::AppendToBuffer(
                             this,
@@ -6227,13 +6289,16 @@ impl DisassemblerX64 {
                     Self::AppendToBuffer(this, c"push 0x%x".as_ptr(), rt::va!(Imm8(data.add(1)) as i32));
                     data = data.add(2);
                 }
+                // Fall through.
                 161 | 163 => {
                     match Self::operand_size(this) {
                         Self::OPERAND_DOUBLEWORD_SIZE => {
                             let memory_location = Self::NameOfAddress(this, Imm32(data.add(1)) as usize as *mut u8);
                             if *data == 0xA1 {
+                                // Opcode 0xA1
                                 Self::AppendToBuffer(this, c"movzxlq rax,(%s)".as_ptr(), rt::va!(memory_location));
                             } else {
+                                // Opcode 0xA3
                                 Self::AppendToBuffer(this, c"movzxlq (%s),rax".as_ptr(), rt::va!(memory_location));
                             }
                             data = data.add(5);
@@ -6242,8 +6307,10 @@ impl DisassemblerX64 {
                             // New x64 instruction mov rax,(imm_64).
                             let memory_location = Self::NameOfAddress(this, Imm64(data.add(1)) as usize as *mut u8);
                             if *data == 0xA1 {
+                                // Opcode 0xA1
                                 Self::AppendToBuffer(this, c"movq rax,(%s)".as_ptr(), rt::va!(memory_location));
                             } else {
+                                // Opcode 0xA3
                                 Self::AppendToBuffer(this, c"movq (%s),rax".as_ptr(), rt::va!(memory_location));
                             }
                             data = data.add(9);
@@ -6283,13 +6350,23 @@ impl DisassemblerX64 {
                         rt::va!(Self::operand_size_code(this) as i32, value),
                     );
                 }
+                // fall through
+                // fall through
                 209 | 211 | 193 => {
                     data = data.offset(Self::ShiftInstruction(this, data) as isize);
                 }
+                // fall through
+                // fall through
                 208 | 210 | 192 => {
                     (*this).byte_size_operand_ = true;
                     data = data.offset(Self::ShiftInstruction(this, data) as isize);
                 }
+                // fall through
+                // fall through
+                // fall through
+                // fall through
+                // fall through
+                // fall through
                 217 | 218 | 219 | 220 | 221 | 222 | 223 => {
                     data = data.offset(Self::FPUInstruction(this, data) as isize);
                 }
@@ -6315,7 +6392,7 @@ impl DisassemblerX64 {
                     data = data.add(1);
                 }
             }
-        }
+        } // !processed
         if ((*this).tmp_buffer_pos_ as usize) < size_of::<__Cr_array_b7f31<i8, 128>>() {
             *__Cr_array_b7f31::<i8, 128>::op_index(&raw mut (*this).tmp_buffer_, (*this).tmp_buffer_pos_ as usize) = 0;
         }
@@ -6348,6 +6425,8 @@ impl DisassemblerX64 {
         instr_len
     }
 }
+
+// ------------------------------------------------------------------------------
 
 pub static cpu_regs: rt::Const<[*const i8; 16]> = rt::Const::new([
     c"rax".as_ptr(),
@@ -6526,6 +6605,12 @@ impl NameConverter {
     }
 }
 
+// ------------------------------------------------------------------------------
+// DisassemblerX64 implementation.
+
+/// Forward-declare NameOfYMMRegister/NameOfZMMRegister to keep their
+/// implementations with the NameConverter methods and register name arrays at
+/// bottom.
 pub unsafe fn NameOfYMMRegister(reg: i32) -> *const i8 {
     if 0 <= reg && reg < 32 {
         return *(ymm_regs.p() as *const *const i8).offset(reg as isize);
@@ -6542,11 +6627,14 @@ pub unsafe fn NameOfZMMRegister(reg: i32) -> *const i8 {
 
 impl NameConverter {
     pub unsafe fn NameInCode(this: *const Self, addr: *mut u8) -> *const i8 {
+        // X64 does not embed debug strings at the moment.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
 
 impl Disassembler {
+    // ------------------------------------------------------------------------------
+
     pub unsafe fn InstructionDecode(this: *mut Self, buffer: base_Vector_02473<i8>, instruction: *mut u8) -> i32 {
         rt::local!(d, DisassemblerX64);
         DisassemblerX64::ctor(d, (*this).converter_, Self::unimplemented_opcode_action(this));
@@ -6557,7 +6645,9 @@ impl Disassembler {
         result
     }
 
-    // The X64 assembler does not use constant pools.
+    /// Returns -1 if instruction does not mark the beginning of a constant pool,
+    /// or the number of entries in the constant pool beginning here.
+    /// The X64 assembler does not use constant pools.
     pub unsafe fn ConstantPoolSizeAt(this: *mut Self, instruction: *mut u8) -> i32 { -1 }
 
     pub unsafe fn Disassemble(

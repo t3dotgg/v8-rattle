@@ -64,9 +64,9 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::PrintRecgroup
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
 impl Message {
-    // Streams a non-pointer value to this object. If building a version of
-    // GoogleTest with ABSL, this overload is only enabled if the value does not
-    // have an AbslStringify definition.
+    /// Streams a non-pointer value to this object. If building a version of
+    /// GoogleTest with ABSL, this overload is only enabled if the value does not
+    /// have an AbslStringify definition.
     #[inline]
     pub unsafe fn op_shl_f32(this: *mut Self, val: f32) -> *mut Self {
         // Some libraries overload << for STL containers.  These
@@ -708,21 +708,22 @@ impl Message {
         this
     }
 
-    // Streams a pointer value to this object.
-    //
-    // This function is an overload of the previous one.  When you
-    // stream a pointer to a Message, this definition will be used as it
-    // is more specialized.  (The C++ Standard, section
-    // [temp.func.order].)  If you stream a non-pointer, then the
-    // previous definition will be used.
-    //
-    // The reason for this overload is that streaming a NULL pointer to
-    // ostream is undefined behavior.  Depending on the compiler, you
-    // may get "0", "(nil)", "(null)", or an access violation.  To
-    // ensure consistent result across compilers, we always treat NULL
-    // as "(null)".
+    /// Streams a pointer value to this object.
+    ///
+    /// This function is an overload of the previous one.  When you
+    /// stream a pointer to a Message, this definition will be used as it
+    /// is more specialized.  (The C++ Standard, section
+    /// [temp.func.order].)  If you stream a non-pointer, then the
+    /// previous definition will be used.
+    ///
+    /// The reason for this overload is that streaming a NULL pointer to
+    /// ostream is undefined behavior.  Depending on the compiler, you
+    /// may get "0", "(nil)", "(null)", or an access violation.  To
+    /// ensure consistent result across compilers, we always treat NULL
+    /// as "(null)".
     #[inline]
     pub unsafe fn op_shl_const_Operator(this: *mut Self, pointer: *const Operator) -> *mut Self {
+        // NOLINT
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
                 ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,

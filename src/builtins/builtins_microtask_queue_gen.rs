@@ -383,7 +383,7 @@ impl MicrotaskQueueBuiltinsAssembler {
             is_unreachable,
             &raw mut case_values as *const i32,
             &raw mut case_labels as *mut *mut CodeAssemblerLabel,
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const case_labels),
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, is_callable);
         {
@@ -462,6 +462,17 @@ impl MicrotaskQueueBuiltinsAssembler {
         // setting it to NoContext currently breaks things on Blink side.
         // Therefore we use the current context.
         let microtask_context = current_context;
+        // If this turns out to become a bottleneck because of the calls
+        // to C++ via CEntry, we can choose to speed them up using a
+        // similar mechanism that we use for the CallApiFunction stub,
+        // except that calling the MicrotaskCallback is even easier, since
+        // it doesn't accept any tagged parameters, doesn't return a value
+        // and ignores exceptions.
+        //
+        // But from our current measurements it doesn't seem to be a
+        // serious performance problem, even if the microtask is full
+        // of CallHandlerTasks (which is not a realistic use case anyways).
+
         // Don't create a try-catch block around this call because this function
         // is guaranteed to throw only termination exception which would anyway
         // bubble up to Execution::TryRunMicrotasks() to shut it down.
@@ -930,6 +941,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 kind_async_function_await,
                 goto_hint::kNone,
             );
+            // kYield: AsyncGeneratorYieldWithAwaitResolveClosure logic.
             {
                 rt::local!(handler, ScopedExceptionHandler);
                 ScopedExceptionHandler::ctor_CodeAssemblerLabel_ptr(
@@ -972,6 +984,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 );
             }
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, done);
+            // kAsyncFunctionAwait: resume the async function with kNext.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, kind_async_function_await);
             {
                 rt::local!(var_resume_exception, TypedCodeAssemblerVariable<Object>);
@@ -1606,6 +1619,8 @@ impl EnqueueMicrotaskAssembler {
                 &raw mut (*this).base.base,
             )),
         );
+        // |microtask_queue| has no space to store |microtask|. Fall back to C++
+        // implementation to grow the buffer.
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_grow);
         let isolate_constant = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -1666,7 +1681,11 @@ impl EnqueueMicrotaskAssembler {
 }
 
 impl Generate {
+    /// Implements the HTML queueMicrotask API
+    /// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#microtask-queuing
     pub unsafe fn GlobalQueueMicrotask(state: *mut CodeAssemblerState) {
+        // Implements the HTML queueMicrotask API
+        // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#microtask-queuing
         rt::local!(assembler, GlobalQueueMicrotaskAssembler);
         GlobalQueueMicrotaskAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1814,6 +1833,8 @@ impl GlobalQueueMicrotaskAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         MicrotaskQueueBuiltinsAssembler::ctor(this as *mut MicrotaskQueueBuiltinsAssembler, state);
+        // Implements the HTML queueMicrotask API
+        // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#microtask-queuing
     }
 
     #[inline]
@@ -1822,6 +1843,8 @@ impl GlobalQueueMicrotaskAssembler {
         index: Builtin_GlobalQueueMicrotask_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Implements the HTML queueMicrotask API
+        // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#microtask-queuing
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1831,6 +1854,8 @@ impl GlobalQueueMicrotaskAssembler {
         index: Builtin_GlobalQueueMicrotask_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // Implements the HTML queueMicrotask API
+        // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#microtask-queuing
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 

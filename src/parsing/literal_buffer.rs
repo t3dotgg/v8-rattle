@@ -134,7 +134,7 @@ impl LiteralBuffer {
     }
 }
 
-// LiteralBuffer -  Collector of chars of literals.
+/// LiteralBuffer -  Collector of chars of literals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiteralBuffer {
@@ -174,6 +174,10 @@ impl LiteralBuffer {
         Self::AddTwoByteChar(this, code_unit);
     }
 
+    /// Adds a range of UTF-16 code units. In one-byte mode all code units in
+    /// the range must fit into one byte (callers batch only ASCII ranges); the
+    /// narrowing copy below vectorizes well. In two-byte mode the range is
+    /// copied as-is.
     #[inline(always)]
     pub unsafe fn AddRangeFromUtf16(this: *mut Self, begin: *const u16, end: *const u16) {
         let length = rt::ptr_diff(end, begin) as usize;

@@ -695,7 +695,7 @@ impl<T: Copy>
         )
     }
 
-    // set operations:
+    /// set operations:
     #[inline]
     pub unsafe fn __Cr_find_T_1d1a9(
         this: *mut Self,

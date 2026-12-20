@@ -6,8 +6,8 @@
 
 use crate::include::v8_value::Value;
 
-// *
-// An instance of the built-in array constructor (ECMA-262, 15.4.2).
+/// *
+/// An instance of the built-in array constructor (ECMA-262, 15.4.2).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Array {
@@ -26,8 +26,8 @@ pub mod array_callback_result {
     pub const kContinue: i32 = 2;
 }
 
-// *
-// An instance of the built-in Map constructor (ECMA-262, 6th Edition, 23.1.1).
+/// *
+/// An instance of the built-in Map constructor (ECMA-262, 6th Edition, 23.1.1).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Map {
@@ -39,8 +39,8 @@ impl Map {
     pub unsafe fn Cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-// *
-// An instance of the built-in Set constructor (ECMA-262, 6th Edition, 23.2.1).
+/// *
+/// An instance of the built-in Set constructor (ECMA-262, 6th Edition, 23.2.1).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Set {

@@ -14,18 +14,18 @@ use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{
 };
 
 impl HeapConsistency {
-    // *
-    // Gets the required write barrier type for a specific write. This override is
-    // only used for all the BasicMember types.
-    //
-    // \param slot Slot containing the pointer to the object. The slot itself
-    //  must reside in an object that has been allocated using
-    //  `MakeGarbageCollected()`.
-    // \param value The pointer to the object held via `BasicMember`.
-    // \param params Parameters that may be used for actual write barrier calls.
-    //  Only filled if return value indicates that a write barrier is needed. The
-    //  contents of the `params` are an implementation detail.
-    // \returns whether a write barrier is needed and which barrier to invoke.
+    /// *
+    /// Gets the required write barrier type for a specific write. This override is
+    /// only used for all the BasicMember types.
+    ///
+    /// \param slot Slot containing the pointer to the object. The slot itself
+    ///  must reside in an object that has been allocated using
+    ///  `MakeGarbageCollected()`.
+    /// \param value The pointer to the object held via `BasicMember`.
+    /// \param params Parameters that may be used for actual write barrier calls.
+    ///  Only filled if return value indicates that a write barrier is needed. The
+    ///  contents of the `params` are an implementation detail.
+    /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
     pub unsafe fn GetWriteBarrierType_WeakTableBacking_d8c5(
         value: *const BasicMember_WeakTableBacking_69b1,
@@ -39,19 +39,19 @@ impl HeapConsistency {
         )
     }
 
-    // *
-    // Gets the required write barrier type for a specific write.
-    //
-    // \param slot Slot to some part of an object. The object must not necessarily
-    // have been allocated using `MakeGarbageCollected()` but can also live
-    // off-heap or on stack.
-    // \param params Parameters that may be used for actual write barrier calls.
-    //  Only filled if return value indicates that a write barrier is needed. The
-    //  contents of the `params` are an implementation detail.
-    // \param callback Callback returning the corresponding heap handle. The
-    //  callback is only invoked if the heap cannot otherwise be figured out. The
-    //  callback must not allocate.
-    // \returns whether a write barrier is needed and which barrier to invoke.
+    /// *
+    /// Gets the required write barrier type for a specific write.
+    ///
+    /// \param slot Slot to some part of an object. The object must not necessarily
+    /// have been allocated using `MakeGarbageCollected()` but can also live
+    /// off-heap or on stack.
+    /// \param params Parameters that may be used for actual write barrier calls.
+    ///  Only filled if return value indicates that a write barrier is needed. The
+    ///  contents of the `params` are an implementation detail.
+    /// \param callback Callback returning the corresponding heap handle. The
+    ///  callback is only invoked if the heap cannot otherwise be figured out. The
+    ///  callback must not allocate.
+    /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
     pub unsafe fn subtle_GetWriteBarrierType_Lambda_void_ptr_Params_ref_Lambda_90_1cc48(
         slot: *const rt::c_void,

@@ -21,11 +21,9 @@ use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::marker::MarkerBase;
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSet;
 
-// static
 pub static WriteBarrier_write_barrier_enabled_: rt::Global<AtomicEntryFlag> = rt::Global::zeroed();
 
 impl WriteBarrier {
-    // static
     #[inline(never)]
     pub unsafe fn DijkstraMarkingBarrierSlowWithSentinelCheck(value: *const rt::c_void) {
         if value.is_null() || value == kSentinelPointer.to_void_ptr_const_void() {
@@ -34,16 +32,16 @@ impl WriteBarrier {
         Self::DijkstraMarkingBarrierSlow(value);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn DijkstraMarkingBarrierSlow(value: *const rt::c_void) {
         let page = BasePage::internal_FromPayload_void_ptr_aee38(value);
         let heap = BasePage::heap(page) as *const HeapBase;
+        // GetWriteBarrierType() checks marking state.
+        // No write barriers should be executed from atomic pause marking.
         let header = BasePage::ObjectHeaderFromInnerAddress_342::<0>(page, value) as *mut HeapObjectHeader;
         MarkerBase::WriteBarrierForObject::<0>(HeapBase::marker(heap), header);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn DijkstraMarkingBarrierRangeSlow(
         heap_handle: *mut HeapHandle,
@@ -53,6 +51,8 @@ impl WriteBarrier {
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
         let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        // GetWriteBarrierType() checks marking state.
+        // No write barriers should be executed from atomic pause marking.
         rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
         DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*heap_base).base_HeapHandle);
         let _disallow_gc_scope = rt::guard(disallow_gc_scope);
@@ -68,7 +68,6 @@ impl WriteBarrier {
         }
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn SteeleMarkingBarrierSlowWithSentinelCheck(value: *const rt::c_void) {
         if value.is_null() || value == kSentinelPointer.to_void_ptr_const_void() {
@@ -77,16 +76,16 @@ impl WriteBarrier {
         Self::SteeleMarkingBarrierSlow(value);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn SteeleMarkingBarrierSlow(value: *const rt::c_void) {
         let page = BasePage::internal_FromPayload_void_ptr_aee38(value);
         let heap = BasePage::heap(page) as *const HeapBase;
+        // GetWriteBarrierType() checks marking state.
+        // No write barriers should be executed from atomic pause marking.
         let header = BasePage::ObjectHeaderFromInnerAddress_342::<0>(page, value) as *mut HeapObjectHeader;
         MarkerBase::WriteBarrierForObject::<1>(HeapBase::marker(heap), header);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierSlow(
         local_data: *const CagedHeapLocalData,
@@ -109,7 +108,6 @@ impl WriteBarrier {
         OldToNewRememberedSet::AddSlot(HeapBase::remembered_set(heap), slot as *mut rt::c_void);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForUncompressedSlotSlow(
         local_data: *const CagedHeapLocalData,
@@ -132,7 +130,6 @@ impl WriteBarrier {
         OldToNewRememberedSet::AddUncompressedSlot(HeapBase::remembered_set(heap), slot as *mut rt::c_void);
     }
 
-    // static
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForSourceObjectSlow(
         local_data: *const CagedHeapLocalData,
@@ -150,7 +147,6 @@ impl WriteBarrier {
 }
 
 impl YoungGenerationEnabler {
-    // static
     pub unsafe fn Instance() -> *mut Self {
         if YoungGenerationEnabler_Instance_instance_guard.begin() {
             LeakyObject::<Self, 16>::base_ctor_233_ccc0c(YoungGenerationEnabler_Instance_instance.p());
@@ -194,7 +190,9 @@ impl YoungGenerationEnabler {
 }
 
 impl WriteBarrier {
-    // static
+    /// A write barrier that combines `GenerationalBarrier()` and
+    /// `DijkstraMarkingBarrier()`. We only pass a single parameter here to clobber
+    /// as few registers as possible.
     #[inline(never)]
     pub unsafe fn CombinedWriteBarrierSlow_0(slot: *const rt::c_void) {
         let value: *const rt::c_void = CompressedPointer::Decompress(*(slot as *const u32));

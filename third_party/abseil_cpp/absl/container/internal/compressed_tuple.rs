@@ -58,10 +58,10 @@ use crate::third_party::abseil_cpp::absl::container::internal::btree::{
     btree_node_c0b6, key_compare_adapter_less_u32_u32_checked_compare,
 };
 
-// The storage class provides two specializations:
-//  - For empty classes, it stores T as a base class.
-//  - For everything else, it stores T as a member.
-// Tag should be set to StorageTag<Ts...>.
+/// The storage class provides two specializations:
+///  - For empty classes, it stores T as a base class.
+///  - For everything else, it stores T as a member.
+/// Tag should be set to StorageTag<Ts...>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_compressed_tuple_Storage_8b923<T, const I: usize, Tag> {
@@ -365,22 +365,22 @@ impl<T: Copy>
     }
 }
 
-// Helper class to perform the Empty Base Class Optimization.
-// Ts can contain classes and non-classes, empty or not. For the ones that
-// are empty classes, we perform the CompressedTuple. If all types in Ts are
-// empty classes, then CompressedTuple<Ts...> is itself an empty class.
-//
-// To access the members, use member .get<N>() function.
-//
-// Eg:
-//   absl::container_internal::CompressedTuple<int, T1, T2, T3> value(7, t1, t2,
-//                                                                    t3);
-//   assert(value.get<0>() == 7);
-//   T1& t1 = value.get<1>();
-//   const T2& t2 = value.get<2>();
-//   ...
-//
-// https://en.cppreference.com/w/cpp/language/ebo
+/// Helper class to perform the Empty Base Class Optimization.
+/// Ts can contain classes and non-classes, empty or not. For the ones that
+/// are empty classes, we perform the CompressedTuple. If all types in Ts are
+/// empty classes, then CompressedTuple<Ts...> is itself an empty class.
+///
+/// To access the members, use member .get<N>() function.
+///
+/// Eg:
+///   absl::container_internal::CompressedTuple<int, T1, T2, T3> value(7, t1, t2,
+///                                                                    t3);
+///   assert(value.get<0>() == 7);
+///   T1& t1 = value.get<1>();
+///   const T2& t2 = value.get<2>();
+///   ...
+///
+/// https://en.cppreference.com/w/cpp/language/ebo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompressedTuple<Ts0, Ts1, T, const N: usize> {

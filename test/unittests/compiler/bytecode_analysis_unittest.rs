@@ -361,7 +361,7 @@ impl BytecodeAnalysisTest_EmptyBlock_Test {
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -494,15 +494,14 @@ impl BytecodeAnalysisTest_SimpleLoad_Test {
         let _builder = rt::guard(builder);
         let mut expected_liveness = vector_pair_string_string::new();
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
-        let reg_0 = Register::new(0);
-        BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, Register::new(0));
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L...".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -637,19 +636,19 @@ impl BytecodeAnalysisTest_StoreThenLoad_Test {
         let _expected_liveness = rt::guard(&raw mut expected_liveness);
         let reg_0 = Register::new(0);
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"L...".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L...".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -791,39 +790,39 @@ impl BytecodeAnalysisTest_DiamondLoad_Test {
             bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
             &raw mut ld1_label,
         );
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"LLLL".as_ptr() as *const [i8; 5],
             c"LLL.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L.L.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Jump(builder, &raw mut end_label);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind(builder, &raw mut ld1_label);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_1);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LL.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind(builder, &raw mut end_label);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_2);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -963,7 +962,7 @@ impl BytecodeAnalysisTest_DiamondLookupsAndBinds_Test {
         let mut ld1_label = BytecodeLabel::new();
         let mut end_label = BytecodeLabel::new();
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LLL".as_ptr() as *const [i8; 5],
             c"LLLL".as_ptr() as *const [i8; 5],
@@ -973,45 +972,45 @@ impl BytecodeAnalysisTest_DiamondLookupsAndBinds_Test {
             bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
             &raw mut ld1_label,
         );
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"LLLL".as_ptr() as *const [i8; 5],
             c"LLL.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L...".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_2);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Jump(builder, &raw mut end_label);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind(builder, &raw mut ld1_label);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_1);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LL.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind(builder, &raw mut end_label);
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_2);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -1148,7 +1147,7 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
         let reg_2 = Register::new(2);
         // Kill r0.
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..LL".as_ptr() as *const [i8; 5],
             c"L.L.".as_ptr() as *const [i8; 5],
@@ -1165,7 +1164,7 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
             let _loop_builder = rt::guard(loop_builder);
             LoopBuilder::LoopHeader(loop_builder);
             BytecodeArrayBuilder::LoadUndefined(builder);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L.L.".as_ptr() as *const [i8; 5],
                 c"L.LL".as_ptr() as *const [i8; 5],
@@ -1177,28 +1176,28 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L.LL".as_ptr() as *const [i8; 5],
                 c"L.L.".as_ptr() as *const [i8; 5],
             );
             // Gen r0.
             BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L...".as_ptr() as *const [i8; 5],
                 c"L..L".as_ptr() as *const [i8; 5],
             );
             // Kill r2.
             BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_2);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L..L".as_ptr() as *const [i8; 5],
                 c"L.L.".as_ptr() as *const [i8; 5],
             );
             LoopBuilder::BindContinueTarget(loop_builder);
             LoopBuilder::JumpToHeader(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L.L.".as_ptr() as *const [i8; 5],
                 c"L.L.".as_ptr() as *const [i8; 5],
@@ -1206,13 +1205,13 @@ impl BytecodeAnalysisTest_SimpleLoop_Test {
         }
         // Gen r2.
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_2);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -1350,7 +1349,7 @@ impl BytecodeAnalysisTest_TryCatch_Test {
         let reg_context = Register::new(2);
         // Kill r0.
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LLL".as_ptr() as *const [i8; 5],
             c"LLL.".as_ptr() as *const [i8; 5],
@@ -1365,47 +1364,47 @@ impl BytecodeAnalysisTest_TryCatch_Test {
         TryCatchBuilder::BeginTry(&raw mut try_builder, reg_context);
         // Gen r0.
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"LLL.".as_ptr() as *const [i8; 5],
             c".LLL".as_ptr() as *const [i8; 5],
         );
         // Kill r0.
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LLL".as_ptr() as *const [i8; 5],
             c".LL.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::CallRuntime(builder, Runtime::kThrow);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".LL.".as_ptr() as *const [i8; 5],
             c".LLL".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
         // Star can't throw, so doesn't take handler liveness
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         TryCatchBuilder::EndTry(&raw mut try_builder, true);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         // Catch
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_1);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".L..".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         TryCatchBuilder::EndCatch(&raw mut try_builder);
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -1525,6 +1524,10 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // For a logic diamond inside a loop, the liveness down one path of the
+        // diamond should eventually propagate up the other path when the loop is
+        // reprocessed.
+
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
@@ -1552,7 +1555,7 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
             let _loop_builder = rt::guard(loop_builder);
             LoopBuilder::LoopHeader(loop_builder);
             BytecodeArrayBuilder::LoadUndefined(builder);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L...".as_ptr() as *const [i8; 5],
                 c"L..L".as_ptr() as *const [i8; 5],
@@ -1564,7 +1567,7 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L..L".as_ptr() as *const [i8; 5],
                 c"L..L".as_ptr() as *const [i8; 5],
@@ -1576,13 +1579,13 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
                 bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
                 &raw mut ld1_label,
             );
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L..L".as_ptr() as *const [i8; 5],
                 c"L...".as_ptr() as *const [i8; 5],
             );
             BytecodeArrayBuilder::Jump(builder, &raw mut end_label);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L...".as_ptr() as *const [i8; 5],
                 c"L...".as_ptr() as *const [i8; 5],
@@ -1590,7 +1593,7 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
             BytecodeArrayBuilder::Bind(builder, &raw mut ld1_label);
             // Gen r0.
             BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L...".as_ptr() as *const [i8; 5],
                 c"L...".as_ptr() as *const [i8; 5],
@@ -1598,20 +1601,20 @@ impl BytecodeAnalysisTest_DiamondInLoop_Test {
             BytecodeArrayBuilder::Bind(builder, &raw mut end_label);
             LoopBuilder::BindContinueTarget(loop_builder);
             LoopBuilder::JumpToHeader(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"L...".as_ptr() as *const [i8; 5],
                 c"L...".as_ptr() as *const [i8; 5],
             );
         }
         BytecodeArrayBuilder::LoadUndefined(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"....".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -1732,6 +1735,26 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // For a loop inside a loop, the inner loop has to be processed after the
+        // outer loop has been processed, to ensure that it can propagate the
+        // information in its header. Consider
+        //
+        //     0: do {
+        //     1:   acc = r0;
+        //     2:   acc = r1;
+        //     3:   do {
+        //     4:     r0 = acc;
+        //     5:     break;
+        //     6:   } while(true);
+        //     7: } while(true);
+        //
+        // r0 should should be dead at 3 and 6, while r1 is live throughout. On the
+        // initial pass, r1 is dead from 3-7. On the outer loop pass, it becomes live
+        // in 3 and 7 (but not 4-6 because 6 only reads liveness from 3). Only after
+        // the inner loop pass does it become live in 4-6. It's necessary, however, to
+        // still process the inner loop when processing the outer loop, to ensure that
+        // r1 becomes live in 3 (via 5), but r0 stays dead (because of 4).
+
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
@@ -1761,14 +1784,14 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
             LoopBuilder::LoopHeader(loop_builder);
             // Gen r0.
             BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"LL..".as_ptr() as *const [i8; 5],
                 c".L..".as_ptr() as *const [i8; 5],
             );
             // Gen r1.
             BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_1);
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c".L..".as_ptr() as *const [i8; 5],
                 c".L.L".as_ptr() as *const [i8; 5],
@@ -1780,7 +1803,7 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
                     loop_builder as *mut BreakableControlFlowBuilder,
                 )),
             );
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c".L.L".as_ptr() as *const [i8; 5],
                 c".L..".as_ptr() as *const [i8; 5],
@@ -1798,13 +1821,13 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
                 LoopBuilder::LoopHeader(inner_loop_builder);
                 // Kill r0.
                 BytecodeArrayBuilder::LoadUndefined(builder);
-                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                     &raw mut expected_liveness,
                     c".L..".as_ptr() as *const [i8; 5],
                     c".L.L".as_ptr() as *const [i8; 5],
                 );
                 BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                     &raw mut expected_liveness,
                     c".L.L".as_ptr() as *const [i8; 5],
                     c"LL.L".as_ptr() as *const [i8; 5],
@@ -1816,14 +1839,14 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
                         inner_loop_builder as *mut BreakableControlFlowBuilder,
                     )),
                 );
-                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                     &raw mut expected_liveness,
                     c"LL.L".as_ptr() as *const [i8; 5],
                     c"LL..".as_ptr() as *const [i8; 5],
                 );
                 LoopBuilder::BindContinueTarget(inner_loop_builder);
                 LoopBuilder::JumpToHeader(inner_loop_builder, 1, loop_builder);
-                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+                vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                     &raw mut expected_liveness,
                     c".L..".as_ptr() as *const [i8; 5],
                     c".L..".as_ptr() as *const [i8; 5],
@@ -1831,20 +1854,20 @@ impl BytecodeAnalysisTest_KillingLoopInsideLoop_Test {
             }
             LoopBuilder::BindContinueTarget(loop_builder);
             LoopBuilder::JumpToHeader(loop_builder, 0, std::ptr::null_mut::<LoopBuilder>());
-            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+            vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
                 &raw mut expected_liveness,
                 c"LL..".as_ptr() as *const [i8; 5],
                 c"LL..".as_ptr() as *const [i8; 5],
             );
         }
         BytecodeArrayBuilder::LoadUndefined(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"....".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -1980,13 +2003,13 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         let reg_gen = Register::new(2);
         let gen_jump_table = BytecodeArrayBuilder::AllocateJumpTable(builder, 1, 0);
         BytecodeArrayBuilder::SwitchOnGeneratorState(builder, reg_gen, gen_jump_table);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadUndefined(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"....".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
@@ -1995,13 +2018,13 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         // register is dead by the time we reach SwitchOnGeneratorState (this matches
         // real generator bytecode and is DCHECKed in the bytecode analysis).
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_gen);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"..L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadUndefined(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..L.".as_ptr() as *const [i8; 5],
             c"..LL".as_ptr() as *const [i8; 5],
@@ -2009,7 +2032,7 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         // Reg 0 is read after the resume, so should be live up to here (and is killed
         // here).
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"..LL".as_ptr() as *const [i8; 5],
             c"L.LL".as_ptr() as *const [i8; 5],
@@ -2017,32 +2040,32 @@ impl BytecodeAnalysisTest_SuspendPoint_Test {
         // Reg 1 is never read, so should be dead already and this store shouldn't
         // change it.
         BytecodeArrayBuilder::StoreAccumulatorInRegister(builder, reg_1);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L.LL".as_ptr() as *const [i8; 5],
             c"L.LL".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::SuspendGenerator(builder, reg_gen, BytecodeUtils::NewRegisterList(0, 3), 0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L.LL".as_ptr() as *const [i8; 5],
             c"L.L.".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind_BytecodeJumpTable_ptr(builder, gen_jump_table, 0);
         BytecodeArrayBuilder::ResumeGenerator(builder, reg_gen, BytecodeUtils::NewRegisterList(0, 1));
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L.L.".as_ptr() as *const [i8; 5],
             c"L...".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_0);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"L...".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],
@@ -2191,28 +2214,28 @@ impl BytecodeAnalysisTest_JumpIfToBooleanTryCatch_Test {
             bytecode_array_builder_to_boolean_mode::kConvertToBoolean,
             &raw mut label,
         );
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         BytecodeArrayBuilder::Bind(builder, &raw mut label);
         TryCatchBuilder::EndTry(&raw mut try_builder, true);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         // Catch
         BytecodeArrayBuilder::LoadAccumulatorWithRegister(builder, reg_1);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c".L..".as_ptr() as *const [i8; 5],
             c"...L".as_ptr() as *const [i8; 5],
         );
         TryCatchBuilder::EndCatch(&raw mut try_builder);
         BytecodeArrayBuilder::Return(builder);
-        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1088::<5, 5>(
+        vector_pair_string_string::emplace_back_i8_array_ref_i8_array_ref_1091::<5, 5>(
             &raw mut expected_liveness,
             c"...L".as_ptr() as *const [i8; 5],
             c"....".as_ptr() as *const [i8; 5],

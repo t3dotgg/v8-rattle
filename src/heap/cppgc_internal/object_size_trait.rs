@@ -10,7 +10,6 @@ use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 
 impl BaseObjectSizeTrait {
-    // static
     pub unsafe fn GetObjectSizeForGarbageCollected(object: *const rt::c_void) -> usize {
         let mut t_1 = rt::room!(ObjectView<1>);
         ObjectView::<1>::internal_ctor_HeapObjectHeader_ref_b714b(
@@ -20,7 +19,6 @@ impl BaseObjectSizeTrait {
         ObjectView::<1>::internal_Size_const_47a41(&raw mut t_1)
     }
 
-    // static
     pub unsafe fn GetObjectSizeForGarbageCollectedMixin(address: *const rt::c_void) -> usize {
         // `address` is guaranteed to be on a normal page because large object mixins
         // are not supported.

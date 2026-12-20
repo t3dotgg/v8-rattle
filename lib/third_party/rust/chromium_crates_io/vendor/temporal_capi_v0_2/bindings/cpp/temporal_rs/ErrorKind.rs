@@ -23,7 +23,7 @@ impl temporal_rs_ErrorKind {
     pub const Syntax: ErrorKind_Value = 3;
     pub const Assert: ErrorKind_Value = 4;
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new(v: ErrorKind_Value) -> Self { Self { value: v } }
 

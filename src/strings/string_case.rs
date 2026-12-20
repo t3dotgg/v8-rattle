@@ -13,15 +13,17 @@ pub const kOneInEveryByte: u32 = kWordTAllBitsSet / 0xFF;
 
 pub const kAsciiMask: u32 = kOneInEveryByte << 7;
 
-// Given a word and two range boundaries returns a word with high bit
-// set in every byte iff the corresponding input byte was strictly in
-// the range (m, n). All the other bits in the result are cleared.
-// This function is only useful when it can be inlined and the
-// boundaries are statically known.
-// Requires: all bytes in the input word and the boundaries must be
-// ASCII (less than 0x7F).
+/// Given a word and two range boundaries returns a word with high bit
+/// set in every byte iff the corresponding input byte was strictly in
+/// the range (m, n). All the other bits in the result are cleared.
+/// This function is only useful when it can be inlined and the
+/// boundaries are statically known.
+/// Requires: all bytes in the input word and the boundaries must be
+/// ASCII (less than 0x7F).
 #[inline]
 pub unsafe fn AsciiRangeMask_64_91(w: u32) -> u32 {
+    // Use strict inequalities since in edge cases the function could be
+    // further simplified.
     // Has high bit set in every w byte less than n.
     let tmp1 = (kOneInEveryByte * (0x7F + b'[' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
@@ -31,6 +33,8 @@ pub unsafe fn AsciiRangeMask_64_91(w: u32) -> u32 {
 
 #[inline]
 pub unsafe fn AsciiRangeMask_96_123(w: u32) -> u32 {
+    // Use strict inequalities since in edge cases the function could be
+    // further simplified.
     // Has high bit set in every w byte less than n.
     let tmp1 = (kOneInEveryByte * (0x7F + b'{' as i32) as u32).wrapping_sub(w);
     // Has high bit set in every w byte greater than m.
@@ -38,8 +42,11 @@ pub unsafe fn AsciiRangeMask_96_123(w: u32) -> u32 {
     tmp1 & tmp2 & (kOneInEveryByte * 0x80)
 }
 
+/// Computes the prefix length of src that's ascii and matches the case.
 pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
+    // We rely on the distance between upper and lower case letters
+    // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
     let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
@@ -73,6 +80,8 @@ pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: 
 
 pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
+    // We rely on the distance between upper and lower case letters
+    // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
     let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
@@ -104,12 +113,20 @@ pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: 
     length
 }
 
+/// Converts ascii chars from src to dst to the expected case in a latin1 string.
+/// In case non-ascii chars appears it may bail out early. Returns the length of
+/// the already processed ascii prefix.
 pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
+    // We rely on the distance between upper and lower case letters
+    // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if ToLowercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
     let hi: i8 = if ToLowercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
     let limit = src.offset(length as isize);
+    // dst is newly allocated and always aligned.
+    // Only attempt processing one word at a time if src and dst are aligned.
+
     if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
         // (machine) word at a time.
@@ -160,10 +177,15 @@ pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8,
 
 pub unsafe fn FastAsciiConvert_ToUppercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
     let saved_src = src;
+    // We rely on the distance between upper and lower case letters
+    // being a known power of 2.
     // Boundaries for the range of input characters that require conversion.
     let lo: i8 = if ToUppercase::kIsToLower { (b'A' as i32 - 1) as i8 } else { (b'a' as i32 - 1) as i8 };
     let hi: i8 = if ToUppercase::kIsToLower { (b'Z' as i32 + 1) as i8 } else { (b'z' as i32 + 1) as i8 };
     let limit = src.offset(length as isize);
+    // dst is newly allocated and always aligned.
+    // Only attempt processing one word at a time if src and dst are aligned.
+
     if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
         // Process the prefix of the input that requires no conversion one aligned
         // (machine) word at a time.

@@ -67,6 +67,7 @@ pub unsafe fn __sift_down_f08c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if InstructionStatistics_WriteTo_Lambda_148::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -130,6 +131,7 @@ pub unsafe fn __sift_down_016c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if InstructionStatistics_WriteTo_Lambda_205::call(
             __comp,
             pair::<i32, u32>::__Cr_new_T_177_cd3c3(*__first.offset(child)),
@@ -191,6 +193,7 @@ pub unsafe fn __sift_down_078c(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if rt::known(*__comp)(rt::same_bytes(*__first.offset(child)), rt::same_bytes(top)) {
             break;
         }

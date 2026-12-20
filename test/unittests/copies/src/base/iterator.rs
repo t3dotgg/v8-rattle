@@ -33,7 +33,7 @@ impl iterator_range<__deque_iterator_i32_i32_ptr_4e4a> {
 }
 
 impl iterator_range<*mut i32> {
-    // Random Access iterators only.
+    /// Random Access iterators only.
     #[inline]
     pub unsafe fn op_index(this: *mut Self, n: isize) -> *mut i32 { (*this).base_begin_const_9c209().offset(n) }
 }

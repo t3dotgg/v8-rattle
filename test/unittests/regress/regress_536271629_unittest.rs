@@ -63,6 +63,10 @@ pub unsafe fn GetFunction(
     )
 }
 
+/// A SharedFunctionInfo whose ScopeInfo says that the parameters are not simple
+/// must never end up on the mapped arguments path: the arguments object would be
+/// allocated with the strict arguments map and then be given the larger fast
+/// aliased arguments map.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
@@ -109,6 +113,10 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
         *(this as *mut *const rt::Table) =
             &raw const SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // A SharedFunctionInfo whose ScopeInfo says that the parameters are not simple
+        // must never end up on the mapped arguments path: the arguments object would be
+        // allocated with the strict arguments map and then be given the larger fast
+        // aliased arguments map.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -307,6 +315,9 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
     }
 }
 
+/// The mapped arguments path allocates with the sloppy arguments map and then
+/// installs the fast aliased arguments map, so the two must have the same
+/// instance size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
@@ -352,6 +363,9 @@ impl SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The mapped arguments path allocates with the sloppy arguments map and then
+        // installs the fast aliased arguments map, so the two must have the same
+        // instance size.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

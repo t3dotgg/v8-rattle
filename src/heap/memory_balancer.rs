@@ -179,36 +179,37 @@ impl HeartbeatTask {
         (*this).mb_ = mb;
     }
 
+    /// v8::internal::CancelableTask overrides.
     pub unsafe fn RunInternal(this: *mut Self) { MemoryBalancer::HeartbeatUpdate((*this).mb_); }
 }
 
-// The class that implements memory balancing.
-// Listen to allocation/garbage collection events
-// and smooth them using an exponentially weighted moving average (EWMA).
-// Spawn a heartbeat task that monitors allocation rate.
-// Calculate heap limit and update it accordingly.
+/// The class that implements memory balancing.
+/// Listen to allocation/garbage collection events
+/// and smooth them using an exponentially weighted moving average (EWMA).
+/// Spawn a heartbeat task that monitors allocation rate.
+/// Calculate heap limit and update it accordingly.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryBalancer {
     pub heap_: *mut Heap,
-    // Live memory estimate of the heap, obtained at the last major garbage
-    // collection.
+    /// Live memory estimate of the heap, obtained at the last major garbage
+    /// collection.
     pub live_memory_after_gc_: usize,
-    // We want to set the old_generation_allocation_limit our way,
-    // but when we do so we are taking memory from the external heap,
-    // because the global allocation limit is shared between old generation and
-    // external heap. We thus calculate the external heap limit and keep it
-    // unchanged, by 'patching' the global_allocation_limit_.
-    // A more principled solution is to also manage the external heapusing
-    // membalancer. We can also replace global_allocation_limit_ in heap.cc with
-    // external_allocation_limit_. Then we can recover global_allocation_limit_
-    // via old_generation_allocation_limit_ + external_allocation_limit_.
+    /// We want to set the old_generation_allocation_limit our way,
+    /// but when we do so we are taking memory from the external heap,
+    /// because the global allocation limit is shared between old generation and
+    /// external heap. We thus calculate the external heap limit and keep it
+    /// unchanged, by 'patching' the global_allocation_limit_.
+    /// A more principled solution is to also manage the external heapusing
+    /// membalancer. We can also replace global_allocation_limit_ in heap.cc with
+    /// external_allocation_limit_. Then we can recover global_allocation_limit_
+    /// via old_generation_allocation_limit_ + external_allocation_limit_.
     pub embedder_allocation_limit_: usize,
-    // Our estimate of major allocation rate and major GC speed.
+    /// Our estimate of major allocation rate and major GC speed.
     pub major_allocation_rate_: __Cr_optional_15d95<MemoryBalancer_SmoothedBytesAndDuration>,
     pub major_gc_speed_: __Cr_optional_15d95<MemoryBalancer_SmoothedBytesAndDuration>,
-    // HeartbeatTask uses the diff between last observed time/memory and
-    // current time/memory to calculate the allocation rate.
+    /// HeartbeatTask uses the diff between last observed time/memory and
+    /// current time/memory to calculate the allocation rate.
     pub last_measured_memory_: usize,
     pub last_measured_at_: TimeTicks,
     pub heartbeat_task_started_: bool,
@@ -231,7 +232,7 @@ impl MemoryBalancer_SmoothedBytesAndDuration {
         (*this).duration_ = (*this).duration_ * decay_rate + duration * (1.0 - decay_rate);
     }
 
-    // Return memory (in bytes) over time (in millis).
+    /// Return memory (in bytes) over time (in millis).
     #[inline]
     pub unsafe fn rate(self) -> f64 { self.bytes_ / self.duration_ }
 }

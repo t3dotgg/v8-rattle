@@ -160,7 +160,6 @@ impl SourcePositionTest {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).enable_lazy_source_positions, false);
     }
 
-    // static
     pub unsafe fn MakeScript(
         ret: *mut string,
         function_body: *const i8,

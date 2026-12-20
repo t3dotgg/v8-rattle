@@ -25,8 +25,8 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapP
 use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
 
 impl common_policy_traits<NodeHashMapPolicy_5927> {
-    // PRECONDITION: `slot` is UNINITIALIZED
-    // POSTCONDITION: `slot` is INITIALIZED
+    /// PRECONDITION: `slot` is UNINITIALIZED
+    /// POSTCONDITION: `slot` is INITIALIZED
     #[inline]
     pub unsafe fn construct_436f(
         alloc_: *mut allocator<pair_61bd>,
@@ -38,9 +38,9 @@ impl common_policy_traits<NodeHashMapPolicy_5927> {
         node_slot_policy::<*mut pair_61bd, NodeHashMapPolicy_5927>::construct_8c98(alloc_, slot, args, args_4, args_5);
     }
 
-    // PRECONDITION: `slot` is INITIALIZED
-    // POSTCONDITION: `slot` is UNINITIALIZED
-    // Returns std::true_type in case destroy is trivial.
+    /// PRECONDITION: `slot` is INITIALIZED
+    /// POSTCONDITION: `slot` is UNINITIALIZED
+    /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_46b2(alloc_: *mut allocator<pair_61bd>, slot: *mut *mut pair_61bd) {
         node_slot_policy::<*mut pair_61bd, NodeHashMapPolicy_5927>::destroy_8e81(alloc_, slot);

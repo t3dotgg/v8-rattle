@@ -14,21 +14,21 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/cordz_handle.h
 
-// This base class allows multiple types of object (CordzInfo and
-// CordzSampleToken) to exist simultaneously on the delete queue (pointed to by
-// global_dq_tail and traversed using dq_prev_ and dq_next_). The
-// delete queue guarantees that once a profiler creates a CordzSampleToken and
-// has gained visibility into a CordzInfo object, that CordzInfo object will not
-// be deleted prematurely. This allows the profiler to inspect all CordzInfo
-// objects that are alive without needing to hold a global lock.
+/// This base class allows multiple types of object (CordzInfo and
+/// CordzSampleToken) to exist simultaneously on the delete queue (pointed to by
+/// global_dq_tail and traversed using dq_prev_ and dq_next_). The
+/// delete queue guarantees that once a profiler creates a CordzSampleToken and
+/// has gained visibility into a CordzInfo object, that CordzInfo object will not
+/// be deleted prematurely. This allows the profiler to inspect all CordzInfo
+/// objects that are alive without needing to hold a global lock.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzHandle {
     pub vptr: *const rt::Table,
     pub is_snapshot_: bool,
-    // dq_prev_ and dq_next_ require the global queue mutex to be held.
-    // Unfortunately we can't use thread annotations such that the thread safety
-    // analysis understands that queue_ and global_queue_ are one and the same.
+    /// dq_prev_ and dq_next_ require the global queue mutex to be held.
+    /// Unfortunately we can't use thread annotations such that the thread safety
+    /// analysis understands that queue_ and global_queue_ are one and the same.
     pub dq_prev_: *mut CordzHandle,
     pub dq_next_: *mut CordzHandle,
 }

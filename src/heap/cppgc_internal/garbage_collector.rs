@@ -9,8 +9,8 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 
-// GC interface that allows abstraction over the actual GC invocation. This is
-// needed to mock/fake GC for testing.
+/// GC interface that allows abstraction over the actual GC invocation. This is
+/// needed to mock/fake GC for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GarbageCollector_vtable {

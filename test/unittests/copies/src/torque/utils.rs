@@ -43,7 +43,7 @@ impl Stack<i32> {
     #[inline]
     pub unsafe fn new_vector_i32(v: *mut vector_i32) -> Self { Self { elements_: vector_i32::__Cr_new_T_8c437(v) } }
 
-    // Delete the slots in {range}, moving higher slots to fill the gap.
+    /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
     pub unsafe fn torque_DeleteRange_StackRange_9f988(this: *mut Self, range: StackRange) {
         if range.Size() == 0 {

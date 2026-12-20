@@ -23,12 +23,12 @@ use crate::src::libplatform::tracing::trace_buffer::TraceBufferRingBuffer;
 
 pub const kMaxCategoryGroups: usize = 200;
 
-// Parallel arrays g_category_groups and g_category_group_enabled are separate
-// so that a pointer to a member of g_category_group_enabled can be easily
-// converted to an index into g_category_groups. This allows macros to deal
-// only with char enabled pointers from g_category_group_enabled, and we can
-// convert internally to determine the category name from the char enabled
-// pointer.
+/// Parallel arrays g_category_groups and g_category_group_enabled are separate
+/// so that a pointer to a member of g_category_group_enabled can be easily
+/// converted to an index into g_category_groups. This allows macros to deal
+/// only with char enabled pointers from g_category_group_enabled, and we can
+/// convert internally to determine the category name from the char enabled
+/// pointer.
 pub static g_category_groups: rt::Global<[*const i8; kMaxCategoryGroups]> = rt::Global::new(rt::filled(
     [
         c"toplevel".as_ptr(),
@@ -38,14 +38,14 @@ pub static g_category_groups: rt::Global<[*const i8; kMaxCategoryGroups]> = rt::
     std::ptr::null::<i8>(),
 ));
 
-// The enabled flag is char instead of bool so that the API can be used from C.
+/// The enabled flag is char instead of bool so that the API can be used from C.
 pub static g_category_group_enabled: rt::Global<[u8; kMaxCategoryGroups]> = rt::Global::zeroed();
 
-// Metadata category not used in V8.
-// const int g_category_metadata = 2;
+/// Metadata category not used in V8.
+/// const int g_category_metadata = 2;
 pub const g_num_builtin_categories: i32 = 3;
 
-// Skip default categories.
+/// Skip default categories.
 pub static g_category_index: rt::Global<isize> = rt::Global::new(g_num_builtin_categories as isize);
 
 impl TracingController {
@@ -87,6 +87,7 @@ impl TracingController {
         );
     }
 
+    /// Takes ownership of |trace_buffer|.
     pub unsafe fn Initialize(this: *mut Self, trace_buffer: *mut TraceBuffer) {
         unique_ptr_TraceBuffer::reset_TraceBuffer_ptr(&raw mut (*this).trace_buffer_, trace_buffer);
     }
@@ -204,6 +205,7 @@ impl TracingController {
         // category_group_enabled in g_category_group_enabled array.
         let category_begin = g_category_group_enabled.p() as *mut u8 as usize;
         let category_ptr = category_group_enabled as usize;
+        // Check for out of bounds category pointers.
         let category_index = category_ptr.wrapping_sub(category_begin);
         *(g_category_groups.p() as *mut *const i8).add(category_index)
     }
@@ -299,7 +301,9 @@ impl TracingController {
         }
     }
 
+    /// v8::TracingController implementation.
     pub unsafe fn GetCategoryGroupEnabled(this: *mut Self, category_group: *const i8) -> *const u8 {
+        // Check that category group does not contain double quote
         // The g_category_groups is append only, avoid using a lock for the fast path.
         let mut category_index = Acquire_Load_isize(g_category_index.p()) as usize;
         // Search for pre-existing category group.
@@ -317,6 +321,8 @@ impl TracingController {
                 return (g_category_group_enabled.p() as *mut u8).add(i);
             }
         }
+        // Create a new category group.
+        // Check that there is a slot for the new category_group.
         let category_group_enabled: *mut u8;
         if category_index < kMaxCategoryGroups {
             // Don't hold on to the category_group pointer, so that we can create

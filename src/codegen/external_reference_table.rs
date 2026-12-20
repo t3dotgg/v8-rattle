@@ -23,8 +23,8 @@ use crate::src::ic::stub_cache::StubCache;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
-// static
-// clang-format off
+/// static
+/// clang-format off
 pub static ExternalReferenceTable_other_names_: rt::Const<
     [*const i8; (ExternalReferenceTable::kSize - crate::builtin_definitions::CPP_COUNT) as usize],
 > = rt::Const::new([
@@ -1199,7 +1199,8 @@ pub static ExternalReferenceTable_other_names_: rt::Const<
 ]);
 
 impl ExternalReferenceTable {
-    // static
+    // clang-format on
+
     pub unsafe fn name(i: u32) -> *const i8 {
         let kFirstBuiltin = (Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent) as u32;
         if i < kFirstBuiltin {
@@ -1227,6 +1228,7 @@ impl ExternalReferenceTable {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Step 1.
     pub unsafe fn InitIsolateIndependent(
         this: *mut Self,
         shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
@@ -1238,6 +1240,7 @@ impl ExternalReferenceTable {
         (*this).is_initialized_ = Self::kInitializedIsolateIndependent;
     }
 
+    /// Step 2.
     pub unsafe fn Init(this: *mut Self, isolate: *mut Isolate) {
         let mut index = Self::kSizeIsolateIndependent;
         Self::AddIsolateDependentReferences(this, isolate, &raw mut index);
@@ -1251,7 +1254,6 @@ impl ExternalReferenceTable {
 
     pub unsafe fn ResolveSymbol(address: *mut rt::c_void) -> *const i8 { c"<unresolved>".as_ptr() }
 
-    // static
     pub unsafe fn InitializeOncePerIsolateGroup(shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
         let mut index: i32 = 0;
         // kNullAddress is preserved through serialization/deserialization.
@@ -1264,7 +1266,6 @@ impl ExternalReferenceTable {
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent == index");
     }
 
-    // static
     pub unsafe fn NameOfIsolateIndependentAddress(
         address: usize,
         shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
@@ -1283,7 +1284,6 @@ impl ExternalReferenceTable {
         *(&raw mut (*this).ref_addr_ as *mut usize).offset(v_1 as isize) = address;
     }
 
-    // static
     pub unsafe fn AddIsolateIndependent(
         address: usize,
         index: *mut i32,
@@ -1294,7 +1294,6 @@ impl ExternalReferenceTable {
         *shared_external_references.__Cr_op_index_usize_const_83f89(v_1 as usize) = address;
     }
 
-    // static
     pub unsafe fn AddIsolateIndependentReferences(
         index: *mut i32,
         shared_external_references: __Cr_span_af3c9<usize, *mut usize>,
@@ -2874,7 +2873,6 @@ impl ExternalReferenceTable {
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent == *index");
     }
 
-    // static
     pub unsafe fn AddBuiltins(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount + Self::kExternalReferenceCountIsolateIndependent,
@@ -2912,7 +2910,6 @@ impl ExternalReferenceTable {
         );
     }
 
-    // static
     pub unsafe fn AddRuntimeFunctions(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
@@ -3684,7 +3681,6 @@ impl ExternalReferenceTable {
         rt::check!(_cmp, V8_Fatal, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
     }
 
-    // static
     pub unsafe fn AddAccessors(index: *mut i32, shared_external_references: __Cr_span_af3c9<usize, *mut usize>) {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             Self::kSpecialReferenceCount
@@ -3823,24 +3819,24 @@ impl ExternalReferenceTable {
     }
 }
 
-// ExternalReferenceTable is a helper class that defines the relationship
-// between external references and their encodings. It is used to build
-// hashmaps in ExternalReferenceEncoder and ExternalReferenceDecoder.
+/// ExternalReferenceTable is a helper class that defines the relationship
+/// between external references and their encodings. It is used to build
+/// hashmaps in ExternalReferenceEncoder and ExternalReferenceDecoder.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceTable {
     pub ref_addr_: [usize; ExternalReferenceTable::kSize as usize],
     pub is_initialized_: ExternalReferenceTable_InitializationState,
-    // Redirect disabled stats counters to this field. This is done to make sure
-    // we can have a snapshot that includes native counters even when the embedder
-    // isn't collecting them.
-    // This field is uint32_t since the MacroAssembler and CodeStubAssembler
-    // accesses this field as a uint32_t.
+    /// Redirect disabled stats counters to this field. This is done to make sure
+    /// we can have a snapshot that includes native counters even when the embedder
+    /// isn't collecting them.
+    /// This field is uint32_t since the MacroAssembler and CodeStubAssembler
+    /// accesses this field as a uint32_t.
     pub dummy_stats_counter_: u32,
 }
 
 impl ExternalReferenceTable {
-    // For the nullptr ref, see the constructor.
+    /// For the nullptr ref, see the constructor.
     pub const kSpecialReferenceCount: i32 = 1;
 
     pub const kExternalReferenceCountIsolateIndependent: i32 =
@@ -3848,6 +3844,7 @@ impl ExternalReferenceTable {
 
     pub const kExternalReferenceCountIsolateDependent: i32 = ExternalReference::kExternalReferenceCountIsolateDependent;
 
+    /// Don't count dupe kInline... functions.
     pub const kRuntimeReferenceCount: i32 = Runtime::kNumFunctions - Runtime::kNumInlineFunctions;
 
     pub const kIsolateFieldReferenceCount: i32 = kNumIsolateFieldIds as i32;
@@ -3857,7 +3854,8 @@ impl ExternalReferenceTable {
         + Accessors::kAccessorSetterCount
         + Accessors::kAccessorCallbackCount;
 
-    // The number of stub cache external references, see AddStubCache.
+    /// The number of stub cache external references, see AddStubCache.
+    /// 4 stub caches
     pub const kStubCacheReferenceCount: i32 = 6 * 4;
 
     pub const kStatsCountersReferenceCount: i32 = 8;

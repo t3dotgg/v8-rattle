@@ -226,13 +226,13 @@ pub unsafe fn TraceMerge(node: *mut ValueNode, lhs: *mut NodeInfo, rhs: *const N
     );
 }
 
-// Destructively merges the right map into the left map, such that the left
-// map is mutated to become the result. Values that are in both maps are
-// passed to `merge` to be merged with each other -- the LHS here is expected
-// to be mutated. Entries only in the left map are passed to `keep_lhs_only`,
-// which may also mutate the value and decides whether the entry survives;
-// entries only in the right map are dropped. Both functors see keys in
-// ascending order.
+/// Destructively merges the right map into the left map, such that the left
+/// map is mutated to become the result. Values that are in both maps are
+/// passed to `merge` to be merged with each other -- the LHS here is expected
+/// to be mutated. Entries only in the left map are passed to `keep_lhs_only`,
+/// which may also mutate the value and decides whether the entry survives;
+/// entries only in the right map are dropped. Both functors see keys in
+/// ascending order.
 pub unsafe fn DestructivelyMerge_e25d(
     lhs_map: *mut KnaMap_58f6,
     rhs_map: *const KnaMap_58f6,
@@ -361,10 +361,10 @@ pub unsafe fn DestructivelyMerge_ValueNode_ptr_8217(
     );
 }
 
-// Destructively intersects the right map into the left map, such that the
-// left map is mutated to become the result of the intersection. Values that
-// are in both maps are passed to the merging function to be merged with each
-// other -- again, the LHS here is expected to be mutated.
+/// Destructively intersects the right map into the left map, such that the
+/// left map is mutated to become the result of the intersection. Values that
+/// are in both maps are passed to the merging function to be merged with each
+/// other -- again, the LHS here is expected to be mutated.
 pub unsafe fn DestructivelyIntersect_c5de(
     lhs_map: *mut KnaMap_58f6,
     rhs_map: *const KnaMap_58f6,
@@ -445,9 +445,11 @@ pub unsafe fn DestructivelyIntersect_ValueNode_ptr_a57b(
     DestructivelyMerge_ValueNode_ptr_8217(lhs_map, rhs_map, func, &mut rt::zeroed!(NeverKeepLhsOnly));
 }
 
-// Membership queries against a sorted ZoneSet, advanced in lock step with a
-// caller iterating its own sorted container: between Resets, keys must be
-// queried in ascending order.
+// LINT.IfChange(LoopInvariantFacts)
+
+/// Membership queries against a sorted ZoneSet, advanced in lock step with a
+/// caller iterating its own sorted container: between Resets, keys must be
+/// queried in ascending order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IgnoreListCursor<Key> {
@@ -557,9 +559,9 @@ impl IgnoreListCursor<*mut ValueNode> {
     }
 }
 
-// Decides whether a cached property fact provably survives a loop whose
-// writes are summarized by `loop_effects`. StartKey must be called with
-// ascending keys, and ObjectInvariant with ascending objects per key.
+/// Decides whether a cached property fact provably survives a loop whose
+/// writes are summarized by `loop_effects`. StartKey must be called with
+/// ascending keys, and ObjectInvariant with ascending objects per key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopInvariantPropertyFilter {
@@ -618,9 +620,11 @@ impl LoopInvariantPropertyFilter {
     }
 }
 
-// Takes two ordered maps and ensures that every element in `as` is
-//  * also present in `bs` and
-//  * `Compare(a, b)` holds for each value.
+// LINT.ThenChange(:IsCompatibleWithLoopHeader)
+
+/// Takes two ordered maps and ensures that every element in `as` is
+///  * also present in `bs` and
+///  * `Compare(a, b)` holds for each value.
 pub unsafe fn AspectIncludes_1b66(
     as_: *const maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
     bs: *const maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
@@ -657,8 +661,8 @@ pub unsafe fn AspectIncludes_fd87(
     KnaMap_ValueNode_ptr_ValueNode_ptr::Includes_fn_mutrtcvoid(as_, bs, Compare, std::ptr::null_mut::<rt::c_void>())
 }
 
-// Same as above but allows `as` to contain empty collections as values, which
-// do not need to be present in `bs`.
+/// Same as above but allows `as` to contain empty collections as values, which
+/// do not need to be present in `bs`.
 pub unsafe fn MaybeEmptyAspectIncludes_4200(
     as_: *const KnaMap_PropertyKey_959f,
     bs: *const KnaMap_PropertyKey_959f,
@@ -734,7 +738,6 @@ pub unsafe fn SameValue(before: *mut ValueNode, after: *mut ValueNode) -> bool {
 }
 
 impl NodeInfo {
-    // static
     pub unsafe fn TraceSetPossibleMaps(
         known_node_aspects: *const KnownNodeAspects,
         node_info: *const Self,
@@ -762,11 +765,11 @@ impl NodeInfo {
 }
 
 impl KnownNodeAspects {
-    // Note: `KnaMap::CanSkipSharedRange` skips shared roots and leaves during
-    // `DestructivelyIntersect` based on the survival and side-effect invariants of
-    // the merge callbacks below; keep `CanSkipSharedRange` in sync if these
-    // callbacks change.
-    // LINT.IfChange(KnaMergeSkipShared)
+    /// Note: `KnaMap::CanSkipSharedRange` skips shared roots and leaves during
+    /// `DestructivelyIntersect` based on the survival and side-effect invariants of
+    /// the merge callbacks below; keep `CanSkipSharedRange` in sync if these
+    /// callbacks change.
+    /// LINT.IfChange(KnaMergeSkipShared)
     pub unsafe fn Merge(this: *mut Self, other: *const Self, mut zone: *mut Zone) {
         let mut side_effects_require_invalidation = false;
         DestructivelyIntersect_ValueNode_ptr_NodeInfo_Lambda(
@@ -879,11 +882,13 @@ impl KnownNodeAspects_Merge_Lambda_289 {
 }
 
 impl KnownNodeAspects {
-    // Loop-header variant of Merge. The forward (LHS) predecessor dominates the
-    // loop body, so its facts hold throughout the loop: keep them instead of
-    // intersecting with the backedge by pointer equality (which drops the
-    // loop-invariant values the peeler cloned), invalidating only what the loop
-    // body can change.
+    // LINT.ThenChange(maglev-kna-map.h:KnaMergeSkipShared)
+
+    /// Loop-header variant of Merge. The forward (LHS) predecessor dominates the
+    /// loop body, so its facts hold throughout the loop: keep them instead of
+    /// intersecting with the backedge by pointer equality (which drops the
+    /// loop-invariant values the peeler cloned), invalidating only what the loop
+    /// body can change.
     pub unsafe fn MergeForLoop(
         this: *mut Self,
         backedge: *const Self,
@@ -1547,6 +1552,11 @@ impl
 }
 
 impl KnownNodeAspects {
+    /// Unwraps identities and single-input phis in the node-valued keys of the
+    /// aspect maps (node_infos_ keys, loaded-property object keys and context-slot
+    /// context keys), rebuilding them and combining node_infos entries whose keys
+    /// collide afterwards. Used at loop headers to normalize the cached backedge
+    /// KNA before merging it into the forward KNA.
     pub unsafe fn UnwrapIdentitiesAndPhisInKeys(this: *mut Self) {
         let mut unwrap = KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470 { _empty: 0 };
         // node_infos_ is keyed by value node.
@@ -1561,6 +1571,7 @@ impl KnownNodeAspects {
         );
         // Values are left as-is (the merge already unwraps identities on value
         // comparison, and available_expressions_ is not remapped at all).
+        // kRemapValues=
         Self::RemapPropertyAndContextNodes_0_Lambda_ref(this, &raw mut unwrap);
     }
 }
@@ -1594,6 +1605,9 @@ impl KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_479 {
 }
 
 impl KnownNodeAspects {
+    /// Rewrites references to replaced loop-header phis (keys and cached values)
+    /// in a peeled loop's saved backedge KNA before the old phis are overwritten
+    /// with identities to the peel-exit-merge phis.
     pub unsafe fn RemapLoopHeaderPhis(
         this: *mut Self,
         replacements: *const ZoneAbslFlatHashMap_Phi_ptr_Phi_ptr_Hash_Eq,
@@ -1604,6 +1618,7 @@ impl KnownNodeAspects {
         let mut remap = KnownNodeAspects_RemapLoopHeaderPhis_Lambda { replacements };
         // MergeForLoop only reads the property and context maps from the saved
         // backedge KNA (not node_infos_ or available_expressions_).
+        // kRemapValues=
         Self::RemapPropertyAndContextNodes_1_Lambda_ref(this, &raw mut remap);
     }
 }
@@ -1647,6 +1662,8 @@ impl KnownNodeAspects_RemapLoopHeaderPhis_Lambda {
 }
 
 impl KnownNodeAspects {
+    /// Removes entries from a saved backedge KNA that reference any node matching
+    /// `should_remove_node` (directly or along `Unwrap()` chains).
     pub unsafe fn RemoveBackedgeNodesIf(this: *mut Self, mut should_remove_node: base_FunctionRef_fn_a95f1) {
         let mut is_wrapper = KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_509 { _empty: 0 };
         let mut should_remove_slow = KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_521 {
@@ -1909,8 +1926,12 @@ impl KnownNodeAspects {
                     known_node_aspects_context_slot_loads_alias::kOnlyLoadsRelativeToConstant,
                 );
             }
-            opcode::kCreateFunctionContext | opcode::kInlinedAllocation => {}
+            opcode::kCreateFunctionContext | opcode::kInlinedAllocation => {
+                // These can be precisely tracked.
+            }
             opcode::kLoadTaggedField => {
+                // Currently, the only way to leak a context via load tagged field is with
+                // JSFunction or JSGeneratorObject.
                 (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
             }
             opcode::kCallRuntime => {
@@ -1923,6 +1944,9 @@ impl KnownNodeAspects {
                 (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
             }
             _ => {
+                // This DCHECK only shows which kind of nodes can be a context, even if
+                // this DCHECK fails, it is always safe to set aliasing context mode to
+                // kAlways.
                 (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kAlways;
             }
         }
@@ -2080,6 +2104,10 @@ impl KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700 {
 }
 
 impl KnownNodeAspects {
+    /// Returns the node info for `object` if its possible maps are known and not
+    /// stale, otherwise nullptr. Cached [Elements] facts survive an elements-kind
+    /// transition only for such objects: stale or unknown maps mean the object
+    /// may alias a transition source, whose elements store can be reallocated.
     pub unsafe fn TryGetInfoWithFreshMaps(this: *const Self, object: *mut ValueNode) -> *const NodeInfo {
         let info = Self::TryGetInfoFor(this, object);
         if info.is_null() || !NodeInfo::possible_maps_are_known(info) || NodeInfo::maps_are_stale(info) {
@@ -2112,6 +2140,10 @@ impl KnownNodeAspects {
         (*this).may_have_aliasing_contexts_ = known_node_aspects_context_slot_loads_alias::kNever;
     }
 
+    /// Loop headers can safely clone the node types, since those won't be
+    /// invalidated in the loop body, and similarly stable maps will have
+    /// dependencies installed. Unstable maps however might be invalidated by
+    /// calls, and we don't know about these until it's too late.
     pub unsafe fn CloneForLoopHeader(
         this: *const Self,
         mut optimistic: bool,
@@ -2120,6 +2152,7 @@ impl KnownNodeAspects {
         KnownNodeAspects_KNAPool::New_db45((*this).pool_, this, &raw mut optimistic, &raw mut loop_effects)
     }
 
+    /// Copy constructor for CloneForLoopHeader.
     pub unsafe fn ctor_KnownNodeAspects_ref_bool_LoopEffects_ptr(
         this: *mut Self,
         other: *const Self,
@@ -2233,6 +2266,8 @@ impl KnownNodeAspects {
                 }
             }
         }
+        // LINT.ThenChange(:IsCompatibleWithLoopHeader)
+
         // To account for the back-jump we must not allow effects to be reshuffled
         // across loop headers.
         // TODO(olivf): Only do this if the loop contains write effects.
@@ -2298,7 +2333,9 @@ impl KnownNodeAspects_ctor_Lambda_call_Lambda {
 }
 
 impl KnownNodeAspects {
-    // LINT.IfChange(IsCompatibleWithLoopHeader)
+    /// If IsCompatibleWithLoopHeader(other) returns true, it means that
+    /// Merge(other) would not remove any information from `this`.
+    /// LINT.IfChange(IsCompatibleWithLoopHeader)
     pub unsafe fn IsCompatibleWithLoopHeader(this: *const Self, loop_header: *const Self) -> bool {
         // Analysis state can change with loads.
         if !maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::empty(&raw const (*loop_header).loaded_context_slots_)
@@ -2330,6 +2367,9 @@ impl KnownNodeAspects {
                 }
                 return false;
             }
+            // In debug builds we do a full comparison to ensure that without an effect
+            // epoch change all unstable properties still hold.
+
             return true;
         }
         if !AspectIncludes_40e9(
@@ -2421,6 +2461,8 @@ impl KnownNodeAspects_IsCompatibleWithLoopHeader_Lambda {
 }
 
 impl KnownNodeAspects {
+    // LINT.ThenChange(:LoopInvariantFacts, :CloneForLoopHeader)
+
     pub unsafe fn ClearAliasedContextSlotsFor(
         ret: *mut SmallZoneVector_tuple_ValueNode_ptr_i32_8,
         this: *mut Self,
@@ -3058,10 +3100,10 @@ pub struct NodeInfo {
     pub type_: NodeType,
     pub any_map_is_unstable_: bool,
     pub maps_are_stale_: bool,
-    // Maps for a node. Sets of maps that only contain stable maps are valid
-    // across side-effecting calls, as long as we install a dependency, otherwise
-    // they are cleared on side-effects.
-    // TODO(v8:7700): Investigate a better data structure to use than ZoneMap.
+    /// Maps for a node. Sets of maps that only contain stable maps are valid
+    /// across side-effecting calls, as long as we install a dependency, otherwise
+    /// they are cleared on side-effects.
+    /// TODO(v8:7700): Investigate a better data structure to use than ZoneMap.
     pub possible_maps_are_known_: bool,
     pub possible_maps_: ZoneCompactSet<MapRef>,
     pub alternative_: NodeInfo_AlternativeNodes,
@@ -3097,13 +3139,13 @@ impl NodeInfo {
     }
 }
 
-// Optional alternative nodes with the equivalent value but a different
-// representation.
+/// Optional alternative nodes with the equivalent value but a different
+/// representation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeInfo_AlternativeNodes {
-    // TODO(leszeks): At least one of these is redundant for every node,
-    // consider a more compressed form or even linked list.
+    /// TODO(leszeks): At least one of these is redundant for every node,
+    /// consider a more compressed form or even linked list.
     pub store_: __Cr_array_b7f31<*mut ValueNode, 6>,
 }
 
@@ -3345,8 +3387,8 @@ impl NodeInfo_AlternativeNodes {
         }
     }
 
-    // Fills in alternatives we don't have from `other`. Only valid when both
-    // alternative sets describe the same underlying value.
+    /// Fills in alternatives we don't have from `other`. Only valid when both
+    /// alternative sets describe the same underlying value.
     #[inline]
     pub unsafe fn FillMissingFrom(this: *mut Self, other: *const Self) {
         for i in 0..Self::kNumberOfAlternatives as usize {
@@ -3377,8 +3419,8 @@ impl NodeInfo {
     #[inline]
     pub unsafe fn is_smi(this: *const Self) -> bool { NodeTypeIsSmi((*this).type_, node_type_is_variant::kAllowNone) }
 
-    // Mutate this node info by merging in another node info, with the result
-    // being a node info that is the subset of information valid in both inputs.
+    /// Mutate this node info by merging in another node info, with the result
+    /// being a node info that is the subset of information valid in both inputs.
     #[inline]
     pub unsafe fn MergeWith(
         this: *mut Self,
@@ -3422,10 +3464,10 @@ impl NodeInfo {
         }
     }
 
-    // Combines info from `other`, which (after key-normalization) describes the
-    // same underlying value as `this`. Every fact in either entry is valid, so we
-    // keep the most precise type and the union of conversion alternatives.
-    // TODO(victorgomes): also union possible_maps_ on collision (needs a zone).
+    /// Combines info from `other`, which (after key-normalization) describes the
+    /// same underlying value as `this`. Every fact in either entry is valid, so we
+    /// keep the most precise type and the union of conversion alternatives.
+    /// TODO(victorgomes): also union possible_maps_ on collision (needs a zone).
     #[inline]
     pub unsafe fn CombineSameValueFrom(this: *mut Self, other: *const Self) {
         Self::IntersectType(this, (*other).type_);
@@ -3486,6 +3528,8 @@ impl NodeInfo {
 
     #[inline]
     pub unsafe fn possible_maps(this: *const Self) -> *const ZoneCompactSet<MapRef> {
+        // If !possible_maps_are_known_ then every map is possible and using the
+        // (probably empty) possible_maps_ set is definitely wrong.
         rt::check!((*this).possible_maps_are_known_, V8_Fatal, c"possible_maps_are_known_");
         &raw const (*this).possible_maps_
     }
@@ -3510,17 +3554,17 @@ impl NodeInfo {
         !IsEmptyNodeType((*this).type_)
     }
 
-    // "Stale" means that 1. we've seen unstable maps, and 2. a side effect may
-    // have occurred in the meantime.
+    /// "Stale" means that 1. we've seen unstable maps, and 2. a side effect may
+    /// have occurred in the meantime.
     #[inline]
     pub unsafe fn MarkFresh(this: *mut Self) { (*this).maps_are_stale_ = false; }
 
     #[inline]
     pub unsafe fn maps_are_stale(this: *const Self) -> bool { (*this).maps_are_stale_ }
 
-    // Objects with "unstable" maps may transition and thus need protection with
-    // map checks. (Objects with "stable" maps invalidate compilation
-    // dependencies when transitioning.)
+    /// Objects with "unstable" maps may transition and thus need protection with
+    /// map checks. (Objects with "stable" maps invalidate compilation
+    /// dependencies when transitioning.)
     #[inline]
     pub unsafe fn any_map_is_unstable(this: *const Self) -> bool { (*this).any_map_is_unstable_ }
 
@@ -3542,23 +3586,23 @@ impl NodeInfo {
 #[derive(Clone, Copy)]
 pub struct KnownNodeAspects {
     pub pool_: *mut KnownNodeAspects_KNAPool,
-    // Valid across side-effecting calls, as long as we install a dependency.
+    /// Valid across side-effecting calls, as long as we install a dependency.
     pub loaded_constant_properties_: KnaMap_PropertyKey_959f,
-    // Flushed after side-effecting calls.
+    /// Flushed after side-effecting calls.
     pub loaded_properties_: KnaMap_PropertyKey_959f,
     pub loaded_tagged_keyed_properties_: KnaMap_58f6,
-    // Unconditionally valid across side-effecting calls.
+    /// Unconditionally valid across side-effecting calls.
     pub loaded_context_constants_: maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
-    // Flushed after side-effecting calls.
+    /// Flushed after side-effecting calls.
     pub loaded_context_slots_: maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
-    // For CSE.
+    /// For CSE.
     pub available_expressions_: KnaMap_u32_AvailableExpression,
-    // This is an optimization. We track whether any NodeInfos require work on
-    // side effects. If not, we don't even iterate over NodeInfos.
+    /// This is an optimization. We track whether any NodeInfos require work on
+    /// side effects. If not, we don't even iterate over NodeInfos.
     pub side_effects_require_invalidation_: bool,
-    // This field indicates if the current state of loaded_context_slots might
-    // contain contexts aliases. If that is the case, then we need to be more
-    // conservative about updating the state on stores.
+    /// This field indicates if the current state of loaded_context_slots might
+    /// contain contexts aliases. If that is the case, then we need to be more
+    /// conservative about updating the state on stores.
     pub may_have_aliasing_contexts_: KnownNodeAspects_ContextSlotLoadsAlias,
     pub effect_epoch_: u32,
     pub node_infos_: KnaMap_ValueNode_ptr_NodeInfo,
@@ -3708,11 +3752,11 @@ impl KnownNodeAspects {
         KnaMap_u32_AvailableExpression::clear(&raw mut (*this).available_expressions_);
     }
 
-    // Returned `NodeInfo*` pointers (from `TryGetInfoFor`,
-    // `TryGetMutableInfoFor`, and `GetOrCreateInfoFor`) point directly into
-    // `node_infos_` storage and are invalidated by any subsequent insertion,
-    // erasure, merge, or `Clone()` on this `KnownNodeAspects` (including emitted
-    // IR nodes that trigger `MarkPossibleSideEffect`).
+    /// Returned `NodeInfo*` pointers (from `TryGetInfoFor`,
+    /// `TryGetMutableInfoFor`, and `GetOrCreateInfoFor`) point directly into
+    /// `node_infos_` storage and are invalidated by any subsequent insertion,
+    /// erasure, merge, or `Clone()` on this `KnownNodeAspects` (including emitted
+    /// IR nodes that trigger `MarkPossibleSideEffect`).
     #[inline]
     pub unsafe fn TryGetInfoFor(this: *const Self, node: *mut ValueNode) -> *const NodeInfo {
         let mut info_it = Self::FindInfo_const(this, node);
@@ -3731,7 +3775,7 @@ impl KnownNodeAspects {
         &raw mut (*info_it.op_arrow()).second
     }
 
-    // Slow linear lookup, for debug code only.
+    /// Slow linear lookup, for debug code only.
     #[inline]
     pub unsafe fn FindNode(this: *const Self, info: *const NodeInfo) -> *mut ValueNode {
         let mut begin_1 = KnaMap_ValueNode_ptr_NodeInfo::begin(&raw const (*this).node_infos_);
@@ -3746,8 +3790,8 @@ impl KnownNodeAspects {
         std::ptr::null_mut::<ValueNode>()
     }
 
-    // Note: the returned `NodeInfo*` is invalidated by subsequent insertions,
-    // erasures, merges, or `Clone()` on `KnownNodeAspects`.
+    /// Note: the returned `NodeInfo*` is invalidated by subsequent insertions,
+    /// erasures, merges, or `Clone()` on `KnownNodeAspects`.
     #[inline]
     pub unsafe fn GetOrCreateInfoFor(
         this: *mut Self,
@@ -3864,8 +3908,8 @@ impl KnownNodeAspects {
         )
     }
 
-    // Side effects can require invalidation e.g. if unstable maps or node types
-    // (which are two different conceps) have been recorded.
+    /// Side effects can require invalidation e.g. if unstable maps or node types
+    /// (which are two different conceps) have been recorded.
     #[inline]
     pub unsafe fn MarkSideEffectsRequireInvalidation(this: *mut Self) {
         (*this).side_effects_require_invalidation_ = true;
@@ -3922,9 +3966,9 @@ impl KnownNodeAspects {
         rt::unreachable()
     }
 
-    // Note: the returned `PropertyObjectMap&` reference is invalidated by
-    // subsequent insertions, erasures, merges, or `Clone()` on the outer
-    // `LoadedPropertyMap`.
+    /// Note: the returned `PropertyObjectMap&` reference is invalidated by
+    /// subsequent insertions, erasures, merges, or `Clone()` on the outer
+    /// `LoadedPropertyMap`.
     #[inline]
     pub unsafe fn GetLoadedPropertiesForKey(
         this: *mut Self,
@@ -3969,8 +4013,8 @@ impl KnownNodeAspects {
         false
     }
 
-    // Cache of LoadFixedArrayElement results keyed by (elements, index). Any
-    // write that does not pass PreservesTaggedKeyedProperties clears it.
+    /// Cache of LoadFixedArrayElement results keyed by (elements, index). Any
+    /// write that does not pass PreservesTaggedKeyedProperties clears it.
     #[inline]
     pub unsafe fn TryFindTaggedKeyedProperty(
         this: *const Self,
@@ -11635,7 +11679,7 @@ impl KnownNodeAspects_ContextStoreResult {
 }
 
 impl KnownNodeAspects {
-    // Returns the value in the cache if exists without adding a new cache entry.
+    /// Returns the value in the cache if exists without adding a new cache entry.
     #[inline]
     pub unsafe fn TryGetContextCachedValue(
         this: *mut Self,
@@ -11671,9 +11715,9 @@ impl KnownNodeAspects {
         value
     }
 
-    // Returns a reference to the cached value, inserting a default entry if not
-    // present. The returned `ValueNode*&` reference is invalidated by subsequent
-    // insertions, erasures, merges, or `Clone()` on the context cache map.
+    /// Returns a reference to the cached value, inserting a default entry if not
+    /// present. The returned `ValueNode*&` reference is invalidated by subsequent
+    /// insertions, erasures, merges, or `Clone()` on the context cache map.
     #[inline]
     pub unsafe fn GetContextCachedValue(
         this: *mut Self,
@@ -11701,6 +11745,7 @@ impl KnownNodeAspects {
     #[inline]
     pub unsafe fn BuiltinInvalidatesKNA(builtin: Builtin) -> bool {
         match builtin {
+            // TODO(victorgomes): Add more builtins to the list!
             builtin::CloneFastJSArray => false,
             _ => true,
         }
@@ -11868,9 +11913,9 @@ impl KnownNodeAspects {
     }
 }
 
-// Shared per-compilation pool container for KnownNodeAspects and its KnaMap
-// instances, allowing destroyed or merged KnownNodeAspects to recycle storage
-// across basic blocks.
+/// Shared per-compilation pool container for KnownNodeAspects and its KnaMap
+/// instances, allowing destroyed or merged KnownNodeAspects to recycle storage
+/// across basic blocks.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnownNodeAspects_KNAPool {
@@ -12020,9 +12065,9 @@ impl KnownNodeAspects {
         actual_type
     }
 
-    // (elements, index) -> LoadFixedArrayElement. Flushed by any write that
-    // does not pass PreservesTaggedKeyedProperties. Bounded by
-    // kMaxTaggedKeyedProperties, since the map is copied at every clone.
+    /// (elements, index) -> LoadFixedArrayElement. Flushed by any write that
+    /// does not pass PreservesTaggedKeyedProperties. Bounded by
+    /// kMaxTaggedKeyedProperties, since the map is copied at every clone.
     pub const kMaxTaggedKeyedProperties: usize = 100;
 
     #[inline]
@@ -12047,8 +12092,8 @@ impl KnownNodeAspects {
         (*this).virtual_objects_ = VirtualObjectList::new();
     }
 
-    // Copy constructor is defaulted but private so that we explicitly call the
-    // Clone method.
+    /// Copy constructor is defaulted but private so that we explicitly call the
+    /// Clone method.
     #[inline]
     pub unsafe fn ctor_KnownNodeAspects_ref(this: *mut Self, other: *const Self) {
         (*this).pool_ = (*other).pool_;
@@ -12101,22 +12146,22 @@ impl KnownNodeAspects {
         )
     }
 
-    // GetCanonical is used to ensure that nodes in the same conversion chain (eg,
-    // a `NumberToInt32` flowing into a `Int32ToFloat64` for instance) share the
-    // same NodeInfo. To do so, GetCanonical Unwraps identities and conversions.
-    // There is a subteltly though: GetCanonical doesn't Unwrap through Tagged
-    // nodes, because information about one tagged node at the end of a
-    // conversion/identity-chain doesn't necessarily apply to tagged nodes at the
-    // beginning of the chain. For instance, consider:
-    //
-    //   n1: Param
-    //   n2: NumberToInt32(n1)
-    //   n3: CheckedSmiTagInt32(n2)
-    //
-    // Here, n3 has NodeType::kSmi, but propagating to n1 would be wrong, since n1
-    // could be a smi-ranged HeapNumber.
-    // TODO(496266449): Simply use `Unwrap` once `kTagged` is split into
-    // `kTaggedSigned` and `kTaggedPointer` representations.
+    /// GetCanonical is used to ensure that nodes in the same conversion chain (eg,
+    /// a `NumberToInt32` flowing into a `Int32ToFloat64` for instance) share the
+    /// same NodeInfo. To do so, GetCanonical Unwraps identities and conversions.
+    /// There is a subteltly though: GetCanonical doesn't Unwrap through Tagged
+    /// nodes, because information about one tagged node at the end of a
+    /// conversion/identity-chain doesn't necessarily apply to tagged nodes at the
+    /// beginning of the chain. For instance, consider:
+    ///
+    ///   n1: Param
+    ///   n2: NumberToInt32(n1)
+    ///   n3: CheckedSmiTagInt32(n2)
+    ///
+    /// Here, n3 has NodeType::kSmi, but propagating to n1 would be wrong, since n1
+    /// could be a smi-ranged HeapNumber.
+    /// TODO(496266449): Simply use `Unwrap` once `kTagged` is split into
+    /// `kTaggedSigned` and `kTaggedPointer` representations.
     #[inline]
     pub unsafe fn GetCanonical(mut node: *mut ValueNode) -> *mut ValueNode {
         node = ValueNode::UnwrapIdentitiesAndReturnedValues(node);
@@ -12178,7 +12223,6 @@ impl KnownNodeAspects_Deleter {
 }
 
 impl KnownNodeAspects {
-    // static
     #[inline]
     pub unsafe fn New(
         mut pool: *mut KnownNodeAspects_KNAPool,
@@ -12222,6 +12266,7 @@ impl<MapContainer: Copy> KnownMapsMerger<MapContainer> {
         }
     }
 
+    /// Returns false if the object now has the empty type, true otherwise.
     #[inline]
     pub unsafe fn UpdateKnownNodeAspects(
         this: *mut Self,
@@ -12265,6 +12310,9 @@ impl<MapContainer: Copy> KnownMapsMerger<MapContainer> {
                 }
                 ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
             }
+        } else {
+            // TODO(victorgomes): Add a DCHECK_SLOW that checks if the maps already
+            // exist in the CompilationDependencySet.
         }
         true
     }

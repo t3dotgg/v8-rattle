@@ -12,11 +12,11 @@ impl TickCounter {
     pub unsafe fn DetachLocalHeap(this: *mut Self) { (*this).local_heap_ = std::ptr::null_mut::<LocalHeap>(); }
 }
 
-// This method generates a tick. Also makes the current thread to enter a
-// safepoint iff it was required to do so. The tick is used as a deterministic
-// correlate of time to detect performance or divergence bugs in Turbofan.
-// TickAndMaybeEnterSafepoint() should be called frequently thoughout the
-// compilation.
+/// This method generates a tick. Also makes the current thread to enter a
+/// safepoint iff it was required to do so. The tick is used as a deterministic
+/// correlate of time to detect performance or divergence bugs in Turbofan.
+/// TickAndMaybeEnterSafepoint() should be called frequently thoughout the
+/// compilation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TickCounter {

@@ -20,7 +20,7 @@ use crate::src::base::hashing::{
 use crate::test_::unittests::base::hashing_unittest::{Foo, hash_value};
 
 impl Hasher {
-    // Hash a value {t} and combine its hash into this hasher's hash.
+    /// Hash a value {t} and combine its hash into this hasher's hash.
     #[inline]
     pub unsafe fn Add_f32(this: *mut Self, t: f32) -> *mut Self {
         Self::AddHash(this, hash::<f32> { _empty: 0, _of: std::marker::PhantomData }.call_f32_ref(t))
@@ -276,7 +276,7 @@ impl Hasher {
         Self::AddHash(this, hash::<Foo> { _empty: 0, _of: std::marker::PhantomData }.call_Foo_ref(t))
     }
 
-    // Hash a range of values and combine the hashes into this hasher's hash.
+    /// Hash a range of values and combine the hashes into this hasher's hash.
     #[inline]
     pub unsafe fn AddRange_f64_ptr(this: *mut Self, mut first: *mut f64, last: *mut f64) -> *mut Self {
         // TODO(clemensb): If the iterator returns an integral or POD value smaller
@@ -789,7 +789,7 @@ impl Hasher {
         this
     }
 
-    // Hash multiple values and combine their hashes.
+    /// Hash multiple values and combine their hashes.
     #[inline]
     pub unsafe fn Combine_i32_f64(ts: i32, ts_2: *const f64) -> usize {
         let mut hasher = Self::new();
@@ -1570,9 +1570,9 @@ impl hash<Foo> {
     pub unsafe fn call_Foo_ref(self, v: *const Foo) -> usize { hash_value(v) }
 }
 
-// TODO(clemensb): Depending on the types in this template the compiler might
-// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
-// switch callers to {Hasher::Combine}.
+/// TODO(clemensb): Depending on the types in this template the compiler might
+/// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
+/// switch callers to {Hasher::Combine}.
 #[inline(always)]
 pub unsafe fn hash_combine_i32_f64(vs: i32, vs_2: *const f64) -> usize { Hasher::Combine_i32_f64(vs, vs_2) }
 
@@ -1581,7 +1581,7 @@ pub unsafe fn hash_combine_i32_i32_i32_i32(vs: i32, vs_2: *const i32, vs_3: *con
     Hasher::Combine_i32_i32_i32_i32(vs, vs_2, vs_3, vs_4)
 }
 
-// TODO(clemensb): Switch users to {Hasher{}.AddRange(first, last).hash()}.
+/// TODO(clemensb): Switch users to {Hasher{}.AddRange(first, last).hash()}.
 #[inline(always)]
 pub unsafe fn hash_range_f64_ptr(first: *mut f64, last: *mut f64) -> usize {
     (*Hasher::AddRange_f64_ptr(&mut Hasher::new(), first, last)).hash()

@@ -111,6 +111,14 @@ use crate::src::strings::unicode::Latin1;
 use rt::offset_of;
 
 impl LookupIterator {
+    // Include the non-inl header before the rest of the headers.
+
+    // Include other inline headers *after* including lookup.h, such that e.g. the
+    // definition of LookupIterator is available (and this comment prevents
+    // clang-format from merging that include into the following ones).
+
+    /// {name} is guaranteed to be a property name (and not e.g. "123").
+    /// TODO(leszeks): Port these constructors to use JSAny.
     #[inline]
     pub unsafe fn internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         this: *mut Self,
@@ -256,11 +264,13 @@ impl PropertyKey {
         Self { name_: DirectHandle::<Name>::new(), index_: rt::f64_to_usize(index) }
     }
 
+    /// Shortcut for constructing PropertyKey from an active LookupIterator.
     #[inline]
     pub unsafe fn new_DirectHandle(isolate: *mut Isolate, name: DirectHandle<Name>, index: usize) -> Self {
         Self { name_: name, index_: index }
     }
 
+    /// {name} might be a string representation of an element index.
     #[inline]
     pub unsafe fn ctor_DirectHandle(this: *mut Self, isolate: *mut Isolate, name: DirectHandle<Name>) {
         (*this).name_ = DirectHandle::<Name>::new();
@@ -286,6 +296,7 @@ impl PropertyKey {
         }
     }
 
+    /// {valid_key} is a Name or Number.
     #[inline]
     pub unsafe fn internal_ctor_Isolate_ptr_T_171_d0afd<T: Copy>(
         this: *mut Self,
@@ -355,6 +366,7 @@ impl PropertyKey {
         }
     }
 
+    /// {key} could be anything.
     pub unsafe fn ctor_Object_DirectHandle(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -425,6 +437,7 @@ impl LookupIterator {
     #[inline]
     pub unsafe fn name(this: *const Self) -> DirectHandle<Name> { (*this).name_ }
 
+    /// Same as name() but with relaxed DCHECKs for transition case.
     #[inline]
     pub unsafe fn name_for_transition(this: *const Self) -> DirectHandle<Name> { (*this).name_ }
 
@@ -440,11 +453,15 @@ impl LookupIterator {
         (*this).name_
     }
 
+    /// Helper method for creating a copy of of the iterator.
     #[inline]
     pub unsafe fn GetKey(this: *const Self) -> PropertyKey {
         PropertyKey::new_DirectHandle((*this).isolate_, (*this).name_, (*this).index_)
     }
 
+    /// Returns true if this LookupIterator has an index that counts as an
+    /// element for the given object (up to kMaxArrayIndex for JSArrays,
+    /// any integer for JSTypedArrays).
     #[inline]
     pub unsafe fn IsElement_Tagged_JSReceiver(
         this: *const Self,
@@ -486,6 +503,8 @@ impl LookupIterator {
 
     #[inline]
     pub unsafe fn GetHolder<T: Copy>(this: *const Self) -> DirectHandle<T> {
+        // Holder is not initialized in this state and one should use
+        // lookup_start_object() instead.
         internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, T>((*this).holder_, SourceLocation::CurrentIfDebug())
     }
 
@@ -518,6 +537,7 @@ impl LookupIterator {
         internal_Cast_T_SourceLocation_520_cef79::<JSAny, T>((*this).receiver_, SourceLocation::CurrentIfDebug())
     }
 
+    /// PROPERTY
     #[inline]
     pub unsafe fn ExtendingNonExtensible(this: *mut Self, receiver: DirectHandle<JSReceiver>) -> bool {
         let receiver_map =
@@ -531,11 +551,16 @@ impl LookupIterator {
         {
             return true;
         }
+        // These JSObject types are wrappers around a set of primitive values
+        // and exist only for the purpose of passing the data across V8 Api.
+        // They are not supposed to be ever leaked to user JS code.
         rt::check!(!IsMaybeReadOnlyJSObjectMap(receiver_map), V8_Fatal, c"!IsMaybeReadOnlyJSObjectMap(receiver_map)");
         // Wasm objects have a fixed layout and must never transition their map.
         if IsAnyWasmObjectMap(receiver_map) {
             return true;
         }
+        // Extending non-extensible objects with private fields is currently allowed,
+        // but we're disallowing it soon.
         // Internal private symbols are engine implementation details and can always
         // be added to non-extensible objects.
         if Name::IsPrivateInternal((*this).name_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
@@ -563,18 +588,19 @@ impl LookupIterator {
             Map::GetBackPointer(Self::transition_map(this).op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
         );
         if IsMap(back_pointer) {
-            let a_2 = HeapObject::map(
-                Self::GetStoreTarget::<JSReceiver>(this).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const HeapObject,
+            let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Map_ref(
+                back_pointer,
+                HeapObject::map(
+                    Self::GetStoreTarget::<JSReceiver>(this).op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const HeapObject,
+                ),
             );
-            let _cmp = CmpEQImpl_Tagged_Object_ref_Tagged_Map_ref(back_pointer, a_2);
             rt::check!(_cmp, V8_Fatal, c"back_pointer == GetStoreTarget<JSReceiver>()->map()");
             return true;
         }
         false
     }
 
-    // static
     #[inline]
     pub unsafe fn UpdateProtector_Isolate_ptr(
         isolate: *mut Isolate,
@@ -779,6 +805,8 @@ impl LookupIterator {
                 return;
             }
             if !Self::check_prototype_chain(this) {
+                // This is an attempt to perform an own property lookup on a
+                // non-JSReceiver that doesn't have any properties.
                 (*this).has_property_ = false;
                 (*this).state_ = Self::NOT_FOUND;
                 return;
@@ -825,6 +853,8 @@ impl LookupIterator {
                 return;
             }
             if !Self::check_prototype_chain(this) {
+                // This is an attempt to perform an own property lookup on a
+                // non-JSReceiver that doesn't have any properties.
                 (*this).has_property_ = false;
                 (*this).state_ = Self::NOT_FOUND;
                 return;
@@ -883,6 +913,8 @@ impl LookupIterator {
                 if maybe_holder.base.is_null() {
                     let on_1 = (*this).interceptor_state_;
                     match on_1 {
+                        // We're at the end of the chain, and haven't found anything, so
+                        // non-masking interceptors can be applied.
                         lookup_iterator_interceptor_state::kSkipNonMasking
                         | lookup_iterator_interceptor_state::kSkipNonMaskingOwnProperty => {
                             if on_1 == lookup_iterator_interceptor_state::kSkipNonMasking {
@@ -915,6 +947,9 @@ impl LookupIterator {
                     // In theory we also need to check JSPROXY but since the iterator doesn't
                     // know which question to ask, we assume the lookup succeeds.
                     match (*this).state_ {
+                        // https://webidl.spec.whatwg.org/#dfn-named-property-visibility says a
+                        // second named interceptor on the prototype chain is invisible. This
+                        // only applies to named interceptors, not indexed ones.
                         Self::INTERCEPTOR => break 'next,
                         Self::ACCESS_CHECK => {
                             // If an access check fails, we assume the lookup succeeds.
@@ -956,6 +991,8 @@ impl LookupIterator {
                 if maybe_holder.base.is_null() {
                     let on_1 = (*this).interceptor_state_;
                     match on_1 {
+                        // We're at the end of the chain, and haven't found anything, so
+                        // non-masking interceptors can be applied.
                         lookup_iterator_interceptor_state::kSkipNonMasking
                         | lookup_iterator_interceptor_state::kSkipNonMaskingOwnProperty => {
                             if on_1 == lookup_iterator_interceptor_state::kSkipNonMasking {
@@ -988,6 +1025,9 @@ impl LookupIterator {
                     // In theory we also need to check JSPROXY but since the iterator doesn't
                     // know which question to ask, we assume the lookup succeeds.
                     match (*this).state_ {
+                        // https://webidl.spec.whatwg.org/#dfn-named-property-visibility says a
+                        // second named interceptor on the prototype chain is invisible. This
+                        // only applies to named interceptors, not indexed ones.
                         Self::INTERCEPTOR => {}
                         Self::ACCESS_CHECK => {
                             // If an access check fails, we assume the lookup succeeds.
@@ -1036,6 +1076,8 @@ impl LookupIterator {
         }
     }
 
+    /// Checks index validity in a TypedArray again, but doesn't do the whole
+    /// lookup anew (holder doesn't change).
     pub unsafe fn RecheckTypedArrayBounds(this: *mut Self) {
         if !Self::IsElement_Tagged_JSReceiver(this, (*this).holder_.internal_op_deref_const_6bcd5()) {
             // This happens when the index is not an allowed index.
@@ -1068,6 +1110,7 @@ impl LookupIterator {
     }
 
     pub unsafe fn GetRootForNonJSReceiver(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+        // Own property lookup case is handled before calling this method.
         let root = Map::prototype(
             Object::GetPrototypeChainRootMap(
                 (*this).lookup_start_object_.internal_op_deref_const_8c205().base,
@@ -1111,7 +1154,9 @@ impl LookupIterator {
         )
     }
 
+    /// ACCESS_CHECK
     pub unsafe fn HasAccess(this: *const Self) -> bool {
+        // TRANSITION is true when being called from DefineNamedOwnIC.
         Isolate::MayAccess(
             (*this).isolate_,
             DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_)),
@@ -1139,7 +1184,6 @@ impl LookupIterator {
         );
     }
 
-    // static
     pub unsafe fn InternalUpdateProtector(
         isolate: *mut Isolate,
         receiver_generic: DirectHandle<JSAny>,
@@ -1437,6 +1481,8 @@ impl LookupIterator {
             c"AllowJSObjectModification::IsAllowed(isolate_)"
         );
         let holder = Self::GetHolder::<JSReceiver>(this);
+        // We are not interested in tracking constness of a JSProxy's direct
+        // properties.
         if IsJSProxy_Tagged_HeapObject(holder.internal_op_deref_const_6bcd5().base) {
             return;
         }
@@ -1511,6 +1557,7 @@ impl LookupIterator {
         );
         let mut new_map = Map::Update((*this).isolate_, DirectHandle::<Map>::internal_new_T_674_f08ef(old_map));
         if !Map::is_dictionary_map(new_map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            // fast -> fast
             new_map = Map::PrepareForDataProperty(
                 Self::isolate(this),
                 new_map,
@@ -1530,8 +1577,13 @@ impl LookupIterator {
                 return;
             }
         }
+        // We should only get here if the new_map is different from the old map,
+        // otherwise we would have fallen through to the is_identical_to check above.
         JSObject::MigrateToMap((*this).isolate_, holder_obj, new_map, 0);
         Self::ReloadPropertyInformation_0(this);
+        // If we transitioned from fast to slow and the property changed from kConst
+        // to kMutable, then this change in the constness is indicated by neither the
+        // old or the new map. We need to update the constness ourselves.
     }
 
     pub unsafe fn ReconfigureDataProperty(
@@ -1683,9 +1735,9 @@ impl LookupIterator {
         Self::WriteDataValue(this, value, true);
     }
 
-    // Can only be called when the receiver is a JSObject, or when the name is a
-    // private field, otherwise JSProxy has to be handled via a trap.
-    // Adding properties to primitive values is not observable.
+    /// Can only be called when the receiver is a JSObject, or when the name is a
+    /// private field, otherwise JSProxy has to be handled via a trap.
+    /// Adding properties to primitive values is not observable.
     pub unsafe fn PrepareTransitionToDataProperty(
         this: *mut Self,
         receiver: DirectHandle_Union_JSObject_JSProxy,
@@ -2025,6 +2077,8 @@ impl LookupIterator {
                     (*this).holder_.internal_op_deref_const_6bcd5(),
                 );
             }
+            // The case of IsFound() && number_.is_not_found() can occur for
+            // interceptors.
             let new_map = Map::TransitionToAccessorProperty(
                 (*this).isolate_,
                 old_map,
@@ -2182,6 +2236,8 @@ impl LookupIterator {
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
+    /// Returns holder object suitable for Api callbacks - in case the holder is
+    /// JSGlobalObject returns respective JSGlobalProxy.
     pub unsafe fn GetHolderForApi(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
         GetHolderForApi(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
             (*this).holder_.internal_op_deref_const_6bcd5(),
@@ -2403,6 +2459,7 @@ impl LookupIterator {
                 (*this).lookup_start_object_,
                 SourceLocation::CurrentIfDebug(),
             );
+            // The state guarantees that it's an access within bounds.
             return Handle::<Object>::new_T_172::<String_>(
                 FactoryBase::<Factory>::internal_LookupSingleCharacterStringFromCode_u16_1a98a(
                     Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
@@ -2416,6 +2473,7 @@ impl LookupIterator {
                 ),
             );
         }
+        // The state guarantees that it's a lookup of "length" property.
         let length = String_::length(
             internal_Cast_T_SourceLocation_520_7b03b::<JSAny, String_>(
                 (*this).lookup_start_object_.internal_op_deref_const_8c205(),
@@ -2434,6 +2492,8 @@ impl LookupIterator {
     }
 
     pub unsafe fn WriteDataValue(this: *mut Self, value: DirectHandle<Object>, initializing_store: bool) {
+        // WriteDataValueToWasmObject() must be used instead for writing to
+        // WasmObjects.
         let holder = Self::GetHolder::<JSReceiver>(this);
         if Self::IsElement_Tagged_JSReceiver(this, holder.internal_op_deref_const_6bcd5()) {
             let object = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSObject>(
@@ -2449,6 +2509,8 @@ impl LookupIterator {
             );
         } else if JSReceiver::HasFastProperties(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             if (*this).property_details_.location() == property_location::kField {
+                // Check that in case of PropertyConstness::kConst field the existing
+                // value is equal to |value| or uninitialized.
                 JSObject::WriteToField(
                     internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
                         holder.internal_op_deref_const_6bcd5(),
@@ -2461,6 +2523,7 @@ impl LookupIterator {
                 );
             }
         } else if !IsJSGlobalObject_Tagged_HeapObject(holder.internal_op_deref_const_6bcd5().base) {
+            // Check similar to fast mode case above.
             let dictionary =
                 JSReceiver::property_dictionary(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
@@ -2580,6 +2643,8 @@ pub unsafe fn HasInterceptor_0(map: internal_Tagged_c3d49<Map, Tagged_HeapObject
 
 pub unsafe fn HasInterceptor_1(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, index: usize) -> bool {
     if index > JSObject::kMaxElementIndex as usize {
+        // There is currently no way to install interceptors on an object with
+        // typed array elements.
         return Map::has_named_interceptor(map.op_arrow());
     }
     Map::has_indexed_interceptor(map.op_arrow())
@@ -2904,10 +2969,11 @@ impl LookupIterator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // This is a specialization of function LookupInRegularHolder above
-    // which is tailored to test whether an object has an internal marker
-    // property.
-    // static
+    /// Test whether the object has an internal marker property.
+    /// This is a specialization of function LookupInRegularHolder above
+    /// which is tailored to test whether an object has an internal marker
+    /// property.
+    /// static
     pub unsafe fn HasInternalMarkerProperty(
         isolate: *mut Isolate,
         holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
@@ -2953,6 +3019,8 @@ impl LookupIterator {
             ),
         );
         if !access_check_info.base.is_null() {
+            // There is currently no way to create objects with typed array elements
+            // and access checks.
             let interceptor = (if Self::is_js_array_element(this, Self::IsElement(this)) {
                 AccessCheckInfo::indexed_interceptor(access_check_info.op_arrow())
             } else {
@@ -2972,6 +3040,8 @@ impl LookupIterator {
         DirectHandle::<InterceptorInfo>::new()
     }
 
+    /// Lookup a 'cached' private property for an accessor.
+    /// If not found returns false and leaves the LookupIterator unmodified.
     pub unsafe fn TryLookupCachedProperty_DirectHandle_AccessorPair(
         this: *mut Self,
         accessor: DirectHandle<AccessorPair>,
@@ -3046,7 +3116,6 @@ impl LookupIterator {
 }
 
 impl ConcurrentLookupIterator {
-    // static
     pub unsafe fn TryGetOwnCowElement(
         isolate: *mut Isolate,
         array_elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
@@ -3101,7 +3170,6 @@ impl ConcurrentLookupIterator {
         __Cr_optional_15d95::<Tagged_Object>::__Cr_new_T_389_124fd(result)
     }
 
-    // static
     pub unsafe fn TryGetOwnConstantElement(
         result_out: *mut Tagged_Object,
         isolate: *mut Isolate,
@@ -3111,6 +3179,21 @@ impl ConcurrentLookupIterator {
         elements_kind: ElementsKind,
         index: usize,
     ) -> ConcurrentLookupIterator_Result_ {
+        // Own 'constant' elements (PropertyAttributes READ_ONLY|DONT_DELETE) occur in
+        // three main cases:
+        //
+        // 1. Frozen elements: guaranteed constant.
+        // 2. Dictionary elements: may be constant.
+        // 3. String wrapper elements: guaranteed constant.
+
+        // Interesting field reads below:
+        //
+        // - elements.length (immutable on FixedArrays).
+        // - elements[i] (immutable if constant; be careful around dictionaries).
+        // - holder.AsJSPrimitiveWrapper.value.AsString.length (immutable).
+        // - holder.AsJSPrimitiveWrapper.value.AsString[i] (immutable).
+        // - roots.single_character_string(charcode).
+
         if IsFrozenElementsKind(elements_kind) {
             if !IsFixedArray_Tagged_HeapObject(elements.base) {
                 return Self::kGaveUp;
@@ -3148,6 +3231,9 @@ impl ConcurrentLookupIterator {
             // elements case isn't very important for callers of this function.
             Self::kGaveUp
         } else if IsStringWrapperElementsKind(elements_kind) {
+            // In this case we don't care about the actual `elements`. All in-bounds
+            // reads are redirected to the wrapped String.
+
             let js_value = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSPrimitiveWrapper>(
                 holder,
                 SourceLocation::CurrentIfDebug(),
@@ -3168,7 +3254,6 @@ impl ConcurrentLookupIterator {
         }
     }
 
-    // static
     pub unsafe fn TryGetOwnChar(
         result_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         isolate: *mut Isolate,
@@ -3205,7 +3290,6 @@ impl ConcurrentLookupIterator {
         Self::kPresent
     }
 
-    // static
     pub unsafe fn TryGetPropertyCell(
         isolate: *mut Isolate,
         local_isolate: *mut LocalIsolate,
@@ -3302,8 +3386,8 @@ impl PropertyKey {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LookupIterator {
-    // If configuration_ becomes mutable, update
-    // HolderIsReceiverOrHiddenPrototype.
+    /// If configuration_ becomes mutable, update
+    /// HolderIsReceiverOrHiddenPrototype.
     pub configuration_: LookupIterator_Configuration,
     pub state_: LookupIterator_State,
     pub has_property_: bool,
@@ -3321,8 +3405,10 @@ pub struct LookupIterator {
 
 pub type LookupIterator_Configuration = u32;
 impl LookupIterator {
+    /// Configuration bits.
     pub const kInterceptor: LookupIterator_Configuration = 1 << 0;
     pub const kPrototypeChain: LookupIterator_Configuration = 1 << 1;
+    /// Convenience combinations of bits.
     pub const OWN_SKIP_INTERCEPTOR: LookupIterator_Configuration = 0;
     pub const OWN: LookupIterator_Configuration = LookupIterator::kInterceptor;
     pub const PROTOTYPE_CHAIN_SKIP_INTERCEPTOR: LookupIterator_Configuration = LookupIterator::kPrototypeChain;
@@ -3333,17 +3419,50 @@ impl LookupIterator {
 
 pub type LookupIterator_State = u32;
 impl LookupIterator {
+    /// The property was not found by the iterator (this is a terminal state,
+    /// iteration should not continue after hitting a not-found state).
     pub const NOT_FOUND: LookupIterator_State = 0;
+    /// This is an initial state of a lookup starting from primitive String.
+    /// This case requires special handling since String is not a JSReceiver
+    /// and we don't want to create a wrapper object just for this case.
     pub const STRING_LOOKUP_START_OBJECT: LookupIterator_State = 1;
+    /// Typed arrays have special handling for "canonical numeric index string"
+    /// (https://tc39.es/ecma262/#sec-canonicalnumericindexstring), where not
+    /// finding such an index (either because of OOB, or because it's not a valid
+    /// integer index) immediately returns undefined, without walking the
+    /// prototype (https://tc39.es/ecma262/#sec-typedarray-get).
     pub const TYPED_ARRAY_INDEX_NOT_FOUND: LookupIterator_State = 2;
+    /// The next lookup requires an access check -- we can continue iteration on
+    /// a successful check, otherwise we should abort.
     pub const ACCESS_CHECK: LookupIterator_State = 3;
+    /// Interceptors are API-level hooks for optionally handling a lookup in
+    /// embedder code -- if their handling returns false, then we should continue
+    /// the iteration, though we should be conscious that an interceptor may have
+    /// side effects despite returning false and might invalidate the lookup
+    /// iterator state.
     pub const INTERCEPTOR: LookupIterator_State = 4;
+    /// Proxies are user-space hooks for handling lookups in JS code.
+    /// https://tc39.es/ecma262/#proxy-exotic-object
     pub const JSPROXY: LookupIterator_State = 5;
+    /// Accessors are hooks for property getters/setters -- these can be
+    /// user-space accessors (AccessorPair), or API accessors (AccessorInfo).
     pub const ACCESSOR: LookupIterator_State = 6;
+    /// Data properties are stored as data fields on an object (either properties
+    /// or elements).
     pub const DATA: LookupIterator_State = 7;
+    /// WasmGC objects are opaque in JS, and appear to have no properties.
     pub const WASM_OBJECT: LookupIterator_State = 8;
+    /// The property is being accessed to a deferred module namespace and we need
+    /// to trigger evaluation of this module in some accesses.
     pub const MODULE_NAMESPACE: LookupIterator_State = 9;
+    /// A LookupIterator in the transition state is in the middle of performing
+    /// a data transition (that is, as part of a data property write, updating
+    /// the receiver and its map to allow the write).
+    ///
+    /// This state is not expected to be observed while performing a lookup.
     pub const TRANSITION: LookupIterator_State = 10;
+    /// Set state_ to BEFORE_PROPERTY to ensure that the next lookup will be a
+    /// PROPERTY lookup.
     pub const BEFORE_PROPERTY: LookupIterator_State = LookupIterator::INTERCEPTOR;
 
     #[inline]
@@ -3368,8 +3487,8 @@ impl LookupIterator {
     #[inline]
     pub unsafe fn array_index(this: *const Self) -> u32 { (*this).index_ as u32 }
 
-    // Returns true if this LookupIterator has an index in the range
-    // [0, size_t::max).
+    /// Returns true if this LookupIterator has an index in the range
+    /// [0, size_t::max).
     #[inline]
     pub unsafe fn IsElement(this: *const Self) -> bool { (*this).index_ != Self::kInvalidIndex }
 
@@ -3479,28 +3598,31 @@ impl LookupIterator {
     pub unsafe fn check_interceptor(this: *const Self) -> bool { ((*this).configuration_ & Self::kInterceptor) != 0 }
 }
 
-// Similar to the LookupIterator, but for concurrent accesses from a background
-// thread.
-//
-// Note: This is a work in progress, intended to bundle code related to
-// concurrent lookups here. In its current state, the class is obviously not an
-// 'iterator'. Still, keeping the name for now, with the intent to clarify
-// names and implementation once we've gotten some experience with more
-// involved logic.
-// TODO(jgruber, v8:7790): Consider using a LookupIterator-style interface.
-// TODO(jgruber, v8:7790): Consider merging back into the LookupIterator once
-// functionality and constraints are better known.
+/// Similar to the LookupIterator, but for concurrent accesses from a background
+/// thread.
+///
+/// Note: This is a work in progress, intended to bundle code related to
+/// concurrent lookups here. In its current state, the class is obviously not an
+/// 'iterator'. Still, keeping the name for now, with the intent to clarify
+/// names and implementation once we've gotten some experience with more
+/// involved logic.
+/// TODO(jgruber, v8:7790): Consider using a LookupIterator-style interface.
+/// TODO(jgruber, v8:7790): Consider merging back into the LookupIterator once
+/// functionality and constraints are better known.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentLookupIterator {
     pub _empty: u8,
 }
 
-// Tri-state to distinguish between 'not-present' and 'who-knows' failures.
+/// Tri-state to distinguish between 'not-present' and 'who-knows' failures.
 pub type ConcurrentLookupIterator_Result_ = u32;
 impl ConcurrentLookupIterator {
+    /// The value was found.
     pub const kPresent: ConcurrentLookupIterator_Result_ = 0;
+    /// No value exists.
     pub const kNotPresent: ConcurrentLookupIterator_Result_ = 1;
+    /// The operation can't be completed.
     pub const kGaveUp: ConcurrentLookupIterator_Result_ = 2;
 }
 

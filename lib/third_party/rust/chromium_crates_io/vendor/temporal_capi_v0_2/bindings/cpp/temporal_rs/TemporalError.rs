@@ -26,6 +26,8 @@ pub struct temporal_rs_TemporalError {
 impl temporal_rs_TemporalError {
     #[inline]
     pub unsafe fn FromFFI(c_struct: capi_TemporalError) -> Self {
+        // .kind =
+        // .msg =
         Self {
             kind: temporal_rs_ErrorKind::FromFFI(c_struct.kind),
             msg: if c_struct.msg.is_ok {

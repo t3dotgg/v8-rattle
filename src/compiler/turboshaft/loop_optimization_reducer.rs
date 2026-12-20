@@ -45,8 +45,8 @@ impl LoopOptimizationReducer_e641 {
         (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_8128
     }
 
-    // TODO(nicohartmann): This is currently only used for testing. Actual
-    // optimizations will come with following CLs.
+    /// TODO(nicohartmann): This is currently only used for testing. Actual
+    /// optimizations will come with following CLs.
     #[inline]
     pub unsafe fn ReducePrepareForLoop(
         this: *mut Self,
@@ -62,6 +62,9 @@ impl LoopOptimizationReducer_e641 {
             let speculation_mode =
                 JSHeapBroker::GetFeedbackForJumpLoop(PipelineData::broker((*this).data_), &raw const feedback_source);
             if speculation_mode == speculation_mode::kAllowSpeculation {
+                // We emit a check here that will always deopt if speculation is enabled
+                // and this can be used to test correct behavior of the speculation bit
+                // from mjsunit tests.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_924c>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeReason_FeedbackSour_42531(&raw mut (*Self::Asm(this)).base_GraphVisitor_1f8f.base.base.base.base.base.base.base.base, frame_state, deoptimize_reason::kLoopSpeculationFailed, &raw const feedback_source);
             }
         }

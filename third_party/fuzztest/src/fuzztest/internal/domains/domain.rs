@@ -100,8 +100,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::printer::PrintMode;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
 
-// Generic printer used by `Domain<T>` and `UntypedDomain` that delegates
-// printing to the actual printers through `UntypedDomainConcept`.
+// IWYU pragma: private, include "fuzztest/fuzztest.h"
+// IWYU pragma: friend fuzztest/.*
+
+/// Generic printer used by `Domain<T>` and `UntypedDomain` that delegates
+/// printing to the actual printers through `UntypedDomainConcept`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericPrinter {
@@ -141,16 +144,16 @@ impl GenericPrinter {
     }
 }
 
-// `Domain<T>` is the type-erased domain interface.
-//
-// It can be constructed from any object derived from `DomainBase` that
-// implements the domain methods for the value type `T`. A Domain object is not
-// thread-safe. It's the domain object owner's responsibility to make sure the
-// domain object is not accessed concurrently by multiple threads.
+/// `Domain<T>` is the type-erased domain interface.
+///
+/// It can be constructed from any object derived from `DomainBase` that
+/// implements the domain methods for the value type `T`. A Domain object is not
+/// thread-safe. It's the domain object owner's responsibility to make sure the
+/// domain object is not accessed concurrently by multiple threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Domain<T> {
-    // The wrapped inner domain.
+    /// The wrapped inner domain.
     pub inner_: __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -191,19 +194,22 @@ impl<T: Copy> Domain<T> {
         this
     }
 
-    // `Init()` generates a random value of `corpus_type`.
-    //
-    // Used to create initial values for fuzzing.The generated value can often be
-    // a "special value" (e.g., 0, MAX_INT, NaN, infinity, empty vector, etc.).
-    // For basic, fixed-size data types (e.g., `optional<int>`), `Init()` might
-    // give any value. For variable-size data types (e.g., containers, linked
-    // lists, trees, etc.), `Init()` typically returns a smaller-sized value.
-    // Larger-sized values however can be created through calls to `Mutate()`.
-    //
-    // ENSURES: That `Init()` is non-deterministic, i.e., it doesn't always return
-    // the same value. This is because `Mutate()` often relies on `Init()` giving
-    // different values (e.g., when growing a `std::set<T>` and adding new `T`
-    // values).
+    // The methods below are used by the FuzzTest framework and custom domain
+    // implementations.
+
+    /// `Init()` generates a random value of `corpus_type`.
+    ///
+    /// Used to create initial values for fuzzing.The generated value can often be
+    /// a "special value" (e.g., 0, MAX_INT, NaN, infinity, empty vector, etc.).
+    /// For basic, fixed-size data types (e.g., `optional<int>`), `Init()` might
+    /// give any value. For variable-size data types (e.g., containers, linked
+    /// lists, trees, etc.), `Init()` typically returns a smaller-sized value.
+    /// Larger-sized values however can be created through calls to `Mutate()`.
+    ///
+    /// ENSURES: That `Init()` is non-deterministic, i.e., it doesn't always return
+    /// the same value. This is because `Mutate()` often relies on `Init()` giving
+    /// different values (e.g., when growing a `std::set<T>` and adding new `T`
+    /// values).
     #[inline]
     pub unsafe fn fuzztest_Init_BitGenRef_aaa2f(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         let this_1 = (*this).inner_.op_arrow() as *mut UntypedDomainConcept;
@@ -232,13 +238,13 @@ impl<T: Copy> Domain<T> {
         }
     }
 
-    // Mutate() makes a relatively small modification on `val` of `corpus_type`.
-    //
-    // Used during coverage-guided fuzzing. When `only_shrink` is true,
-    // the mutated value is always "simpler" (e.g., smaller). This is used for
-    // input minimization ("shrinking").
-    //
-    // ENSURES: That the mutated value is not the same as the original.
+    /// Mutate() makes a relatively small modification on `val` of `corpus_type`.
+    ///
+    /// Used during coverage-guided fuzzing. When `only_shrink` is true,
+    /// the mutated value is always "simpler" (e.g., smaller). This is used for
+    /// input minimization ("shrinking").
+    ///
+    /// ENSURES: That the mutated value is not the same as the original.
     #[inline]
     pub unsafe fn fuzztest_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__87397(
         this: *mut Self,
@@ -257,9 +263,22 @@ impl<T: Copy> Domain<T> {
         );
     }
 
-    // Turns `corpus_value` into the user value.
+    // The methods below are responsible for transforming between the above
+    // described three types that domains deal with. Here's a quick overview:
     //
-    // Used before passing the user value to the property function.
+    //        +------ GetValue() <----+     +---- ParseCorpus() <---+
+    //        |                       |     |                       |
+    //        v                       |     v                       |
+    //
+    //   value_type                 corpus_type                  IRObject
+    //
+    //        |                       ^     |                       ^
+    //        |                       |     |                       |
+    //        +----> FromValue() -----+     +-> SerializeCorpus() --+
+
+    /// Turns `corpus_value` into the user value.
+    ///
+    /// Used before passing the user value to the property function.
     #[inline]
     pub unsafe fn fuzztest_GetValue_CopyableAny_ref_const_9e2d5(
         ret: *mut T,
@@ -293,15 +312,15 @@ impl<T: Copy> Domain<T> {
             .TypedGetValue)(this_1, corpus_value)
     }
 
-    // Turns `user_value` back to a corpus value **without validation**.
-    //
-    // This is necessary to support `WithSeeds()` for a domain: `WithSeeds()`
-    // takes user values. In order to mutate the provided seeds, they need to be
-    // turned into corpus values first. Some domains might not support this
-    // method.
-    //
-    // Note that validation must be done with `ValidateCorpusValue()` after
-    // calling this function.
+    /// Turns `user_value` back to a corpus value **without validation**.
+    ///
+    /// This is necessary to support `WithSeeds()` for a domain: `WithSeeds()`
+    /// takes user values. In order to mutate the provided seeds, they need to be
+    /// turned into corpus values first. Some domains might not support this
+    /// method.
+    ///
+    /// Note that validation must be done with `ValidateCorpusValue()` after
+    /// calling this function.
     #[inline]
     pub unsafe fn FromValue<U: Copy, V: Copy>(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
@@ -319,11 +338,11 @@ impl<T: Copy> Domain<T> {
             .TypedFromValue)(ret, this_1, user_value);
     }
 
-    // Turns an `IRObject` value `obj` into corpus value **without validation**.
-    //
-    // Validation must be done with `ValidateCorpusValue()` after parsing.
-    //
-    // TODO(lszekeres): Return StatusOr<corpus_type>.
+    /// Turns an `IRObject` value `obj` into corpus value **without validation**.
+    ///
+    /// Validation must be done with `ValidateCorpusValue()` after parsing.
+    ///
+    /// TODO(lszekeres): Return StatusOr<corpus_type>.
     #[inline]
     pub unsafe fn fuzztest_ParseCorpus_IRObject_ref_const_dac29(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
@@ -334,7 +353,7 @@ impl<T: Copy> Domain<T> {
         ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedParseCorpus)(ret, this_1, obj);
     }
 
-    // Turns `corpus_value` to an `IRObject`.
+    /// Turns `corpus_value` to an `IRObject`.
     #[inline]
     pub unsafe fn fuzztest_SerializeCorpus_CopyableAny_ref_const_ae011(
         ret: *mut IRObject,
@@ -345,12 +364,12 @@ impl<T: Copy> Domain<T> {
         ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedSerializeCorpus)(ret, this_1, corpus_value);
     }
 
-    // Checks the validity of `corpus_value`, e.g., if it matches the domain's
-    // constraints.
-    //
-    // After creating a corpus value, either via `ParseCorpus()` or via
-    // `FromValue()`, this method should be used to determine if the corpus value
-    // is valid.
+    /// Checks the validity of `corpus_value`, e.g., if it matches the domain's
+    /// constraints.
+    ///
+    /// After creating a corpus value, either via `ParseCorpus()` or via
+    /// `FromValue()`, this method should be used to determine if the corpus value
+    /// is valid.
     #[inline]
     pub unsafe fn fuzztest_ValidateCorpusValue_CopyableAny_ref_const_e42c3(
         ret: *mut Status,
@@ -365,19 +384,19 @@ impl<T: Copy> Domain<T> {
         );
     }
 
-    // Returns the printer to be used to print values.
+    /// Returns the printer to be used to print values.
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> GenericPrinter {
         GenericPrinter { domain: (*this).inner_.op_deref() as *const UntypedDomainConcept }
     }
 
-    // Try to update the dynamic memory dictionary.
-    // If it propagates to a domain that's compatible with dynamic
-    // dictionary, it will try to match and save dictionary entries from
-    // dynamic data collected by SanCov.
-    //
-    // TODO(b/303324603): Using an extension mechanism, expose this method in
-    // the interface only for user value types `T` for which it makes sense.
+    /// Try to update the dynamic memory dictionary.
+    /// If it propagates to a domain that's compatible with dynamic
+    /// dictionary, it will try to match and save dictionary entries from
+    /// dynamic data collected by SanCov.
+    ///
+    /// TODO(b/303324603): Using an extension mechanism, expose this method in
+    /// the interface only for user value types `T` for which it makes sense.
     #[inline]
     pub unsafe fn fuzztest_UpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_eb261(
         this: *mut Self,
@@ -839,13 +858,13 @@ impl Domain<Value> {
         }
     }
 
-    // Return the field counts of `corpus_value` if `corpus_value` is
-    // a `ProtobufDomainImpl::corpus_type`. Otherwise propagate it
-    // to inner domains and returns the sum of inner results. The corpus value is
-    // taken as mutable reference to allow memoization.
-    //
-    // TODO(b/303324603): Using an extension mechanism, expose this method in
-    // the interface only for user value types `T` for which it makes sense.
+    /// Return the field counts of `corpus_value` if `corpus_value` is
+    /// a `ProtobufDomainImpl::corpus_type`. Otherwise propagate it
+    /// to inner domains and returns the sum of inner results. The corpus value is
+    /// taken as mutable reference to allow memoization.
+    ///
+    /// TODO(b/303324603): Using an extension mechanism, expose this method in
+    /// the interface only for user value types `T` for which it makes sense.
     #[inline]
     pub unsafe fn fuzztest_CountNumberOfFields_CopyableAny_ref_d177a(
         this: *mut Self,
@@ -855,11 +874,11 @@ impl Domain<Value> {
         ((**(this_1 as *const *const UntypedDomainConcept_vtable)).UntypedCountNumberOfFields)(this_1, corpus_value)
     }
 
-    // Mutate the selected protobuf field using `selected_field_index`.
-    // Return value is the same as CountNumberOfFields.
-    //
-    // TODO(b/303324603): Using an extension mechanism, expose this method in
-    // the interface only for user value types `T` for which it makes sense.
+    /// Mutate the selected protobuf field using `selected_field_index`.
+    /// Return value is the same as CountNumberOfFields.
+    ///
+    /// TODO(b/303324603): Using an extension mechanism, expose this method in
+    /// the interface only for user value types `T` for which it makes sense.
     #[inline]
     pub unsafe fn fuzztest_MutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__6126d(
         this: *mut Self,
@@ -2392,13 +2411,13 @@ impl Domain<Module> {
     }
 }
 
-// `UntypedDomain` is the version of the domain interface where the user value
-// type is also type-erased. For now, this only has the minimal interface needed
-// by the FuzzTest runtime.
+/// `UntypedDomain` is the version of the domain interface where the user value
+/// type is also type-erased. For now, this only has the minimal interface needed
+/// by the FuzzTest runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UntypedDomain {
-    // The wrapped inner domain.
+    /// The wrapped inner domain.
     pub inner_: unique_ptr_UntypedDomainConcept,
 }
 
@@ -2406,7 +2425,9 @@ impl UntypedDomain {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { unique_ptr_UntypedDomainConcept::__Cr_dtor_13d31(&raw mut (*this).inner_); }
 
-    // Allows implicit conversion from `Domain<ValueType>` to `UntypedDomain`.
+    // No default constructor or move operations to avoid a null state.
+
+    /// Allows implicit conversion from `Domain<ValueType>` to `UntypedDomain`.
     #[inline]
     pub unsafe fn new_tuple_i32_i32_vector_u8_bool(domain: *const Domain<tuple_i32_i32_vector_u8_bool>) -> Self {
         Self {

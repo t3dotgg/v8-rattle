@@ -36,8 +36,8 @@ pub unsafe fn SubWithWraparound_i8(a: i8, b: i8) -> i8 {
     result as i8
 }
 
-// 16-bit integers are special due to C++'s implicit conversion rules.
-// See https://bugs.llvm.org/show_bug.cgi?id=25580.
+/// 16-bit integers are special due to C++'s implicit conversion rules.
+/// See https://bugs.llvm.org/show_bug.cgi?id=25580.
 #[inline]
 pub unsafe fn MulWithWraparound_i16(a: i16, b: i16) -> i16 {
     let a_unsigned = a as u32;

@@ -177,6 +177,7 @@ impl MarkCompactTest_Promotion_Test {
                 AllocationHint::new(),
             ),
         );
+        // Array should be in the new space.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Heap::InSpace(
@@ -1374,14 +1375,14 @@ impl MarkCompactTest_IncrementalMarkingUsingTasks_Test {
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             false,
         );
-        let ___scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
+        let _scope_stress_concurrent_allocation0 = rt::guard(scope_stress_concurrent_allocation0);
         rt::local!(scope_stress_incremental_marking1, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(
             scope_stress_incremental_marking1,
             &raw mut (*v8_flags.p()).stress_incremental_marking,
             false,
         );
-        let ___scope_stress_incremental_marking1 = rt::guard(scope_stress_incremental_marking1);
+        let _scope_stress_incremental_marking1 = rt::guard(scope_stress_incremental_marking1);
         let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         if IncrementalMarking::IsMarking(marking) {
             TestWithHeapInternals::InvokeAtomicMajorGC(this as *mut TestWithHeapInternals);
@@ -1874,6 +1875,10 @@ impl MarkCompactPlatformTest_ConcurrentMarkingStoppedOnTeardown_Test {
 }
 
 pub unsafe fn CheckInvariantsOfAbortedPage(page: *mut NormalPage) {
+    // Check invariants:
+    // 1) Markbits are cleared
+    // 2) The page is not marked as evacuation candidate anymore
+    // 3) The page is not marked as aborted compaction anymore.
     {
         let mut gtest_are_ = AssertionResultExpectation {
             assertion_result: AssertionResult::new_bool_0(MarkingBitmap::IsClean(MutablePage::marking_bitmap(
@@ -2080,6 +2085,9 @@ impl MarkCompactTest_CompactionFullAbortedPage_Test {
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
+        // Test the scenario where we reach OOM during compaction and the whole page
+        // is aborted.
+
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
@@ -2348,6 +2356,9 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
+        // Test the scenario where we reach OOM during compaction and parts of the
+        // page have already been migrated to a new one.
+
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
@@ -2372,6 +2383,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
             TestWithHeapInternals::SealCurrentObjects(this as *mut TestWithHeapInternals);
             {
                 let _scope2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+                // Fill another page with objects of size {object_size} (last one is
+                // properly adjusted).
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(PagedSpaceBase::TryExpand(
@@ -2571,6 +2584,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                     let end_1 = vector_Handle_FixedArray::end(&raw mut compaction_page_handles);
                     while !__Cr_op_eq_T_T_bc68b::<Handle<FixedArray>>(begin_1, end_1) {
                         let object = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(*begin_1.op_deref());
+                        // Once compaction has been aborted, all following objects still have
+                        // to be on the initial page.
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
                                 assertion_result: AssertionResult::new_bool_0(
@@ -2641,6 +2656,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPage_Test {
                         }
                         __wrap_iter::<*mut Handle<FixedArray>>::__Cr_op_inc_0be8d(&raw mut begin_1);
                     }
+                    // Check that we actually created a scenario with a partially aborted
+                    // page.
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(migration_aborted),
@@ -2793,6 +2810,11 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
         if !(*v8_flags.p()).compact.to_bool() {
             return;
         }
+        // Test the scenario where we reach OOM during compaction and parts of the
+        // page have already been migrated to a new one. Objects on the aborted page
+        // are linked together. This test makes sure that intra-aborted page pointers
+        // get properly updated.
+
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
@@ -2827,6 +2849,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
             let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+                // Fill a fresh page with objects of size {object_size} (last one is
+                // properly adjusted).
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(PagedSpaceBase::TryExpand(
@@ -3165,6 +3189,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageIntraAbortedPointers_Test {
                         }
                     }
                 }
+                // Check that we at least migrated one object, as otherwise the test would
+                // not trigger.
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(in_place),
@@ -3319,6 +3345,14 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
         if !(*v8_flags.p()).compact.to_bool() || FlagValues::single_generation.to_bool() {
             return;
         }
+        // Test the scenario where we reach OOM during compaction and parts of the
+        // page have already been migrated to a new one. Objects on the aborted page
+        // are linked together and the very first object on the aborted page points
+        // into new space. The test verifies that the remembered set entries are
+        // properly cleared and rebuilt after aborting a page. Failing to do so can
+        // result in other objects being allocated in the free space where their
+        // payload looks like a valid new space pointer.
+
         // Disable concurrent sweeping to ensure memory is in an expected state, i.e.,
         // we can reach the state of a half aborted page.
         let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
@@ -3353,6 +3387,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
             let to_be_aborted_page: *mut NormalPage;
             {
                 let _temporary_scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
+                // Fill another page with objects of size {object_size} (last one is
+                // properly adjusted).
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(PagedSpaceBase::TryExpand(
@@ -3438,6 +3474,7 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         return;
                     }
                 }
+                // Sanity check that we have enough space for linking up arrays.
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     CmpHelperGE_u32_u32(
@@ -3819,6 +3856,8 @@ impl MarkCompactTest_CompactionPartiallyAbortedPageWithRememberedSetEntries_Test
                         }
                     }
                 }
+                // Check that we at least migrated one object, as otherwise the test would
+                // not trigger.
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(in_place),

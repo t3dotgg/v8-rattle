@@ -12,8 +12,8 @@ use crate::src::objects::objects::Object;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::wasm_deopt_data::WasmDeoptEntry;
 
-// Memory provides an interface to 'raw' memory. It encapsulates the casts
-// that typically are needed when incompatible pointer types are used.
+/// Memory provides an interface to 'raw' memory. It encapsulates the casts
+/// that typically are needed when incompatible pointer types are used.
 #[inline]
 pub unsafe fn Memory<T: Copy>(addr: usize) -> *mut T { addr as *mut T }
 

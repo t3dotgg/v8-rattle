@@ -11,8 +11,8 @@ use crate::src::trap_handler::handler_outside::{g_can_enable_trap_handler, g_is_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrappingInstructionData {
-    // The offset of this instruction from the start of its code object.
-    // Wasm code never grows larger than 2GB, so uint32_t is sufficient.
+    /// The offset of this instruction from the start of its code object.
+    /// Wasm code never grows larger than 2GB, so uint32_t is sufficient.
     pub instr_offset: u32,
 }
 

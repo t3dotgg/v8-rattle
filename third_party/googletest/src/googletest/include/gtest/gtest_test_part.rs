@@ -35,21 +35,23 @@ use crate::lib::__vector::vector::vector_TestPartResult;
 use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 
-// A copyable object representing the result of a test part (i.e. an
-// assertion or an explicit FAIL(), ADD_FAILURE(), or SUCCESS()).
-//
-// Don't inherit from TestPartResult as its destructor is not virtual.
+/// A copyable object representing the result of a test part (i.e. an
+/// assertion or an explicit FAIL(), ADD_FAILURE(), or SUCCESS()).
+///
+/// Don't inherit from TestPartResult as its destructor is not virtual.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResult {
     pub type_: TestPartResult_Type,
-    // The name of the source file where the test part took place, or
-    // "" if the source file is unknown.
+    /// The name of the source file where the test part took place, or
+    /// "" if the source file is unknown.
     pub file_name_: string,
-    // The line in the source file where the test part took place, or -1
-    // if the line number is unknown.
+    /// The line in the source file where the test part took place, or -1
+    /// if the line number is unknown.
     pub line_number_: i32,
+    /// The test failure summary.
     pub summary_: string,
+    /// The test failure message.
     pub message_: string,
 }
 
@@ -85,18 +87,22 @@ impl TestPartResult {
     }
 }
 
-// The possible outcomes of a test part (i.e. an assertion or an
-// explicit SUCCEED(), FAIL(), or ADD_FAILURE()).
+/// The possible outcomes of a test part (i.e. an assertion or an
+/// explicit SUCCEED(), FAIL(), or ADD_FAILURE()).
 pub type TestPartResult_Type = u32;
 impl TestPartResult {
+    /// Succeeded.
     pub const kSuccess: TestPartResult_Type = 0;
+    /// Failed but the test can continue.
     pub const kNonFatalFailure: TestPartResult_Type = 1;
+    /// Failed and the test should be terminated.
     pub const kFatalFailure: TestPartResult_Type = 2;
+    /// Skipped.
     pub const kSkip: TestPartResult_Type = 3;
 
-    // C'tor.  TestPartResult does NOT have a default constructor.
-    // Always use this constructor (with parameters) to create a
-    // TestPartResult object.
+    /// C'tor.  TestPartResult does NOT have a default constructor.
+    /// Always use this constructor (with parameters) to create a
+    /// TestPartResult object.
     #[inline]
     pub unsafe fn ctor_Type(
         this: *mut Self,
@@ -112,12 +118,12 @@ impl TestPartResult {
         string::ctor_string_view_0(&raw mut (*this).message_, a_message, rt::zeroed!(allocator<i8>));
     }
 
-    // Gets the outcome of the test part.
+    /// Gets the outcome of the test part.
     #[inline]
     pub unsafe fn type_(this: *const Self) -> TestPartResult_Type { (*this).type_ }
 
-    // Gets the name of the source file where the test part took place, or
-    // NULL if it's unknown.
+    /// Gets the name of the source file where the test part took place, or
+    /// NULL if it's unknown.
     #[inline]
     pub unsafe fn file_name(this: *const Self) -> *const i8 {
         if string::__Cr_empty_const_672c8(&raw const (*this).file_name_) {
@@ -127,51 +133,51 @@ impl TestPartResult {
         }
     }
 
-    // Gets the line in the source file where the test part took place,
-    // or -1 if it's unknown.
+    /// Gets the line in the source file where the test part took place,
+    /// or -1 if it's unknown.
     #[inline]
     pub unsafe fn line_number(this: *const Self) -> i32 { (*this).line_number_ }
 
-    // Gets the summary of the failure message.
+    /// Gets the summary of the failure message.
     #[inline]
     pub unsafe fn summary(this: *const Self) -> *const i8 {
         string::__Cr_c_str_const_e0295(&raw const (*this).summary_)
     }
 
-    // Gets the message associated with the test part.
+    /// Gets the message associated with the test part.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
         string::__Cr_c_str_const_e0295(&raw const (*this).message_)
     }
 
-    // Returns true if and only if the test part was skipped.
+    /// Returns true if and only if the test part was skipped.
     #[inline]
     pub unsafe fn skipped(this: *const Self) -> bool { (*this).type_ == Self::kSkip }
 
-    // Returns true if and only if the test part non-fatally failed.
+    /// Returns true if and only if the test part non-fatally failed.
     #[inline]
     pub unsafe fn nonfatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kNonFatalFailure }
 
-    // Returns true if and only if the test part fatally failed.
+    /// Returns true if and only if the test part fatally failed.
     #[inline]
     pub unsafe fn fatally_failed(this: *const Self) -> bool { (*this).type_ == Self::kFatalFailure }
 
-    // Returns true if and only if the test part failed.
+    /// Returns true if and only if the test part failed.
     #[inline]
     pub unsafe fn failed(this: *const Self) -> bool { Self::fatally_failed(this) || Self::nonfatally_failed(this) }
 }
 
-// An array of TestPartResult objects.
-//
-// Don't inherit from TestPartResultArray as its destructor is not
-// virtual.
+/// An array of TestPartResult objects.
+///
+/// Don't inherit from TestPartResultArray as its destructor is not
+/// virtual.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResultArray {
     pub array_: vector_TestPartResult,
 }
 
-// This interface knows how to report a test part result.
+/// This interface knows how to report a test part result.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPartResultReporterInterface_vtable {
@@ -210,12 +216,12 @@ impl TestPartResultReporterInterface {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// This helper class is used by {ASSERT|EXPECT}_NO_FATAL_FAILURE to check if a
-// statement generates new fatal failures. To do so it registers itself as the
-// current test part result reporter. Besides checking if fatal failures were
-// reported, it only delegates the reporting to the former result reporter.
-// The original result reporter is restored in the destructor.
-// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+/// This helper class is used by {ASSERT|EXPECT}_NO_FATAL_FAILURE to check if a
+/// statement generates new fatal failures. To do so it registers itself as the
+/// current test part result reporter. Besides checking if fatal failures were
+/// reported, it only delegates the reporting to the former result reporter.
+/// The original result reporter is restored in the destructor.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HasNewFatalFailureHelper {

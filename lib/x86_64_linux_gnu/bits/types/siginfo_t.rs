@@ -19,35 +19,37 @@ pub struct siginfo_t_Union {
 }
 
 impl siginfo_t_Union {
-    // kill().
+    /// kill().
     #[inline(always)]
     pub unsafe fn _kill(&self) -> *mut siginfo_t_Union_Struct_56 { &raw const *self as *mut siginfo_t_Union_Struct_56 }
 
-    // POSIX.1b timers.
+    /// POSIX.1b timers.
     #[inline(always)]
     pub unsafe fn _timer(&self) -> *mut siginfo_t_Union_Struct_63 { &raw const *self as *mut siginfo_t_Union_Struct_63 }
 
-    // POSIX.1b signals.
+    /// POSIX.1b signals.
     #[inline(always)]
     pub unsafe fn _rt(&self) -> *mut siginfo_t_Union_Struct_71 { &raw const *self as *mut siginfo_t_Union_Struct_71 }
 
-    // SIGCHLD.
+    /// SIGCHLD.
     #[inline(always)]
     pub unsafe fn _sigchld(&self) -> *mut siginfo_t_Union_Struct_79 {
         &raw const *self as *mut siginfo_t_Union_Struct_79
     }
 
-    // SIGILL, SIGFPE, SIGSEGV, SIGBUS.
+    /// SIGILL, SIGFPE, SIGSEGV, SIGBUS.
     #[inline(always)]
     pub unsafe fn _sigfault(&self) -> *mut siginfo_t_Union_Struct_89 {
         &raw const *self as *mut siginfo_t_Union_Struct_89
     }
 
-    // SIGPOLL.
+    /// SIGPOLL.
     #[inline(always)]
     pub unsafe fn _sigpoll(&self) -> *mut siginfo_t_Union_Struct_108 {
         &raw const *self as *mut siginfo_t_Union_Struct_108
     }
+
+    // SIGSYS.
 
     #[inline(always)]
     pub unsafe fn _sigsys(&self) -> *mut siginfo_t_Union_Struct_116 {
@@ -55,7 +57,7 @@ impl siginfo_t_Union {
     }
 }
 
-// kill().
+/// kill().
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_56 {
@@ -63,7 +65,7 @@ pub struct siginfo_t_Union_Struct_56 {
     pub si_uid: u32,
 }
 
-// POSIX.1b timers.
+/// POSIX.1b timers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_63 {
@@ -72,7 +74,7 @@ pub struct siginfo_t_Union_Struct_63 {
     pub si_sigval: sigval,
 }
 
-// POSIX.1b signals.
+/// POSIX.1b signals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_71 {
@@ -81,7 +83,7 @@ pub struct siginfo_t_Union_Struct_71 {
     pub si_sigval: sigval,
 }
 
-// SIGCHLD.
+/// SIGCHLD.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_79 {
@@ -92,11 +94,12 @@ pub struct siginfo_t_Union_Struct_79 {
     pub si_stime: isize,
 }
 
-// SIGILL, SIGFPE, SIGSEGV, SIGBUS.
+/// SIGILL, SIGFPE, SIGSEGV, SIGBUS.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_89 {
     pub si_addr: *mut rt::c_void,
+    /// Valid LSB of the reported address.
     pub si_addr_lsb: i16,
     pub _bounds: siginfo_t_Union_Struct_Union,
 }
@@ -104,17 +107,17 @@ pub struct siginfo_t_Union_Struct_89 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_Union {
-    // used when si_code=SEGV_BNDERR
+    /// used when si_code=SEGV_BNDERR
     pub _addr_bnd: siginfo_t_Union_Struct_Union_Struct,
 }
 
 impl siginfo_t_Union_Struct_Union {
-    // used when si_code=SEGV_PKUERR
+    /// used when si_code=SEGV_PKUERR
     #[inline(always)]
     pub unsafe fn _pkey(&self) -> *mut u32 { &raw const *self as *mut u32 }
 }
 
-// used when si_code=SEGV_BNDERR
+/// used when si_code=SEGV_BNDERR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_Union_Struct {
@@ -122,7 +125,7 @@ pub struct siginfo_t_Union_Struct_Union_Struct {
     pub _upper: *mut rt::c_void,
 }
 
-// SIGPOLL.
+/// SIGPOLL.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_108 {
@@ -130,10 +133,13 @@ pub struct siginfo_t_Union_Struct_108 {
     pub si_fd: i32,
 }
 
+// SIGSYS.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct siginfo_t_Union_Struct_116 {
     pub _call_addr: *mut rt::c_void,
     pub _syscall: i32,
+    /// AUDIT_ARCH_* of syscall.
     pub _arch: u32,
 }

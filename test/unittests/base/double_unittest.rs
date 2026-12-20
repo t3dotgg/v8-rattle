@@ -202,17 +202,21 @@ impl DoubleTest_AsDiyFp_Test {
         let mut diy_fp = Double::new_usize(ordered).AsDiyFp();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0x12 - 0x3FF - 52, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x12 - 0x3FF - 52 == diy_fp.e()");
+        // The 52 mantissa bits, plus the implicit 1 in bit 52 as a UINT64.
+        // NOLINT
         rt::check!(0x0013_4567_89AB_CDEF == diy_fp.f(), V8_Fatal, c"0x0013'4567'89AB'CDEF == diy_fp.f()");
         let min_double64: usize = 1;
         diy_fp = Double::new_usize(min_double64).AsDiyFp();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-0x3FF - 52 + 1, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"-0x3FF - 52 + 1 == diy_fp.e()");
+        // This is a denormal; so no hidden bit.
         let _cmp = CmpEQImpl_i32_usize(1, diy_fp.f());
         rt::check!(_cmp, V8_Fatal, c"1 == diy_fp.f()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(max_double64).AsDiyFp();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7FE - 0x3FF - 52, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x7FE - 0x3FF - 52 == diy_fp.e()");
+        // NOLINT
         rt::check!(0x001F_FFFF_FFFF_FFFF == diy_fp.f(), V8_Fatal, c"0x001F'FFFF'FFFF'FFFF == diy_fp.f()");
     }
 }
@@ -318,6 +322,7 @@ impl DoubleTest_AsNormalizedDiyFp_Test {
         let mut diy_fp = Double::new_usize(ordered).AsNormalizedDiyFp();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0x12 - 0x3FF - 52 - 11, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x12 - 0x3FF - 52 - 11 == diy_fp.e()");
+        // NOLINT
         rt::check!(
             0x0013_4567_89AB_CDEF << 11 == diy_fp.f(),
             V8_Fatal,
@@ -327,6 +332,8 @@ impl DoubleTest_AsNormalizedDiyFp_Test {
         diy_fp = Double::new_usize(min_double64).AsNormalizedDiyFp();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-0x3FF - 52 + 1 - 63, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"-0x3FF - 52 + 1 - 63 == diy_fp.e()");
+        // This is a denormal; so no hidden bit.
+        // NOLINT
         rt::check!(0x8000_0000_0000_0000 == diy_fp.f(), V8_Fatal, c"0x8000'0000'0000'0000 == diy_fp.f()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(max_double64).AsNormalizedDiyFp();
@@ -551,8 +558,10 @@ impl DoubleTest_IsSpecial_Test {
         );
         let bits: usize = 0xFFF1_2345_0000_0000;
         rt::check!(Double::new_usize(bits).IsSpecial(), V8_Fatal, c"Double(bits).IsSpecial()");
+        // Denormals are not special:
         rt::check!(!Double::new(5e-324).IsSpecial(), V8_Fatal, c"!Double(5e-324).IsSpecial()");
         rt::check!(!Double::new(-5e-324).IsSpecial(), V8_Fatal, c"!Double(-5e-324).IsSpecial()");
+        // And some random numbers:
         rt::check!(!Double::new(0.0).IsSpecial(), V8_Fatal, c"!Double(0.0).IsSpecial()");
         rt::check!(!Double::new(-0.0).IsSpecial(), V8_Fatal, c"!Double(-0.0).IsSpecial()");
         rt::check!(!Double::new(1.0).IsSpecial(), V8_Fatal, c"!Double(1.0).IsSpecial()");
@@ -895,6 +904,8 @@ impl DoubleTest_NormalizedBoundaries_Test {
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
+        // 1.5 does not have a significand of the form 2^p (for some p).
+        // Therefore its boundaries are at the same distance.
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
             V8_Fatal,
@@ -911,6 +922,8 @@ impl DoubleTest_NormalizedBoundaries_Test {
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
+        // 1.0 does have a significand of the form 2^p (for some p).
+        // Therefore its lower boundary is twice as close as the upper boundary.
         let _cmp = CmpGTImpl_usize_usize(
             boundary_plus.f().wrapping_sub(diy_fp.f()),
             diy_fp.f().wrapping_sub(boundary_minus.f()),
@@ -933,11 +946,14 @@ impl DoubleTest_NormalizedBoundaries_Test {
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
+        // min-value does not have a significand of the form 2^p (for some p).
+        // Therefore its boundaries are at the same distance.
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
             V8_Fatal,
             c"diy_fp.f() - boundary_minus.f() == boundary_plus.f() - diy_fp.f()"
         );
+        // Denormals have their boundaries much closer.
         rt::check!(
             1 << 62 == diy_fp.f().wrapping_sub(boundary_minus.f()),
             V8_Fatal,
@@ -950,6 +966,8 @@ impl DoubleTest_NormalizedBoundaries_Test {
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
+        // Even though the significand is of the form 2^p (for some p), its boundaries
+        // are at the same distance. (This is the only exception).
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
             V8_Fatal,
@@ -984,6 +1002,8 @@ impl DoubleTest_NormalizedBoundaries_Test {
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
+        // max-value does not have a significand of the form 2^p (for some p).
+        // Therefore its boundaries are at the same distance.
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
             V8_Fatal,

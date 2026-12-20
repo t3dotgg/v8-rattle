@@ -7,14 +7,14 @@
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 use crate::src::common::globals::IsolateExecutionModeFlag;
 
-// The Flags class provides a type-safe way of storing OR-combinations of enum
-// values.
-//
-// The traditional C++ approach for storing OR-combinations of enum values is to
-// use an int or unsigned int variable. The inconvenience with this approach is
-// that there's no type checking at all; any enum value can be OR'd with any
-// other enum value and passed on to a function that takes an int or unsigned
-// int.
+/// The Flags class provides a type-safe way of storing OR-combinations of enum
+/// values.
+///
+/// The traditional C++ approach for storing OR-combinations of enum values is to
+/// use an int or unsigned int variable. The inconvenience with this approach is
+/// that there's no type checking at all; any enum value can be OR'd with any
+/// other enum value and passed on to a function that takes an int or unsigned
+/// int.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Flags<EnumT, BitfieldStorageT> {
@@ -62,7 +62,7 @@ impl Flags<u32, u32> {
     #[inline]
     pub unsafe fn base_op_not_const_0d4b9(self) -> Self { Self::base_new_T_8f479(!self.mask_) }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn to_u32(self) -> u32 { self.mask_ }
 

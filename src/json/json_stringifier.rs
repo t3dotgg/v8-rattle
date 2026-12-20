@@ -196,6 +196,7 @@ impl JsonStringifier {
     pub const EXCEPTION: JsonStringifier_Result_ = 2;
     pub const NEED_STACK: JsonStringifier_Result_ = 3;
 
+    /// Entry point to serialize the object.
     #[inline(always)]
     pub unsafe fn SerializeObject(this: *mut Self, obj: Handle<JSAny>) -> JsonStringifier_Result_ {
         Self::Serialize__0(
@@ -208,6 +209,8 @@ impl JsonStringifier {
         )
     }
 
+    /// Serialize an array element.
+    /// The index may serve as argument for the toJSON function.
     #[inline(always)]
     pub unsafe fn SerializeElement(
         this: *mut Self,
@@ -226,6 +229,9 @@ impl JsonStringifier {
         )
     }
 
+    /// Serialize an object property.
+    /// The key may or may not be serialized depending on the property.
+    /// The key may also serve as argument for the toJSON function.
     #[inline(always)]
     pub unsafe fn SerializeProperty(
         this: *mut Self,
@@ -376,6 +382,10 @@ impl JsonStringifier {
         (*this).part_length_.wrapping_sub((*this).current_index_) > length
     }
 
+    /// We make a rough estimate to find out if the current string can be
+    /// serialized without allocating a new string part. The worst case length of
+    /// an escaped character is 6. Shifting the remaining string length left by 3
+    /// is a more pessimistic estimate, but faster to calculate.
     #[inline(always)]
     pub unsafe fn EscapedLengthIfCurrentPartFits(this: *mut Self, length: usize) -> bool {
         if length > Self::kMaxPartLength {
@@ -575,6 +585,9 @@ impl JsonStringifier_NoExtendBuilder<u8> {
         );
     }
 
+    /// Appends all of the chars from the provided span, but only increases the
+    /// cursor by `length`. This allows oversizing the span to the nearest
+    /// convenient multiple, allowing CopyChars to run slightly faster.
     #[inline(always)]
     pub unsafe fn internal_AppendChars_Vector_const_u8_usize_db62c(
         this: *mut Self,
@@ -659,19 +672,19 @@ impl JsonStringifier_NoExtendBuilder<u16> {
     }
 }
 
-// A cache of recently seen property keys which were simple. Simple means:
-//
-// - Internalized, sequential, one-byte string
-// - Contains no characters which need escaping
-//
-// This can be helpful because it's common for JSON to have lists of similar
-// objects. Since property keys are internalized, we will see identical key
-// pointers again and again, and we can use a fast path to copy those keys to
-// the output. However, strings can be externalized any time JS runs, so the
-// caller is responsible for checking whether a string is still the expected
-// type. This cache is cleared on GC, since the GC could move those strings.
-// Using Handles for the cache has been tried, but is too expensive to set up
-// when JSON.stringify is called for tiny inputs.
+/// A cache of recently seen property keys which were simple. Simple means:
+///
+/// - Internalized, sequential, one-byte string
+/// - Contains no characters which need escaping
+///
+/// This can be helpful because it's common for JSON to have lists of similar
+/// objects. Since property keys are internalized, we will see identical key
+/// pointers again and again, and we can use a fast path to copy those keys to
+/// the output. However, strings can be externalized any time JS runs, so the
+/// caller is responsible for checking whether a string is still the expected
+/// type. This cache is cleared on GC, since the GC could move those strings.
+/// Using Handles for the cache has been tried, but is too expensive to set up
+/// when JSON.stringify is called for tiny inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JsonStringifier_SimplePropertyKeyCache {
@@ -756,8 +769,8 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn Unindent(this: *mut Self) { (*this).indent_ = (*this).indent_.wrapping_sub(1); }
 
-    // The prefix and postfix count do NOT include the starting and
-    // closing lines of the error message.
+    /// The prefix and postfix count do NOT include the starting and
+    /// closing lines of the error message.
     pub const kCircularErrorMessagePrefixCount: i32 = 2;
 
     pub const kCircularErrorMessagePostfixCount: i32 = 1;
@@ -774,11 +787,11 @@ impl JsonStringifier {
 
 pub const kJsonEscapeTableEntrySize: i32 = 8;
 
-// Translation table to escape Latin1 characters.
-// Table entries start at a multiple of 8 and are null-terminated.
+/// Translation table to escape Latin1 characters.
+/// Table entries start at a multiple of 8 and are null-terminated.
 pub static JsonEscapeTable: rt::Const<*const i8> = rt::Const::new(b"\\u0000\0 \\u0001\0 \\u0002\0 \\u0003\0 \\u0004\0 \\u0005\0 \\u0006\0 \\u0007\0 \\b\0     \\t\0     \\n\0     \\u000b\0 \\f\0     \\r\0     \\u000e\0 \\u000f\0 \\u0010\0 \\u0011\0 \\u0012\0 \\u0013\0 \\u0014\0 \\u0015\0 \\u0016\0 \\u0017\0 \\u0018\0 \\u0019\0 \\u001a\0 \\u001b\0 \\u001c\0 \\u001d\0 \\u001e\0 \\u001f\0  \0      !\0      \\\"\0     #\0      $\0      %\0      &\0      '\0      (\0      )\0      *\0      +\0      ,\0      -\0      .\0      /\0      0\0      1\0      2\0      3\0      4\0      5\0      6\0      7\0      8\0      9\0      :\0      ;\0      <\0      =\0      >\0      ?\0      @\0      A\0      B\0      C\0      D\0      E\0      F\0      G\0      H\0      I\0      J\0      K\0      L\0      M\0      N\0      O\0      P\0      Q\0      R\0      S\0      T\0      U\0      V\0      W\0      X\0      Y\0      Z\0      [\0      \\\\\0     ]\0      ^\0      _\0      \0".as_ptr() as *const i8);
 
-// LINT.IfChange(StringDoesNotContainEscapeCharacters)
+/// LINT.IfChange(StringDoesNotContainEscapeCharacters)
 pub static JsonDoNotEscapeFlagTable: rt::Const<[bool; 256]> = rt::Const::new([
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
     false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
@@ -808,7 +821,7 @@ pub unsafe fn DoNotEscape_u16(c: u16) -> bool {
     (c >= 0x20 && c <= 0x21) || (c >= 0x23 && c != 0x5C && (c < 0xD800 || c > 0xDFFF))
 }
 
-// Checks if characters need escaping in a packed input.
+/// Checks if characters need escaping in a packed input.
 #[inline]
 pub unsafe fn NeedsEscape_u8_u32(input: u32) -> bool {
     let mask_0x01: u32 = u32::MAX / u8::MAX as u32;
@@ -852,6 +865,8 @@ pub unsafe fn NeedsEscape_u16_usize(input: usize) -> bool {
     result != 0
 }
 
+// LINT.ThenChange(/src/objects/string.cc:StringDoesNotContainEscapeCharacters)
+
 pub unsafe fn DoNotEscape_u8_u8_ptr(
     chars: *const u8,
     length: usize,
@@ -880,7 +895,7 @@ pub unsafe fn IsFastKey(
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> bool {
     let mut length = String_::length(key.op_arrow());
-    let kExtraLength: i32 = 4;
+    let kExtraLength: i32 = 4; // optional comma + 2x double quote + colon
     if length.wrapping_add(kExtraLength as u32) > String_::kMaxLength {
         return false;
     }
@@ -1019,10 +1034,10 @@ impl JsonStringifier {
         }
         if result == Self::SUCCESS {
             if (*this).overflowed_ || (*this).current_index_ > String_::kMaxLength as usize {
-                let isolate__ = (*this).isolate_;
+                let isolate = (*this).isolate_;
                 Isolate::Throw(
-                    isolate__,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                    isolate,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
@@ -1386,7 +1401,7 @@ impl JsonStringifier {
                 return Self::EXCEPTION;
             }
         }
-        vector_pair_Handle_Object_Handle_Object::__Cr_emplace_back_T_T_1088_e37cb(&raw mut (*this).stack_, key, object);
+        vector_pair_Handle_Object_Handle_Object::__Cr_emplace_back_T_T_1091_e37cb(&raw mut (*this).stack_, key, object);
         Self::SUCCESS
     }
 
@@ -1479,7 +1494,7 @@ impl CircularStructureMessageBuilder {
         IncrementalStringBuilder::AppendCharacter(&raw mut (*this).builder_, 39);
     }
 
-    // A key can either be a string, the empty string or a Smi.
+    /// A key can either be a string, the empty string or a Smi.
     #[inline]
     pub unsafe fn AppendKey(this: *mut Self, key: DirectHandle<Object>) {
         if IsSmi_Tagged_Object(key.internal_op_deref_const_1a7e3()) {
@@ -1523,7 +1538,7 @@ impl CircularStructureMessageBuilder {
     }
 }
 
-// sizeof(string) includes \0.
+/// sizeof(string) includes \0.
 pub const CircularStructureMessageBuilder_AppendSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
 
 pub static CircularStructureMessageBuilder_kStartPrefix: rt::Const<*const i8> = rt::Const::new(c"\n    --> ".as_ptr());
@@ -1533,6 +1548,8 @@ pub static CircularStructureMessageBuilder_kEndPrefix: rt::Const<*const i8> = rt
 pub static CircularStructureMessageBuilder_kLinePrefix: rt::Const<*const i8> = rt::Const::new(c"\n    |     ".as_ptr());
 
 impl JsonStringifier {
+    /// Uses the current stack_ to provide a detailed error message of
+    /// the objects involved in the circular structure.
     pub unsafe fn ConstructCircularStructureErrorMessage(
         this: *mut Self,
         last_key: DirectHandle<Object>,
@@ -1827,6 +1844,9 @@ impl JsonStringifier {
                     );
                     Self::SUCCESS
                 } else {
+                    // Make sure that we have a JSReceiver before we cast it to one.
+                    // If we ever leak an internal object that is not a JSReceiver it could
+                    // end up here and lead to a type confusion.
                     rt::check!(
                         IsJSReceiver(object.internal_op_deref_const_fd519().base),
                         V8_Fatal,
@@ -1849,6 +1869,7 @@ impl JsonStringifier {
                             key,
                         );
                     }
+                    // WASM_{STRUCT,ARRAY}_TYPE are handled in `case:` blocks above.
                     Self::SerializeJSObject(
                         this,
                         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(
@@ -2087,6 +2108,9 @@ impl JsonStringifier {
                     );
                     Self::SUCCESS
                 } else {
+                    // Make sure that we have a JSReceiver before we cast it to one.
+                    // If we ever leak an internal object that is not a JSReceiver it could
+                    // end up here and lead to a type confusion.
                     rt::check!(
                         IsJSReceiver(object.internal_op_deref_const_fd519().base),
                         V8_Fatal,
@@ -2110,6 +2134,7 @@ impl JsonStringifier {
                             key,
                         );
                     }
+                    // WASM_{STRUCT,ARRAY}_TYPE are handled in `case:` blocks above.
                     Self::SerializeJSObject(
                         this,
                         internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(
@@ -2193,7 +2218,7 @@ impl JsonStringifier {
     }
 }
 
-// sizeof(string) includes \0.
+/// sizeof(string) includes \0.
 pub const JsonStringifier_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
 
 impl JsonStringifier {
@@ -2798,7 +2823,7 @@ impl JsonStringifier {
     }
 }
 
-// We need to write out at least two characters per array element.
+/// We need to write out at least two characters per array element.
 pub const JsonStringifier_SerializeArrayLikeSlow_kMaxSerializableArrayLength: u32 = String_::kMaxLength / 2;
 
 impl JsonStringifier {
@@ -3112,13 +3137,16 @@ impl JsonStringifier {
         Self::SUCCESS
     }
 
+    /// Returns whether any escape sequences were used.
     #[inline(always)]
     pub unsafe fn SerializeStringUnchecked__u8_u8_0(
         src: base_Vector_d161b<u8>,
         dest: *mut JsonStringifier_NoExtendBuilder<u8>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let mut required_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             let c = *src.op_index(i);
@@ -3211,8 +3239,10 @@ impl JsonStringifier {
         src: base_Vector_d161b<u8>,
         dest: *mut JsonStringifier_NoExtendBuilder<u8>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let required_escaping = false;
-        let uncopied_src_index: usize = 0;
+        let uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             src.op_index(i);
@@ -3232,8 +3262,10 @@ impl JsonStringifier {
         src: base_Vector_d161b<u8>,
         dest: *mut JsonStringifier_NoExtendBuilder<u16>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let mut required_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             let c = *src.op_index(i);
@@ -3326,8 +3358,10 @@ impl JsonStringifier {
         src: base_Vector_d161b<u8>,
         dest: *mut JsonStringifier_NoExtendBuilder<u16>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let required_escaping = false;
-        let uncopied_src_index: usize = 0;
+        let uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             src.op_index(i);
@@ -3347,8 +3381,10 @@ impl JsonStringifier {
         src: base_Vector_d161b<u16>,
         dest: *mut JsonStringifier_NoExtendBuilder<u16>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let mut required_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             let c = *src.op_index(i);
@@ -3436,8 +3472,10 @@ impl JsonStringifier {
         src: base_Vector_d161b<u16>,
         dest: *mut JsonStringifier_NoExtendBuilder<u16>,
     ) -> bool {
+        // Assert that base::uc16 character is not truncated down to 8 bit.
+        // The <base::uc16, char> version of this method must not be called.
         let required_escaping = false;
-        let uncopied_src_index: usize = 0;
+        let uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut i: usize = 0;
         while i < src.size() {
             src.op_index(i);
@@ -3447,6 +3485,7 @@ impl JsonStringifier {
         required_escaping
     }
 
+    /// Returns whether any escape sequences were used.
     #[inline(always)]
     pub unsafe fn SerializeString__u8_u8_0(
         this: *mut Self,
@@ -3466,7 +3505,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u8_u8_0(vector, &raw mut no_extend);
         } else {
-            let mut uncopied_src_index: usize = 0;
+            let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 let c = *vector.at(i);
@@ -3548,7 +3587,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u8_u8_1(vector, &raw mut no_extend);
         } else {
-            let uncopied_src_index: usize = 0;
+            let uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 vector.at(i);
@@ -3578,7 +3617,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u8_u16_0(vector, &raw mut no_extend);
         } else {
-            let mut uncopied_src_index: usize = 0;
+            let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 let c = *vector.at(i);
@@ -3660,7 +3699,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u8_u16_1(vector, &raw mut no_extend);
         } else {
-            let uncopied_src_index: usize = 0;
+            let uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 vector.at(i);
@@ -3690,7 +3729,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u16_u16_0(vector, &raw mut no_extend);
         } else {
-            let mut uncopied_src_index: usize = 0;
+            let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 let c = *vector.at(i);
@@ -3772,7 +3811,7 @@ impl JsonStringifier {
             let _no_extend = rt::guard(&raw mut no_extend);
             required_escaping = Self::SerializeStringUnchecked__u16_u16_1(vector, &raw mut no_extend);
         } else {
-            let uncopied_src_index: usize = 0;
+            let uncopied_src_index: usize = 0; // Index of first char not copied yet.
             let mut i: usize = 0;
             while i < vector.size() {
                 vector.at(i);
@@ -3783,6 +3822,8 @@ impl JsonStringifier {
         required_escaping
     }
 
+    /// Tries to do fast-path serialization for a property key, and returns whether
+    /// it was successful.
     pub unsafe fn TrySerializeSimplePropertyKey_u8(
         this: *mut Self,
         key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -3946,6 +3987,7 @@ impl JsonStringifier {
         }
     }
 
+    /// Returns whether any escape sequences were used.
     pub unsafe fn SerializeString_0(this: *mut Self, mut object: Handle<String_>) -> bool {
         object = String_::Flatten_String__Handle((*this).isolate_, object, allocation_type::kYoung);
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -4260,6 +4302,7 @@ impl OutBuffer<u8> {
             // Copy stack segment.
             CopyChars_u8_u8(dst, &raw mut (*this).stack_buffer_ as *const u8, (*this).stack_buffer_size_);
             dst = dst.add((*this).stack_buffer_size_);
+            // Copy full segments.
             let mut i: i32 = 0;
             while i < ZoneList::<base_Vector_02473<u8>>::length(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
                 &raw mut (*this).segments_,
@@ -4296,6 +4339,7 @@ impl OutBuffer<u8> {
                 (*this).stack_buffer_size_,
             );
             dst = dst.add((*this).stack_buffer_size_);
+            // Copy full segments.
             let mut i: i32 = 0;
             while i < ZoneList::<base_Vector_02473<u8>>::length(optional_ZoneList_Vector_u8::__Cr_op_arrow_92809(
                 &raw mut (*this).segments_,
@@ -4360,6 +4404,7 @@ impl OutBuffer<u16> {
             // Copy stack segment.
             CopyChars_u16_u16(dst, &raw mut (*this).stack_buffer_ as *const u16, (*this).stack_buffer_size_);
             dst = dst.add((*this).stack_buffer_size_);
+            // Copy full segments.
             let mut i: i32 = 0;
             while i < ZoneList::<base_Vector_02473<u16>>::length(optional_ZoneList_Vector_u16::__Cr_op_arrow_92809(
                 &raw mut (*this).segments_,
@@ -4405,8 +4450,11 @@ pub const EXCEPTION: FastJsonStringifierResult = 6;
 pub type FastJsonStringifierObjectKeyResult = u8;
 pub mod fast_json_stringifier_object_key_result {
     pub const kSuccess: u8 = 0;
+    /// Two-byte key in one-byte stringifier.
     pub const kChangeEncoding: u8 = 1;
+    /// Two-byte key (in two-byte stringifier) or requires escaping.
     pub const kSlowKey: u8 = 2;
+    /// Extending the buffer failed.
     pub const kSlowPath: u8 = 3;
 }
 
@@ -4446,7 +4494,15 @@ impl ContinuationRecord {
     pub const kArrayResume_Holey: ContinuationRecord_Type = 6;
     pub const kArrayResume_WithInterrupts: ContinuationRecord_Type = 7;
     pub const kArrayResume_Holey_WithInterrupts: ContinuationRecord_Type = 8;
+    /// Resume after encoding change.
+    /// Object is any simple object that can be serialized
+    /// successfully with TrySerializeSimpleObject().
     pub const kSimpleObject: ContinuationRecord_Type = 9;
+    /// For encoding changes triggered by object keys.
+    /// This is required (instead of simply resuming with the
+    /// object/index that triggered the change), to avoid
+    /// re-serializing '{' if the first property key triggered
+    /// the change.
     pub const kObjectKey: ContinuationRecord_Type = 10;
 
     #[inline]
@@ -4499,7 +4555,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn ForJSObjectResume<const fast_iterable_state: u8>(
+    pub unsafe fn ForJSObjectResume<const FAST_ITERABLE_STATE: u8>(
         obj: internal_Tagged_351e1<JSAny, Tagged_Object>,
         descriptor_idx: u16,
         nof_descriptors: u16,
@@ -4508,7 +4564,7 @@ impl ContinuationRecord {
         descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
     ) -> Self {
         let mut type_: ContinuationRecord_Type = 0;
-        match fast_iterable_state as DescriptorArray_FastIterableState {
+        match FAST_ITERABLE_STATE as DescriptorArray_FastIterableState {
             descriptor_array_fast_iterable_state::kJsonFast => {
                 type_ = Self::kObjectResume_FastIterable;
             }
@@ -5073,6 +5129,7 @@ impl FastJsonStringifier<u8> {
         );
         let chars = ExternalOneByteString::GetChars(string.op_arrow());
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -5100,6 +5157,7 @@ impl FastJsonStringifier<u8> {
         );
         let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -6328,6 +6386,7 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -6421,6 +6480,7 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -6971,7 +7031,7 @@ impl FastJsonStringifier<u8> {
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut needs_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut block = chars;
         let end = chars.add(length);
         let tag = rt::room!(Simd<u8, 16>);
@@ -7426,6 +7486,7 @@ impl FastJsonStringifier<u16> {
         );
         let chars = ExternalOneByteString::GetChars(string.op_arrow());
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -7453,6 +7514,7 @@ impl FastJsonStringifier<u16> {
         );
         let chars = ExternalTwoByteString::GetChars(string.op_arrow());
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -7475,6 +7537,7 @@ impl FastJsonStringifier<u16> {
         );
         let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -7502,6 +7565,7 @@ impl FastJsonStringifier<u16> {
         );
         let chars: *const u16 = SeqTwoByteString::GetChars(string.op_arrow(), *no_gc);
         let length = String_::length(string.op_arrow() as *const String_);
+        // 2x double quote
         let max_length = MaxEscapedStringLength(length as usize).wrapping_add(2);
         if !Self::EnsureCapacity(this, max_length) {
             return SLOW_PATH;
@@ -8605,6 +8669,7 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -8684,6 +8749,7 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -8884,8 +8950,12 @@ impl FastJsonStringifier<u16> {
             if key_result == fast_json_stringifier_object_key_result::kSlowPath {
                 return SLOW_PATH;
             }
+            // Resuming due to encoding change of an object key guarantees that there
+            // are at least two other objects on the stack (the value for that key, and
+            // the continuation record for the object the key is a member of).
             cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
             SmallVector_ContinuationRecord_16::base_pop_back_usize_7af63(&raw mut (*this).stack_, 1);
+            // Check that we have the object's continuation record.
         }
         if ContinuationRecord::type_(&raw const cont) == ContinuationRecord::kSimpleObject {
             // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
@@ -9325,7 +9395,7 @@ impl FastJsonStringifier<u16> {
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut needs_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut block = chars;
         let end = chars.add(length);
         let tag = rt::room!(Simd<u8, 16>);
@@ -9383,7 +9453,7 @@ impl FastJsonStringifier<u16> {
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut needs_escaping = false;
-        let mut uncopied_src_index: usize = 0;
+        let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
         let mut block = chars;
         let end = chars.add(length);
         let tag = rt::room!(Simd<u16, 8>);
@@ -9466,6 +9536,7 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -9492,6 +9563,7 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -9584,6 +9656,7 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -9610,6 +9683,7 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            // "null" + optional comma
             if !Self::EnsureCapacity(this, 5) {
                 return SLOW_PATH;
             }
@@ -9722,13 +9796,13 @@ pub unsafe fn CanFastSerializeJSObjectFastPath(
     proto.base.op_eq::<1>(initial_proto.base)
 }
 
-// sizeof(string) includes \0.
+/// sizeof(string) includes \0.
 pub const FastJsonStringifier_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
 
 pub const FastJsonStringifier_SerializeDouble_kBufferSize: u32 = 100;
 
-// The worst case length of an escaped character is 6. Shifting the string
-// length left by 3 is a more pessimistic estimate, but faster to calculate.
+/// The worst case length of an escaped character is 6. Shifting the string
+/// length left by 3 is a more pessimistic estimate, but faster to calculate.
 pub unsafe fn MaxEscapedStringLength(length: usize) -> usize { length << 3 }
 
 pub unsafe fn GetBuiltin(
@@ -9984,10 +10058,10 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle<JSAny>
             let length = FastJsonStringifier::<u8>::ResultLength(one_byte_stringifier);
             let mut ret_ = DirectHandle::<SeqOneByteString>::new();
             if length > String_::kMaxLength as usize {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
+                    isolate_2,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate_2)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
@@ -10016,10 +10090,10 @@ pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle<JSAny>
             let total_length = one_byte_length.wrapping_add(two_byte_length);
             let mut ret_ = DirectHandle::<SeqTwoByteString>::new();
             if total_length > String_::kMaxLength as usize {
-                let isolate___2 = isolate;
+                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate___2,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate___2)).internal_op_deref_const_1a7e3(),
+                    isolate_3,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate_3)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );

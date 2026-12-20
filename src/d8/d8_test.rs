@@ -395,7 +395,9 @@ impl FastCApiObject {
                     ),
                 )));
                 sum += value;
-            } else if !Value::IsUndefined(Local::<Value>::op_arrow(&raw const element)) {
+            } else if Value::IsUndefined(Local::<Value>::op_arrow(&raw const element)) {
+                // Hole: ignore the element.
+            } else {
                 Isolate::ThrowError_i8_array_ref::<35, 35>(
                     isolate,
                     c"unexpected element type in JSArray".as_ptr() as *const [i8; 35],
@@ -1848,6 +1850,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
+                    // Check if rounding towards nearest even number happened.
                     let _cmp = base_CmpEQImpl_T_T_424_52daf(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
@@ -1894,6 +1897,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
+                    // Check if rounding towards nearest even number happened.
                     let _cmp = CmpEQImpl_i32_isize(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
@@ -1940,6 +1944,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
+                    // Check if rounding towards nearest even number happened.
                     let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
@@ -1986,6 +1991,7 @@ impl FastCApiObject {
                 let _cmp = CmpLEImpl_f64_f64(diff, 0.5);
                 rt::check!(_cmp, V8_Fatal, c"diff <= 0.5");
                 if diff == 0.0 {
+                    // Check if rounding towards nearest even number happened.
                     let _cmp = CmpEQImpl_i32_usize(0, checked_arg % 2);
                     rt::check!(_cmp, V8_Fatal, c"0 == checked_arg % 2");
                 } else if checked_arg % 2 == 1 {
@@ -3408,6 +3414,10 @@ impl FastCApiObject {
             return 0;
         }
         (*self_).fast_call_count_ = (*self_).fast_call_count_.wrapping_add(1);
+        // This CHECK here is unnecessary, but it keeps this function from getting
+        // merged with `sumInt64FastCallback`. There is a test which relies on
+        // `sumUint64FastCallback` and `sumInt64FastCallback` being different call
+        // targets.
         let _cmp = CmpGTImpl_i32_i32((*self_).fast_call_count_, 0);
         rt::check!(_cmp, V8_Fatal, c"self->fast_call_count_ > 0");
         a.wrapping_add(b)
@@ -3825,12 +3835,11 @@ impl FastCApiObject {
     }
 }
 
-// The object is statically initialized for simplicity, typically the embedder
-// will take care of managing their C++ objects lifetime.
+/// The object is statically initialized for simplicity, typically the embedder
+/// will take care of managing their C++ objects lifetime.
 rt::thread_local! { pub static kFastCApiObject: FastCApiObject = FastCApiObject { fast_call_count_: 0, slow_call_count_: 0, attribute_value_: 0, supports_fp_params_: true }; }
 
 impl FastCApiObject {
-    // static
     pub unsafe fn instance() -> *mut Self { kFastCApiObject.p() }
 }
 
@@ -4487,6 +4496,9 @@ impl Shell {
             )),
             None_,
         );
+        // Testing enforce range annotation.
+
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func.p() =
                 CFunctionBuilderWithFunction_247d::internal_Build_0_693_aa601(
@@ -4520,6 +4532,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_u32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_u32_c_func.p() =
                 CFunctionBuilderWithFunction_d515::internal_Build_0_693_5bf8c(
@@ -4553,6 +4566,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_i64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_i64_c_func.p() =
                 CFunctionBuilderWithFunction_5546::internal_Build_0_693_74d4c(
@@ -4586,6 +4600,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func.p() =
                 CFunctionBuilderWithFunction_d03b::internal_Build_0_693_28c91(
@@ -4619,6 +4634,9 @@ impl Shell {
             )),
             None_,
         );
+        // Testing clamp annotation.
+
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func.p() =
                 CFunctionBuilderWithFunction_230c::internal_Build_0_693_3718e(
@@ -4652,6 +4670,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_clamp_compare_u32_c_func.p() =
                 CFunctionBuilderWithFunction_1297::internal_Build_0_693_d8c8c(
@@ -4685,6 +4704,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func.p() =
                 CFunctionBuilderWithFunction_c9a9::internal_Build_0_693_097a0(
@@ -4718,6 +4738,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func.p() =
                 CFunctionBuilderWithFunction_0410::internal_Build_0_693_5fff2(
@@ -4751,6 +4772,9 @@ impl Shell {
             )),
             None_,
         );
+        // Testing restricted float annotation.
+
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func.p() =
                 CFunctionBuilderWithFunction_06cc::internal_Build_0_693_2a56d(
@@ -4787,6 +4811,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_check_restricted_float64_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_check_restricted_float64_c_func.p() =
                 CFunctionBuilderWithFunction_48db::internal_Build_0_693_ac452(
@@ -5250,6 +5275,7 @@ impl Shell {
             )),
             None_,
         );
+        // V8_USE_SIMULATOR_WITH_GENERIC_C_CALLS
         if Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func_guard.begin() {
             *Shell_CreateTestFastCApiTemplate_add_all_32bit_int_5args_enforce_range_c_func.p() =
                 CFunctionBuilderWithFunction_00e1::internal_Build_0_693_0d596(
@@ -5399,6 +5425,8 @@ pub static Shell_CreateTestFastCApiTemplate_add_all_annotate_c_func: rt::Global<
 
 pub static Shell_CreateTestFastCApiTemplate_add_all_annotate_c_func_guard: rt::StaticGuard = rt::StaticGuard::new();
 
+// Testing enforce range annotation.
+
 pub static Shell_CreateTestFastCApiTemplate_enforce_range_compare_i32_c_func: rt::Global<CFunction> =
     rt::Global::zeroed();
 
@@ -5423,6 +5451,8 @@ pub static Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func: rt
 pub static Shell_CreateTestFastCApiTemplate_enforce_range_compare_u64_c_func_guard: rt::StaticGuard =
     rt::StaticGuard::new();
 
+// Testing clamp annotation.
+
 pub static Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func: rt::Global<CFunction> = rt::Global::zeroed();
 
 pub static Shell_CreateTestFastCApiTemplate_clamp_compare_i32_c_func_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -5438,6 +5468,8 @@ pub static Shell_CreateTestFastCApiTemplate_clamp_compare_i64_c_func_guard: rt::
 pub static Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func: rt::Global<CFunction> = rt::Global::zeroed();
 
 pub static Shell_CreateTestFastCApiTemplate_clamp_compare_u64_c_func_guard: rt::StaticGuard = rt::StaticGuard::new();
+
+// Testing restricted float annotation.
 
 pub static Shell_CreateTestFastCApiTemplate_check_restricted_float32_c_func: rt::Global<CFunction> =
     rt::Global::zeroed();

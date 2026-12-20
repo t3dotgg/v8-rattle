@@ -2016,6 +2016,8 @@ impl ModuleTest_ModuleEvaluationError1_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"1 == res->Int32Value(context()).FromJust()");
+            // With top level await, we do not throw and errored evaluation returns
+            // a rejected promise with the exception.
             rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise = MaybeLocal::<Value>::ToLocalChecked(&raw mut result).v8_As_const_432_fa655::<Promise>();
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2085,6 +2087,8 @@ impl ModuleTest_ModuleEvaluationError1_Test {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"1 == res->Int32Value(context()).FromJust()");
+            // With top level await, we do not throw and errored evaluation returns
+            // a rejected promise with the exception.
             rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise = MaybeLocal::<Value>::ToLocalChecked(&raw mut result).v8_As_const_432_fa655::<Promise>();
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2386,6 +2390,8 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                 V8_Fatal,
                 c"exception->StrictEquals(NewString(\"boom\"))"
             );
+            // With top level await, we do not throw and errored evaluation returns
+            // a rejected promise with the exception.
             rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise = MaybeLocal::<Value>::ToLocalChecked(&raw mut result).v8_As_const_432_fa655::<Promise>();
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -2501,6 +2507,8 @@ impl ModuleTest_ModuleEvaluationError2_Test {
                 &Module::GetException(Local::<Module>::op_arrow(&raw const failure_module)),
             );
             rt::check!(_cmp, V8_Fatal, c"exception == failure_module->GetException()");
+            // With top level await, we do not throw and errored evaluation returns
+            // a rejected promise with the exception.
             rt::check!(!TryCatch::HasCaught(inner_try_catch), V8_Fatal, c"!inner_try_catch.HasCaught()");
             let promise = MaybeLocal::<Value>::ToLocalChecked(&raw mut result).v8_As_const_432_fa655::<Promise>();
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
@@ -3234,6 +3242,7 @@ impl ModuleTest_ModuleNamespace_Test {
             >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         rt::check!(_cmp, V8_Fatal, c"nsobj->GetCreationContext(isolate()).ToLocalChecked() == context()");
+        // a, b
         rt::check!(
             Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
@@ -3972,6 +3981,8 @@ impl ModuleTest_ModuleEvaluationTopLevelAwaitError_Test {
                 V8_Fatal,
                 c"module->GetException()->StrictEquals(NewString(\"boom\"))"
             );
+            // TODO(cbruni) I am not sure, but this might not be supposed to throw
+            // because it is async.
             rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
     }
@@ -5120,6 +5131,8 @@ impl ModuleTest_TerminateExecutionTopLevelAwaitAsync_Test {
             Promise::kPending,
         );
         rt::check!(_cmp, V8_Fatal, c"promise->State() == Promise::PromiseState::kPending");
+        // The termination exception doesn't trigger the module's
+        // catch handler, so the module isn't transitioned to kErrored.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
             Module::kEvaluated,
@@ -5857,6 +5870,9 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
+        // Check that v8::Module::IsGraphAsync() returns false for source
+        // phase imports.
+
         let url = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"www.google.com".as_ptr(),
@@ -5895,8 +5911,10 @@ impl ModuleTest_IsGraphAsyncImportSource_Test {
             ScriptCompiler::kNoCacheNoReason,
         ));
         rt::check!(!*resolve_source_return_object_invoked.p(), V8_Fatal, c"!resolve_source_return_object_invoked");
+        // There is no evaluation phase import.
         rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda::to_fn(&ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda { _empty: 0 }), Some(ResolveSourceReturnObject_plain)).v8_IsJust_const_90e4f(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { UNREACHABLE(); }, ResolveSourceReturnObject) .IsJust()");
         rt::check!(*resolve_source_return_object_invoked.p(), V8_Fatal, c"resolve_source_return_object_invoked");
+        // IsGraphAsync should return false
         let _cmp = CmpEQImpl_bool_bool(Module::IsGraphAsync(Local::<Module>::op_arrow(&raw const module)), false);
         rt::check!(_cmp, V8_Fatal, c"module->IsGraphAsync() == false");
     }
@@ -5988,6 +6006,7 @@ impl ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda {
         import_attributes: Local<FixedArray>,
         referrer: Local<Module>,
     ) -> MaybeLocal<Module> {
+        // There is no evaluation phase import.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -5998,6 +6017,9 @@ pub struct ModuleTest_IsGraphAsyncImportSource_Test_TestBody_Lambda {
     pub _empty: u8,
 }
 
+/// Regression test: ResetGraph must handle source phase imports that store a
+/// JSReceiver (not a Module) in requested_modules. Previously a DCHECK assumed
+/// entries were either Undefined or WasmModuleObject, which is too narrow.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleTest_ResetGraphWithSourcePhaseImport_Test {
@@ -6042,6 +6064,9 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ModuleTest_ResetGraphWithSourcePhaseImport_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test: ResetGraph must handle source phase imports that store a
+        // JSReceiver (not a Module) in requested_modules. Previously a DCHECK assumed
+        // entries were either Undefined or WasmModuleObject, which is too narrow.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6091,7 +6116,13 @@ impl ModuleTest_ResetGraphWithSourcePhaseImport_Test {
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
+        // InstantiateModule should fail because the evaluation callback fails.
+        // The source callback succeeds and returns a plain Object (not a Module).
+        // ResetGraph then walks requested_modules which contains that plain Object.
+        // Fail to resolve the evaluation phase import.
+        // Return a plain Object for the source phase import.
         rt::check!(Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_3c7be { _empty: 0 }), local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0::to_fn(&local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_f74b0 { _empty: 0 })).v8_IsNothing_const_179c1(), V8_Fatal, c"module ->InstantiateModule( context(), [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Module> { return {}; }, [](Local<Context> context, Local<String> specifier, Local<FixedArray> import_attributes, Local<Module> referrer) -> MaybeLocal<Object> { return Object::New(Isolate::GetCurrent()); }) .IsNothing()");
+        // Module should be back to unlinked after the failed instantiation.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
             Module::kUninstantiated,
@@ -6216,6 +6247,7 @@ impl local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_
         import_attributes: Local<FixedArray>,
         referrer: Local<Module>,
     ) -> MaybeLocal<Module> {
+        // Fail to resolve the evaluation phase import.
         MaybeLocal::<Module>::new()
     }
 }
@@ -6229,6 +6261,7 @@ impl local_ModuleTest_ResetGraphWithSourcePhaseImport_Test_TestBody_Lambda_1302_
         import_attributes: Local<FixedArray>,
         referrer: Local<Module>,
     ) -> MaybeLocal<Object> {
+        // Return a plain Object for the source phase import.
         MaybeLocal::<Object>::v8_new_T_741_65e77(Object::New(Isolate::GetCurrent()))
     }
 }
@@ -6630,7 +6663,7 @@ impl ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test {
     }
 }
 
-// Test data for index-based module resolution
+/// Test data for index-based module resolution
 pub static index_modules_global: rt::Global<vector_Global_Module> = rt::Global::zeroed();
 
 pub unsafe fn start_index_modules_global() {
@@ -6831,7 +6864,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1088(
+            vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1091(
                 index_modules_global.p(),
                 &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -6870,7 +6903,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1088(
+            vector_Global_Module::emplace_back_Isolate_ptr_ref_T_1091(
                 index_modules_global.p(),
                 &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
                     this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
@@ -6878,6 +6911,7 @@ impl ModuleTest_ModuleInstantiationByIndex_Test {
                 &raw mut dep2,
             );
         }
+        // Instantiate using index-based callback
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexCallback_plain), Some(ResolveSourceByIndexUnreachableCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexCallback, ResolveSourceByIndexUnreachableCallback) .FromJust()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kInstantiated,
@@ -7212,6 +7246,7 @@ impl ModuleTest_ModuleInstantiationByIndexFailure_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"Module::kUninstantiated == module->GetStatus()");
         }
+        // Should not leak to the outer try-catch.
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
     }
 }
@@ -7462,6 +7497,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"Module::kUninstantiated == module->GetStatus()");
         }
+        // Should not leak to the outer try-catch.
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).js_source_phase_imports, prev_import_attributes);
     }
@@ -7527,7 +7563,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSourceFaliure_Test {
     }
 }
 
-// The bytes of a minimal WebAssembly module.
+/// The bytes of a minimal WebAssembly module.
 pub static kMinimalWasmModuleBytes: rt::Const<[u8; 8]> = rt::Const::new([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
 
 pub static resolve_source_by_index_called: rt::Global<bool> = rt::Global::new(false);
@@ -7693,6 +7729,7 @@ impl ModuleTest_ModuleInstantiationByIndexWithSource_Test {
             ),
             &raw const wasm_module,
         );
+        // Instantiate using index-based callback
         rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_eb3c7(Local::<Module>::op_arrow(&raw const module), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Some(ResolveModuleByIndexUnreachableCallback_plain), Some(ResolveSourceByIndexCallback_plain))), V8_Fatal, c"module ->InstantiateModule(context(), ResolveModuleByIndexUnreachableCallback, ResolveSourceByIndexCallback) .FromJust()");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kInstantiated,
@@ -7892,6 +7929,7 @@ impl ModuleTest_SourceTextModuleGetResourceName_Test {
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
+        // GetResourceName should work in all module states
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kUninstantiated,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -8092,6 +8130,7 @@ impl ModuleTest_SourceTextModuleGetResourceNameNonString_Test {
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
+        // GetResourceName should work in all module states
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kUninstantiated,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -8477,6 +8516,7 @@ impl ModuleTest_SyntheticModuleGetResourceName_Test {
             ),
             Local::<Data>::new(),
         );
+        // GetResourceName should work in all module states
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kUninstantiated,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const module)),
@@ -9414,6 +9454,12 @@ pub struct ModuleTest_ExportStarMissingDefaultUseCounter_Test_TestBody_Lambda_18
     pub _empty: u8,
 }
 
+// Evaluating a deferred module from inside an embedder API callback must not
+// leave the module's exception pending on the isolate while the top-level
+// capability is rejected. V8 calls HostPromiseRejectionTracker from that
+// rejection, and the host is entitled to call back into V8 -- including into
+// paths that assert no exception is pending. See crbug.com/550083806.
+
 pub static deferred_throwing_dependency: rt::Global<Global<Module>> = rt::Global::zeroed();
 
 pub unsafe fn start_deferred_throwing_dependency() {
@@ -9443,9 +9489,9 @@ pub unsafe fn ResolveDeferredThrowingDependency_plain(
 
 pub static deferred_rejections_reported: rt::Global<i32> = rt::Global::new(0);
 
-// Models what an embedder does from its rejection hook: build an Error, which
-// enters a no-exception API scope and captures a stack trace over the frames
-// that are still live -- here, including the API callback below.
+/// Models what an embedder does from its rejection hook: build an Error, which
+/// enters a no-exception API scope and captures a stack trace over the frames
+/// that are still live -- here, including the API callback below.
 pub unsafe fn RecordRejectionAndBuildError(message: PromiseRejectMessage) {
     if PromiseRejectMessage::GetEvent(&raw const message) != kPromiseRejectWithNoHandler {
         return;
@@ -9463,8 +9509,8 @@ pub unsafe fn RecordRejectionAndBuildError(message: PromiseRejectMessage) {
     );
 }
 
-// An API callback that stringifies its argument. Calling it leaves an
-// API callback exit frame on the stack for the stack walk above to summarize.
+/// An API callback that stringifies its argument. Calling it leaves an
+/// API callback exit frame on the stack for the stack walk above to summarize.
 pub unsafe fn StringifyCallback(info: *const FunctionCallbackInfo<Value>) {
     let mut unused = Local::<String_>::new();
     // Deliberately ignore failure: the point is that ToString evaluates the
@@ -9656,8 +9702,10 @@ impl ModuleTest_DeferredModuleRejectionInsideApiCallback_Test {
             );
             rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         }
+        // The rejection reached the host hook...
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *deferred_rejections_reported.p());
         rt::check!(_cmp, V8_Fatal, c"1 == deferred_rejections_reported");
+        // ...the deferred module ran and is errored...
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             Module::kErrored,
             Module::GetStatus(Local::<Module>::op_arrow(&raw const dependency)),
@@ -9989,6 +10037,9 @@ impl ModuleTest_ErroredSyntheticModuleDependency_Test {
             &Module::GetException(Local::<Module>::op_arrow(&raw const importer)),
         );
         rt::check!(_cmp, V8_Fatal, c"synthetic->GetException() == importer->GetException()");
+        // Only the outer importer's top-level capability remains unhandled;
+        // EvaluateModuleSync marks the synthetic module's capability as handled when
+        // converting its rejection into a throw.
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *synthetic_unhandled_rejections.p());
         rt::check!(_cmp, V8_Fatal, c"1 == synthetic_unhandled_rejections");
         // Re-evaluating the errored synthetic module returns the cached capability

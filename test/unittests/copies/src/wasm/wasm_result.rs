@@ -7,7 +7,7 @@
 use crate::lib::__utility::pair::pair_968c;
 use crate::src::wasm::wasm_result::{Result_, WasmError};
 
-// Either a result of type T, or a WasmError.
+/// Either a result of type T, or a WasmError.
 impl rt::Destroy for Result_<pair_968c> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Result_<pair_968c>) { Result_::<pair_968c>::wasm_dtor_4d20c(this) }

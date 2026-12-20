@@ -284,6 +284,7 @@ pub unsafe fn GetBigIntDescription(
     Utils::ToLocal_DirectHandle_String_(description)
 }
 
+/// Returns a debug string representation of the date.
 pub unsafe fn GetDateDescription(date: Local<Date>) -> Local<crate::include::v8_primitive::String_> {
     let receiver = Utils::OpenDirectHandle_Object_ptr(Local::<Date>::op_deref(&raw const date) as *const Object, false);
     let jsdate =
@@ -389,6 +390,10 @@ pub unsafe fn ClearBreakOnNextFunctionCall(isolate: *mut crate::include::v8_isol
     Debug::ClearBreakOnNextFunctionCall(Isolate::debug(i_isolate));
 }
 
+/// *
+/// Returns array of internal properties specific to the value type. Result has
+/// the following format: [<name>, <value>,...,<name>, <value>]. Result array
+/// will be allocated in the current context.
 pub unsafe fn GetInternalProperties(
     v8_isolate: *mut crate::include::v8_isolate::Isolate,
     value: Local<Value>,
@@ -720,6 +725,7 @@ pub unsafe fn GetPrivateMembers(
                 }
             }
         } else if include_fields {
+            // Private fields
             let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
                     Symbol::description(
@@ -810,6 +816,9 @@ impl GetPrivateMembers_Lambda_359 {
     }
 }
 
+/// *
+/// Forwards to v8::Object::CreationContext, but with special handling for
+/// JSGlobalProxy objects.
 pub unsafe fn GetCreationContext(value: Local<Object>) -> MaybeLocal<Context> {
     if IsJSGlobalProxy_Tagged_HeapObject(
         Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const value), false)
@@ -821,6 +830,11 @@ pub unsafe fn GetCreationContext(value: Local<Object>) -> MaybeLocal<Context> {
     Object::GetCreationContext(Local::<Object>::op_arrow(&raw const value))
 }
 
+/// *
+/// Defines if VM will pause on exceptions or not.
+/// If BreakOnAnyExceptions is set then VM will pause on caught and uncaught
+/// exception, if BreakOnUncaughtException is set then VM will pause only on
+/// uncaught exception, otherwise VM won't stop on any exception.
 pub unsafe fn ChangeBreakOnException(isolate: *mut crate::include::v8_isolate::Isolate, type_: ExceptionBreakState) {
     let i_isolate = isolate as *mut Isolate;
     Debug::ChangeBreakOnException(
@@ -915,6 +929,8 @@ pub unsafe fn CanBreakProgram(v8_isolate: *mut crate::include::v8_isolate::Isola
 }
 
 impl ScriptSource {
+    /// The number of characters in case of JavaScript or
+    /// the size of the memory in case of WebAssembly.
     pub unsafe fn Length(this: *const Self) -> usize {
         let source = Utils::OpenDirectHandle_ScriptSource_ptr(this, false);
         if IsString_Tagged_HeapObject(source.internal_op_deref_const_e170f()) {
@@ -931,6 +947,7 @@ impl ScriptSource {
         Self::Size(this)
     }
 
+    /// The actual size of the source in bytes.
     pub unsafe fn Size(this: *const Self) -> usize {
         let source = Utils::OpenDirectHandle_ScriptSource_ptr(this, false);
         if Is_b868(source.internal_op_deref_const_e170f()) {
@@ -972,6 +989,7 @@ impl ScriptSource {
         ))
     }
 
+    /// When the size is exceeded, returns `Just` of an empty vector.
     pub unsafe fn GetWasmBytecode(ret: *mut Maybe<vector_JsType>, this: *const Self, max_size: usize) {
         let source = Utils::OpenDirectHandle_ScriptSource_ptr(this, false);
         if !Is_b868(source.internal_op_deref_const_e170f()) {
@@ -1018,6 +1036,8 @@ impl Script {
         ) == script_compilation_state::kCompiled
     }
 
+    /// Whether the script was baked into the startup snapshot by the
+    /// StartupSerializer. Intentionally preserved through the code cache.
     pub unsafe fn IsEmbedded(this: *const Self) -> bool {
         crate::src::objects::script::Script::is_embedded(
             Utils::v8_OpenDirectHandle_Script_ptr_bool_cd8f7(this, false)
@@ -1217,7 +1237,8 @@ impl Script {
     pub unsafe fn GetSha256Hash(this: *const Self) -> MaybeLocal<crate::include::v8_primitive::String_> {
         let script = Utils::v8_OpenDirectHandle_Script_ptr_bool_cd8f7(this, false);
         let isolate = Isolate::Current();
-        let value = crate::src::objects::script::Script::GetScriptHash(isolate, script, true);
+        let value =
+            crate::src::objects::script::Script::GetScriptHash(isolate, script, /* forceForInspector: */ true);
         MaybeLocal::<crate::include::v8_primitive::String_>::v8_new_T_741_65e77(Utils::ToLocal_DirectHandle_String_(
             value,
         ))
@@ -1428,6 +1449,9 @@ impl Script {
         }
         let line_end_offset = GetSmiValue(line_ends, line);
         if offset > line_end_offset {
+            // Be permissive with columns that don't exist,
+            // as long as they are clearly within the range
+            // of the script.
             if (line as u32) < lines_end_len.wrapping_sub(1) || mode == script_get_source_offset_mode::kClamp {
                 return v8_Just_T_140_d378b::<i32>(line_end_offset);
             }
@@ -1698,6 +1722,8 @@ impl WasmScript {
     }
 }
 
+/// "Static" version of WasmScript::Disassemble, for use with cached scripts
+/// where we only have raw wire bytes available.
 pub unsafe fn Disassemble(
     wire_bytes: base_Vector_d161b<u8>,
     collector: *mut DisassemblyCollector,
@@ -1756,6 +1782,8 @@ impl WasmScript {
         );
         let _native_module = rt::guard(&raw mut native_module);
         let module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
+        // If the module contains at least one function, the code offset must have
+        // been initialized, and it cannot be zero.
         (*module).code.offset() as i32
     }
 }
@@ -1767,6 +1795,8 @@ impl Location {
         (*this).is_empty_ = false;
     }
 
+    /// *
+    /// Create empty location.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).line_number_ = *Function_kLineOffsetNotFound.p();
         (*this).column_number_ = *Function_kLineOffsetNotFound.p();
@@ -1805,7 +1835,7 @@ pub unsafe fn GetLoadedScripts(
                     DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
                         script, isolate,
                     );
-                vector_Global_Script::emplace_back_Isolate_ptr_ref_T_1088(
+                vector_Global_Script::emplace_back_Isolate_ptr_ref_T_1091(
                     scripts,
                     &raw mut v8_isolate,
                     &mut ToApiHandle::<Script>(DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<
@@ -2398,7 +2428,7 @@ pub unsafe fn GlobalLexicalScopeNames(v8_context: Local<Context>, names: *mut ve
                 ) {
                     break 'next;
                 }
-                vector_Global_String_::emplace_back_Isolate_ptr_ref_T_1088(
+                vector_Global_String_::emplace_back_Isolate_ptr_ref_T_1091(
                     names,
                     &mut (isolate as *mut crate::include::v8_isolate::Isolate),
                     &mut Utils::ToLocal_DirectHandle_String_(
@@ -2493,8 +2523,9 @@ impl PostponeInterruptsScope {
 
 impl DisallowGarbageCollectionScope {
     pub unsafe fn ctor(this: *mut Self) {
-        let p_1 = &raw mut (*this).internal_ as *mut internal_PerThreadAssertScope_83117<false>;
-        internal_PerThreadAssertScope_83117::<false>::internal_ctor_f30bc(p_1);
+        internal_PerThreadAssertScope_83117::<false>::internal_ctor_f30bc(
+            &raw mut (*this).internal_ as *mut internal_PerThreadAssertScope_83117<false>,
+        );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -2526,7 +2557,6 @@ impl SideEffectCheckScope {
         unique_ptr_DisableBreak::__Cr_dtor_d67dc(&raw mut (*this).disable_break_scope_);
     }
 
-    // static
     pub unsafe fn IsActive(isolate: *mut crate::include::v8_isolate::Isolate) -> bool {
         Isolate::should_check_side_effects(isolate as *const Isolate)
     }
@@ -2774,6 +2804,8 @@ pub unsafe fn SetIsolateId(v8_isolate: *mut crate::include::v8_isolate::Isolate,
 }
 
 impl PropertyIterator {
+    /// Creating a PropertyIterator can potentially throw an exception.
+    /// The returned std::unique_ptr is empty iff that happens.
     pub unsafe fn Create(
         context: Local<Context>,
         object: Local<Object>,
@@ -2831,11 +2863,15 @@ pub const BreakOnUncaughtException: ExceptionBreakState = 2;
 pub const BreakOnAnyException: ExceptionBreakState = 3;
 
 pub type StepAction = u32;
+/// Step out of the current function.
 pub const StepOut: StepAction = 0;
+/// Step to the next statement in the current function.
 pub const StepOver: StepAction = 1;
+/// Step into new functions invoked or the next statement
+/// in the current function.
 pub const StepInto: StepAction = 2;
 
-// Record the reason for why the debugger breaks.
+/// Record the reason for why the debugger breaks.
 pub type BreakReason = u8;
 pub mod break_reason {
     pub const kAlreadyPaused: u8 = 0;
@@ -2849,20 +2885,20 @@ pub mod break_reason {
     pub const kAgent: u8 = 8;
 }
 
-// *
-// An internal representation of the source for a given
-// `v8::debug::Script`, which can be a `v8::String`, in
-// which case it represents JavaScript source, or it can
-// be a managed pointer to a native Wasm module, or it
-// can be undefined to indicate that source is unavailable.
+/// *
+/// An internal representation of the source for a given
+/// `v8::debug::Script`, which can be a `v8::String`, in
+/// which case it represents JavaScript source, or it can
+/// be a managed pointer to a native Wasm module, or it
+/// can be undefined to indicate that source is unavailable.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptSource {
     pub _empty: u8,
 }
 
-// *
-// Native wrapper around v8::internal::Script object.
+/// *
+/// Native wrapper around v8::internal::Script object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Script {
@@ -2903,7 +2939,7 @@ impl DisassemblyCollector {
     pub unsafe fn new() -> Self { Self { vptr: &raw const DisassemblyCollector_VTABLE.0.0.slots as *const rt::Table } }
 }
 
-// Specialization for wasm Scripts.
+/// Specialization for wasm Scripts.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmScript {
@@ -2991,8 +3027,8 @@ impl DebugDelegate {
     #[inline]
     pub unsafe fn ScriptCompiled(this: *mut Self, script: Local<Script>, has_compile_error: bool) {}
 
-    // |inspector_break_points_hit| contains id of breakpoints installed with
-    // debug::Script::SetBreakpoint API.
+    /// |inspector_break_points_hit| contains id of breakpoints installed with
+    /// debug::Script::SetBreakpoint API.
     #[inline]
     pub unsafe fn BreakProgramRequested(
         this: *mut Self,
@@ -3044,8 +3080,8 @@ impl DebugDelegate {
     #[inline]
     pub unsafe fn ShouldBeSkipped(this: *mut Self, script: Local<Script>, line: i32, column: i32) -> bool { false }
 
-    // Only called during a StepOver prepared with {enter_functions}. Returns
-    // whether the step should enter the function spanning [start, end).
+    /// Only called during a StepOver prepared with {enter_functions}. Returns
+    /// whether the step should enter the function spanning [start, end).
     #[inline]
     pub unsafe fn ShouldEnterFunction(
         this: *mut Self,
@@ -3056,8 +3092,8 @@ impl DebugDelegate {
         false
     }
 
-    // Called every time a breakpoint condition is evaluated. This method is
-    // called before `BreakProgramRequested` if the condition is truthy.
+    /// Called every time a breakpoint condition is evaluated. This method is
+    /// called before `BreakProgramRequested` if the condition is truthy.
     #[inline]
     pub unsafe fn BreakpointConditionEvaluated(
         this: *mut Self,
@@ -3108,15 +3144,15 @@ impl AsyncEventDelegate {
 pub type Builtin = u32;
 pub const kStringToLowerCase: Builtin = 0;
 
-// *
-// Native wrapper around v8::internal::JSGeneratorObject object.
+/// *
+/// Native wrapper around v8::internal::JSGeneratorObject object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratorObject {
     pub _empty: u8,
 }
 
-// Provide API layer between inspector and code coverage.
+/// Provide API layer between inspector and code coverage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Coverage {
@@ -3329,8 +3365,11 @@ impl ScopeIterator {
 
 pub type ScopeIterator_VariableInfo = i32;
 pub mod scope_iterator_variable_info {
+    /// The scope does not declare any variables.
     pub const kEmpty: i32 = 0;
+    /// The scope declares variables, but none of their values are available.
     pub const kAllUnavailable: i32 = 1;
+    /// The scope declares at least one variable with an available value.
     pub const kAvailable: i32 = 2;
 }
 
@@ -3460,11 +3499,11 @@ pub struct EphemeronTable {
     pub _empty: u8,
 }
 
-// *
-// Pairs of accessors.
-//
-// In the case of private accessors, getters and setters are either null or
-// Functions.
+/// *
+/// Pairs of accessors.
+///
+/// In the case of private accessors, getters and setters are either null or
+/// Functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorPair {

@@ -47,9 +47,9 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_a38e9, vector_TemplateElement_ptr,
 };
 
-// All node pointer types share the representation of Node* (single
-// inheritance chain from Node comes first in every node class), so a slot
-// holding a derived pointer can be handed out as a Node** slot.
+/// All node pointer types share the representation of Node* (single
+/// inheritance chain from Node comes first in every node class), so a slot
+/// holding a derived pointer can be handed out as a Node** slot.
 #[inline]
 pub unsafe fn detail_VisitSlot_T_Lambda_ref_19_577bf<T: Copy>(slot: *mut *mut T, f: *mut Builder_Replace_Lambda) {
     let mut child = *slot as *mut Node;
@@ -2666,6 +2666,9 @@ pub unsafe fn detail_VisitClass_Lambda_ClassData_ptr_Lambda_ref_43_01faf(
     detail_VisitSlot_T_Lambda_ref_19_e6ef5::<ClassBody>(&raw mut (*cls).body, f);
 }
 
+/// Calls `f(Node**)` for every child slot of `node`, in source order. Slots may
+/// hold nullptr (optional children, array holes); they are still visited so
+/// that callers can fill them. The callback may replace the slot's content.
 pub unsafe fn fast_ForEachChildSlot_Lambda_Node_ptr_Lambda_ref_52_71bb0(
     node: *mut Node,
     f: *mut Builder_Replace_Lambda,

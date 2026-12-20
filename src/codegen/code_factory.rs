@@ -23,7 +23,10 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::type_hints::StringAddFlags;
 
 impl CodeFactory {
-    // static
+    /// CEntry has var-args semantics (all the arguments are passed on the
+    /// stack and the arguments count is passed via register) which currently
+    /// can't be expressed in CallInterfaceDescriptor. Therefore only the code
+    /// is exported here.
     pub unsafe fn RuntimeCEntry(
         isolate: *mut Isolate,
         result_size: i32,
@@ -38,7 +41,6 @@ impl CodeFactory {
         ))
     }
 
-    // static
     pub unsafe fn CEntry(
         isolate: *mut Isolate,
         result_size: i32,
@@ -50,12 +52,11 @@ impl CodeFactory {
         Builtins::code_handle(Isolate::builtins(isolate), builtin)
     }
 
-    // static
+    /// Initial states for ICs.
     pub unsafe fn LoadGlobalIC(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalIC(typeof_mode))
     }
 
-    // static
     pub unsafe fn LoadGlobalICInOptimizedCode(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalICInOptimizedCode(typeof_mode))
     }
@@ -76,12 +77,10 @@ impl CodeFactory {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnInLiteralIC)
     }
 
-    // static
     pub unsafe fn StringAdd(isolate: *mut Isolate, flags: StringAddFlags) -> Callable {
         Builtins::CallableFor(isolate, Builtins::StringAdd(flags))
     }
 
-    // static
     pub unsafe fn FastNewFunctionContext(isolate: *mut Isolate, scope_type: ScopeType) -> Callable {
         match scope_type {
             EVAL_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextEval),
@@ -90,12 +89,11 @@ impl CodeFactory {
         }
     }
 
-    // static
     pub unsafe fn Call(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::Call(mode))
     }
 
-    // static
+    /// TODO(ishell): not used, remove.
     pub unsafe fn Call_WithFeedback(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         match mode {
             convert_receiver_mode::kNullOrUndefined => {
@@ -112,50 +110,40 @@ impl CodeFactory {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     pub unsafe fn CallWithArrayLike(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithArrayLike)
     }
 
-    // static
     pub unsafe fn CallWithSpread(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithSpread)
     }
 
-    // static
     pub unsafe fn CallFunction(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::CallFunction(mode))
     }
 
-    // static
     pub unsafe fn CallForwardVarargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallForwardVarargs)
     }
 
-    // static
     pub unsafe fn CallFunctionForwardVarargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallFunctionForwardVarargs)
     }
 
-    // static
     pub unsafe fn Construct(isolate: *mut Isolate) -> Callable { Builtins::CallableFor(isolate, builtin::Construct) }
 
-    // static
     pub unsafe fn ConstructWithSpread(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructWithSpread)
     }
 
-    // static
     pub unsafe fn ConstructForwardVarargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructForwardVarargs)
     }
 
-    // static
     pub unsafe fn ConstructFunctionForwardVarargs(isolate: *mut Isolate) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructFunctionForwardVarargs)
     }
 
-    // static
     pub unsafe fn ArrayNoArgumentConstructor(
         isolate: *mut Isolate,
         kind: ElementsKind,
@@ -207,7 +195,6 @@ impl CodeFactory {
         }
     }
 
-    // static
     pub unsafe fn ArraySingleArgumentConstructor(
         isolate: *mut Isolate,
         kind: ElementsKind,
@@ -263,7 +250,7 @@ impl CodeFactory {
     }
 }
 
-// For ArrayNoArgumentConstructor and ArraySingleArgumentConstructor.
+/// For ArrayNoArgumentConstructor and ArraySingleArgumentConstructor.
 pub type AllocationSiteOverrideMode = u32;
 pub const DONT_OVERRIDE: AllocationSiteOverrideMode = 0;
 pub const DISABLE_ALLOCATION_SITES: AllocationSiteOverrideMode = 1;

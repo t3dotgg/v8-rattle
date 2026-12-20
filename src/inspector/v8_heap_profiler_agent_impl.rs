@@ -412,9 +412,9 @@ impl HeapStatsStream {
         let mut statsDiff = make_unique_T_712::<vector_i32>(vector_i32::new());
         let _statsDiff = rt::guard(&raw mut statsDiff);
         for i in 0..count {
-            vector_i32::emplace_back_u32_ref_1088(statsDiff.op_arrow(), (*updateData.offset(i as isize)).index);
-            vector_i32::emplace_back_u32_ref_1088(statsDiff.op_arrow(), (*updateData.offset(i as isize)).count);
-            vector_i32::emplace_back_u32_ref_1088(statsDiff.op_arrow(), (*updateData.offset(i as isize)).size);
+            vector_i32::emplace_back_u32_ref_1091(statsDiff.op_arrow(), (*updateData.offset(i as isize)).index);
+            vector_i32::emplace_back_u32_ref_1091(statsDiff.op_arrow(), (*updateData.offset(i as isize)).count);
+            vector_i32::emplace_back_u32_ref_1091(statsDiff.op_arrow(), (*updateData.offset(i as isize)).size);
         }
         Frontend::heapStatsUpdate((*this).m_frontend, unique_ptr_vector_i32::new(&raw mut statsDiff));
         OutputStream::kContinue
@@ -1037,6 +1037,8 @@ impl V8HeapProfilerAgentImpl {
         let mut options = HeapProfiler_HeapSnapshotOptions::new();
         options.context_name_resolver = resolver as *mut HeapProfiler_ContextNameResolver;
         options.control = progress.get() as *mut ActivityControl;
+        // Not treating global objects as roots results into exposing
+        // internals.
         options.snapshot_mode =
             if (*protocolOptions).m_exposeInternals || !(*protocolOptions).m_treatGlobalObjectsAsRoots {
                 heap_profiler_heap_snapshot_mode::kExposeInternals
@@ -1144,6 +1146,8 @@ impl V8HeapProfilerAgentImpl {
         DispatchResponse::Success(ret);
     }
 
+    /// If any heap snapshot requests have been deferred, run them now. This is
+    /// called by the debugger when pausing execution on this thread.
     pub unsafe fn takePendingHeapSnapshots(this: *mut Self) {
         // Each task will remove itself from m_heapSnapshotTasks.
         while !vector_HeapSnapshotTask_ptr::empty(&raw const (*(*this).m_asyncCallbacks.op_arrow()).m_heapSnapshotTasks)
@@ -1258,7 +1262,6 @@ impl V8HeapProfilerAgentImpl {
         );
     }
 
-    // static
     pub unsafe fn onTimer(data: *mut rt::c_void) { Self::onTimerImpl(data as *mut Self); }
 }
 
@@ -1448,7 +1451,7 @@ pub unsafe fn buildSampingHeapProfileNode(
     let end_1 = __Cr_vector_Node_ptr_71f02::end_const(&raw const (*node).children);
     while !__Cr_op_eq_T_T_1f82b::<*mut AllocationProfile_Node>(begin_1, end_1) {
         let child = *begin_1.op_deref() as *const AllocationProfile_Node;
-        vector_002f::__Cr_emplace_back_T_1088_e9251(
+        vector_002f::__Cr_emplace_back_T_1091_e9251(
             children.op_arrow(),
             &mut rt::scoped(buildSampingHeapProfileNode(isolate, child)).0,
         );
@@ -1565,7 +1568,7 @@ impl V8HeapProfilerAgentImpl {
         let this_3 = v8Profile.op_arrow();
         let range_1: *const vector_Sample = AllocationProfile::GetSamples(this_3 as *mut AllocationProfile);
         for sample in rt::each(vector_Sample::begin_const(range_1).__i_, vector_Sample::end_const(range_1).__i_) {
-            vector_c41a::__Cr_emplace_back_T_1088_e9251(
+            vector_c41a::__Cr_emplace_back_T_1091_e9251(
                 samples.op_arrow(),
                 &mut rt::scoped(SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder::<14>::build(
                     SamplingHeapProfileSample_SamplingHeapProfileSampleBuilder::<6>::setOrdinal(

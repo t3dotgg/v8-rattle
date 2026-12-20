@@ -121,6 +121,7 @@ impl __lazy_compare_result<TypeLess, *const Type> {
 }
 
 impl __lazy_synth_three_way_comparator_less_251b {
+    /// Same comment as above.
     #[inline]
     pub unsafe fn call_pair_TorqueMacro_ptr_SourceId_ref(
         __lhs: pair<*mut TorqueMacro, SourceId>,

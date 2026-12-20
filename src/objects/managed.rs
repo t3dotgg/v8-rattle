@@ -69,8 +69,10 @@ use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_objects::WasmDispatchTableData;
 use rt::offset_of;
 
-// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
-// to actually delete the shared pointer and decrement the shared refcount.
+// Include the non-inl header before the rest of the headers.
+
+/// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
+/// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn Destructor_BreakIterator(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<BreakIterator, *mut BreakIterator>;
     if !shared_ptr_ptr.is_null() {
@@ -272,7 +274,8 @@ pub unsafe fn Destructor_NativeModule(ptr: *mut rt::c_void) {
 }
 
 impl Managed<BreakIterator> {
-    // static
+    /// Create a {Managed>} from an existing {std::shared_ptr} or {std::unique_ptr}
+    /// (which will automatically convert to a {std::shared_ptr}).
     pub unsafe fn From_shared_ptr_BreakIterator(
         isolate: *mut Isolate,
         estimated_size: usize,
@@ -821,7 +824,8 @@ impl Managed<FutexManagedObjectWaitList> {
 }
 
 impl TrustedManaged<BackingStore> {
-    // static
+    /// Create a {Managed<CppType>} from an existing {std::shared_ptr} or
+    /// {std::unique_ptr} (which will implicitly convert to {std::shared_ptr}).
     pub unsafe fn From(
         isolate: *mut Isolate,
         estimated_size: usize,
@@ -991,7 +995,6 @@ impl CppGCManagedBase {
 }
 
 impl CppGCManaged<Duration> {
-    // static
     pub unsafe fn Create_shared_ptr_Duration(
         isolate: *mut Isolate,
         mut estimated_size: usize,
@@ -1839,8 +1842,8 @@ impl<CppType: Copy> CppGCManaged<CppType> {
     }
 }
 
-// Called by the GC in its second pass when a Managed<CppType> is
-// garbage collected.
+/// Called by the GC in its second pass when a Managed<CppType> is
+/// garbage collected.
 pub unsafe fn ManagedObjectFinalizerSecondPass(data: *const WeakCallbackInfo<(), rt::c_void>) {
     let destructor = WeakCallbackInfo::<(), rt::c_void>::GetParameter(data) as *mut ManagedPtrDestructor;
     let isolate = WeakCallbackInfo::<(), rt::c_void>::GetIsolate(data) as *mut Isolate;
@@ -1920,6 +1923,31 @@ impl CppGCManagedWrapper {
         (*this).estimated_size_ = new_estimated_size;
     }
 }
+
+// Mechanism for associating an ExternalPointerTag with a C++ type that is
+// referenced via a Managed. Every such C++ type must have a unique
+// ExternalPointerTag to ensure type-safe access to the external object.
+//
+// This mechanism supports two ways of associating tags with types:
+//
+// 1. By adding a 'static constexpr ExternalPointerTag kManagedTag` field to
+//    the C++ class (preferred for C++ types defined in V8 code):
+//
+//      class MyCppClass {
+//       public:
+//        static constexpr ExternalPointerTag kManagedTag = kMyCppClassTag;
+//        ...;
+//
+// 2. Through the ASSIGN_EXTERNAL_POINTER_TAG_FOR_MANAGED macro, which uses
+//    template specialization (necessary for C++ types defined outside of V8):
+//
+//      ASSIGN_EXTERNAL_POINTER_TAG_FOR_MANAGED(MyCppClass, kMyCppClassTag)
+//
+//    Note that the struct created by this macro must be visible when the
+//    Managed<CppType> is used. In particular, there may be issues if the
+//    CppType is only forward declared and the respective header isn't included.
+//    Note also that this macro must be used inside the v8::internal namespace.
+//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2124,14 +2152,14 @@ impl TypeIdForManaged<NativeModule> {
 pub static TypeIdForManaged_NativeModule_value_: rt::Const<ManagedTypeId> =
     rt::Const::new(TypeIdForManaged::<NativeModule>::internal_value_51f52);
 
-// Implements a doubly-linked lists of destructors for the isolate.
+/// Implements a doubly-linked lists of destructors for the isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManagedPtrDestructor {
     pub base: ExternalPointerTable_ManagedResource,
-    // Estimated size of external memory associated with the managed object.
-    // This is used to adjust the garbage collector's heuristics upon
-    // allocation and deallocation of a managed object.
+    /// Estimated size of external memory associated with the managed object.
+    /// This is used to adjust the garbage collector's heuristics upon
+    /// allocation and deallocation of a managed object.
     pub estimated_size_: usize,
     pub prev_: *mut ManagedPtrDestructor,
     pub next_: *mut ManagedPtrDestructor,
@@ -2165,7 +2193,7 @@ impl ManagedPtrDestructor {
     }
 }
 
-// The use of {Managed<T>} is deprecated. Use {CppGCManaged<T>} instead.
+/// The use of {Managed<T>} is deprecated. Use {CppGCManaged<T>} instead.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Managed<CppType> {
@@ -2173,20 +2201,20 @@ pub struct Managed<CppType> {
     pub _of: std::marker::PhantomData<CppType>,
 }
 
-// Exposes the underlying C++ object and keeps the ref counter incremented.
-//
-// Usage examples:
-//
-//   managed1.ptr()->DoStuff();  // `Ptr` lives till end of full-expression
-//
-//   ReadFrom(*managed2.ptr());  // ditto
-//
-//   Managed<T>::Ptr ptr = managed3.ptr();  // kept for multiple statements
-//   ReadFrom(*ptr);
-//   WriteTo(ptr.raw());
-//
-// Note: it's generally unsafe to dereference the raw pointer after the `Ptr`
-// went out of scope and GC happened.
+/// Exposes the underlying C++ object and keeps the ref counter incremented.
+///
+/// Usage examples:
+///
+///   managed1.ptr()->DoStuff();  // `Ptr` lives till end of full-expression
+///
+///   ReadFrom(*managed2.ptr());  // ditto
+///
+///   Managed<T>::Ptr ptr = managed3.ptr();  // kept for multiple statements
+///   ReadFrom(*ptr);
+///   WriteTo(ptr.raw());
+///
+/// Note: it's generally unsafe to dereference the raw pointer after the `Ptr`
+/// went out of scope and GC happened.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Managed_Ptr<CppType> {
@@ -2211,6 +2239,8 @@ impl<CppType: Copy> Managed_Ptr<CppType> {
     #[inline(always)]
     pub unsafe fn raw(this: *mut Self) -> *mut CppType { (*this).ptr_.get() }
 
+    /// Only use these when necessary, since unlike `std::shared_ptr` the `Ptr`
+    /// class uses "lifetimebound" annotations for static analysis.
     #[inline(always)]
     pub unsafe fn as_shared_ptr(this: *mut Self) -> shared_ptr<CppType, *mut CppType> {
         shared_ptr::<CppType, *mut CppType>::__Cr_new_T_d58d3((*this).ptr_)
@@ -2231,6 +2261,9 @@ impl Managed_Ptr<Collator> {
 }
 
 impl<CppType: Copy> Managed<CppType> {
+    /// Get a raw pointer to the C++ object. The returned pointer is only valid as
+    /// long as no GC happens; prefer `ptr()` unless on performance-critical code
+    /// paths.
     #[inline(always)]
     pub unsafe fn raw<const N: u16>(
         this: *mut Self,
@@ -2239,6 +2272,11 @@ impl<CppType: Copy> Managed<CppType> {
         (*Self::GetSharedPtrPtr(Self::GetDestructor::<N>(this))).get()
     }
 
+    /// Get the wrapper that exposes access to the C++ object.
+    ///
+    /// The wrapper keeps the ref counter incremented, guaranteeing that the C++
+    /// object stays alive even if our Foreign gets corrupted by an in-sandbox
+    /// corruption and collected by GC.
     #[inline(always)]
     pub unsafe fn ptr<const N: u16>(this: *mut Self) -> Managed_Ptr<CppType> {
         Managed_Ptr::<CppType>::new(shared_ptr::<CppType, *mut CppType>::__Cr_new_T_d58d3(*Self::GetSharedPtrPtr(
@@ -2246,8 +2284,8 @@ impl<CppType: Copy> Managed<CppType> {
         )))
     }
 
-    // Internally this {Foreign} object stores a pointer to a
-    // ManagedPtrDestructor, which again stores the std::shared_ptr.
+    /// Internally this {Foreign} object stores a pointer to a
+    /// ManagedPtrDestructor, which again stores the std::shared_ptr.
     #[inline]
     pub unsafe fn GetDestructor<const N: u16>(this: *const Self) -> *mut ManagedPtrDestructor {
         Foreign::foreign_address::<N>(this as *const Foreign) as *mut ManagedPtrDestructor
@@ -2259,9 +2297,9 @@ impl<CppType: Copy> Managed<CppType> {
     }
 }
 
-// {TrustedManaged<T>} is semantically equivalent to {Managed<T>}, but lives in
-// the trusted space. It is thus based on {TrustedForeign} instead of {Foreign}
-// and does not need any tagging.
+/// {TrustedManaged<T>} is semantically equivalent to {Managed<T>}, but lives in
+/// the trusted space. It is thus based on {TrustedForeign} instead of {Foreign}
+/// and does not need any tagging.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedManaged<CppType> {
@@ -2270,16 +2308,21 @@ pub struct TrustedManaged<CppType> {
 }
 
 impl<CppType: Copy> TrustedManaged<CppType> {
+    /// Get a raw pointer to the C++ object. The returned pointer is only valid as
+    /// long as no GC happens.
     #[inline(always)]
     pub unsafe fn raw(this: *const Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) -> *mut CppType {
         (*Self::GetSharedPtrPtr(this)).get()
     }
 
+    /// Get a raw pointer to the C++ object without a DisallowGarbageCollection
+    /// scope. The caller must ensure that the TrustedManaged object stays alive
+    /// while the returned pointer is in use.
     #[inline(always)]
     pub unsafe fn unsafe_raw(this: *const Self) -> *mut CppType { (*Self::GetSharedPtrPtr(this)).get() }
 
-    // Internally the {TrustedForeign} stores a pointer to the
-    // {std::shared_ptr<CppType>}.
+    /// Internally the {TrustedForeign} stores a pointer to the
+    /// {std::shared_ptr<CppType>}.
     #[inline]
     pub unsafe fn GetSharedPtrPtr(this: *const Self) -> *mut shared_ptr<CppType, *mut CppType> {
         let destructor = TrustedForeign::foreign_address(this as *const TrustedForeign) as *mut ManagedPtrDestructor;

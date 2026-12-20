@@ -15,7 +15,7 @@
 //
 // From third_party/highway/src/hwy/base.h
 
-// Empty struct used as a size tag type.
+/// Empty struct used as a size tag type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SizeTag<const N: usize> {
@@ -31,15 +31,17 @@ pub unsafe fn TypeTag<const N: usize>() -> SizeTag<N> { rt::zeroed::<SizeTag<N>>
 #[inline(always)]
 pub unsafe fn IsSigned() -> bool { false }
 
-// Largest/smallest representable integer values.
+/// Largest/smallest representable integer values.
 #[inline(always)]
 pub unsafe fn LimitsMax_u8() -> u8 { (if IsSigned() { !0u8 as i32 >> 1 } else { !0u8 as i32 }) as u8 }
 
 #[inline(always)]
 pub unsafe fn LimitsMax_u16() -> u16 { (if IsSigned() { !0u16 as i32 >> 1 } else { !0u16 as i32 }) as u16 }
 
+/// Undefined results for x == 0.
 #[inline(always)]
 pub unsafe fn Num0BitsBelowLS1Bit_Nonzero32(x: u32) -> usize { rt::ctz(x) as usize }
 
+/// Undefined results for x == 0.
 #[inline(always)]
 pub unsafe fn Num0BitsAboveMS1Bit_Nonzero32(x: u32) -> usize { rt::clz(x) as usize }

@@ -24,6 +24,29 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::{
 };
 use crate::src::copies::base::bits::WhichPowerOfTwo_isize;
 
+// InstructionSelectionNormalizationReducer performs some normalization of the
+// graph in order to simplify Instruction Selection. It should run only once,
+// right before Instruction Selection. The normalizations currently performed
+// are:
+//
+//  * Making sure that Constants are on the right-hand side of commutative
+//    binary operations.
+//
+//  * Replacing multiplications by small powers of 2 with shifts.
+//
+//  * Folding additions and subtractions of 0.
+//
+//  * Splitting widening SIMD loads into 64-bit zero-extending loads and
+//    low-half extensions on ARM64.
+//
+//  * Decomposing SIMD dot products of widening extensions into ExtMul
+//    operations and pairwise adds.
+//
+//  * Combining SIMD multiply + pairwise add patterns into ARM64 dot products.
+//
+//  * Canonicalizing SIMD multiplications of matching widening extensions into
+//    ExtMul operations.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSelectionNormalizationReducer<Next> {
@@ -162,7 +185,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_1d91> {
         V::<WordWithBits<128>>::new_OpIndex(UniformReducerAdapter_3421::turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_147_2ea9f(this as *mut UniformReducerAdapter_3421, left, right, kind))
     }
 
-    // Return true if {index} is a literal ConsantOp.
+    /// Return true if {index} is a literal ConsantOp.
     #[inline]
     pub unsafe fn turboshaft_IsSimpleConstant_V_Any_e2e53(this: *mut Self, index: V<Any>) -> bool {
         Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(Assembler_GraphVisitor_e513::Get(
@@ -171,10 +194,10 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_1d91> {
         ))
     }
 
-    // Return true if {index} is a ConstantOp or a (chain of) Change/Cast/Bitcast
-    // of a ConstantOp. Such an operation is succeptible to be recognized as a
-    // constant by the instruction selector, and as such should rather be on the
-    // right-hande side of commutative binops.
+    /// Return true if {index} is a ConstantOp or a (chain of) Change/Cast/Bitcast
+    /// of a ConstantOp. Such an operation is succeptible to be recognized as a
+    /// constant by the instruction selector, and as such should rather be on the
+    /// right-hande side of commutative binops.
     #[inline]
     pub unsafe fn turboshaft_IsComplexConstant_V_Any_84ac4(this: *mut Self, index: V<Any>) -> bool {
         let op = Assembler_GraphVisitor_e513::Get(Self::Asm::<Assembler_GraphVisitor_e513>(this), index.base);

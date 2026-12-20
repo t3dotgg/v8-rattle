@@ -390,6 +390,7 @@ impl VectorTest_Factories_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// Test operator== and operator!= on different Vector types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VectorTest_Equals_Test {
@@ -450,6 +451,7 @@ impl VectorTest_Equals_Test {
             }
         }
         base_Vector_d161b::<i8>::Truncate(&raw mut foo2, foo2.size().wrapping_sub(1));
+        // This is a requirement for the test.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_const_i8_ptr_const_i8_ptr(
@@ -539,6 +541,8 @@ impl VectorTest_Equals_Test {
                 }
             }
         }
+        // Note: We directly call operator== and operator!= here (without EXPECT_EQ or
+        // EXPECT_NE) to have full control over the arguments.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(vec1_char.op_eq_206(vec1_const_char)),
@@ -767,6 +771,7 @@ impl VectorTest_Equals_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const VectorTest_Equals_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test operator== and operator!= on different Vector types.
     }
 }
 
@@ -824,6 +829,7 @@ impl VectorTest_Equals_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// Test that the constexpr factory methods work.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VectorTest_ConstexprFactories_Test {
@@ -917,6 +923,7 @@ impl VectorTest_ConstexprFactories_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const VectorTest_ConstexprFactories_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test that the constexpr factory methods work.
     }
 }
 

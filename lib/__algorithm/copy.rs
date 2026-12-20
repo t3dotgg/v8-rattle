@@ -11,8 +11,8 @@
 use crate::lib::__algorithm::copy_move_common::{
     __Cr___copy_move_unwrap_iters_T_T_T_89_07b7f, __Cr___copy_move_unwrap_iters_T_T_T_89_1440f,
     __Cr___copy_move_unwrap_iters_T_T_T_89_3411d, __Cr___copy_move_unwrap_iters_T_T_T_89_49a33,
-    __Cr___copy_move_unwrap_iters_T_T_T_89_ab113, __Cr___copy_move_unwrap_iters_T_T_T_89_ac043,
-    __Cr___copy_move_unwrap_iters_T_T_T_89_ea8d3, __Cr___copy_move_unwrap_iters_T_T_T_89_f7935,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_6523d, __Cr___copy_move_unwrap_iters_T_T_T_89_ab113,
+    __Cr___copy_move_unwrap_iters_T_T_T_89_ac043, __Cr___copy_move_unwrap_iters_T_T_T_89_ea8d3,
     __Cr___copy_move_unwrap_iters_T_T_T_89_fd447, __Cr___copy_trivial_impl_T_T_T_58_29b79,
     __Cr___copy_trivial_impl_T_T_T_58_4ce41, __Cr___copy_trivial_impl_T_T_T_58_85ca5,
     __Cr___copy_trivial_impl_T_T_T_58_c7911, __copy_move_unwrap_iters___copy_impl_7c5f,
@@ -158,7 +158,7 @@ impl __copy_impl {
         __specialized_algorithm___copy_4c53::call(__first, __last, __result)
     }
 
-    // At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
+    /// At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.
     #[inline]
     pub unsafe fn __Cr_call_T_T_T_const_115_5fc7b<_In: Copy>(
         self,
@@ -219,15 +219,6 @@ pub unsafe fn __Cr___copy_T_T_T_122_18303<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn __Cr___copy_T_T_T_122_e0bed<T: Copy>(
-    __first: *const T,
-    __last: *const T,
-    __result: *mut T,
-) -> __in_out_result<*const T, *mut T> {
-    __Cr___copy_move_unwrap_iters_T_T_T_89_f7935::<T>(__first, __last, __result)
-}
-
-#[inline]
 pub unsafe fn __copy_const_i8_ptr_5038(
     __first: *const i8,
     __last: *const i8,
@@ -265,6 +256,15 @@ pub unsafe fn __Cr___copy_T_T_T_122_99031<T: Copy, const N: usize>(
     __result: *mut T,
 ) -> __in_out_result<*const T, *mut T> {
     __Cr___copy_move_unwrap_iters_T_T_T_89_ac043::<T, N>(__first, __last, __result)
+}
+
+#[inline]
+pub unsafe fn __Cr___copy_T_T_T_122_79495<T: Copy>(
+    __first: *const T,
+    __last: *const T,
+    __result: *mut T,
+) -> __in_out_result<*const T, *mut T> {
+    __Cr___copy_move_unwrap_iters_T_T_T_89_6523d::<T>(__first, __last, __result)
 }
 
 #[inline]
@@ -388,7 +388,7 @@ pub unsafe fn __Cr_copy_T_T_T_128_a1e0f<T: Copy, const N: usize>(
 
 #[inline]
 pub unsafe fn __Cr_copy_T_T_T_128_2080f<T: Copy>(__first: *const T, __last: *const T, __result: *mut T) -> *mut T {
-    __Cr___copy_T_T_T_122_e0bed::<T>(__first, __last, __result).__out_
+    __Cr___copy_T_T_T_122_79495::<T>(__first, __last, __result).__out_
 }
 
 #[inline]

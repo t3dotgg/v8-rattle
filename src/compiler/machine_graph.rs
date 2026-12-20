@@ -20,6 +20,7 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 
 impl MachineGraph {
+    /// Creates a new (unique) Int32Constant node.
     pub unsafe fn UniqueInt32Constant(this: *mut Self, value: i32) -> *mut Node {
         TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Int32Constant(Self::common(this), value))
     }
@@ -28,6 +29,7 @@ impl MachineGraph {
         TFGraph::NewNode(Self::graph(this), CommonOperatorBuilder::Int64Constant(Self::common(this), value))
     }
 
+    /// Creates an Int32Constant node, usually canonicalized.
     pub unsafe fn Int32Constant(this: *mut Self, value: i32) -> *mut Node {
         let loc = CommonNodeCache::FindInt32Constant(&raw mut (*this).cache_, value);
         if (*loc).is_null() {
@@ -36,6 +38,7 @@ impl MachineGraph {
         *loc
     }
 
+    /// Creates a Int64Constant node, usually canonicalized.
     pub unsafe fn Int64Constant(this: *mut Self, value: isize) -> *mut Node {
         let loc = CommonNodeCache::FindInt64Constant(&raw mut (*this).cache_, value);
         if (*loc).is_null() {
@@ -44,6 +47,10 @@ impl MachineGraph {
         *loc
     }
 
+    /// Creates an Int32Constant/Int64Constant node, depending on the word size of
+    /// the target machine.
+    /// TODO(turbofan): Code using Int32Constant/Int64Constant to store pointer
+    /// constants is probably not serializable.
     pub unsafe fn IntPtrConstant(this: *mut Self, value: isize) -> *mut Node {
         if MachineOperatorBuilder::Is32(Self::machine(this)) {
             Self::Int32Constant(this, value as i32)
@@ -114,6 +121,7 @@ impl MachineGraph {
         Self::RelocatableIntPtrConstant(this, builtin as isize, RelocInfo::WASM_STUB_CALL)
     }
 
+    /// Creates a Float32Constant node, usually canonicalized.
     pub unsafe fn Float32Constant(this: *mut Self, value: f32) -> *mut Node {
         let loc = CommonNodeCache::FindFloat32Constant(&raw mut (*this).cache_, value);
         if (*loc).is_null() {
@@ -123,6 +131,7 @@ impl MachineGraph {
         *loc
     }
 
+    /// Creates a Float64Constant node, usually canonicalized.
     pub unsafe fn Float64Constant(this: *mut Self, value: f64) -> *mut Node {
         Self::Float64Constant_Float64(
             this,
@@ -141,6 +150,7 @@ impl MachineGraph {
         *loc
     }
 
+    /// Creates a PointerConstant node.
     pub unsafe fn PointerConstant(this: *mut Self, value: isize) -> *mut Node {
         let loc = CommonNodeCache::FindPointerConstant(&raw mut (*this).cache_, value);
         if (*loc).is_null() {
@@ -150,6 +160,7 @@ impl MachineGraph {
         *loc
     }
 
+    /// Creates an ExternalConstant node, usually canonicalized.
     pub unsafe fn ExternalConstant_ExternalReference(this: *mut Self, reference: ExternalReference) -> *mut Node {
         let loc = CommonNodeCache::FindExternalConstant(&raw mut (*this).cache_, reference);
         if (*loc).is_null() {
@@ -166,9 +177,9 @@ impl MachineGraph {
     }
 }
 
-// Implements a facade on a TFGraph, enhancing the graph with machine-specific
-// notions, including a builder for common and machine operators, as well
-// as caching primitive constants.
+/// Implements a facade on a TFGraph, enhancing the graph with machine-specific
+/// notions, including a builder for common and machine operators, as well
+/// as caching primitive constants.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineGraph {
@@ -218,7 +229,7 @@ impl MachineGraph {
         Self::PointerConstant(this, value as usize as isize)
     }
 
-    // Global cache of the dead node.
+    /// Global cache of the dead node.
     #[inline]
     pub unsafe fn Dead(this: *mut Self) -> *mut Node {
         if !(*this).Dead_.is_null() {

@@ -46,6 +46,11 @@ use crate::src::objects::tagged::{Tagged_99ae, Tagged_HeapObject, internal_Tagge
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_String_, TaggedMember_e0a6};
 
 impl JSSegments {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// SegmentIterator accessors.
     #[inline]
     pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged_99ae {
         internal_Cast_T_SourceLocation_520_d1ea1::<
@@ -99,7 +104,7 @@ impl JSSegments {
     #[inline]
     pub unsafe fn granularity(this: *const Self) -> JSSegmenter_Granularity { Self::flags(this).granularity() }
 
-    // https://tc39.es/ecma402/#sec-createsegmentsobject
+    /// https://tc39.es/ecma402/#sec-createsegmentsobject
     pub unsafe fn Create(
         isolate: *mut Isolate,
         segmenter: DirectHandle<JSSegmenter>,
@@ -165,7 +170,7 @@ impl JSSegments {
         MaybeDirectHandle::<Self>::new_T_259::<Self>(segments)
     }
 
-    // https://tc39.es/ecma402/#sec-%segmentsprototype%.containing
+    /// https://tc39.es/ecma402/#sec-%segmentsprototype%.containing
     pub unsafe fn Containing(
         isolate: *mut Isolate,
         segments: DirectHandle<Self>,
@@ -231,7 +236,7 @@ pub unsafe fn CurrentSegmentIsWordLike(break_iterator: *mut BreakIterator) -> bo
 }
 
 impl JSSegments {
-    // https://tc39.es/ecma402/#sec-createsegmentdataobject
+    /// https://tc39.es/ecma402/#sec-createsegmentdataobject
     pub unsafe fn CreateSegmentDataObject(
         isolate: *mut Isolate,
         granularity: JSSegmenter_Granularity,
@@ -242,6 +247,10 @@ impl JSSegments {
         end_index: i32,
     ) -> MaybeDirectHandle<JSSegmentDataObject> {
         let factory = Isolate::factory(isolate);
+        // 1. Let len be the length of string.
+        // 2. Assert: startIndex ≥ 0.
+        // 3. Assert: endIndex ≤ len.
+        // 4. Assert: startIndex < endIndex.
         // 5. Let result be ! ObjectCreate(%ObjectPrototype%).
         let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             if granularity == js_segmenter_granularity::WORD {

@@ -70,6 +70,9 @@ impl StatsCollector {
             (*this).explicitly_freed_bytes_since_safepoint_.wrapping_add(bytes as isize);
     }
 
+    /// Safepoints should only be invoked when garbage collections are possible.
+    /// This is necessary as increments and decrements are reported as close to
+    /// their actual allocation/reclamation as possible.
     pub unsafe fn NotifySafePointForConservativeCollection(this: *mut Self) {
         if abs_i32(
             (*this).allocated_bytes_since_safepoint_.wrapping_sub((*this).explicitly_freed_bytes_since_safepoint_),
@@ -136,7 +139,11 @@ impl StatsCollector_AllocatedObjectSizeSafepointImpl_Lambda {
 
 impl StatsCollector_Event {
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).scope_data as *mut TimeDelta, 6usize, |e_1| *e_1 = TimeDelta::new());
+        rt::construct_array(
+            &raw mut (*this).scope_data as *mut TimeDelta,
+            rt::len(&raw const (*this).scope_data),
+            |e_1| *e_1 = TimeDelta::new(),
+        );
         (*this).concurrent_scope_data = [0, 0, 0];
         (*this).epoch = usize::MAX;
         (*this).collection_type = collection_type::kMajor;
@@ -159,10 +166,14 @@ pub static StatsCollector_Event_ctor_epoch_counter: rt::Global<
 > = rt::Global::zeroed();
 
 impl StatsCollector {
+    /// Indicates a new garbage collection cycle. The phase is optional and is only
+    /// used for major GC when generational GC is enabled.
     pub unsafe fn NotifyUnmarkingStarted(this: *mut Self, collection_type: CollectionType) {
         (*this).gc_state_ = stats_collector_garbage_collection_state::kUnmarking;
     }
 
+    /// Indicates a new minor garbage collection cycle or a major, if generational
+    /// GC is not enabled.
     pub unsafe fn NotifyMarkingStarted(
         this: *mut Self,
         collection_type: CollectionType,
@@ -175,6 +186,8 @@ impl StatsCollector {
         (*this).gc_state_ = stats_collector_garbage_collection_state::kMarking;
     }
 
+    /// Indicates that marking of the current garbage collection cycle is
+    /// completed.
     pub unsafe fn NotifyMarkingCompleted(this: *mut Self, marked_bytes: usize) {
         (*this).gc_state_ = stats_collector_garbage_collection_state::kSweeping;
         (*this).current_.marked_bytes = marked_bytes;
@@ -324,6 +337,8 @@ pub unsafe fn GetCycleEventForMetricRecorder(
 }
 
 impl StatsCollector {
+    /// Indicates the end of a garbage collection cycle. This means that sweeping
+    /// is finished at this point.
     pub unsafe fn NotifySweepingCompleted(this: *mut Self, sweeping_type: Heap_SweepingType) {
         (*this).gc_state_ = stats_collector_garbage_collection_state::kNotRunning;
         (*this).current_.sweeping_type = sweeping_type;
@@ -334,6 +349,12 @@ impl StatsCollector {
             (*this).current_ = *t_1;
         }
         if (*this).metric_recorder_.to_bool() {
+            // objects_before
+            // objects_after
+            // objects_freed
+            // memory_before
+            // memory_after
+            // memory_freed
             let event = GetCycleEventForMetricRecorder(
                 (*this).previous_.collection_type,
                 (*this).previous_.marking_type,
@@ -363,14 +384,23 @@ impl StatsCollector {
         (*this).memory_allocated_bytes_.wrapping_sub((*this).memory_freed_bytes_since_end_of_marking_) as usize
     }
 
+    /// Size of live objects in bytes  on the heap. Based on the most recent marked
+    /// bytes and the bytes allocated since last marking.
     pub unsafe fn allocated_object_size(this: *const Self) -> usize {
         (*this).marked_bytes_so_far_.wrapping_add((*this).allocated_bytes_since_end_of_marking_ as usize)
     }
 
+    /// Returns the overall marked bytes count, i.e. if young generation is
+    /// enabled, it returns the accumulated number. Should not be called during
+    /// marking.
     pub unsafe fn marked_bytes(this: *const Self) -> usize { (*this).marked_bytes_so_far_ }
 
+    /// Returns the marked bytes for the current cycle. Should only be called
+    /// within GC cycle.
     pub unsafe fn marked_bytes_on_current_cycle(this: *const Self) -> usize { (*this).current_.marked_bytes }
 
+    /// Returns the overall duration of the most recent marking phase. Should not
+    /// be called during marking.
     pub unsafe fn marking_time(this: *const Self) -> TimeDelta {
         // During sweeping we refer to the current Event as that already holds the
         // correct marking information. In all other phases, the previous event holds
@@ -493,40 +523,40 @@ impl StatsCollector {
     }
 }
 
-// Sink for various time and memory statistics.
+/// Sink for various time and memory statistics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCollector {
-    // Allocated bytes since the end of marking. These bytes are reset after
-    // marking as they are accounted in marked_bytes then. May be negative in case
-    // an object was explicitly freed that was marked as live in the previous
-    // cycle.
+    /// Allocated bytes since the end of marking. These bytes are reset after
+    /// marking as they are accounted in marked_bytes then. May be negative in case
+    /// an object was explicitly freed that was marked as live in the previous
+    /// cycle.
     pub allocated_bytes_since_end_of_marking_: isize,
     pub time_of_last_end_of_marking_: TimeTicks,
-    // Counters for allocation and free. The individual values are never negative
-    // but their delta may be because of the same reason the overall
-    // allocated_bytes_since_end_of_marking_ may be negative. Keep integer
-    // arithmetic for simplicity.
+    /// Counters for allocation and free. The individual values are never negative
+    /// but their delta may be because of the same reason the overall
+    /// allocated_bytes_since_end_of_marking_ may be negative. Keep integer
+    /// arithmetic for simplicity.
     pub allocated_bytes_since_safepoint_: isize,
     pub explicitly_freed_bytes_since_safepoint_: isize,
-    // The number of bytes marked so far. For young generation (with sticky bits)
-    // keeps track of marked bytes across multiple GC cycles.
+    /// The number of bytes marked so far. For young generation (with sticky bits)
+    /// keeps track of marked bytes across multiple GC cycles.
     pub marked_bytes_so_far_: usize,
     pub memory_allocated_bytes_: isize,
     pub memory_freed_bytes_since_end_of_marking_: isize,
     pub discarded_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // vector to allow fast iteration of observers. Register/Unregisters only
-    // happens on startup/teardown.
+    /// vector to allow fast iteration of observers. Register/Unregisters only
+    /// happens on startup/teardown.
     pub allocation_observers_: vector_AllocationObserver_ptr,
     pub allocation_observer_deleted_: bool,
     pub gc_state_: StatsCollector_GarbageCollectionState,
-    // The event being filled by the current GC cycle between NotifyMarkingStarted
-    // and NotifySweepingFinished.
+    /// The event being filled by the current GC cycle between NotifyMarkingStarted
+    /// and NotifySweepingFinished.
     pub current_: StatsCollector_Event,
-    // The previous GC event which is populated at NotifySweepingFinished.
+    /// The previous GC event which is populated at NotifySweepingFinished.
     pub previous_: StatsCollector_Event,
     pub metric_recorder_: unique_ptr_MetricRecorder,
-    // |platform_| is used by the TRACE_EVENT_* macros.
+    /// |platform_| is used by the TRACE_EVENT_* macros.
     pub platform_: *mut Platform,
 }
 
@@ -602,10 +632,10 @@ impl StatsCollector {
     pub const kNumConcurrentScopeIds: StatsCollector_ConcurrentScopeId = 8;
 }
 
-// POD to hold interesting data accumulated during a garbage collection cycle.
-//
-// The event is always fully populated when looking at previous events but
-// may only be partially populated when looking at the current event.
+/// POD to hold interesting data accumulated during a garbage collection cycle.
+///
+/// The event is always fully populated when looking at previous events but
+/// may only be partially populated when looking at the current event.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCollector_Event {
@@ -616,7 +646,7 @@ pub struct StatsCollector_Event {
     pub marking_type: Heap_MarkingType,
     pub sweeping_type: Heap_SweepingType,
     pub is_forced_gc: MarkingConfig_IsForcedGC,
-    // Marked bytes collected during marking.
+    /// Marked bytes collected during marking.
     pub marked_bytes: usize,
     pub object_size_before_sweep_bytes: usize,
     pub memory_size_before_sweep_bytes: usize,
@@ -628,11 +658,11 @@ impl StatsCollector {
     pub const kConcurrentThread: StatsCollector_ScopeContext = 1;
 }
 
-// Trace a particular scope. Will emit a trace event and record the time in
-// the corresponding StatsCollector.
+/// Trace a particular scope. Will emit a trace event and record the time in
+/// the corresponding StatsCollector.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StatsCollector_InternalScope<const trace_category: u32, const scope_category: u32> {
+pub struct StatsCollector_InternalScope<const TRACE_CATEGORY: u32, const SCOPE_CATEGORY: u32> {
     pub stats_collector_: *mut StatsCollector,
     pub start_time_: TimeTicks,
     pub scope_id_: u32,
@@ -666,8 +696,8 @@ impl rt::Destroy for StatsCollector_InternalScope<0, 0> {
     }
 }
 
-impl<const trace_category: u32, const scope_category: u32>
-    StatsCollector_InternalScope<trace_category, scope_category>
+impl<const TRACE_CATEGORY: u32, const SCOPE_CATEGORY: u32>
+    StatsCollector_InternalScope<TRACE_CATEGORY, SCOPE_CATEGORY>
 {
     #[inline]
     pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: u32) -> Self {
@@ -677,7 +707,10 @@ impl<const trace_category: u32, const scope_category: u32>
     }
 
     #[inline]
-    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
+    pub unsafe fn StartTrace(this: *mut Self) {
+        // Top level scopes that contribute to histogram should always be enabled.
+        Self::StartTraceImpl(this);
+    }
 
     #[inline]
     pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
@@ -712,6 +745,7 @@ impl StatsCollector_InternalScope<0, 0> {
         args_3: *const i8,
         args_4: Args3,
     ) {
+        // Top level scopes that contribute to histogram should always be enabled.
         Self::StartTraceImpl_i8_ptr::<Args3>(this, args, args_2, args_3, args_4);
     }
 
@@ -726,7 +760,7 @@ impl StatsCollector_InternalScope<0, 0> {
     }
 }
 
-impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 1> {
+impl<const TRACE_CATEGORY: u32> StatsCollector_InternalScope<TRACE_CATEGORY, 1> {
     #[inline]
     pub unsafe fn internal_dtor_bcfb3(this: *mut Self) {
         Self::StopTrace(this);
@@ -765,7 +799,7 @@ impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 1> 
     }
 }
 
-impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 0> {
+impl<const TRACE_CATEGORY: u32> StatsCollector_InternalScope<TRACE_CATEGORY, 0> {
     #[inline]
     pub unsafe fn internal_dtor_17783(this: *mut Self) {
         Self::StopTrace(this);
@@ -806,7 +840,7 @@ impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 0> 
     }
 }
 
-impl<const scope_category: u32> StatsCollector_InternalScope<0, scope_category> {
+impl<const SCOPE_CATEGORY: u32> StatsCollector_InternalScope<0, SCOPE_CATEGORY> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn DecreaseStartTimeForTesting(this: *mut Self, delta: TimeDelta) {
@@ -814,9 +848,9 @@ impl<const scope_category: u32> StatsCollector_InternalScope<0, scope_category> 
     }
 }
 
-// Observer for allocated object size. May e.g. be used to implement heap
-// growing heuristics. Observers may register/unregister observers at any
-// time when being invoked.
+/// Observer for allocated object size. May e.g. be used to implement heap
+/// growing heuristics. Observers may register/unregister observers at any
+/// time when being invoked.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCollector_AllocationObserver_vtable {
@@ -853,30 +887,30 @@ impl StatsCollector_AllocationObserver {
         Self { vptr: &raw const StatsCollector_AllocationObserver_VTABLE.0.0.slots as *const rt::Table }
     }
 
-    // Called after observing at least
-    // StatsCollector::kAllocationThresholdBytes changed bytes through
-    // allocation or explicit free. Reports both, negative and positive
-    // increments, to allow observer to decide whether absolute values or only
-    // the deltas is interesting.
-    //
-    // May trigger GC.
+    /// Called after observing at least
+    /// StatsCollector::kAllocationThresholdBytes changed bytes through
+    /// allocation or explicit free. Reports both, negative and positive
+    /// increments, to allow observer to decide whether absolute values or only
+    /// the deltas is interesting.
+    ///
+    /// May trigger GC.
     #[inline]
     pub unsafe fn AllocatedObjectSizeIncreased(this: *mut Self, p1: usize) {}
 
     #[inline]
     pub unsafe fn AllocatedObjectSizeDecreased(this: *mut Self, p1: usize) {}
 
-    // Called when the exact size of allocated object size is known. In
-    // practice, this is after marking when marked bytes == allocated bytes.
-    //
-    // Must not trigger GC synchronously.
+    /// Called when the exact size of allocated object size is known. In
+    /// practice, this is after marking when marked bytes == allocated bytes.
+    ///
+    /// Must not trigger GC synchronously.
     #[inline]
     pub unsafe fn ResetAllocatedObjectSize(this: *mut Self, p1: usize) {}
 
-    // Called upon allocating/releasing chunks of memory (e.g. pages) that can
-    // contain objects.
-    //
-    // Must not trigger GC.
+    /// Called upon allocating/releasing chunks of memory (e.g. pages) that can
+    /// contain objects.
+    ///
+    /// Must not trigger GC.
     #[inline]
     pub unsafe fn AllocatedSizeIncreased(this: *mut Self, p1: usize) {}
 
@@ -885,8 +919,8 @@ impl StatsCollector_AllocationObserver {
 }
 
 impl StatsCollector {
-    // Observers are implemented using virtual calls. Avoid notifications below
-    // reasonably interesting sizes.
+    /// Observers are implemented using virtual calls. Avoid notifications below
+    /// reasonably interesting sizes.
     pub const kAllocationThresholdBytes: usize = 1024;
 }
 
@@ -921,6 +955,7 @@ pub mod stats_collector_garbage_collection_state {
 }
 
 impl StatsCollector {
+    /// Invokes |callback| for all registered observers.
     pub unsafe fn internal_ForAllAllocationObservers_Lambda_Lambda_406_ec4df(
         this: *mut Self,
         callback: StatsCollector_NotifyMarkingCompleted_Lambda,

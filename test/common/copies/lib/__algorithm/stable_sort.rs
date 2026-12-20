@@ -29,18 +29,17 @@ pub unsafe fn __insertion_sort_move_5a50(
     if !__Cr_op_eq_T_T_bc68b::<*mut TestInfo>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
         let mut h = unique_ptr_TestInfo_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<*mut TestInfo>(
             last2,
             *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*mut TestInfo>(__first1),
         );
         last2 = last2.add(1);
-        while !{
-            let p_1 = __wrap_iter::<*mut *mut TestInfo>::__Cr_op_inc_0be8d(&raw mut __first1)
-                as *const __wrap_iter<*mut *mut TestInfo>;
-            __Cr_op_eq_T_T_bc68b::<*mut TestInfo>(*p_1, __last1)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<*mut TestInfo>(
+            *__wrap_iter::<*mut *mut TestInfo>::__Cr_op_inc_0be8d(&raw mut __first1),
+            __last1,
+        ) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
@@ -79,7 +78,7 @@ pub unsafe fn __merge_move_construct_3ad2(
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
     let mut h = unique_ptr_TestInfo_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
-    let ___h = rt::guard(&raw mut h);
+    let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<*mut TestInfo>(__first1, __last1) {
             while !__Cr_op_eq_T_T_bc68b::<*mut TestInfo>(__first2, __last2) {
@@ -175,7 +174,7 @@ pub unsafe fn __stable_sort_move_c7e3(
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
             let mut h2 = unique_ptr_TestInfo_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
-            let ___h2 = rt::guard(&raw mut h2);
+            let _h2 = rt::guard(&raw mut h2);
             if TestSuite_Run_Lambda::call(
                 __comp,
                 *(*__wrap_iter::<*mut *mut TestInfo>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref(),
@@ -270,7 +269,7 @@ pub unsafe fn __stable_sort_impl_5a1b(
 ) {
     let len = __Cr_op_sub_T_T_218_cf9af::<*mut TestInfo>(__last, __first);
     let mut unique_buf = unique_ptr_TestInfo_ptr_da0a::new();
-    let ___unique_buf = rt::guard(&raw mut unique_buf);
+    let _unique_buf = rt::guard(&raw mut unique_buf);
     let mut buf = pair::<*mut *mut TestInfo, isize>::__Cr_new_T_T_141_d5787(std::ptr::null_mut::<*mut TestInfo>(), 0);
     if len > 128 {
         unique_ptr_TestInfo_ptr_da0a::op_assign(

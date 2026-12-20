@@ -813,11 +813,11 @@ pub unsafe fn __try_key_extraction_impl_SourceId_4db8(
     )
 }
 
-// This function tries extracting the given _KeyT from _Args...
-// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
-// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
-//
-// Both `__with_key` and `__without_key` must take all arguments by reference.
+/// This function tries extracting the given _KeyT from _Args...
+/// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
+/// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
+///
+/// Both `__with_key` and `__without_key` must take all arguments by reference.
 pub unsafe fn __try_key_extraction_fn_Lambda_Lambda_d032(
     __with_key: __tree_e16a___emplace_unique_65a4_Lambda_1078,
     __without_key: __tree_e16a___emplace_unique_65a4_Lambda_1090,

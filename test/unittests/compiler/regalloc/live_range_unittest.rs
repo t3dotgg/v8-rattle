@@ -55,9 +55,9 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, ForkingDeathTest,
 };
 
-// Utility offering shorthand syntax for building up a range by providing its ID
-// and pairs (start, end) specifying intervals. Circumvents current incomplete
-// support for C++ features such as instantiation lists, on OS X and Android.
+/// Utility offering shorthand syntax for building up a range by providing its ID
+/// and pairs (start, end) specifying intervals. Circumvents current incomplete
+/// support for C++ features such as instantiation lists, on OS X and Android.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestRangeBuilder {
@@ -191,7 +191,7 @@ impl LiveRangeUnitTest {
         );
     }
 
-    // Split helper, to avoid int->LifetimePosition conversion nuisance.
+    /// Split helper, to avoid int->LifetimePosition conversion nuisance.
     #[inline]
     pub unsafe fn Split(this: *mut Self, range: *mut LiveRange, pos: i32) -> *mut LiveRange {
         LiveRange::SplitAt(
@@ -203,7 +203,7 @@ impl LiveRangeUnitTest {
         )
     }
 
-    // Ranges first and second match structurally.
+    /// Ranges first and second match structurally.
     #[inline]
     pub unsafe fn RangesMatch(this: *mut Self, first: *const LiveRange, second: *const LiveRange) -> bool {
         if LiveRange::Start(first).op_ne(LiveRange::Start(second))

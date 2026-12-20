@@ -8,9 +8,11 @@
 //
 // From third_party/libc++/src/include/__math/traits.h
 
-// The universal C runtime (UCRT) in the WinSDK provides floating point overloads
-// for std::signbit(). By defining our overloads as templates, we can work around
-// this issue as templates are less preferred than non-template functions.
+// signbit
+
+/// The universal C runtime (UCRT) in the WinSDK provides floating point overloads
+/// for std::signbit(). By defining our overloads as templates, we can work around
+/// this issue as templates are less preferred than non-template functions.
 #[inline]
 pub unsafe fn signbit_void(__x: f32) -> bool { rt::math::signbit(__x) }
 

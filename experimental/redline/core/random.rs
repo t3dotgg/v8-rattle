@@ -8,9 +8,9 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_f64};
 use crate::lib::initializer_list::initializer_list;
 
-// Deterministic pseudo random generator (xoshiro256**). Every worker and
-// every command owns one, seeded from the run seed, so that a run can be
-// replayed from its event log.
+/// Deterministic pseudo random generator (xoshiro256**). Every worker and
+/// every command owns one, seeded from the run seed, so that a run can be
+/// replayed from its event log.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Random {
@@ -50,7 +50,7 @@ impl Random {
         result
     }
 
-    // Uniform in [0, n). n == 0 returns 0.
+    /// Uniform in [0, n). n == 0 returns 0.
     #[inline]
     pub unsafe fn Uniform(this: *mut Self, n: usize) -> usize {
         if n == 0 {
@@ -71,7 +71,7 @@ impl Random {
     #[inline]
     pub unsafe fn Index(this: *mut Self, n: usize) -> usize { Self::Uniform(this, n) }
 
-    // Uniform in [lo, hi] (inclusive).
+    /// Uniform in [lo, hi] (inclusive).
     #[inline]
     pub unsafe fn Range(this: *mut Self, lo: isize, hi: isize) -> isize {
         if hi <= lo {
@@ -84,7 +84,7 @@ impl Random {
         lo.wrapping_add(Self::Uniform(this, span.wrapping_add(1)) as isize)
     }
 
-    // Uniform in [0, 1).
+    /// Uniform in [0, 1).
     #[inline]
     pub unsafe fn Double(this: *mut Self) -> f64 { (Self::Next(this) >> 11) as f64 * 1.1102230246251565e-16 }
 
@@ -115,7 +115,7 @@ impl Random {
         *items.begin().add(Self::Index(this, items.size()))
     }
 
-    // Index drawn with the given (non-negative) weights.
+    /// Index drawn with the given (non-negative) weights.
     #[inline]
     pub unsafe fn Weighted(this: *mut Self, weights: *const vector_f64) -> usize {
         let mut total: f64 = 0.0;
@@ -139,7 +139,7 @@ impl Random {
         last_positive
     }
 
-    // Geometric-ish small count: 0 with probability 1-p, else 1 + ...
+    /// Geometric-ish small count: 0 with probability 1-p, else 1 + ...
     #[inline]
     pub unsafe fn SmallCount(this: *mut Self, max: i32, continue_probability: f64) -> i32 {
         let mut n: i32 = 0;
@@ -149,8 +149,8 @@ impl Random {
         n
     }
 
-    // A fresh generator derived from this one (for sub-tasks that must not
-    // disturb the main stream).
+    /// A fresh generator derived from this one (for sub-tasks that must not
+    /// disturb the main stream).
     #[inline]
     pub unsafe fn Fork(this: *mut Self) -> Self { Self::new(Self::Next(this)) }
 
@@ -159,10 +159,10 @@ impl Random {
         x.wrapping_shl(k as u32) | x.wrapping_shr(64i32.wrapping_sub(k) as u32)
     }
 
-    // Full 64 x 64 -> 128 bit product: returns the high 64 bits and writes
-    // the low 64 bits to *lo. The portable branch is for 32-bit targets
-    // (ia32, arm), which have no __uint128_t. Both branches give the same
-    // result, so a seed gives the same run on every target.
+    /// Full 64 x 64 -> 128 bit product: returns the high 64 bits and writes
+    /// the low 64 bits to *lo. The portable branch is for 32-bit targets
+    /// (ia32, arm), which have no __uint128_t. Both branches give the same
+    /// result, so a seed gives the same run on every target.
     #[inline]
     pub unsafe fn MulHigh(a: usize, b: usize, lo: *mut usize) -> usize {
         let m = (a as u128).wrapping_mul(b as u128);

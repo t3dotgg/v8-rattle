@@ -12,9 +12,14 @@ use crate::src::base::bounds::{
 };
 use crate::src::strings::unicode::IsLineTerminator;
 
-// If c is in 'A'-'Z' or 'a'-'z', return its lower-case.
-// Else, return something outside of 'A'-'Z' and 'a'-'z'.
-// Note: it ignores LOCALE.
+// Unicode character predicates as defined by ECMA-262, 3rd,
+// used for lexical analysis.
+
+// Include the non-inl header before the rest of the headers.
+
+/// If c is in 'A'-'Z' or 'a'-'z', return its lower-case.
+/// Else, return something outside of 'A'-'Z' and 'a'-'z'.
+/// Note: it ignores LOCALE.
 #[inline]
 pub unsafe fn AsciiAlphaToLower(c: u32) -> i32 { (c | 0x20) as i32 }
 
@@ -83,7 +88,7 @@ pub unsafe fn ToAsciiLower(c: u32) -> u32 { c | ((IsAsciiUpper_u32(c) as u32) <<
 #[inline]
 pub unsafe fn IsRegExpWord(c: u32) -> bool { IsAlphaNumeric(c) || c == b'_' as u32 }
 
-// Constexpr cache table for character flags.
+/// Constexpr cache table for character flags.
 pub type OneByteCharFlags = u32;
 pub const kIsIdentifierStart: OneByteCharFlags = 1 << 0;
 pub const kIsIdentifierPart: OneByteCharFlags = 1 << 1;
@@ -101,6 +106,11 @@ pub static kOneByteCharFlags: rt::Const<[u8; 256]> = rt::Const::new([
     3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 3, 3, 3, 3, 3, 3, 3, 3,
 ]);
 
+/// https://tc39.es/ecma262/#sec-names-and-keywords
+/// This includes '_', '$' and '\', and ID_Start according to
+/// http://www.unicode.org/reports/tr31/, which consists of categories
+/// 'Lu', 'Ll', 'Lt', 'Lm', 'Lo', 'Nl', but excluding properties
+/// 'Pattern_Syntax' or 'Pattern_White_Space'.
 #[inline]
 pub unsafe fn IsIdentifierStart(c: u32) -> bool {
     if !IsInRange_u32_i32(c, 0, 255) {
@@ -109,6 +119,11 @@ pub unsafe fn IsIdentifierStart(c: u32) -> bool {
     (*(kOneByteCharFlags.p() as *const u8).offset(c as isize) as i32 & kIsIdentifierStart as i32) != 0
 }
 
+/// https://tc39.es/ecma262/#sec-names-and-keywords
+/// This includes \u200c and \u200d, and ID_Continue according to
+/// http://www.unicode.org/reports/tr31/, which consists of ID_Start,
+/// the categories 'Mn', 'Mc', 'Nd', 'Pc', but excluding properties
+/// 'Pattern_Syntax' or 'Pattern_White_Space'.
 #[inline]
 pub unsafe fn IsIdentifierPart(c: u32) -> bool {
     if !IsInRange_u32_i32(c, 0, 255) {
@@ -117,6 +132,9 @@ pub unsafe fn IsIdentifierPart(c: u32) -> bool {
     (*(kOneByteCharFlags.p() as *const u8).offset(c as isize) as i32 & kIsIdentifierPart as i32) != 0
 }
 
+/// ES6 draft section 11.2
+/// This includes all code points of Unicode category 'Zs'.
+/// Further included are \u0009, \u000b, \u000c, and \ufeff.
 #[inline]
 pub unsafe fn IsWhiteSpace(c: u32) -> bool {
     if !IsInRange_u32_i32(c, 0, 255) {
@@ -125,6 +143,9 @@ pub unsafe fn IsWhiteSpace(c: u32) -> bool {
     (*(kOneByteCharFlags.p() as *const u8).offset(c as isize) as i32 & kIsWhiteSpace as i32) != 0
 }
 
+/// WhiteSpace and LineTerminator according to ES6 draft section 11.2 and 11.3
+/// This includes all the characters with Unicode category 'Z' (= Zs+Zl+Zp)
+/// as well as \u0009 - \u000d and \ufeff.
 #[inline]
 pub unsafe fn IsWhiteSpaceOrLineTerminator(c: u32) -> bool {
     if !IsInRange_u32_i32(c, 0, 255) {
@@ -159,8 +180,8 @@ pub unsafe fn IsLineTerminatorSequence_u16(c: u16, next: u16) -> bool {
     false
 }
 
-// https://tc39.es/ecma262/#sec-names-and-keywords Names and Keywords
-// UnicodeIDStart, '$', '_' and '\'
+/// https://tc39.es/ecma262/#sec-names-and-keywords Names and Keywords
+/// UnicodeIDStart, '$', '_' and '\'
 pub unsafe fn IsIdentifierStartSlow(c: u32) -> bool {
     // cannot use u_isIDStart because it does not work for
     // Other_ID_Start characters.
@@ -168,8 +189,8 @@ pub unsafe fn IsIdentifierStartSlow(c: u32) -> bool {
         || (c < 0x60 && (c == b'$' as u32 || c == 92 || c == b'_' as u32))
 }
 
-// https://tc39.es/ecma262/#sec-names-and-keywords Names and Keywords
-// UnicodeIDContinue, '$', '_', '\', ZWJ, and ZWNJ
+/// https://tc39.es/ecma262/#sec-names-and-keywords Names and Keywords
+/// UnicodeIDContinue, '$', '_', '\', ZWJ, and ZWNJ
 pub unsafe fn IsIdentifierPartSlow(c: u32) -> bool {
     // Can't use u_isIDPart because it does not work for
     // Other_ID_Continue characters.
@@ -179,8 +200,8 @@ pub unsafe fn IsIdentifierPartSlow(c: u32) -> bool {
         || c == 0x200D
 }
 
-// https://tc39.es/ecma262/#sec-white-space White Space
-// gC=Zs, U+0009, U+000B, U+000C, U+FEFF
+/// https://tc39.es/ecma262/#sec-white-space White Space
+/// gC=Zs, U+0009, U+000B, U+000C, U+FEFF
 pub unsafe fn IsWhiteSpaceSlow(c: u32) -> bool {
     u_charType_78(c as i32) as i32 == U_SPACE_SEPARATOR as i32
         || (c < 0x0D && (c == 9 || c == 0x0B || c == 0x0C))

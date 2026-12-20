@@ -42,6 +42,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
 impl JSGraph {
+    /// CEntryStubs are cached depending on the result size and other flags.
     pub unsafe fn CEntryStubConstant(
         this: *mut Self,
         result_size: i32,
@@ -106,11 +107,17 @@ impl JSGraph {
         )
     }
 
+    /// Creates a Constant node of the appropriate type for
+    /// the given object.  Inspect the (serialized) object and determine whether
+    /// one of the canonicalized globals or a number constant should be returned.
+    /// Checks that we do not emit a Hole value, use this whenever possible.
     pub unsafe fn ConstantNoHole_ObjectRef(
         this: *mut Self,
         mut ref_: ObjectRef,
         broker: *mut JSHeapBroker,
     ) -> *mut Node {
+        // This CHECK is security critical, we should never observe a hole
+        // here.  Please do not remove this! (crbug.com/1486789)
         rt::check!(
             ObjectRef::IsSmi(&raw const ref_)
                 || ObjectRef::IsHeapNumber(&raw const ref_)
@@ -124,10 +131,17 @@ impl JSGraph {
         Self::Constant(this, ref_, broker)
     }
 
+    /// Creates a Constant node of the appropriate type for
+    /// the given object.  Inspect the (serialized) object and determine whether
+    /// one of the canonicalized globals or a number constant should be returned.
+    /// Use this if you really need to emit Hole values.
     pub unsafe fn ConstantMaybeHole(this: *mut Self, ref_: ObjectRef, broker: *mut JSHeapBroker) -> *mut Node {
         Self::Constant(this, ref_, broker)
     }
 
+    /// Internal helper that creates a Constant node of the appropriate type for
+    /// the given object.  Inspect the (serialized) object and determine whether
+    /// one of the canonicalized globals or a number constant should be returned.
     pub unsafe fn Constant(this: *mut Self, ref_: ObjectRef, broker: *mut JSHeapBroker) -> *mut Node {
         if ObjectRef::IsSmi(&raw const ref_) {
             return Self::ConstantNoHole(this, ObjectRef::AsSmi(&raw const ref_) as f64);
@@ -171,6 +185,9 @@ impl JSGraph {
         }
     }
 
+    /// Creates a Constant node that holds a mutable Heap Number.
+    /// This is different from ConstantNoHole, which reads the double value and
+    /// creates a Constant node from it.
     pub unsafe fn ConstantMutableHeapNumber(
         this: *mut Self,
         ref_: HeapNumberRef,
@@ -179,6 +196,7 @@ impl JSGraph {
         Self::HeapConstantNoHole(this, HeapObjectRef::object(&ObjectRef::AsHeapObject(&raw const ref_.base.base)))
     }
 
+    /// Creates a NumberConstant node, usually canonicalized.
     pub unsafe fn ConstantNoHole(this: *mut Self, value: f64) -> *mut Node {
         Self::ConstantNoHole_Float64(this, Float64::FromBits(base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const value)))
     }
@@ -199,6 +217,7 @@ impl JSGraph {
         Self::NumberConstant(this, Float64::get_scalar(&raw const value))
     }
 
+    /// Internal helper to canonicalize a number constant.
     pub unsafe fn NumberConstant(this: *mut Self, value: f64) -> *mut Node {
         let loc = CommonNodeCache::FindNumberConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
@@ -210,6 +229,9 @@ impl JSGraph {
         *loc
     }
 
+    /// Creates a HeapConstant node, possibly canonicalized.
+    /// Checks that we don't emit hole values. Use this if possible to emit
+    /// JSReceiver heap constants.
     pub unsafe fn HeapConstantNoHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         rt::check!(
             !IsAnyHole_Tagged_HeapObject(value.internal_op_deref_const_34859()),
@@ -229,6 +251,9 @@ impl JSGraph {
         *loc
     }
 
+    /// Creates a HeapConstant node, possibly canonicalized.
+    /// This can be used whenever we might need to emit a hole value or a
+    /// JSReceiver. Use this cautiously only if you really need it.
     pub unsafe fn HeapConstantMaybeHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         let loc = CommonNodeCache::FindHeapConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
@@ -243,6 +268,9 @@ impl JSGraph {
         *loc
     }
 
+    /// Creates a HeapConstant node, possibly canonicalized.
+    /// This is only used to emit hole values. Use this if you are sure that you
+    /// only emit a Hole value.
     pub unsafe fn HeapConstantHole(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         let loc = CommonNodeCache::FindHeapConstant(&raw mut (*this).base.cache_, value);
         if (*loc).is_null() {
@@ -257,6 +285,9 @@ impl JSGraph {
         *loc
     }
 
+    /// Createas a TrustedHeapConstant node.
+    /// This is similar to HeapConstant, but for constants that live in trusted
+    /// space (having a different cage base) and therefore shouldn't be compressed.
     pub unsafe fn TrustedHeapConstant(this: *mut Self, value: Handle<HeapObject>) -> *mut Node {
         // TODO(pthier): Consider also caching trusted constants. Right now they are
         // only used for RegExp data as part of RegExp literals and it should be
@@ -270,6 +301,7 @@ impl JSGraph {
         )
     }
 
+    /// Adds all the cached nodes to the given list.
     pub unsafe fn GetCachedNodes(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) {
         CommonNodeCache::GetCachedNodes(&raw mut (*this).base.cache_, nodes);
         if !(*this).AllocateInYoungGenerationStubConstant_.is_null() {
@@ -943,9 +975,9 @@ impl JSGraph {
     }
 }
 
-// Implements a facade on a TFGraph, enhancing the graph with JS-specific
-// notions, including various builders for operators, canonicalized global
-// constants, and various helper methods.
+/// Implements a facade on a TFGraph, enhancing the graph with JS-specific
+/// notions, including various builders for operators, canonicalized global
+/// constants, and various helper methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSGraph {
@@ -1064,11 +1096,11 @@ impl JSGraph {
         (*this).CEntryStub1WithBuiltinExitFrameConstant_ = std::ptr::null_mut::<Node>();
     }
 
-    // Used for stubs and runtime functions with no context. (alias: SMI zero)
+    /// Used for stubs and runtime functions with no context. (alias: SMI zero)
     #[inline]
     pub unsafe fn NoContextConstant(this: *mut Self) -> TNode_Number { Self::ZeroConstant(this) }
 
-    // Creates a HeapConstant node for either true or false.
+    /// Creates a HeapConstant node for either true or false.
     #[inline]
     pub unsafe fn BooleanConstant(this: *mut Self, is_true: bool) -> TNode<Boolean> {
         if is_true {

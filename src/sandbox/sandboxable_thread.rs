@@ -7,16 +7,17 @@
 use crate::src::base::platform::platform::{Thread, Thread_Options, Thread_vtable};
 
 impl SandboxableThread {
+    /// Perform per-thread hardware sandbox initialization before calling Run().
     pub unsafe fn Dispatch(this: *mut Self) { ((**(this as *const *const Thread_vtable)).Run)(this as *mut Thread); }
 }
 
-//
-// A thread that can be used with the V8 Sandbox's hardware support.
-//
-// This class ensures that the thread is properly set up for hardware
-// sandboxing. In general, any thread that will run JavaScript and/or
-// WebAssembly code (which run sandboxed) must be sandboxable.
-//
+///
+/// A thread that can be used with the V8 Sandbox's hardware support.
+///
+/// This class ensures that the thread is properly set up for hardware
+/// sandboxing. In general, any thread that will run JavaScript and/or
+/// WebAssembly code (which run sandboxed) must be sandboxable.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxableThread {

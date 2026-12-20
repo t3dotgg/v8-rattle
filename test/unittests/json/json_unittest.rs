@@ -248,6 +248,8 @@ impl JSONTest {
     }
 }
 
+// Utilities to construct and transform json values.
+
 pub unsafe fn ToJsonArray(ret: *mut Value, vec: *const __Cr_vector_Value_e452e) {
     ctor_ValueType(ret, arrayValue);
     let _result = rt::guard(ret);
@@ -286,6 +288,8 @@ pub unsafe fn ToJsonString(ret: *mut string, val: *const Value) {
     let _wbuilder = rt::guard(wbuilder);
     writeString(ret, wbuilder as *const StreamWriter_Factory, val);
 }
+
+// FuzzTest domain construction.
 
 pub unsafe fn JustJsonNullPtr(ret: *mut Domain<Value>) {
     *ret = {
@@ -508,6 +512,8 @@ pub unsafe fn ArbitraryJson(ret: *mut Domain<Value>) {
 }
 
 impl JSONTest {
+    // Fuzz tests.
+
     pub unsafe fn ParseValidJsonP(this: *mut Self, input: *const string) {
         let mut source = Local::<String_>::new();
         if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(

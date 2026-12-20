@@ -32,7 +32,75 @@ use crate::test_::unittests::copies::src::base::template_meta_programming::list:
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_VariableReducer;
 
-// This wrapper allows the use of __ by providing a call operator.
+// This file provides the implementation for the TYPESWITCH construct, which
+// allows dispatching over different object types
+//
+// Example:
+//
+//   V<Object> obj = ...
+//   TYPESWITCH(obj) {
+//     CASE(V<Number>, num): { ... use num ... }
+//     CASE(V<BigInt>, bi):  { ... use bi  ... }
+//     CASE(V<String>, str): { ... use str ... }
+//     CASE(V<Union<Undefined, Symbol>>, u_or_s): {
+//       ... use u_or_s ...
+//     }
+//     DEFAULT: {
+//       ... remaining cases ...
+//     }
+//   }
+//
+// The behavior closely follows the semantics of Torque's typeswitch. This means
+// that all cases are tested in sequence of definition, such that in this
+// particular example, code is generated that first checks if obj is a Number
+// (see below for some details on this works exactly) and executes that case's
+// code if successful, otherwise proceeds with checking for BigInt. Note that
+// CASEs are terminated implicitly, so there is neither a fallthrough, nor a
+// need for some sort of break, but when control flow reaches the end of a CASE
+// block, execution continues after the TYPESWITCH.
+//
+// The sequential order of cases also means that later cases might be hidden by
+// previous cases. For example adding a CASE(V<Smi>, smi) at the end of the
+// TYPESWITCH above, that case would be unreachable because every Smi would be
+// matched by the Number-case already. CASEs that are entirely unreachable will
+// report an error as this is never intended. However, some cases can be
+// unreachable for specific object types, e.g. when adding a CASE(V<Object>, o)
+// at the very end. While the above handles types would not reach this case,
+// this is exaplicitly allowed as a "all others"-case.
+//
+// Notice, that the switch has to be exhaustive and all unhandled cases will
+// lead to an Unreachable trigger. You can use a DEFAULT label to (not) handle
+// the rest of the possibilities.
+//
+// Now for the actual matching: As checking for different object types is most
+// efficient using different means (e.g. checking the map, comparing instance
+// type ranges, comparing for root constants, ...), the logic to check for a
+// specific type needs to be provided explicitly, by specializing the
+// MatchCase<> template defined below. The specialization needs to provide an
+// implementation of this function
+//
+//   template <typename AssemblerT>
+//   static void Match(AssemblerT& Asm, MatchState& state, Block* target) {
+//     ...
+//   }
+//
+// where Turboshaft graphs can be defined in the usual way using the
+// assembler's functions (the Asm argument allows the use of the usual __) and
+// you need to emit the code to check for the respective type and jump to the
+// target block, if the object is of that type. The MatchState arguments
+// provides accessed to (cached) data, e.g. value, map or instance_type. Notice,
+// that the value() is already known to be a HeapObject, as the Smi case is
+// handled separately. MatchState is also a means to communicate information
+// between cases, when this is beneficial to emit better code (e.g. if specific
+// instance types are already checked), but this is currently not used.
+//
+// It is possible to define cases for Union types and for a Union<T1, T2>, the
+// TYPESWITCH logic will automatically invoke MatchCase<T1> and MatchCase<T2> in
+// order to check for the respective types. If there is a more efficient way to
+// check for the combined type, consider providing a specialization for
+// MatchCase<Union<T1, T2>>.
+
+/// This wrapper allows the use of __ by providing a call operator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerWrapper_Assembler_VariableReducer_ref {
@@ -53,9 +121,9 @@ impl AssemblerWrapper_Assembler_VariableReducer_ref {
     pub unsafe fn factory(this: *mut Self) -> *mut Factory { (*this).factory_ }
 }
 
-// MatchState provides caching for relevant information for MatchCase
-// implementations and can be extended to communicate information between cases
-// if that turns out to be useful.
+/// MatchState provides caching for relevant information for MatchCase
+/// implementations and can be extended to communicate information between cases
+/// if that turns out to be useful.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MatchState {
@@ -254,6 +322,11 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
         (*this).can_be_smi_ = contains_v_list_Object_Smi || contains_v_list_Object_Object;
     }
 
+    // BeginCase is invoked multiple times by the builder for each case (case_ref
+    // here is a unique identification for the specific case). The builder's
+    // control_state_ describes what needs to be done for this case.
+    //
+
     #[inline]
     pub unsafe fn BeginCase_V_BigInt(this: *mut Self, case_ref: i32) -> pair_bool_V_BigInt {
         match (*this).control_state_ {
@@ -261,6 +334,10 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kCollectCases => {
+                // 1.) ControlState::kCollectCases: We add this case into the internal
+                // array of cases and allocate an entry block for that case, which will
+                // be used as the jump target and which will contain the CASE's
+                // implementation.
                 *SmallMap_map_i32_Block_ptr_8_equal_key::op_index(&raw mut (*this).cases_, &raw const case_ref) =
                     Assembler_VariableReducer::NewBlock((*this).assembler_);
                 return pair_bool_V_BigInt::__Cr_new_T_T_155_a811d(false, V::<BigInt>::Invalid());
@@ -312,6 +389,10 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kCollectCases => {
+                // 1.) ControlState::kCollectCases: We add this case into the internal
+                // array of cases and allocate an entry block for that case, which will
+                // be used as the jump target and which will contain the CASE's
+                // implementation.
                 *SmallMap_map_i32_Block_ptr_8_equal_key::op_index(&raw mut (*this).cases_, &raw const case_ref) =
                     Assembler_VariableReducer::NewBlock((*this).assembler_);
                 if (*this).smi_target_.is_null() {
@@ -358,6 +439,10 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kCollectCases => {
+                // 1.) ControlState::kCollectCases: We add this case into the internal
+                // array of cases and allocate an entry block for that case, which will
+                // be used as the jump target and which will contain the CASE's
+                // implementation.
                 *SmallMap_map_i32_Block_ptr_8_equal_key::op_index(&raw mut (*this).cases_, &raw const case_ref) =
                     Assembler_VariableReducer::NewBlock((*this).assembler_);
                 return pair_bool_V_String_::__Cr_new_T_T_155_a811d(false, V::<String_>::Invalid());
@@ -409,6 +494,10 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kCollectCases => {
+                // 1.) ControlState::kCollectCases: We add this case into the internal
+                // array of cases and allocate an entry block for that case, which will
+                // be used as the jump target and which will contain the CASE's
+                // implementation.
                 *SmallMap_map_i32_Block_ptr_8_equal_key::op_index(&raw mut (*this).cases_, &raw const case_ref) =
                     Assembler_VariableReducer::NewBlock((*this).assembler_);
                 return pair_bool_V_Undefined::__Cr_new_T_T_155_a811d(false, V::<Undefined>::Invalid());
@@ -460,6 +549,10 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             Self::kCollectCases => {
+                // 1.) ControlState::kCollectCases: We add this case into the internal
+                // array of cases and allocate an entry block for that case, which will
+                // be used as the jump target and which will contain the CASE's
+                // implementation.
                 *SmallMap_map_i32_Block_ptr_8_equal_key::op_index(&raw mut (*this).cases_, &raw const case_ref) =
                     Assembler_VariableReducer::NewBlock((*this).assembler_);
                 if (*this).smi_target_.is_null() {
@@ -508,7 +601,7 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // BeginDefault is invoked similarly to BeginCase but for the DEFAULT label.
+    /// BeginDefault is invoked similarly to BeginCase but for the DEFAULT label.
     #[inline]
     pub unsafe fn BeginDefault(this: *mut Self) -> bool {
         match (*this).control_state_ {
@@ -539,9 +632,9 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // EndCase is invoked for a CASE when we have emitted that case's code and if
-    // the case is not terminated unconditionally, we set control flow to continue
-    // after the TYPESWITCH.
+    /// EndCase is invoked for a CASE when we have emitted that case's code and if
+    /// the case is not terminated unconditionally, we set control flow to continue
+    /// after the TYPESWITCH.
     #[inline]
     pub unsafe fn EndCase(this: *mut Self, case_ref: i32) {
         if !Assembler_VariableReducer::generating_unreachable_operations((*this).assembler_) {
@@ -552,7 +645,7 @@ impl TypeswitchBuilder_Assembler_VariableReducer_ref {
         }
     }
 
-    // EndDefault is invoked similarly to EndCase but for the DEFAULT label.
+    /// EndDefault is invoked similarly to EndCase but for the DEFAULT label.
     #[inline]
     pub unsafe fn EndDefault(this: *mut Self) {
         if !Assembler_VariableReducer::generating_unreachable_operations((*this).assembler_) {

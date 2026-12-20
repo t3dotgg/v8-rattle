@@ -144,6 +144,9 @@ impl OptimizingCompileTaskExecutor_CompileTask {
             // an isolate.
             OptimizingCompileTaskExecutor::ClearTaskState((*this).task_executor_, task_state);
         }
+        // Here we are allowed to read the isolate without holding a lock because
+        // only this thread here will ever change this field and the main thread
+        // will only ever read it.
     }
 
     #[inline]
@@ -177,6 +180,7 @@ impl OptimizingCompileTaskExecutor {
         OptimizingCompileInputQueue::dtor(&raw mut (*this).input_queue_);
     }
 
+    /// Creates Job with PostJob.
     pub unsafe fn EnsureStarted(this: *mut Self) {
         if (*this).is_initialized_ {
             return;
@@ -216,6 +220,8 @@ impl OptimizingCompileTaskExecutor {
         }
     }
 
+    /// Destroys the Job. Invoked after the last isolate in the IsolateGroup tears
+    /// down.
     pub unsafe fn Stop(this: *mut Self) {
         if (*this).job_handle_.to_bool() {
             // Cancel all running tasks.
@@ -226,6 +232,7 @@ impl OptimizingCompileTaskExecutor {
         (*this).is_initialized_ = false;
     }
 
+    /// Gets the next job from the input queue.
     pub unsafe fn NextInput(
         this: *mut Self,
         task_state: *mut OptimizingCompileTaskState,
@@ -233,6 +240,8 @@ impl OptimizingCompileTaskExecutor {
         OptimizingCompileInputQueue::Dequeue(&raw mut (*this).input_queue_, task_state)
     }
 
+    /// Gets the next job from the input queue but only if the job is also for the
+    /// same isolate as in the given `OptimizingCompileTaskState`.
     pub unsafe fn NextInputIfIsolateMatches(
         this: *mut Self,
         task_state: *mut OptimizingCompileTaskState,
@@ -240,6 +249,7 @@ impl OptimizingCompileTaskExecutor {
         OptimizingCompileInputQueue::DequeueIfIsolateMatches(&raw mut (*this).input_queue_, task_state)
     }
 
+    /// Invokes and runs Turbofan for this particular job.
     pub unsafe fn RunCompilationJob(
         this: *mut Self,
         task_state: *mut OptimizingCompileTaskState,
@@ -259,12 +269,17 @@ impl OptimizingCompileTaskExecutor {
             LocalIsolate::runtime_call_stats(local_isolate),
             local_isolate,
         );
+        // Prevent an unused-variable error.
         // Remove the job first from task_state before adding it to the output queue.
         // As soon as the job is in the output queue it could be deleted any moment.
         Self::ResetJob(this, task_state);
         OptimizingCompileDispatcher::QueueFinishedJob(Isolate::optimizing_compile_dispatcher(isolate), job);
     }
 
+    /// Returns true when one of the currently running compilation tasks is
+    /// operating on the given isolate. If the return value is false, the caller
+    /// can also assume that no LocalHeap/LocalIsolate exists for the isolate
+    /// anymore as well.
     pub unsafe fn IsTaskRunningForIsolate(this: *mut Self, isolate: *mut Isolate) -> bool {
         for task_state in rt::each(
             UniqueArray::<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>::begin(
@@ -281,12 +296,17 @@ impl OptimizingCompileTaskExecutor {
         false
     }
 
+    /// Returns true if there exists a currently running or queued compilation job
+    /// for this isolate..
     pub unsafe fn HasCompilationJobsForIsolate(this: *mut Self, isolate: *mut Isolate) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(&raw mut (*this).input_queue_.mutex_));
         OptimizingCompileInputQueue::HasJobForIsolate(&raw mut (*this).input_queue_, isolate)
             || Self::IsTaskRunningForIsolate(this, isolate)
     }
 
+    /// Clears the state for a task/thread once it is done with a job. This mainly
+    /// clears the current isolate for this task. Only invoke this after the
+    /// LocalHeap/LocalIsolate for this thread was destroyed as well.
     pub unsafe fn ClearTaskState(this: *mut Self, task_state: *mut OptimizingCompileTaskState) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new_Mutex_ref(&raw mut (*this).input_queue_.mutex_));
         (*task_state).isolate = std::ptr::null_mut::<Isolate>();
@@ -298,6 +318,8 @@ impl OptimizingCompileTaskExecutor {
         (*task_state).job = std::ptr::null_mut::<TurbofanCompilationJob>();
     }
 
+    /// Tries to append a new compilation job to the input queue. This may fail if
+    /// the input queue was already full.
     pub unsafe fn TryQueueForOptimization(this: *mut Self, job: *mut unique_ptr_TurbofanCompilationJob) -> bool {
         let isolate = TurbofanCompilationJob::isolate((*job).op_arrow());
         if OptimizingCompileInputQueue::Enqueue(&raw mut (*this).input_queue_, job) {
@@ -331,6 +353,8 @@ impl OptimizingCompileTaskExecutor {
         }
     }
 
+    /// Waits until all running and queued compilation jobs for this isolate are
+    /// done.
     pub unsafe fn WaitUntilCompilationJobsDoneForIsolate(this: *mut Self, isolate: *mut Isolate) {
         // Once we have ensured that no task is working on the given isolate, we also
         // know that there are no more LocalHeaps for this isolate from CompileTask.
@@ -344,6 +368,8 @@ impl OptimizingCompileTaskExecutor {
         }
     }
 
+    /// Cancels all running compilation jobs for this isolate and then waits until
+    /// they stop running.
     pub unsafe fn CancelCompilationJobsForIsolate(this: *mut Self, isolate: *mut Isolate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).input_queue_.mutex_));
         for task_state in rt::each(
@@ -399,6 +425,7 @@ impl OptimizingCompileDispatcher {
         OptimizingCompileInputQueue::FlushJobsForIsolate(Self::input_queue(this), (*this).isolate_);
     }
 
+    /// Waits until all running and queued compilation jobs have finished.
     pub unsafe fn WaitUntilCompilationJobsDone(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_a9cb3(
             Isolate::main_thread_local_isolate((*this).isolate_),
@@ -433,6 +460,9 @@ impl OptimizingCompileDispatcher {
         Self::FlushOutputQueue(this);
     }
 
+    /// Flushes input and output queue for compilation jobs. If blocking behavior
+    /// is used, it will also wait until the running compilation jobs are done
+    /// before flushing the output queue.
     pub unsafe fn Flush(this: *mut Self, blocking_behavior: BlockingBehavior) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
         Self::FlushQueues(this, blocking_behavior);
@@ -507,6 +537,9 @@ impl OptimizingCompileDispatcher {
         }
     }
 
+    /// Install generated builtins in the output queue in contiguous finalization
+    /// order, starting with installed_count. Returns the finalization order of the
+    /// last job that was finalized.
     pub unsafe fn InstallGeneratedBuiltins(this: *mut Self, installed_count: i32) -> i32 {
         OptimizingCompileOutputQueue::InstallGeneratedBuiltins(
             &raw mut (*this).output_queue_,
@@ -515,6 +548,7 @@ impl OptimizingCompileDispatcher {
         )
     }
 
+    /// This method must be called on the main thread.
     pub unsafe fn HasJobs(this: *mut Self) -> bool {
         if OptimizingCompileTaskExecutor::HasCompilationJobsForIsolate((*this).task_executor_, (*this).isolate_) {
             return true;
@@ -522,6 +556,8 @@ impl OptimizingCompileDispatcher {
         !OptimizingCompileOutputQueue::empty(&raw const (*this).output_queue_)
     }
 
+    /// Tries to append the compilation job to the input queue. Takes ownership of
+    /// |job| if successful. Fails if the input queue is already full.
     pub unsafe fn TryQueueForOptimization(this: *mut Self, job: *mut unique_ptr_TurbofanCompilationJob) -> bool {
         OptimizingCompileTaskExecutor::TryQueueForOptimization((*this).task_executor_, job)
     }
@@ -537,6 +573,8 @@ impl OptimizingCompileInputQueue {
         isolate: *mut Isolate,
         function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
+        // Ensure that we only run this method on the main thread. This makes sure
+        // that we never dereference handles during a safepoint.
         let _access = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = find_if_0d73(
             __Cr_deque_04573::<*mut TurbofanCompilationJob>::__Cr_begin_a401d::<64>(&raw mut (*this).queue_),
@@ -625,7 +663,7 @@ impl OptimizingCompileInputQueue_FlushJobsForIsolate_Lambda {
             return false;
         }
         Compiler::DisposeTurbofanCompilationJob((*this).isolate, job);
-        vector_d191::__Cr_emplace_back_T_1088_d12f9((*this).to_delete, &raw mut job);
+        vector_d191::__Cr_emplace_back_T_1091_d12f9((*this).to_delete, &raw mut job);
         true
     }
 }
@@ -764,6 +802,11 @@ impl OptimizingCompileOutputQueue {
     }
 
     pub unsafe fn InstallGeneratedBuiltins(this: *mut Self, isolate: *mut Isolate, mut installed_count: i32) -> i32 {
+        // Builtin generation needs to be deterministic, meaning heap allocations must
+        // happen in a deterministic order. To ensure determinism with concurrent
+        // compilation, only finalize contiguous builtins in ascending order of their
+        // finalization order, which is set at job creation time.
+
         rt::check!(
             Isolate::IsGeneratingEmbeddedBuiltins(isolate),
             V8_Fatal,
@@ -815,9 +858,9 @@ impl OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda {
     }
 }
 
-// Align the structure to the cache line size to prevent false sharing. While a
-// task state is owned by a single thread, all tasks states are kept in a vector
-// in OptimizingCompileDispatcher::task_states.
+/// Align the structure to the cache line size to prevent false sharing. While a
+/// task state is owned by a single thread, all tasks states are kept in a vector
+/// in OptimizingCompileDispatcher::task_states.
 #[repr(C, align(64))]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileTaskState {
@@ -825,7 +868,7 @@ pub struct OptimizingCompileTaskState {
     pub job: *mut TurbofanCompilationJob,
 }
 
-// Circular queue of incoming recompilation tasks (including OSR).
+/// Circular queue of incoming recompilation tasks (including OSR).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileInputQueue {
@@ -864,24 +907,24 @@ impl OptimizingCompileInputQueue {
     }
 }
 
-// This class runs compile tasks in a thread pool. Threads grab new work from
-// the input_queue_ defined in this class. Once a task is done, it will be
-// enqueued into an isolate-local output queue. This class is
-// not specific to a particular isolate and may be shared across multiple
-// isolates in the future.
+/// This class runs compile tasks in a thread pool. Threads grab new work from
+/// the input_queue_ defined in this class. Once a task is done, it will be
+/// enqueued into an isolate-local output queue. This class is
+/// not specific to a particular isolate and may be shared across multiple
+/// isolates in the future.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileTaskExecutor {
     pub input_queue_: OptimizingCompileInputQueue,
-    // Copy of v8_flags.concurrent_recompilation_delay that will be used from the
-    // background thread.
-    //
-    // Since flags might get modified while the background thread is running, it
-    // is not safe to access them directly.
+    /// Copy of v8_flags.concurrent_recompilation_delay that will be used from the
+    /// background thread.
+    ///
+    /// Since flags might get modified while the background thread is running, it
+    /// is not safe to access them directly.
     pub recompilation_delay_: i32,
     pub job_handle_: unique_ptr_JobHandle,
     pub task_states_: UniqueArray<OptimizingCompileTaskState, *mut OptimizingCompileTaskState>,
-    // Used to avoid creating the JobHandle twice.
+    /// Used to avoid creating the JobHandle twice.
     pub is_initialized_: bool,
 }
 
@@ -899,10 +942,10 @@ impl OptimizingCompileTaskExecutor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileOutputQueue {
-    // Queue of recompilation tasks ready to be installed.
+    /// Queue of recompilation tasks ready to be installed.
     pub queue_: __Cr_deque_04573<*mut TurbofanCompilationJob>,
-    // Used for job based recompilation which has multiple producers on
-    // different threads.
+    /// Used for job based recompilation which has multiple producers on
+    /// different threads.
     pub mutex_: Mutex,
 }
 
@@ -920,8 +963,8 @@ impl OptimizingCompileOutputQueue {
     }
 }
 
-// OptimizingCompileDispatcher is an isolate-specific class to enqueue Turbofan
-// compilation jobs and retrieve results.
+/// OptimizingCompileDispatcher is an isolate-specific class to enqueue Turbofan
+/// compilation jobs and retrieve results.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizingCompileDispatcher {
@@ -937,7 +980,7 @@ impl rt::Destroy for OptimizingCompileDispatcher {
 }
 
 impl OptimizingCompileDispatcher {
-    // Returns true if there is space available in the input queue.
+    /// Returns true if there is space available in the input queue.
     #[inline]
     pub unsafe fn IsQueueAvailable(this: *mut Self) -> bool {
         OptimizingCompileInputQueue::IsAvailable(Self::input_queue(this))
@@ -946,11 +989,11 @@ impl OptimizingCompileDispatcher {
     #[inline]
     pub unsafe fn Enabled() -> bool { (*v8_flags.p()).concurrent_recompilation.to_bool() }
 
-    // Whether to finalize and thus install the optimized code.  Defaults to true.
-    // Only set to false for testing (where finalization is then manually
-    // requested using %FinalizeOptimization) and when compiling embedded builtins
-    // concurrently. For the latter, builtins are installed manually using
-    // InstallGeneratedBuiltins().
+    /// Whether to finalize and thus install the optimized code.  Defaults to true.
+    /// Only set to false for testing (where finalization is then manually
+    /// requested using %FinalizeOptimization) and when compiling embedded builtins
+    /// concurrently. For the latter, builtins are installed manually using
+    /// InstallGeneratedBuiltins().
     #[inline]
     pub unsafe fn finalize(this: *const Self) -> bool { (*this).finalize_ }
 

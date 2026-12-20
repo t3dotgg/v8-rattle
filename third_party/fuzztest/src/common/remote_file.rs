@@ -26,10 +26,15 @@ use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_RemoteFile_
 use crate::third_party::fuzztest::src::common::defs::AsByteSpan_string;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{RemoteFileClose, RemoteFileOpen};
 
+// Implementation of the function from remote_file.h that don't directly depend
+// a specific file system.
+
+/// Appends characters from 'contents' to 'f'.
 pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: *const string) {
     crate::third_party::fuzztest::src::common::remote_file_oss::RemoteFileAppend(ret, f, AsByteSpan_string(contents));
 }
 
+/// Reads all current contents of 'f' into 'contents'.
 pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mut string) {
     let mut contents_ba = vector_JsType::new();
     let _contents_ba = rt::guard(&raw mut contents_ba);
@@ -49,6 +54,7 @@ pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mu
     OkStatus(ret);
 }
 
+/// Sets the contents of the file at 'path' to 'contents'.
 pub unsafe fn RemoteFileSetContents(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
@@ -57,6 +63,7 @@ pub unsafe fn RemoteFileSetContents(
     RemoteFileSetContents_Span_const_u8(ret, path, AsByteSpan_string(contents));
 }
 
+/// Sets the contents of the file at 'path' to 'contents'.
 pub unsafe fn RemoteFileSetContents_Span_const_u8(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
@@ -107,6 +114,7 @@ pub unsafe fn RemoteFileSetContents_Span_const_u8(
     OkStatus(ret);
 }
 
+/// Reads the contents of the file at 'path' into 'contents'.
 pub unsafe fn RemoteFileGetContents_vector_u8_ref(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
@@ -149,6 +157,7 @@ pub unsafe fn RemoteFileGetContents_vector_u8_ref(
     RemoteFileClose(ret, file);
 }
 
+/// Reads the contents of the file at 'path' into 'contents'.
 pub unsafe fn RemoteFileGetContents(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
@@ -191,7 +200,10 @@ pub unsafe fn RemoteFileGetContents(
     RemoteFileClose(ret, file);
 }
 
-// An opaque file handle.
+// std::filesystem requires macOS 10.15+ or iOS 13+ or tvOS 13+.
+// Use this macro to stub out code that depends on std::filesystem.
+
+/// An opaque file handle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RemoteFile {

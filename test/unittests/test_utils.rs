@@ -130,9 +130,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, Test_Setup_should_be_spelled_SetUp, WithParamInterface_vtable,
 };
 
-// counter_lookup_callback doesn't pass through any state information about
-// the current Isolate, so we have to store the current counter map somewhere.
-// Fortunately tests run serially, so we can just store it in a static global.
+/// counter_lookup_callback doesn't pass through any state information about
+/// the current Isolate, so we have to store the current counter map somewhere.
+/// Fortunately tests run serially, so we can just store it in a static global.
 pub static kCurrentCounterMap: rt::Global<*mut map_string_i32> =
     rt::Global::new(std::ptr::null_mut::<map_string_i32>());
 
@@ -143,6 +143,8 @@ pub unsafe fn start_IsolateWrapper_cpp_heap_() {
 }
 
 impl IsolateWrapper {
+    /// `use_statically_set_cpp_heap` exists to avoid TSAN issues, see the comment
+    /// on `cpp_heap_`.
     pub unsafe fn ctor(this: *mut Self, counters_mode: CountersMode, use_statically_set_cpp_heap: bool) {
         (*this).array_buffer_allocator_ = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
         (*this).counter_map_ = unique_ptr_map_string_i32::new_157();
@@ -261,13 +263,11 @@ impl CrashKeyStore {
         Mutex::dtor(&raw mut (*this).mutex_);
     }
 
-    // static
     pub unsafe fn AllocateCallback(key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
         rt::check!(!(*g_current_crash_key_store.p()).is_null(), V8_Fatal, c"(g_current_crash_key_store) != nullptr");
         Self::AllocateKey(*g_current_crash_key_store.p(), key, size)
     }
 
-    // static
     pub unsafe fn SetCallback(crash_key: *mut rt::c_void, value: basic_string_view<i8, char_traits_i8>) {
         rt::check!(!(*g_current_crash_key_store.p()).is_null(), V8_Fatal, c"(g_current_crash_key_store) != nullptr");
         Self::SetValue(*g_current_crash_key_store.p(), crash_key, value);
@@ -337,16 +337,16 @@ impl CrashKeyStore {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestConfigTag: u16 = 14;
 
-// Used for wrapping passing raw pointers to Api callbacks.
+/// Used for wrapping passing raw pointers to Api callbacks.
 pub unsafe fn MakeData(isolate: *mut Isolate, pointer: *mut rt::c_void) -> Local<External> {
     External::New(isolate, pointer, kTestConfigTag)
 }
 
-// Unwraps raw pointer passed to Api callbacks.
+/// Unwraps raw pointer passed to Api callbacks.
 pub unsafe fn GetData_InterceptorData_a6fc(info: *const FunctionCallbackInfo<Value>) -> *mut InterceptorData {
     let data = FunctionCallbackInfo::<Value>::DataV2::<
         { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
@@ -1140,10 +1140,10 @@ pub type CountersMode = u32;
 pub const kNoCounters: CountersMode = 0;
 pub const kEnableCounters: CountersMode = 1;
 
-// RAII-like Isolate instance wrapper.
-//
-// It is the caller's responsibility to ensure that the shared Isolate outlives
-// all client Isolates.
+/// RAII-like Isolate instance wrapper.
+///
+/// It is the caller's responsibility to ensure that the shared Isolate outlives
+/// all client Isolates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateWrapper {
@@ -1229,9 +1229,9 @@ impl IsolateWithContextWrapper {
     }
 }
 
-//
-// A set of mixins from which the test fixtures will be constructed.
-//
+///
+/// A set of mixins from which the test fixtures will be constructed.
+///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithIsolateMixin<TMixin, const kCountersMode: u32> {
@@ -4241,7 +4241,7 @@ impl PrintExtension {
     }
 }
 
-// Run a ScriptStreamingTask in a separate thread.
+/// Run a ScriptStreamingTask in a separate thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamerThread {
@@ -5531,7 +5531,7 @@ impl<TMixin: Copy> WithZoneMixin<TMixin> {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone_ }
 }
 
-// For GTest.
+/// For GTest.
 #[inline]
 pub unsafe fn PrintTo_Tagged_Object(o: Tagged_Object, os: *mut ostream) {
     ostream::op_shl_void_ptr(os, o.base.ptr() as *mut rt::c_void);
@@ -5586,7 +5586,7 @@ impl TestTransitionsAccessor {
         Self { base: TransitionsAccessor::new(isolate, map.internal_op_deref_const_6bcd5(), false) }
     }
 
-    // Expose internals for tests.
+    /// Expose internals for tests.
     #[inline]
     pub unsafe fn IsUninitializedEncoding(this: *mut Self) -> bool {
         TransitionsAccessor::encoding(this as *mut TransitionsAccessor) == TransitionsAccessor::kUninitialized
@@ -5611,8 +5611,8 @@ impl TestTransitionsAccessor {
     }
 }
 
-// Helper class that allows to write tests in a slot size independent manner.
-// Use helper.slot(X) to get X'th slot identifier.
+/// Helper class that allows to write tests in a slot size independent manner.
+/// Use helper.slot(X) to get X'th slot identifier.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorHelper {
@@ -5653,13 +5653,13 @@ impl FeedbackVectorHelper {
         DirectHandle::<FeedbackVector>::internal_new_T_674_f08ef((*this).vector_)
     }
 
-    // Returns slot identifier by numerical index.
+    /// Returns slot identifier by numerical index.
     #[inline]
     pub unsafe fn slot(this: *const Self, index: i32) -> FeedbackSlot {
         *vector_FeedbackSlot::op_index_const(&raw const (*this).slots_, index as usize)
     }
 
-    // Returns the number of slots in the feedback vector.
+    /// Returns the number of slots in the feedback vector.
     #[inline]
     pub unsafe fn slot_count(this: *const Self) -> i32 { vector_FeedbackSlot::size(&raw const (*this).slots_) as i32 }
 }

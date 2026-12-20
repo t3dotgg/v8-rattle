@@ -24,6 +24,8 @@ impl DescriptorLookupCache {
         ((source >> 2 ^ field >> 2) & (Self::kLength as u32).wrapping_sub(1)) as i32
     }
 
+    /// Lookup descriptor index for (map, name).
+    /// If absent, kAbsent is returned.
     #[inline]
     pub unsafe fn Lookup(
         this: *mut Self,
@@ -40,6 +42,7 @@ impl DescriptorLookupCache {
         Self::kAbsent
     }
 
+    /// Update an element in the cache.
     #[inline]
     pub unsafe fn Update(
         this: *mut Self,
@@ -62,10 +65,10 @@ impl DescriptorLookupCache {
     }
 }
 
-// Cache for mapping (map, property name) into descriptor index.
-// The cache contains both positive and negative results.
-// Descriptor index equals kNotFound means the property is absent.
-// Cleared at startup and prior to any gc.
+/// Cache for mapping (map, property name) into descriptor index.
+/// The cache contains both positive and negative results.
+/// Descriptor index equals kNotFound means the property is absent.
+/// Cleared at startup and prior to any gc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorLookupCache {
@@ -78,9 +81,11 @@ impl DescriptorLookupCache {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key, 64usize, |e_1| {
-            *e_1 = DescriptorLookupCache_Key::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).keys_ as *mut DescriptorLookupCache_Key,
+            rt::len(&raw const (*this).keys_),
+            |e_1| *e_1 = DescriptorLookupCache_Key::new(),
+        );
         for i in 0..Self::kLength {
             (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(i as isize)).source =
                 internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();

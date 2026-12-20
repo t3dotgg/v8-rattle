@@ -76,6 +76,156 @@ impl NonAssertingLabel {
     }
 }
 
+// -------------------------------------------------------------------
+// Implementation of the Irregexp regular expression engine.
+//
+// The Irregexp regular expression engine is intended to be a complete
+// implementation of ECMAScript regular expressions.  It generates either
+// bytecodes or native code.
+
+//   The Irregexp regexp engine is structured in three steps.
+//   1) The parser generates an abstract syntax tree.  See ast.cc.
+//   2) From the AST a node network is created.  The nodes are all
+//      subclasses of Node.  The nodes represent states when
+//      executing a regular expression.  Several optimizations are
+//      performed on the node network.
+//   3) From the nodes we generate either byte codes or native code
+//      that can actually execute the regular expression (perform
+//      the search).  The code generation step is described in more
+//      detail below.
+
+// Code generation.
+//
+//   The nodes are divided into four main categories.
+//   * Choice nodes
+//        These represent places where the regular expression can
+//        match in more than one way.  For example on entry to an
+//        alternation (foo|bar) or a repetition (*, +, ? or {}).
+//   * Action nodes
+//        These represent places where some action should be
+//        performed.  Examples include recording the current position
+//        in the input string to a register (in order to implement
+//        captures) or other actions on register for example in order
+//        to implement the counters needed for {} repetitions.
+//   * Matching nodes
+//        These attempt to match some element part of the input string.
+//        Examples of elements include character classes, plain strings
+//        or back references.
+//   * End nodes
+//        These are used to implement the actions required on finding
+//        a successful match or failing to find a match.
+//
+//   The code generated (whether as byte codes or native code) maintains
+//   some state as it runs.  This consists of the following elements:
+//
+//   * The capture registers.  Used for string captures.
+//   * Other registers.  Used for counters etc.
+//   * The current position.
+//   * The stack of backtracking information.  Used when a matching node
+//     fails to find a match and needs to try an alternative.
+//
+// Conceptual regular expression execution model:
+//
+//   There is a simple conceptual model of regular expression execution
+//   which will be presented first.  The actual code generated is a more
+//   efficient simulation of the simple conceptual model:
+//
+//   * Choice nodes are implemented as follows:
+//     For each choice except the last {
+//       push current position
+//       push backtrack code location
+//       <generate code to test for choice>
+//       backtrack code location:
+//       pop current position
+//     }
+//     <generate code to test for last choice>
+//
+//   * Actions nodes are generated as follows
+//     <push affected registers on backtrack stack>
+//     <generate code to perform action>
+//     push backtrack code location
+//     <generate code to test for following nodes>
+//     backtrack code location:
+//     <pop affected registers to restore their state>
+//     <pop backtrack location from stack and go to it>
+//
+//   * Matching nodes are generated as follows:
+//     if input string matches at current position
+//       update current position
+//       <generate code to test for following nodes>
+//     else
+//       <pop backtrack location from stack and go to it>
+//
+//   Thus it can be seen that the current position is saved and restored
+//   by the choice nodes, whereas the registers are saved and restored by
+//   by the action nodes that manipulate them.
+//
+//   The other interesting aspect of this model is that nodes are generated
+//   at the point where they are needed by a recursive call to Emit().  If
+//   the node has already been code generated then the Emit() call will
+//   generate a jump to the previously generated code instead.  In order to
+//   limit recursion it is possible for the Emit() function to put the node
+//   on a work list for later generation and instead generate a jump.  The
+//   destination of the jump is resolved later when the code is generated.
+//
+// Actual regular expression code generation.
+//
+//   Code generation is actually more complicated than the above.  In order to
+//   improve the efficiency of the generated code some optimizations are
+//   performed
+//
+//   * Choice nodes have 1-character lookahead.
+//     A choice node looks at the following character and eliminates some of
+//     the choices immediately based on that character.  This is not yet
+//     implemented.
+//   * Simple greedy loops store reduced backtracking information.  We call
+//     these fixed length loops
+//     A quantifier like /.*foo/m will greedily match the whole input.  It will
+//     then need to backtrack to a point where it can match "foo".  The naive
+//     implementation of this would push each character position onto the
+//     backtracking stack, then pop them off one by one.  This would use space
+//     proportional to the length of the input string.  However since the "."
+//     can only match in one way and always has a constant length (in this case
+//     of 1) it suffices to store the current position on the top of the stack
+//     once.  Matching now becomes merely incrementing the current position and
+//     backtracking becomes decrementing the current position and checking the
+//     result against the stored current position.  This is faster and saves
+//     space.
+//   * The current state is virtualized.
+//     This is used to defer expensive operations until it is clear that they
+//     are needed and to generate code for a node more than once, allowing
+//     specialized an efficient versions of the code to be created. This is
+//     explained in the section below.
+//
+// Execution state virtualization.
+//
+//   Instead of emitting code, nodes that manipulate the state can record their
+//   manipulation in an object called the Trace.  The Trace object can record a
+//   current position offset, an optional backtrack code location on the top of
+//   the virtualized backtrack stack and some register changes.  When a node is
+//   to be emitted it can flush the Trace or update it.  Flushing the Trace
+//   will emit code to bring the actual state into line with the virtual state.
+//   Avoiding flushing the state can postpone some work (e.g. updates of capture
+//   registers).  Postponing work can save time when executing the regular
+//   expression since it may be found that the work never has to be done as a
+//   failure to match can occur.  In addition it is much faster to jump to a
+//   known backtrack code location than it is to pop an unknown backtrack
+//   location from the stack and jump there.
+//
+//   The virtual state found in the Trace affects code generation.  For example
+//   the virtual state contains the difference between the actual current
+//   position and the virtual current position, and matching code needs to use
+//   this offset to attempt a match in the correct location of the input
+//   string.  Therefore code generated for a non-trivial trace is specialized
+//   to that trace.  The code generator therefore has the ability to generate
+//   code for each node several times.  In order to limit the size of the
+//   generated code there is an arbitrary limit on how many specialized sets of
+//   code may be generated for a given node.  If the limit is reached, the
+//   trace is flushed and a generic version of the code for a node is emitted.
+//   This is subsequently used for that node.  The code emitted for non-generic
+//   trace is not recorded in the node and so it cannot currently be reused in
+//   the event that code generation is requested for an identical trace.
+
 #[inline]
 pub unsafe fn MaxCodeUnit(one_byte: bool) -> u32 {
     if one_byte { String_::kMaxOneByteCharCodeU } else { String_::kMaxUtf16CodeUnitU }
@@ -153,8 +303,8 @@ impl RecursionCheck {
 }
 
 impl Compiler {
-    // Attempts to compile the regexp using an Irregexp code generator.  Returns
-    // a fixed array or a null handle depending on whether it succeeded.
+    /// Attempts to compile the regexp using an Irregexp code generator.  Returns
+    /// a fixed array or a null handle depending on whether it succeeded.
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -288,6 +438,7 @@ impl Compiler {
                 }
             }
         }
+        // Emit must report every code generation error.
         rt::check!(!Self::IsRegExpTooBig(this), V8_Fatal, c"!IsRegExpTooBig()");
         let code: DirectHandle<HeapObject> =
             ((**((*this).macro_assembler_ as *const *const RegExpMacroAssembler_vtable)).GetCode)(
@@ -332,6 +483,9 @@ impl Trace {
         false
     }
 
+    /// Returns true if a deferred position store exists to the specified
+    /// register and stores the offset in the out-parameter.  Otherwise
+    /// returns false.
     pub unsafe fn GetStoredPosition(this: *const Self, reg: i32, cp_offset: *mut i32) -> bool {
         let mut begin_1 = Self::begin(this);
         let end_1 = Self::end(this);
@@ -353,8 +507,8 @@ impl Trace {
     }
 }
 
-// A (dynamically-sized) set of unsigned integers that behaves especially well
-// on small integers (< kFirstLimit). May do zone-allocation.
+/// A (dynamically-sized) set of unsigned integers that behaves especially well
+/// on small integers (< kFirstLimit). May do zone-allocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DynamicBitSet {
@@ -377,7 +531,7 @@ impl DynamicBitSet {
         }
     }
 
-    // Destructively set a value in this set.
+    /// Destructively set a value in this set.
     #[inline]
     pub unsafe fn Set(this: *mut Self, value: u32, zone: *mut Zone) {
         if value < Self::kFirstLimit {
@@ -399,6 +553,8 @@ impl DynamicBitSet {
 }
 
 impl Trace {
+    /// These set methods and AdvanceCurrentPositionInTrace should be used only on
+    /// new traces - the intention is that traces are immutable after creation.
     pub unsafe fn add_action(this: *mut Self, new_action: *mut ActionNode) {
         (*this).action_ = new_action;
         (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
@@ -463,10 +619,14 @@ impl Trace {
         }
     }
 
-    // Scans back through the deferred actions to find, for a given register, what
-    // needs to be done to effectuate the deferred actions.  Also tells us what
-    // needs to be undone on backtrack.
+    /// Scans back through the deferred actions to find, for a given register, what
+    /// needs to be done to effectuate the deferred actions.  Also tells us what
+    /// needs to be undone on backtrack.
     pub unsafe fn ScanDeferredActions(this: *mut Self, top: *mut Self, reg: i32, info: *mut Trace_RegisterFlushInfo) {
+        // The chronologically first deferred action in the trace
+        // is used to infer the action needed to restore a register
+        // to its previous state (or not, if it's safe to ignore it).
+
         // This is a little tricky because we are scanning the actions in reverse
         // historical order (newest first).
         let mut begin_1 = Self::begin(top);
@@ -596,11 +756,11 @@ impl Trace {
         }
     }
 
-    // This is called as we come into a loop choice node and some other tricky
-    // nodes.  It normalizes the state of the code generator to ensure we can
-    // generate generic code.  If the mode indicates that we are in a success
-    // situation then don't push anything, because the stack is about to be
-    // discarded, and also don't update the current position.
+    /// This is called as we come into a loop choice node and some other tricky
+    /// nodes.  It normalizes the state of the code generator to ensure we can
+    /// generate generic code.  If the mode indicates that we are in a success
+    /// situation then don't push anything, because the stack is about to be
+    /// discarded, and also don't update the current position.
     pub unsafe fn Flush(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -727,6 +887,11 @@ impl Trace {
             return ((**(successor as *const *const Node_vtable)).Emit)(successor, compiler, &raw mut new_state);
         }
         if skip_undo_frame {
+            // All-IGNORE undo (pre-scanned above), so PerformDeferredActions pushed
+            // no registers and the undo body would be empty: skip PushBacktrack and
+            // the undo body; the body's failures GoTo the outer backtrack directly.
+            // Call ChoiceNode::Emit to bypass LoopChoiceNode::Emit's
+            // non-trivial-trace Flush check (no second frame around this body).
             let mut new_state = Self::new();
             Self::set_backtrack(&raw mut new_state, Self::backtrack(this));
             // Same target, so our grant transfers.  Materializing a nonempty prefix
@@ -787,6 +952,8 @@ impl Trace {
 impl NegativeSubmatchSuccess {
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let assembler = Compiler::macro_assembler(compiler);
+        // Omit flushing the trace. We discard the entire stack frame anyway.
+
         if !(*Node::label(this as *mut Node)).is_bound() {
             // We are completely independent of the trace, since we ignore it,
             // so this code can be used as the generic version.
@@ -842,6 +1009,8 @@ impl EndNode {
             ((**(assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(assembler, Trace::backtrack(trace));
             return EmitResult::Success();
         }
+        // The BACKTRACK case was handled above the NEGATIVE_SUBMATCH_SUCCESS is
+        // handled in a different virtual method.
         let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::ACCEPT, (*this).action_);
         rt::check!(_cmp, V8_Fatal, c"ACCEPT == action_");
         if !Trace::is_trivial(trace) {
@@ -1041,6 +1210,9 @@ impl UnanchoredAdvanceNode {
 }
 
 impl ChoiceNode {
+    // -------------------------------------------------------------------
+    // Emit code.
+
     pub unsafe fn GenerateGuard(
         this: *mut Self,
         macro_assembler: *mut RegExpMacroAssembler,
@@ -1080,6 +1252,8 @@ pub unsafe fn ShortCutEmitCharacterPair(
     let exor = c1 ^ c2;
     // Check whether exor has only one bit set.
     if ((exor as i32).wrapping_sub(1) & exor as i32) == 0 {
+        // If c1 and c2 differ only by one bit.
+        // Ecma262UnCanonicalize always gives the highest number last.
         let mask = char_mask as u16 ^ exor;
         ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
             macro_assembler,
@@ -1169,8 +1343,8 @@ pub unsafe fn EmitDoubleBoundaryTest(
     }
 }
 
-// even_label is for ranges[i] to ranges[i + 1] where i - start_index is even.
-// odd_label is for ranges[i] to ranges[i + 1] where i - start_index is odd.
+/// even_label is for ranges[i] to ranges[i + 1] where i - start_index is even.
+/// odd_label is for ranges[i] to ranges[i + 1] where i - start_index is odd.
 pub unsafe fn EmitUseLookupTable(
     masm: *mut RegExpMacroAssembler,
     ranges: *mut ZoneList<u32>,
@@ -1273,8 +1447,8 @@ pub unsafe fn CutOutRange(
     }
 }
 
-// Unicode case.  Split the search space into kSize spaces that are handled
-// with recursion.
+/// Unicode case.  Split the search space into kSize spaces that are handled
+/// with recursion.
 pub unsafe fn SplitSearchSpace(
     ranges: *mut ZoneList<u32>,
     start_index: u32,
@@ -1294,6 +1468,9 @@ pub unsafe fn SplitSearchSpace(
         }
         *new_start_index = (*new_start_index).wrapping_add(1);
     }
+    // new_start_index is the index of the first edge that is beyond the
+    // current kSize space.
+
     // For very large search spaces we do a binary chop search of the non-Latin1
     // space instead of just going to the end of the current kSize space.  The
     // heuristics are complicated a little by the fact that any 128-character
@@ -1307,6 +1484,7 @@ pub unsafe fn SplitSearchSpace(
     // range with a single not-taken branch, speeding up this important
     // character range (even non-Latin1 charset-based text has spaces and
     // punctuation).
+    // Latin1 case.
     if (*border).wrapping_sub(1) > String_::kMaxOneByteCharCode as u32
         && end_index.wrapping_sub(start_index) > (*new_start_index).wrapping_sub(start_index).wrapping_mul(2)
         && last.wrapping_sub(first) > SplitSearchSpace_kSize * 2
@@ -1331,7 +1509,7 @@ pub unsafe fn SplitSearchSpace(
     }
     if *border >= *ZoneList::<u32>::at(ranges, end_index as i32) {
         *border = *ZoneList::<u32>::at(ranges, end_index as i32);
-        *new_start_index = end_index;
+        *new_start_index = end_index; // Won't be used.
         *new_end_index = end_index.wrapping_sub(1);
     }
 }
@@ -1340,12 +1518,12 @@ pub const SplitSearchSpace_kSize: u32 = RegExpMacroAssembler::kTableSize as u32;
 
 pub const SplitSearchSpace_kMask: u32 = RegExpMacroAssembler::kTableMask as u32;
 
-// Gets a series of segment boundaries representing a character class.  If the
-// character is in the range between an even and an odd boundary (counting from
-// start_index) then go to even_label, otherwise go to odd_label.  We already
-// know that the character is in the range of min_char to max_char inclusive.
-// Either label can be nullptr indicating backtracking.  Either label can also
-// be equal to the fall_through label.
+/// Gets a series of segment boundaries representing a character class.  If the
+/// character is in the range between an even and an odd boundary (counting from
+/// start_index) then go to even_label, otherwise go to odd_label.  We already
+/// know that the character is in the range of min_char to max_char inclusive.
+/// Either label can be nullptr indicating backtracking.  Either label can also
+/// be equal to the fall_through label.
 pub unsafe fn GenerateBranches(
     masm: *mut RegExpMacroAssembler,
     ranges: *mut ZoneList<u32>,
@@ -1468,12 +1646,12 @@ pub unsafe fn GenerateBranches(
     }
 }
 
-// It is faster to test for individual characters, so we look for those
-// first, then try arbitrary ranges in the second round.
+/// It is faster to test for individual characters, so we look for those
+/// first, then try arbitrary ranges in the second round.
 pub static GenerateBranches_kNoCutIndex: rt::Global<u32> = rt::Global::new(u32::MAX);
 
-// If there are a lot of intervals in the regexp, then we will use tables to
-// determine whether the character is inside or outside the character class.
+/// If there are a lot of intervals in the regexp, then we will use tables to
+/// determine whether the character is inside or outside the character class.
 pub const GenerateBranches_kBits: i32 = RegExpMacroAssembler::kTableSizeBits;
 
 pub unsafe fn EmitClassRanges(
@@ -1705,9 +1883,9 @@ pub unsafe fn EmitClassRanges(
     GenerateBranches(
         macro_assembler,
         range_boundaries,
-        0,
+        /* start_index. */ 0,
         end_index as u32,
-        0,
+        /* min_char. */ 0,
         max_char,
         &raw mut fall_through,
         if zeroth_entry_is_failure { &raw mut fall_through } else { on_failure },
@@ -1723,11 +1901,13 @@ pub const EmitClassRanges_kMaxMembers: i32 = 8;
 pub const EmitClassRanges_kMaxRangesForInlineBranchGeneration: i32 = 16;
 
 impl TextNode {
-    // Returns the number of characters in the equivalence class, omitting those
-    // that cannot occur in the source string because it is Latin1.  This is called
-    // both for unicode modes /ui and /vi, and also for legacy case independent
-    // mode /i.  In the case of Unicode modes we handled surrogate pair expansions
-    // earlier so at this point it's all about single-code-unit expansions.
+    /// Returns the number of characters in the equivalence class, omitting those
+    /// that cannot occur in the source string because it is Latin1.
+    /// Returns the number of characters in the equivalence class, omitting those
+    /// that cannot occur in the source string because it is Latin1.  This is called
+    /// both for unicode modes /ui and /vi, and also for legacy case independent
+    /// mode /i.  In the case of Unicode modes we handled surrogate pair expansions
+    /// earlier so at this point it's all about single-code-unit expansions.
     pub unsafe fn GetCaseIndependentLetters(
         this: *const Self,
         compiler: *mut Compiler,
@@ -1811,8 +1991,8 @@ impl TextNode {
         bound_checked
     }
 
-    // Only emits non-letters (things that don't have case).  Only used for case
-    // independent matches.
+    /// Only emits non-letters (things that don't have case).  Only used for case
+    /// independent matches.
     pub unsafe fn EmitAtomNonLetter(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -1827,12 +2007,19 @@ impl TextNode {
         let mut chars = rt::room!([u32; 4]);
         let length = Self::GetCaseIndependentLetters(this, compiler, c, &raw mut chars as *mut u32, 4);
         if length < 1 {
+            // This can't match.  Must be an one-byte subject and a non-one-byte
+            // character.  We do not need to do anything since the one-byte pass
+            // already handled this.
             rt::check!(one_byte, V8_Fatal, c"one_byte");
+            // Bounds not checked.
             return false;
         }
         let mut checked = false;
         // We handle the length > 1 case in a later pass.
         if length == 1 {
+            // GetCaseIndependentLetters promises not to return characters that can't
+            // match because of the subject encoding.  This case is already handled by
+            // the one-byte pass.
             rt::check!(
                 !one_byte || chars[0] <= String_::kMaxOneByteCharCodeU,
                 V8_Fatal,
@@ -1858,8 +2045,8 @@ impl TextNode {
         checked
     }
 
-    // Only emits letters (things that have case).  Only used for case independent
-    // matches.
+    /// Only emits letters (things that have case).  Only used for case independent
+    /// matches.
     pub unsafe fn EmitAtomLetter(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -1981,6 +2168,9 @@ impl Node {
         {
             return Self::CONTINUE;
         }
+        // If we get here code has been generated for this node too many times or
+        // recursion is too deep.  Time to switch to a generic version.  The code for
+        // generic versions above can handle deep recursion properly.
         let was_limiting = Compiler::limiting_recursion(compiler);
         Compiler::set_limiting_recursion(compiler, true);
         let result = Trace::Flush(trace, compiler, this, Trace::kFlushFull);
@@ -2141,7 +2331,7 @@ impl NegativeLookaroundChoiceNode {
     }
 }
 
-// Takes the left-most 1-bit and smears it out, setting all bits to its right.
+/// Takes the left-most 1-bit and smears it out, setting all bits to its right.
 #[inline]
 pub unsafe fn SmearBitsRight(mut v: u32) -> u32 {
     v |= v >> 1;
@@ -2175,6 +2365,8 @@ impl QuickCheckDetails {
 }
 
 impl Node {
+    /// Caches |bm| as this node's own lookahead, unless |bm| is a transient probe
+    /// that opted out of caching (see BoyerMooreLookahead::caches_node_info).
     pub unsafe fn set_bm_info(this: *mut Self, not_at_start: bool, bm: *mut BoyerMooreLookahead) {
         if !BoyerMooreLookahead::caches_node_info(bm) {
             return;
@@ -2183,30 +2375,35 @@ impl Node {
             .offset(if not_at_start { 1i32 } else { 0i32 } as isize) = bm;
     }
 
+    /// How many characters must this node consume at a minimum in order to
+    /// succeed.  The not_at_start argument is used to indicate that we know we are
+    /// not at the start of the input.  In this case anchored branches will always
+    /// fail and can be ignored when determining how many characters are consumed
+    /// on success.  If this node has not been analyzed yet, EatsAtLeast returns 0.
     pub unsafe fn EatsAtLeast(this: *mut Self, not_at_start: bool) -> u32 {
         (if not_at_start { (*this).eats_at_least_.from_not_start } else { (*this).eats_at_least_.from_possibly_start })
             as u32
     }
 }
 
-// An approximate single-character quick check (Position::determines_perfectly
-// == false) admits many false positives: a scattered class like [+\-%&|^]
-// rationalizes to a weak common-bits mask, and merging a choice's alternatives
-// weakens it further.  When the node's own first-character set is small, reject
-// non-members exactly with a membership table instead. The table is indexed
-// modulo kTableSize (see CheckBitInTable), so in two-byte mode it still admits
-// false positives from aliasing; the body's full check backstops it.
-//
-// Returns a table whose bit is set for every first character the node can
-// match, or an empty handle when a table is not worthwhile.
-//
-// The set is recovered by a fresh position-0 FillInBMInfo walk of this node.
-// FillInBMInfo only ever over-approximates, so a nonzero result is a valid
-// superset (false positives allowed, false negatives not). The walk is fresh
-// rather than reading the shared bm_info_ because that slot holds the union
-// over sibling alternatives, not this node's own set. It runs on a non-caching
-// lookahead (set_caches_node_info) so the transient walk does not overwrite
-// that shared slot.
+/// An approximate single-character quick check (Position::determines_perfectly
+/// == false) admits many false positives: a scattered class like [+\-%&|^]
+/// rationalizes to a weak common-bits mask, and merging a choice's alternatives
+/// weakens it further.  When the node's own first-character set is small, reject
+/// non-members exactly with a membership table instead. The table is indexed
+/// modulo kTableSize (see CheckBitInTable), so in two-byte mode it still admits
+/// false positives from aliasing; the body's full check backstops it.
+///
+/// Returns a table whose bit is set for every first character the node can
+/// match, or an empty handle when a table is not worthwhile.
+///
+/// The set is recovered by a fresh position-0 FillInBMInfo walk of this node.
+/// FillInBMInfo only ever over-approximates, so a nonzero result is a valid
+/// superset (false positives allowed, false negatives not). The walk is fresh
+/// rather than reading the shared bm_info_ because that slot holds the union
+/// over sibling alternatives, not this node's own set. It runs on a non-caching
+/// lookahead (set_caches_node_info) so the transient walk does not overwrite
+/// that shared slot.
 pub unsafe fn TryBuildFirstCharacterTable(
     node: *mut Node,
     mask: u32,
@@ -2229,6 +2426,7 @@ pub unsafe fn TryBuildFirstCharacterTable(
     );
     let count = BoyerMoorePositionInfo::map_count(BoyerMooreLookahead::at(lookahead, 0));
     if count == 0 {
+        // First-character set unknown; keep the mask.
         return Handle::<ByteArray>::new();
     }
     // The mask already rejects everything outside 2^popcount(~mask) characters. A
@@ -2269,6 +2467,9 @@ pub unsafe fn TryBuildFirstCharacterTable(
 }
 
 impl Node {
+    /// Emits some quick code that checks whether the preloaded characters match.
+    /// Falls through on certain failure, jumps to the label on possible success.
+    /// If the node cannot make a quick check it does nothing and returns false.
     pub unsafe fn EmitQuickCheck(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -2424,21 +2625,21 @@ impl Node {
     }
 }
 
-// For 2-character preloads in one-byte mode or 1-character preloads in
-// two-byte mode we also use a 16 bit load with zero extend.
+/// For 2-character preloads in one-byte mode or 1-character preloads in
+/// two-byte mode we also use a 16 bit load with zero extend.
 pub const Node_EmitQuickCheck_kTwoByteMask: u32 = 0xFFFF;
 
 pub const Node_EmitQuickCheck_kFourByteMask: u32 = 0xFFFFFFFF;
 
 impl TextNode {
-    // Here is the meat of GetQuickCheckDetails (see also the comment on the
-    // super-class in the .h file).
-    //
-    // We iterate along the text object, building up for each character a
-    // mask and value that can be used to test for a quick failure to match.
-    // The masks and values for the positions will be combined into a single
-    // machine word for the current character width in order to be used in
-    // generating a quick check.
+    /// Here is the meat of GetQuickCheckDetails (see also the comment on the
+    /// super-class in the .h file).
+    ///
+    /// We iterate along the text object, building up for each character a
+    /// mask and value that can be used to test for a quick failure to match.
+    /// The masks and values for the positions will be combined into a single
+    /// machine word for the current character width in order to be used in
+    /// generating a quick check.
     pub unsafe fn GetQuickCheckDetails(
         this: *mut Self,
         details: *mut QuickCheckDetails,
@@ -2620,6 +2821,7 @@ impl QuickCheckDetails {
         (*this).characters_ = 0;
     }
 
+    /// Advance the current position by some amount.
     pub unsafe fn Advance(this: *mut Self, by: i32, one_byte: bool) {
         if by >= (*this).characters_ || by < 0 {
             Self::Clear(this);
@@ -2639,8 +2841,12 @@ impl QuickCheckDetails {
             i = i.wrapping_add(1);
         }
         (*this).characters_ = (*this).characters_.wrapping_sub(by);
+        // We could change mask_ and value_ here but we would never advance unless
+        // they had already been used in a check and they won't be used again because
+        // it would gain us nothing.  So there's no point.
     }
 
+    /// Merge in the information from another branch of an alternation.
     pub unsafe fn Merge(this: *mut Self, other: *mut Self, from_index: i32) {
         let mut i = from_index;
         while i < (*this).characters_ {
@@ -2669,7 +2875,8 @@ impl QuickCheckDetails {
     }
 }
 
-// We need to check for the following characters: 0x39C 0x3BC 0x178.
+/// We need to check for the following characters: 0x39C 0x3BC 0x178.
+/// TODO(jgruber): Move to CharacterRange.
 pub unsafe fn RangeContainsLatin1Equivalents(range: CharacterRange) -> bool {
     // TODO(dcarney): this could be a lot more efficient.
     range.Contains(0x039C) || range.Contains(0x03BC) || range.Contains(0x0178)
@@ -2688,6 +2895,7 @@ pub unsafe fn RangesContainLatin1Equivalents(ranges: *mut ZoneList<CharacterRang
 }
 
 impl TextNode {
+    /// Returns false if the text node can't match in one-byte mode.
     pub unsafe fn CanMatchLatin1(this: *mut Self, compiler: *mut Compiler) -> bool {
         let flags = Node::flags(this as *const Node);
         let element_count = ZoneList::<TextElement>::length(Self::elements(this));
@@ -2712,6 +2920,7 @@ impl TextNode {
                     j = j.wrapping_add(1);
                 }
             } else {
+                // A character class can also be impossible to match in one-byte mode.
                 let cr = elm.class_ranges();
                 let ranges = ClassRanges::ranges(cr, Node::zone(this as *const Node));
                 CharacterRange::Canonicalize(ranges);
@@ -2743,6 +2952,7 @@ impl TextNode {
                 }
             }
         }
+        // It might match Latin1 input, we can't eliminate this node.
         true
     }
 }
@@ -2827,7 +3037,7 @@ impl ChoiceNode {
     }
 }
 
-// Check for [0-9A-Z_a-z].
+/// Check for [0-9A-Z_a-z].
 pub unsafe fn EmitWordCheck(
     assembler: *mut RegExpMacroAssembler,
     word: *mut Label,
@@ -2836,6 +3046,7 @@ pub unsafe fn EmitWordCheck(
 ) {
     let character_set: StandardCharacterSet =
         if fall_through_on_word { standard_character_set::kWord } else { standard_character_set::kNotWord };
+    // \w and \W is supported on all platforms.
     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckSpecialClassRanges)(
         assembler,
         character_set,
@@ -2843,8 +3054,8 @@ pub unsafe fn EmitWordCheck(
     );
 }
 
-// Emit the code to check for a ^ in multiline mode (1-character lookbehind
-// that matches newline or the start of input).
+/// Emit the code to check for a ^ in multiline mode (1-character lookbehind
+/// that matches newline or the start of input).
 pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mut Trace) -> EmitResult {
     let assembler = Compiler::macro_assembler(compiler);
     // We will load the previous character into the current character register.
@@ -2876,6 +3087,7 @@ pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mu
         1,
         RegExpMacroAssembler::kDefaultBoundsCheckOffset,
     );
+    // Line Terminator is supported on all platforms.
     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckSpecialClassRanges)(
         assembler,
         standard_character_set::kLineTerminator,
@@ -2886,7 +3098,7 @@ pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mu
 }
 
 impl AssertionNode {
-    // Emit the code to handle \b and \B (word-boundary or non-word-boundary).
+    /// Emit the code to handle \b and \B (word-boundary or non-word-boundary).
     pub unsafe fn EmitBoundaryCheck(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let assembler = Compiler::macro_assembler(compiler);
         let isolate = RegExpMacroAssembler::isolate(assembler);
@@ -3144,35 +3356,35 @@ pub unsafe fn UpdateBoundsCheck(index: i32, checked_up_to: *mut i32) {
 }
 
 impl TextNode {
-    // We call this repeatedly to generate code for each pass over the text node.
-    // The passes are in increasing order of difficulty because we hope one
-    // of the first passes will fail in which case we are saved the work of the
-    // later passes.  for example for the case independent regexp /%[asdfghjkl]a/
-    // we will check the '%' in the first pass, the case independent 'a' in the
-    // second pass and the character class in the last pass.
-    //
-    // The passes are done from right to left, so for example to test for /bar/
-    // we will first test for an 'r' with offset 2, then an 'a' with offset 1
-    // and then a 'b' with offset 0.  This means we can avoid the end-of-input
-    // bounds check most of the time.  In the example we only need to check for
-    // end-of-input when loading the putative 'r'.
-    //
-    // A slight complication involves the fact that the first character may already
-    // be fetched into a register by the previous node.  In this case we want to
-    // do the test for that character first.  We do this in separate passes.  The
-    // 'preloaded' argument indicates that we are doing such a 'pass'.  If such a
-    // pass has been performed then subsequent passes will have true in
-    // first_element_checked to indicate that that character does not need to be
-    // checked again.
-    //
-    // In addition to all this we are passed a Trace, which can
-    // contain an AlternativeGeneration object.  In this AlternativeGeneration
-    // object we can see details of any quick check that was already passed in
-    // order to get to the code we are now generating.  The quick check can involve
-    // loading characters, which means we do not need to recheck the bounds
-    // up to the limit the quick check already checked.  In addition the quick
-    // check can have involved a mask and compare operation which may simplify
-    // or obviate the need for further checks at some character positions.
+    /// We call this repeatedly to generate code for each pass over the text node.
+    /// The passes are in increasing order of difficulty because we hope one
+    /// of the first passes will fail in which case we are saved the work of the
+    /// later passes.  for example for the case independent regexp /%[asdfghjkl]a/
+    /// we will check the '%' in the first pass, the case independent 'a' in the
+    /// second pass and the character class in the last pass.
+    ///
+    /// The passes are done from right to left, so for example to test for /bar/
+    /// we will first test for an 'r' with offset 2, then an 'a' with offset 1
+    /// and then a 'b' with offset 0.  This means we can avoid the end-of-input
+    /// bounds check most of the time.  In the example we only need to check for
+    /// end-of-input when loading the putative 'r'.
+    ///
+    /// A slight complication involves the fact that the first character may already
+    /// be fetched into a register by the previous node.  In this case we want to
+    /// do the test for that character first.  We do this in separate passes.  The
+    /// 'preloaded' argument indicates that we are doing such a 'pass'.  If such a
+    /// pass has been performed then subsequent passes will have true in
+    /// first_element_checked to indicate that that character does not need to be
+    /// checked again.
+    ///
+    /// In addition to all this we are passed a Trace, which can
+    /// contain an AlternativeGeneration object.  In this AlternativeGeneration
+    /// object we can see details of any quick check that was already passed in
+    /// order to get to the code we are now generating.  The quick check can involve
+    /// loading characters, which means we do not need to recheck the bounds
+    /// up to the limit the quick check already checked.  In addition the quick
+    /// check can have involved a mask and compare operation which may simplify
+    /// or obviate the need for further checks at some character positions.
     pub unsafe fn TextEmitPass(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -3319,6 +3531,7 @@ impl TextNode {
         elm.cp_offset().wrapping_add(TextElement::length(&raw const elm))
     }
 
+    /// Create TextNode for a single character class for the given ranges.
     pub unsafe fn CreateForCharacterRanges(
         zone: *mut Zone,
         ranges: *mut ZoneList<CharacterRange>,
@@ -3337,6 +3550,8 @@ impl TextNode {
         )
     }
 
+    /// Create TextNode for a surrogate pair (i.e. match a sequence of two uc16
+    /// code unit ranges).
     pub unsafe fn CreateForSurrogatePair(
         zone: *mut Zone,
         lead: CharacterRange,
@@ -3415,12 +3630,12 @@ impl TextNode {
         Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(elms, read_backward, on_success, flags))
     }
 
-    // This generates the code to match a text node.  A text node can contain
-    // straight character sequences (possibly to be matched in a case-independent
-    // way) and character classes.  For efficiency we do not do this in a single
-    // pass from left to right.  Instead we pass over the text node several times,
-    // emitting code for some character positions every time.  See the comment on
-    // TextEmitPass for details.
+    /// This generates the code to match a text node.  A text node can contain
+    /// straight character sequences (possibly to be matched in a case-independent
+    /// way) and character classes.  For efficiency we do not do this in a single
+    /// pass from left to right.  Instead we pass over the text node several times,
+    /// emitting code for some character positions every time.  See the comment on
+    /// TextEmitPass for details.
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let limit_result = Node::LimitVersions(this as *mut Node, compiler, trace);
         if limit_result == Node::DONE {
@@ -3498,6 +3713,7 @@ impl TextNode {
             first_elt_done = true;
         }
         let mut successor_trace = Trace::new_Trace_ref(trace);
+        // If we advance backward, we may end up at the start.
         let r = Trace::AdvanceCurrentPositionInTrace(
             &raw mut successor_trace,
             if Self::read_backward(this) { Self::Length(this).wrapping_neg() } else { Self::Length(this) },
@@ -3601,10 +3817,10 @@ impl TextNode {
 }
 
 impl ChoiceNode {
-    // Finds the fixed match length of a sequence of nodes that goes from
-    // this alternative and back to this choice node.  If there are variable
-    // length nodes or other complications in the way then return a sentinel
-    // value indicating that a fixed length loop cannot be constructed.
+    /// Finds the fixed match length of a sequence of nodes that goes from
+    /// this alternative and back to this choice node.  If there are variable
+    /// length nodes or other complications in the way then return a sentinel
+    /// value indicating that a fixed length loop cannot be constructed.
     pub unsafe fn FixedLengthLoopLengthForAlternative(this: *mut Self, alternative: *mut GuardedAlternative) -> i32 {
         let mut length: i32 = 0;
         let mut node = (*alternative).node();
@@ -3636,10 +3852,10 @@ impl ChoiceNode {
     }
 }
 
-// Appends the characters |cr| matches to |out| as positive ranges; negated
-// classes are materialized as the complement of their listed ranges.  The
-// result may overapproximate, which only inhibits the optimization, never
-// unsoundly enables it.
+/// Appends the characters |cr| matches to |out| as positive ranges; negated
+/// classes are materialized as the complement of their listed ranges.  The
+/// result may overapproximate, which only inhibits the optimization, never
+/// unsoundly enables it.
 pub unsafe fn AppendClassRangesMatchSet(
     cr: *mut ClassRanges,
     node_zone: *mut Zone,
@@ -3686,24 +3902,24 @@ pub unsafe fn AppendClassRangesMatchSet(
     }
 }
 
-// Collects FIRST(start): a superset of the characters that can begin a match,
-// so a character absent from it can be rejected without running the engine.
-//
-// Superset, never subset: a character omitted here is one the filter wrongly
-// rejects, turning a real match into null.  A node we cannot analyze must
-// therefore give up the whole filter by returning false, never add nothing,
-// which reads as "this node matches nothing".  Budget exhaustion likewise.
-//
-// TryBuildFirstCharacterTable computes a similar set, but its Boyer-Moore map
-// indexes 128 entries modulo 128 and widens negated classes to SetAll, so
-// latin-1 characters alias.  Harmless there, where the body re-checks in full;
-// fatal here, where nothing does.
-//
-// TODO(jgruber): Unify the two by having TryBuildFirstCharacterTable project
-// this set onto its 128-entry table.  That direction works now that atoms
-// carry their case closure, but needs a benchmark run: the two disagree on
-// when to bail, and the table's selectivity heuristic is tuned against the
-// wider Boyer-Moore sets.
+/// Collects FIRST(start): a superset of the characters that can begin a match,
+/// so a character absent from it can be rejected without running the engine.
+///
+/// Superset, never subset: a character omitted here is one the filter wrongly
+/// rejects, turning a real match into null.  A node we cannot analyze must
+/// therefore give up the whole filter by returning false, never add nothing,
+/// which reads as "this node matches nothing".  Budget exhaustion likewise.
+///
+/// TryBuildFirstCharacterTable computes a similar set, but its Boyer-Moore map
+/// indexes 128 entries modulo 128 and widens negated classes to SetAll, so
+/// latin-1 characters alias.  Harmless there, where the body re-checks in full;
+/// fatal here, where nothing does.
+///
+/// TODO(jgruber): Unify the two by having TryBuildFirstCharacterTable project
+/// this set onto its 128-entry table.  That direction works now that atoms
+/// carry their case closure, but needs a benchmark run: the two disagree on
+/// when to bail, and the table's selectivity heuristic is tuned against the
+/// wider Boyer-Moore sets.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FirstCharacterSetBuilder {
@@ -3765,12 +3981,15 @@ impl FirstCharacterSetBuilder {
             // Any other end matches without consuming.
             return false;
         }
+        // BackReferenceNode matches previously captured text, unknown at compile
+        // time.  UnanchoredAdvance moves the position.
         false
     }
 
     #[inline]
     pub unsafe fn AddAction(this: *mut Self, action: *mut ActionNode, depth: i32) -> bool {
         match ActionNode::action_type(action) {
+            // Pure bookkeeping: no effect on the first consumed character.
             ActionNode::STORE_POSITION
             | ActionNode::CLEAR_CAPTURES
             | ActionNode::SET_REGISTER_FOR_LOOP
@@ -3778,6 +3997,9 @@ impl FirstCharacterSetBuilder {
             | ActionNode::EATS_AT_LEAST => {
                 return Self::AddNode(this, SeqNode::on_success(action as *const SeqNode), depth.wrapping_add(1));
             }
+            // Reached when the body matched without consuming, as in /^(?=a*)b/, so
+            // the continuation is what supplies the first character.  on_success()
+            // is that continuation.
             ActionNode::POSITIVE_SUBMATCH_SUCCESS => {
                 return Self::AddNode(this, SeqNode::on_success(action as *const SeqNode), depth.wrapping_add(1));
             }
@@ -3805,6 +4027,7 @@ impl FirstCharacterSetBuilder {
                 // on_success() is the choice node below, which walks just that.
                 return Self::AddNode(this, SeqNode::on_success(action as *const SeqNode), depth.wrapping_add(1));
             }
+            // Both fail or move the position depending on runtime state.
             ActionNode::EMPTY_MATCH_CHECK | ActionNode::RESTORE_POSITION => return false,
             _ => {}
         }
@@ -3820,6 +4043,9 @@ impl FirstCharacterSetBuilder {
         if !negative.is_null() {
             return Self::AddNode(this, NegativeLookaroundChoiceNode::continue_node(negative), depth.wrapping_add(1));
         }
+        // The match can go down any alternative, so the answer is their union and
+        // one that gives up sinks the rest.  Guards decide whether an alternative
+        // is taken, not which character it consumes, so guarded ones count too.
         let range_1 = ChoiceNode::alternatives(choice);
         for alt in
             rt::each(ZoneList::<GuardedAlternative>::begin(range_1), ZoneList::<GuardedAlternative>::end(range_1))
@@ -3888,9 +4114,9 @@ impl FirstCharacterSetBuilder {
     }
 }
 
-// Appends FIRST(start) to |out| and returns true, or returns false if the set
-// is not statically known.  On false |out| may hold a partial set and must not
-// be used.  See FirstCharacterSetBuilder for the soundness contract.
+/// Appends FIRST(start) to |out| and returns true, or returns false if the set
+/// is not statically known.  On false |out| may hold a partial set and must not
+/// be used.  See FirstCharacterSetBuilder for the soundness contract.
 pub unsafe fn ComputeFirstCharacterSet(
     start: *mut Node,
     compiler: *mut Compiler,
@@ -3906,13 +4132,16 @@ pub unsafe fn ComputeFirstCharacterSet(
 }
 
 impl Compiler {
-    // The mask keeps only bits all four candidate characters agree on, so an
-    // alternation over dissimilar characters erodes it; the bitset is exact but
-    // covers one character.  Neither dominates, so store both and let the runtime
-    // chain them.
-    //
-    // Skip for multiline regexps as match attempts are less likely to be rejected
-    // early based on the first few characters.
+    /// Computes the filters that let RegExpExecInternal reject a match attempt
+    /// without entering the engine. Defined next to the match-set helpers it
+    /// shares.
+    /// The mask keeps only bits all four candidate characters agree on, so an
+    /// alternation over dissimilar characters erodes it; the bitset is exact but
+    /// covers one character.  Neither dominates, so store both and let the runtime
+    /// chain them.
+    ///
+    /// Skip for multiline regexps as match attempts are less likely to be rejected
+    /// early based on the first few characters.
     pub unsafe fn ComputeQuickCheckFilters(this: *mut Self, start: *mut Node, re_data: DirectHandle<RegExpData>) {
         // Both filters describe the character at the match position, so they say
         // nothing unless the match has to start there.  Otherwise PreprocessRegExp
@@ -3929,6 +4158,10 @@ impl Compiler {
             return;
         }
         let mut has_filter = false;
+        // Little-endian only: the mask is compared against four characters loaded as
+        // one word, so byte order matters.  The bitset below indexes by character
+        // value instead and works everywhere.
+
         let chars = eats_at_least.min(kMaxChars);
         rt::local!(quick_check, QuickCheckDetails);
         QuickCheckDetails::ctor(quick_check, chars);
@@ -3996,15 +4229,15 @@ impl Compiler {
     }
 }
 
-// Returns true iff every character in |ranges| (canonical) is in
-// |special_class|, a [from, to+1) pair table terminated by kRangeEndMarker
-// (e.g. kWordRanges).  Each range must fit inside a single table entry.
+/// Returns true iff every character in |ranges| (canonical) is in
+/// |special_class|, a [from, to+1) pair table terminated by kRangeEndMarker
+/// (e.g. kWordRanges).  Each range must fit inside a single table entry.
 pub unsafe fn RangesSubsetOfSpecialClass(
     ranges: *const ZoneList<CharacterRange>,
     mut special_class: *const i32,
     mut length: i32,
 ) -> bool {
-    length = length.wrapping_sub(1);
+    length = length.wrapping_sub(1); // Remove final marker.
     let bound = RangesSubsetOfSpecialClass_Lambda { special_class: &raw mut special_class };
     // |ci| walks the table entries in lockstep with |ranges| (both canonical);
     // it never rewinds because a later range starts no earlier than the current.
@@ -4037,22 +4270,22 @@ impl RangesSubsetOfSpecialClass_Lambda {
     pub unsafe fn call(this: *const Self, i: i32) -> u32 { *(*(*this).special_class).offset(i as isize) as u32 }
 }
 
-// Facts about a fixed-length loop's body alternative, computed by
-// AnalyzeAtomicLoopBody in one walk of the body chain.
+/// Facts about a fixed-length loop's body alternative, computed by
+/// AnalyzeAtomicLoopBody in one walk of the body chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicLoopBodyAnalysis {
-    // The body is a fixed-length SeqNode chain returning to the loop, i.e. the
-    // shape the emission gate FixedLengthLoopLengthForAlternative accepts (both
-    // test the per-node FixedLengthLoopLength). This analysis only narrows a loop
-    // the gate already took, so if the two ever disagreed we would just forgo the
-    // narrowing, never miscompile.
-    // TODO(jgruber): Fold the two walks together so the shape is decided once.
+    /// The body is a fixed-length SeqNode chain returning to the loop, i.e. the
+    /// shape the emission gate FixedLengthLoopLengthForAlternative accepts (both
+    /// test the per-node FixedLengthLoopLength). This analysis only narrows a loop
+    /// the gate already took, so if the two ever disagreed we would just forgo the
+    /// narrowing, never miscompile.
+    /// TODO(jgruber): Fold the two walks together so the shape is decided once.
     pub fixed_length_eligible: bool,
-    // |body_set| overapproximates the characters the body can consume.  False
-    // when the set is not statically known: non-text nodes in the chain, or
-    // atoms under ignore-case (their case equivalents are only materialized
-    // at emission time; class ranges get theirs during analysis).
+    /// |body_set| overapproximates the characters the body can consume.  False
+    /// when the set is not statically known: non-text nodes in the chain, or
+    /// atoms under ignore-case (their case equivalents are only materialized
+    /// at emission time; class ranges get theirs during analysis).
     pub set_known: bool,
 }
 
@@ -4061,13 +4294,13 @@ impl AtomicLoopBodyAnalysis {
     pub unsafe fn new() -> Self { Self { fixed_length_eligible: false, set_known: true } }
 }
 
-// Appends the characters |elm| matches to |out| (e.g. the atom "ab" appends
-// [a, a] and [b, b]; the class [0-9] appends [0, 9]).  Returns false when the
-// match set is not statically known: class ranges have case equivalents
-// materialized before emission, but atoms only get theirs at emission time,
-// so atoms are rejected under ignore-case.
-// TODO(jgruber): Add the atom case closure instead of giving up; in
-// non-unicode mode this is just AddCaseEquivalents.
+/// Appends the characters |elm| matches to |out| (e.g. the atom "ab" appends
+/// [a, a] and [b, b]; the class [0-9] appends [0, 9]).  Returns false when the
+/// match set is not statically known: class ranges have case equivalents
+/// materialized before emission, but atoms only get theirs at emission time,
+/// so atoms are rejected under ignore-case.
+/// TODO(jgruber): Add the atom case closure instead of giving up; in
+/// non-unicode mode this is just AddCaseEquivalents.
 pub unsafe fn AppendTextElementMatchSet(
     elm: *mut TextElement,
     node_zone: *mut Zone,
@@ -4095,10 +4328,10 @@ pub unsafe fn AppendTextElementMatchSet(
     true
 }
 
-// Walks the loop body chain, collecting into |body_set| the characters it can
-// consume (see AtomicLoopBodyAnalysis).  This is exactly the set a drain retry
-// position can hold, since every such position was consumed by a body
-// iteration.
+/// Walks the loop body chain, collecting into |body_set| the characters it can
+/// consume (see AtomicLoopBodyAnalysis).  This is exactly the set a drain retry
+/// position can hold, since every such position was consumed by a body
+/// iteration.
 pub unsafe fn AnalyzeAtomicLoopBody(
     alt: *mut GuardedAlternative,
     loop_: *mut Node,
@@ -4147,18 +4380,18 @@ pub unsafe fn AnalyzeAtomicLoopBody(
     result
 }
 
-// Node-visit cap for ContinuationAlwaysSucceeds (see its |budget| comment).
+/// Node-visit cap for ContinuationAlwaysSucceeds (see its |budget| comment).
 pub const kContinuationAlwaysSucceedsBudget: i32 = 1000;
 
-// Whether |node| has a guaranteed-success path: it reaches EndNode(ACCEPT)
-// consuming zero input and failing no assertion, so at any position it cannot
-// fail.  Then the loop's drain is dead code (see AtomicLoopKind::kTotal).
-//
-// |budget| bounds the total node visits: on a false result the walk explores
-// every path, and a re-convergent nullable subtree (/(?:a?|b?)(?:a?|b?).../)
-// is exponential in the number of forks, so it is capped and returns the
-// conservative false when spent.  Real always-succeeds continuations are short
-// nullable chains far under the cap.
+/// Whether |node| has a guaranteed-success path: it reaches EndNode(ACCEPT)
+/// consuming zero input and failing no assertion, so at any position it cannot
+/// fail.  Then the loop's drain is dead code (see AtomicLoopKind::kTotal).
+///
+/// |budget| bounds the total node visits: on a false result the walk explores
+/// every path, and a re-convergent nullable subtree (/(?:a?|b?)(?:a?|b?).../)
+/// is exponential in the number of forks, so it is capped and returns the
+/// conservative false when spent.  Real always-succeeds continuations are short
+/// nullable chains far under the cap.
 pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *mut i32) -> bool {
     if depth > Compiler::kMaxRecursion || node.is_null() {
         return false;
@@ -4170,6 +4403,20 @@ pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *m
     let action: *mut ActionNode = ((**(node as *const *const Node_vtable)).AsActionNode)(node);
     if !action.is_null() {
         match ActionNode::action_type(action) {
+            // These actions emit no failure branch of their own: ActionNode::Emit
+            // defers them to the trace or emits a pure state write (register, flag,
+            // position restore, or the no-op eats-at-least hint) and then
+            // unconditionally emits on_success, so the path's outcome is whatever
+            // follows.
+            // - POSITIVE_SUBMATCH_SUCCESS commits a matched positive lookahead (a
+            //   zero-width position/stackpointer restore); its only backtrack is the
+            //   register-clear cleanup, reached solely via on_success's own backtrack
+            //   (DCHECK(trace->backtrack() == nullptr) in its Emit).
+            // - BEGIN_POSITIVE_SUBMATCH starts a positive lookahead whose on_success
+            //   is its body.  The lookahead succeeds iff the body does; recursing
+            //   walks the body and reports success only for a body that reaches
+            //   ACCEPT infallibly (e.g. the nullable /a*/ of /\w+(?=a*)/), so a body
+            //   that can fail (/\w+(?=a)/) correctly returns false.
             ActionNode::STORE_POSITION
             | ActionNode::CLEAR_CAPTURES
             | ActionNode::SET_REGISTER_FOR_LOOP
@@ -4184,6 +4431,9 @@ pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *m
                     budget,
                 );
             }
+            // EMPTY_MATCH_CHECK emits a conditional backtrack, so the path can fail.
+            // A negative lookaround fails whenever its inner match succeeds, which no
+            // walk of a single always-succeeding path can rule out.
             ActionNode::EMPTY_MATCH_CHECK | ActionNode::BEGIN_NEGATIVE_SUBMATCH => return false,
             _ => {}
         }
@@ -4224,43 +4474,43 @@ pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *m
     false
 }
 
-// Facts about a fixed-length loop's continuation alternative, computed by
-// AnalyzeAtomicLoopContinuation in one walk of the continuation chain.
-//
-// TODO(jgruber): at_end_accept, always_succeeds, starts_with_boundary and
-// first_set are all functions of the same subtree; a single recursive walk
-// co-computing nullable(C) and a fork-descending FIRST(C) would subsume them
-// and strengthen kDisjoint, but it changes landed kDisjoint/kBoundary behavior
-// so it belongs in its own fuzzer-gated refactor.
+/// Facts about a fixed-length loop's continuation alternative, computed by
+/// AnalyzeAtomicLoopContinuation in one walk of the continuation chain.
+///
+/// TODO(jgruber): at_end_accept, always_succeeds, starts_with_boundary and
+/// first_set are all functions of the same subtree; a single recursive walk
+/// co-computing nullable(C) and a fork-descending FIRST(C) would subsume them
+/// and strengthen kDisjoint, but it changes landed kDisjoint/kBoundary behavior
+/// so it belongs in its own fuzzer-gated refactor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicLoopContinuationAnalysis {
-    // The chain is AssertionNode(AT_END), zero or more position-insensitive
-    // ActionNodes, EndNode(ACCEPT).  Such a continuation fails at every
-    // retreat position (all strictly before the end).  AT_END is the only
-    // retreat-insensitive assertion kind: AT_START becomes true at position
-    // 0, AT_BOUNDARY / AT_NON_BOUNDARY / AFTER_NEWLINE depend on the
-    // surrounding characters.  A bare ACCEPT with no leading AT_END is the
-    // stronger always_succeeds case below, not this one.
+    /// The chain is AssertionNode(AT_END), zero or more position-insensitive
+    /// ActionNodes, EndNode(ACCEPT).  Such a continuation fails at every
+    /// retreat position (all strictly before the end).  AT_END is the only
+    /// retreat-insensitive assertion kind: AT_START becomes true at position
+    /// 0, AT_BOUNDARY / AT_NON_BOUNDARY / AFTER_NEWLINE depend on the
+    /// surrounding characters.  A bare ACCEPT with no leading AT_END is the
+    /// stronger always_succeeds case below, not this one.
     pub at_end_accept: bool,
-    // The continuation cannot fail at the greedy extent (see
-    // ContinuationAlwaysSucceeds, AtomicLoopKind::kTotal).
+    /// The continuation cannot fail at the greedy extent (see
+    /// ContinuationAlwaysSucceeds, AtomicLoopKind::kTotal).
     pub always_succeeds: bool,
-    // The chain starts with a \b assertion.  Over a word-character body,
-    // every *interior* retreat position sits between two body characters
-    // where \b is false, so interior retries fail at the assertion.  The
-    // entry position is not covered (the character preceding the loop is
-    // unknown), hence DrainMode::kRetryAtEntry rather than kOmit.  \B is the
-    // opposite -- true between two word characters -- so it stays
-    // retreat-sensitive.
+    /// The chain starts with a \b assertion.  Over a word-character body,
+    /// every *interior* retreat position sits between two body characters
+    /// where \b is false, so interior retries fail at the assertion.  The
+    /// entry position is not covered (the character preceding the loop is
+    /// unknown), hence DrainMode::kRetryAtEntry rather than kOmit.  \B is the
+    /// opposite -- true between two word characters -- so it stays
+    /// retreat-sensitive.
     pub starts_with_boundary: bool,
-    // |first_set| holds FIRST(C): the characters the continuation can accept
-    // as its first input character.  Soundness requires a superset of what
-    // the first character check accepts, so anything whose match set is not
-    // statically known leaves this false rather than underapproximating.
-    // The walk to the first character skips capture bookkeeping (dead on a
-    // failing retry) and assertions (zero-width: a failing assertion fails
-    // the retry, a passing one leads to the first character check).
+    /// |first_set| holds FIRST(C): the characters the continuation can accept
+    /// as its first input character.  Soundness requires a superset of what
+    /// the first character check accepts, so anything whose match set is not
+    /// statically known leaves this false rather than underapproximating.
+    /// The walk to the first character skips capture bookkeeping (dead on a
+    /// failing retry) and assertions (zero-width: a failing assertion fails
+    /// the retry, a passing one leads to the first character check).
     pub first_set_known: bool,
 }
 
@@ -4307,7 +4557,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
             let assertion: *mut AssertionNode = ((**(node as *const *const Node_vtable)).AsAssertionNode)(node);
             if !assertion.is_null() {
                 if depth > 0 {
-                    at_end_alive = false;
+                    at_end_alive = false; // Only a leading AT_END.
                 }
                 node = SeqNode::on_success(assertion as *const SeqNode);
                 break 'next;
@@ -4316,9 +4566,15 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
             if !action.is_null() {
                 match ActionNode::action_type(action) {
                     ActionNode::STORE_POSITION | ActionNode::CLEAR_CAPTURES => {}
+                    // Position-insensitive for the at-end walk, but carrying
+                    // cross-attempt state (counted-loop registers) or changing what
+                    // characters match, so the FIRST walk stops.
                     ActionNode::SET_REGISTER_FOR_LOOP | ActionNode::INCREMENT_REGISTER => {
                         first_alive = false;
                     }
+                    // RESTORE_POSITION rewrites the position; submatch actions consume
+                    // input; EMPTY_MATCH_CHECK reads a saved position that retreats
+                    // invalidate; EATS_AT_LEAST is conservatively excluded.
                     ActionNode::RESTORE_POSITION
                     | ActionNode::BEGIN_POSITIVE_SUBMATCH
                     | ActionNode::BEGIN_NEGATIVE_SUBMATCH
@@ -4369,9 +4625,9 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
     result
 }
 
-// Classifies |loop| as an atomic loop: alt 0 a fixed-length greedy body
-// chain back to |loop|, alt 1 a continuation that provably cannot benefit
-// from retreating (per kind; see AtomicLoopKind).
+/// Classifies |loop| as an atomic loop: alt 0 a fixed-length greedy body
+/// chain back to |loop|, alt 1 a continuation that provably cannot benefit
+/// from retreating (per kind; see AtomicLoopKind).
 pub unsafe fn ClassifyAtomicLoop(loop_: *mut LoopChoiceNode) -> AtomicLoopKind {
     if ZoneList::<GuardedAlternative>::length(ChoiceNode::alternatives(loop_ as *mut ChoiceNode)) != 2 {
         return atomic_loop_kind::kNone;
@@ -4422,6 +4678,7 @@ pub unsafe fn ClassifyAtomicLoop(loop_: *mut LoopChoiceNode) -> AtomicLoopKind {
 }
 
 impl LoopChoiceNode {
+    /// The atomic-loop classification of this node (see AtomicLoopKind).
     pub unsafe fn atomic_loop_kind(this: *mut Self) -> AtomicLoopKind {
         if !(*v8_flags.p()).regexp_atomic_loop.to_bool() {
             return atomic_loop_kind::kNone;
@@ -4434,22 +4691,22 @@ impl LoopChoiceNode {
     }
 }
 
-// Decides how much of the drain epilogue a fixed-length loop needs (see
-// DrainMode), from the strongest analysis that applies.
-//
-// kRetryAtEntry and kRestoreOnly reach the loop-exit backtrack in the same
-// state a fully-unwound kFull drain would (position restored to the loop entry,
-// entry marker popped), so they need no grant.  kOmit instead leaves the
-// position parked at the greedy extent when the loop backtracks out, which each
-// kind licenses separately at its case below.
-//
-// kOmit additionally requires a single-code-unit body.  Parking is only sound
-// when every skipped restart re-consumes the same run and stops exactly at the
-// old greedy extent; a wider body lets a misaligned restart run past the extent
-// and stop on a character the continuation accepts, so the park would skip a
-// start position that matches (/(?:aa)+c/ on "aaaaac" must match "aaaac"@1).
-// The restore modes have no such restriction: they restore the position, so
-// they stay valid at any body width.
+/// Decides how much of the drain epilogue a fixed-length loop needs (see
+/// DrainMode), from the strongest analysis that applies.
+///
+/// kRetryAtEntry and kRestoreOnly reach the loop-exit backtrack in the same
+/// state a fully-unwound kFull drain would (position restored to the loop entry,
+/// entry marker popped), so they need no grant.  kOmit instead leaves the
+/// position parked at the greedy extent when the loop backtracks out, which each
+/// kind licenses separately at its case below.
+///
+/// kOmit additionally requires a single-code-unit body.  Parking is only sound
+/// when every skipped restart re-consumes the same run and stops exactly at the
+/// old greedy extent; a wider body lets a misaligned restart run past the extent
+/// and stop on a character the continuation accepts, so the park would skip a
+/// start position that matches (/(?:aa)+c/ on "aaaaac" must match "aaaac"@1).
+/// The restore modes have no such restriction: they restore the position, so
+/// they stay valid at any body width.
 pub unsafe fn ChooseFixedLengthLoopDrainMode(choice: *mut ChoiceNode, trace: *mut Trace) -> DrainMode {
     let loop_: *mut LoopChoiceNode = ((**(choice as *const *const Node_vtable)).AsLoopChoiceNode)(choice as *mut Node);
     if loop_.is_null() {
@@ -4532,6 +4789,8 @@ impl LoopChoiceNode {
                 this as *mut ChoiceNode,
                 ZoneList::<GuardedAlternative>::at((*this).base.alternatives_, 0),
             );
+            // Update the counter-based backtracking info on the stack.  This is an
+            // optimization for fixed length loops (see below).
             ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).AdvanceCurrentPosition)(
                 macro_assembler,
                 text_length,
@@ -4568,8 +4827,8 @@ impl ChoiceNode {
     }
 }
 
-// This class is used when generating the alternatives in a choice node.  It
-// records the way the alternative is being code generated.
+/// This class is used when generating the alternatives in a choice node.  It
+/// records the way the alternative is being code generated.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlternativeGeneration {
@@ -4597,8 +4856,8 @@ impl AlternativeGeneration {
     }
 }
 
-// Creates a list of AlternativeGenerations.  If the list has a reasonable
-// size then it is on the stack, otherwise the excess is on the heap.
+/// Creates a list of AlternativeGenerations.  If the list has a reasonable
+/// size then it is on the stack, otherwise the excess is on the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlternativeGenerationList {
@@ -4684,6 +4943,11 @@ pub unsafe fn AddRange(
 }
 
 pub unsafe fn BitsetFirstSetBit(bitset: bitset_128) -> i32 {
+    // Slight fiddling is needed here, since the bitset is of length 128 while
+    // CountTrailingZeros requires an integral type and std::bitset can only
+    // convert to unsigned long long. So we handle the most- and least-significant
+    // bits separately.
+
     let masked_bitset = op_and_128(bitset, BitsetFirstSetBit_mask.p());
     let lsb = bitset_128::to_ullong(&raw const masked_bitset) as usize;
     if lsb != 0 {
@@ -4741,20 +5005,18 @@ impl BoyerMooreLookahead {
             zone,
             ZoneList::<*mut BoyerMoorePositionInfo>::new_i32(length, zone),
         );
-        let mut i: i32 = 0;
-        while i < length {
+        for _ in 0..length {
             ZoneList::<*mut BoyerMoorePositionInfo>::internal_Add_T_Zone_ptr_6ae47(
                 (*this).bitmaps_,
                 Zone::internal_New_T_102_41a51::<BoyerMoorePositionInfo>(zone, BoyerMoorePositionInfo::new()),
                 zone,
             );
-            i = i.wrapping_add(1);
         }
     }
 
-    // Find the longest range of lookahead that has the fewest number of different
-    // characters that can occur at a given position.  Since we are optimizing two
-    // different parameters at once this is a tradeoff.
+    /// Find the longest range of lookahead that has the fewest number of different
+    /// characters that can occur at a given position.  Since we are optimizing two
+    /// different parameters at once this is a tradeoff.
     pub unsafe fn FindWorthwhileInterval(this: *mut Self, from: *mut i32, to: *mut i32) -> bool {
         let mut biggest_points: i32 = 0;
         // If more than 32 characters out of 128 can occur it is unlikely that we can
@@ -4771,12 +5033,12 @@ impl BoyerMooreLookahead {
         true
     }
 
-    // Find the highest-points range between 0 and length_ where the character
-    // information is not too vague.  'Too vague' means that there are more than
-    // max_number_of_chars that can occur at this position.  Calculates the number
-    // of points as the product of width-of-the-range and
-    // probability-of-finding-one-of-the-characters, where the probability is
-    // calculated using the frequency distribution of the sample subject string.
+    /// Find the highest-points range between 0 and length_ where the character
+    /// information is not too vague.  'Too vague' means that there are more than
+    /// max_number_of_chars that can occur at this position.  Calculates the number
+    /// of points as the product of width-of-the-range and
+    /// probability-of-finding-one-of-the-characters, where the probability is
+    /// calculated using the frequency distribution of the sample subject string.
     pub unsafe fn FindBestInterval(
         this: *mut Self,
         max_number_of_chars: i32,
@@ -4852,25 +5114,30 @@ impl BoyerMooreLookahead {
 pub const BoyerMooreLookahead_FindBestInterval_kSize: i32 = RegExpMacroAssembler::kTableSize;
 
 impl BoyerMooreLookahead {
-    // Take all the characters that will not prevent a successful match if they
-    // occur in the subject string in the range between min_lookahead and
-    // max_lookahead (inclusive) measured from the current position.  If the
-    // character at max_lookahead offset is not one of these characters, then we
-    // can safely skip forwards by the number of characters in the range.
-    // For example for the pattern /..abcd.../ our range will be 2-5 inclusive
-    // (four characters) and the characters [abcd] will be in the allow-
-    // match set.  If we find a 'z' at offset 5 we know we can't match at the
-    // current position or at the next three, so we can skip forwards 4 positions.
-    //
-    // nibble_table is only used for SIMD variants and encodes the same information
-    // as boolean_skip_table but in only 128 bits. It contains 16 bytes where the
-    // index into the table represent low nibbles of a character, and the stored
-    // byte is a bitset representing matching high nibbles. E.g. to store the
-    // character 'b' (0x62) in the nibble table, we set the 6th bit in row 2.  We
-    // use it for the case where the range is only one character wide, eg the
-    // regexp /..[a-d]../.  In this case finding a letter in the e-z range means
-    // we can move forward one but we compensate for this by processing 16
-    // characters at a time.
+    /// Fills |boolean_skip_table| (one byte per character, indexed mod kTableSize)
+    /// with 1 for every character in the lookahead maps [min_lookahead,
+    /// max_lookahead] and 0 elsewhere, and optionally the SIMD |nibble_table|.
+    /// Returns the resulting skip stride. With a single map (min == max) this is
+    /// just that position's membership table.
+    /// Take all the characters that will not prevent a successful match if they
+    /// occur in the subject string in the range between min_lookahead and
+    /// max_lookahead (inclusive) measured from the current position.  If the
+    /// character at max_lookahead offset is not one of these characters, then we
+    /// can safely skip forwards by the number of characters in the range.
+    /// For example for the pattern /..abcd.../ our range will be 2-5 inclusive
+    /// (four characters) and the characters [abcd] will be in the allow-
+    /// match set.  If we find a 'z' at offset 5 we know we can't match at the
+    /// current position or at the next three, so we can skip forwards 4 positions.
+    ///
+    /// nibble_table is only used for SIMD variants and encodes the same information
+    /// as boolean_skip_table but in only 128 bits. It contains 16 bytes where the
+    /// index into the table represent low nibbles of a character, and the stored
+    /// byte is a bitset representing matching high nibbles. E.g. to store the
+    /// character 'b' (0x62) in the nibble table, we set the 6th bit in row 2.  We
+    /// use it for the case where the range is only one character wide, eg the
+    /// regexp /..[a-d]../.  In this case finding a letter in the e-z range means
+    /// we can move forward one but we compensate for this by processing 16
+    /// characters at a time.
     pub unsafe fn GetSkipTable(
         this: *mut Self,
         min_lookahead: i32,
@@ -4944,7 +5211,13 @@ impl BoyerMooreLookahead {
         skip
     }
 
-    // See comment above on the implementation of GetSkipTable.
+    /// Emits a Boyer-Moore skip-scan prelude for the unanchored search, if
+    /// profitable. Returns true iff code that owns the search was emitted: either
+    /// a skip-scan, or an unconditional Fail() when some lookahead position can
+    /// never match. In both cases the caller must not emit a competing scan over
+    /// the same loop. Returns false iff nothing was emitted (PC unchanged) and the
+    /// caller should fall back to another strategy.
+    /// See comment above on the implementation of GetSkipTable.
     pub unsafe fn EmitSkipInstructions(this: *mut Self, masm: *mut RegExpMacroAssembler) -> bool {
         let kSize = RegExpMacroAssembler::kTableSize;
         let mut min_lookahead: i32 = 0;
@@ -4979,7 +5252,7 @@ impl BoyerMooreLookahead {
                 bitset_128::reset(&raw mut bitset, char_one as usize);
                 char_two = BitsetFirstSetBit(bitset) as u32;
             } else {
-                char_two = char_one;
+                char_two = char_one; // Everything below here works for identical chars.
             }
             if CountPopulation_u32(char_one ^ char_two) > 1 {
                 // For case independent matches we often find two characters that differ
@@ -5002,7 +5275,7 @@ impl BoyerMooreLookahead {
         if found_single_position && use_char_and_simd {
             let mut cont = Label::new();
             let mut mask = RegExpMacroAssembler::kTableMask as u16;
-            mask &= !(char_one ^ char_two) as u16;
+            mask &= !(char_one ^ char_two) as u16; // Mask out the bit where they differ.
             ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilCharAnd)(
                 masm,
                 max_lookahead,
@@ -5057,6 +5330,12 @@ impl BoyerMooreLookahead {
         true
     }
 
+    /// Exposes the BitInTable skip-scan inputs without emitting: picks the most
+    /// discriminating lookahead interval and builds the boolean (and SIMD nibble)
+    /// table for it. *offset is the lookahead position to test (the SkipUntil*
+    /// cp_offset); *advance_by is the per-iteration stride. Returns false if no
+    /// worthwhile interval exists. Used by ChoiceNode::EmitOneOfMasked3Search to
+    /// build the leading scan of a fused SkipUntilOneOfMasked3.
     pub unsafe fn BuildSkipTable(
         this: *mut Self,
         masm: *mut RegExpMacroAssembler,
@@ -5106,6 +5385,80 @@ impl BoyerMooreLookahead {
 }
 
 impl SpecialLoopState {
+    // Code generation for choice nodes.
+    //
+    // We generate quick checks that do a mask and compare to eliminate a
+    // choice.  If the quick check succeeds then it jumps to the continuation to
+    // do slow checks and check subsequent nodes.  If it fails (the common case)
+    // it falls through to the next choice.
+    //
+    // Here is the desired flow graph.  Nodes directly below each other imply
+    // fallthrough.  Alternatives 1 and 2 have quick checks.  Alternative
+    // 3 doesn't have a quick check so we have to call the slow check.
+    // Nodes are marked Qn for quick checks and Sn for slow checks.  The entire
+    // regexp continuation is generated directly after the Sn node, up to the
+    // next GoTo if we decide to reuse some already generated code.  Some
+    // nodes expect preload_characters to be preloaded into the current
+    // character register.  R nodes do this preloading.  Vertices are marked
+    // F for failures and S for success (possible success in the case of quick
+    // nodes).  L, V, < and > are used as arrow heads.
+    //
+    // ----------> R
+    //            |
+    //            V
+    //           Q1 -----> S1
+    //            |   S   /
+    //           F|      /
+    //            |    F/
+    //            |    /
+    //            |   R
+    //            |  /
+    //            V L
+    //           Q2 -----> S2
+    //            |   S   /
+    //           F|      /
+    //            |    F/
+    //            |    /
+    //            |   R
+    //            |  /
+    //            V L
+    //           S3
+    //            |
+    //           F|
+    //            |
+    //            R
+    //            |
+    // backtrack   V
+    // <----------Q4
+    //  \    F    |
+    //   \        |S
+    //    \   F   V
+    //     \-----S4
+    //
+    // For fixed length loops we push the current position, then generate the code
+    // that eats the input specially in EmitFixedLengthLoop.  The other choice (the
+    // continuation) is generated by the normal code in EmitChoices, and steps back
+    // in the input to the starting position when it fails to match.  The loop code
+    // looks like this (U is the unwind code that steps back in the fixed length
+    // loop).
+    //
+    //             _____
+    //            /     \
+    //            V     |
+    // ----------> S1    |
+    //           /|     |
+    //          / |S    |
+    //        F/  \_____/
+    //        /
+    //       |<-----
+    //       |      \
+    //       V       |S
+    //       Q2 ---> U----->backtrack
+    //       |  F   /
+    //      S|     /
+    //       V  F /
+    //       S2--/
+
     pub unsafe fn ctor(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -5212,6 +5565,13 @@ impl ChoiceNode {
             // epilogue can be reduced or omitted entirely; see DrainMode and
             // ChooseFixedLengthLoopDrainMode.  Covers /\s+$/, /\w+\b=/, /[abc]*d/.
             let drain_mode = ChooseFixedLengthLoopDrainMode(this, trace);
+            // A reduced drain reaches here only on a fresh trace (cp_offset() == 0):
+            // the trivial post-flush trace, or Trace::Flush's direct granted emission.
+            // A pending cp advance would break the marker-equals-entry reasoning the
+            // reduced modes rely on (see Trace::Flush).
+            if drain_mode != drain_mode::kFull {
+                // Non-kFull only for a LoopChoiceNode, so AsLoopChoiceNode() is non-null.
+            }
             trace = Self::EmitFixedLengthLoop(
                 this,
                 compiler,
@@ -5305,6 +5665,8 @@ impl ChoiceNode {
         EmitResult::Success()
     }
 
+    /// Returns nullptr on failure.
+    /// TODO(jgruber): Consider wrapping the return value in EmitResult.
     pub unsafe fn EmitFixedLengthLoop(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -5317,6 +5679,33 @@ impl ChoiceNode {
         body_parked_grant: ParkedGrant,
     ) -> *mut Trace {
         let macro_assembler = Compiler::macro_assembler(compiler);
+        // Here we have special handling for greedy loops containing only text nodes
+        // and other simple nodes.  We call these fixed length loops.  These are
+        // handled by pushing the current position on the stack and then incrementing
+        // the current position each time around the switch.  On backtrack we
+        // decrement the current position and check it against the pushed value.
+        // This avoids pushing backtrack information for each iteration of the loop,
+        // which could take up a lot of space.
+        //
+        // Shape (the "loop envelope"); the per-iteration body and the fused consume
+        // scan (MaybeEmitFixedLengthConsumeScan) plug into the same frame:
+        //
+        //   PushCurrentPosition()             // step-back start marker
+        //   loop_top:
+        //     <body>                          // one iteration; backtracks to
+        //                                     // after_body_match_attempt on failure
+        //   after_body_match_attempt:
+        //     <continuation>
+        //   step_label:
+        //     CheckFixedLengthLoop(backtrack) // at the marker? loop-exit backtrack
+        //     AdvanceCurrentPosition(-len)    // else step back one iteration ...
+        //     GoTo(after_body_match_attempt)  // ... and retry the continuation
+        //
+        // Replacing <body> with a single forward scan leaves this frame untouched, so
+        // backtracking is identical.
+        //
+        // The reduced drain modes replace the step_label block (and, for kOmit,
+        // also the marker push); see DrainMode.
         if drain_mode != drain_mode::kOmit {
             ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).PushCurrentPosition)(macro_assembler);
         }
@@ -5413,7 +5802,7 @@ impl ChoiceNode {
                 ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(
                     macro_assembler,
                     Trace::backtrack(trace),
-                );
+                ); // Backtracks if null.
             }
             drain_mode::kOmit => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -5425,12 +5814,15 @@ impl ChoiceNode {
 }
 
 impl LoopChoiceNode {
-    // The machine-generated `.*?` loop that PreprocessRegExp prepends to every
-    // unanchored, non-sticky pattern to retry the match at each start position.
-    // Recognized structurally: a two-alternative loop whose second alternative is
-    // an omnivorous (matches-anything) text looping back to the loop.  A
-    // user-written loop of that exact shape (e.g. /[\s\S]*?foo/) matches too, which
-    // is harmless -- its loop-exit backtrack has the same rescan-forward behavior.
+    /// True iff this is the implicit `.*?` search loop prepended to unanchored
+    /// regexps: exactly two alternatives, the second an unguarded omnivorous
+    /// TextNode re-entering this loop.
+    /// The machine-generated `.*?` loop that PreprocessRegExp prepends to every
+    /// unanchored, non-sticky pattern to retry the match at each start position.
+    /// Recognized structurally: a two-alternative loop whose second alternative is
+    /// an omnivorous (matches-anything) text looping back to the loop.  A
+    /// user-written loop of that exact shape (e.g. /[\s\S]*?foo/) matches too, which
+    /// is harmless -- its loop-exit backtrack has the same rescan-forward behavior.
     pub unsafe fn IsImplicitSearchLoop(this: *mut Self, compiler: *mut Compiler) -> bool {
         if ZoneList::<GuardedAlternative>::length((*this).base.alternatives_) != 2 {
             return false;
@@ -5445,12 +5837,12 @@ impl LoopChoiceNode {
     }
 }
 
-// Tracks that a run of text all draws from one character source: a single
-// ClassRanges node (e.g. the `[a-z]` of /[a-z]+/) or a single literal code
-// unit.  Comparison is by AST-node identity, which suffices because quantifier
-// unrolling reuses the same node for a loop's mandatory copies and its body
-// (see Quantifier::ToNode); two equal-but-distinct classes are conservatively
-// treated as different sources (rejected).
+/// Tracks that a run of text all draws from one character source: a single
+/// ClassRanges node (e.g. the `[a-z]` of /[a-z]+/) or a single literal code
+/// unit.  Comparison is by AST-node identity, which suffices because quantifier
+/// unrolling reuses the same node for a loop's mandatory copies and its body
+/// (see Quantifier::ToNode); two equal-but-distinct classes are conservatively
+/// treated as different sources (rejected).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformTextSource {
@@ -5473,8 +5865,8 @@ impl UniformTextSource {
         }
     }
 
-    // Folds |text| into the source.  Returns false if |text| introduces a
-    // second source (a different class node, or a different literal character).
+    /// Folds |text| into the source.  Returns false if |text| introduces a
+    /// second source (a different class node, or a different literal character).
     #[inline]
     pub unsafe fn Accumulate(this: *mut Self, text: *mut TextNode) -> bool {
         if TextNode::read_backward(text) {
@@ -5518,12 +5910,12 @@ impl UniformTextSource {
     }
 }
 
-// Whether the alternative rooted at |node| can only match at the input start,
-// i.e. its chain hits an AT_START (^) assertion before consuming or
-// repositioning (e.g. the `^b` arm of /a*|^b/).  A parked loop-exit backtrack
-// leaves the position at or past where the attempt began, so the positions it
-// skips are all strictly after start; such an alternative therefore cannot
-// match at a skipped position, and an inherited grant may cross it safely.
+/// Whether the alternative rooted at |node| can only match at the input start,
+/// i.e. its chain hits an AT_START (^) assertion before consuming or
+/// repositioning (e.g. the `^b` arm of /a*|^b/).  A parked loop-exit backtrack
+/// leaves the position at or past where the attempt began, so the positions it
+/// skips are all strictly after start; such an alternative therefore cannot
+/// match at a skipped position, and an inherited grant may cross it safely.
 pub unsafe fn AlternativeMatchesOnlyAtStart(mut node: *mut Node) -> bool {
     let mut depth: i32 = 0;
     while depth <= Compiler::kMaxRecursion {
@@ -5541,10 +5933,10 @@ pub unsafe fn AlternativeMatchesOnlyAtStart(mut node: *mut Node) -> bool {
     false
 }
 
-// A parked loop can skip positions when it fails. If another alternative
-// could match there, clear the grant: /:|\w*\s/ on "c:" must still match
-// ":" at index 1. Alternatives requiring input start cannot match at skipped
-// positions, so exclude them.
+/// A parked loop can skip positions when it fails. If another alternative
+/// could match there, clear the grant: /:|\w*\s/ on "c:" must still match
+/// ":" at index 1. Alternatives requiring input start cannot match at skipped
+/// positions, so exclude them.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatingAlternatives {
@@ -5578,14 +5970,19 @@ impl FloatingAlternatives {
 }
 
 impl LoopChoiceNode {
-    // The grant the search-loop body carries (kNone off the search loop).  The
-    // body's loop-exit backtrack always targets the advance-and-retry alternative,
-    // which rescans forward, so the base kParked always holds.  This walk looks for
-    // the stronger
-    // kParkedUniformPrefix: the body reaches a trailing atomic loop after consuming
-    // only that loop's own character source, so the mandatory prefix is uniform (a
-    // `+` loop like /\s+$/, whose leading `\s` would otherwise force the O(n^2)
-    // restore; see the ParkedGrant levels in regexp-nodes.h).
+    /// The ParkedGrant level this node's body alternative may carry: kNone if
+    /// this is not the implicit search loop, else kParked, upgraded to
+    /// kParkedUniformPrefix when the body is a chain of deferrable actions and
+    /// text nodes drawing from a single character source that ends in an
+    /// eligible loop over that same source (the `<class>+<AT_END>` expansion).
+    /// The grant the search-loop body carries (kNone off the search loop).  The
+    /// body's loop-exit backtrack always targets the advance-and-retry alternative,
+    /// which rescans forward, so the base kParked always holds.  This walk looks for
+    /// the stronger
+    /// kParkedUniformPrefix: the body reaches a trailing atomic loop after consuming
+    /// only that loop's own character source, so the mandatory prefix is uniform (a
+    /// `+` loop like /\s+$/, whose leading `\s` would otherwise force the O(n^2)
+    /// restore; see the ParkedGrant levels in regexp-nodes.h).
     pub unsafe fn ComputeSearchBodyParkedGrant(this: *mut Self, compiler: *mut Compiler) -> ParkedGrant {
         if !Self::IsImplicitSearchLoop(this, compiler) {
             return parked_grant::kNone;
@@ -5653,6 +6050,9 @@ impl LoopChoiceNode {
 }
 
 impl ChoiceNode {
+    /// Sets *bm_scan_emitted iff a Boyer-Moore skip-scan was emitted as a
+    /// straight-line prelude. Callers can use this to gate alternative scan-loop
+    /// strategies that would otherwise conflict.
     pub unsafe fn EmitOptimizedUnanchoredSearch(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -5667,6 +6067,12 @@ impl ChoiceNode {
         if loop_choice.is_null() || !LoopChoiceNode::IsImplicitSearchLoop(loop_choice, compiler) {
             return eats_at_least;
         }
+        // Really we should be creating a new trace when we execute this function,
+        // but there is no need, because the code it generates cannot backtrack, and
+        // we always arrive here with a trivial trace (since it's the entry to a
+        // loop.  That also implies that there are no preloaded characters, which is
+        // good, because it means we won't be violating any assumptions by
+        // overwriting those characters with new load instructions.
         let macro_assembler = Compiler::macro_assembler(compiler);
         let isolate = RegExpMacroAssembler::isolate(macro_assembler);
         // At this point we know that we are at a non-greedy loop that will eat
@@ -5717,8 +6123,8 @@ impl ChoiceNode {
     }
 }
 
-// EATS_AT_LEAST tags are no-ops that propagate to on_success; skip past any
-// run of them.
+/// EATS_AT_LEAST tags are no-ops that propagate to on_success; skip past any
+/// run of them.
 pub unsafe fn SkipEatsAtLeastTags(mut node: *mut Node) -> *mut Node {
     loop {
         let a: *mut ActionNode = ((**(node as *const *const Node_vtable)).AsActionNode)(node);
@@ -5733,13 +6139,13 @@ pub unsafe fn SkipEatsAtLeastTags(mut node: *mut Node) -> *mut Node {
     node
 }
 
-// Walks past EATS_AT_LEAST tags and at most one deferrable ActionNode wrapper
-// to expose the first "real" body node. Returns nullptr if the chain has more
-// than one non-deferrable action. The wrapper (e.g. STORE_POSITION for the
-// implicit capture group 0) is returned in *wrapper_out when non-null, so a
-// caller that emits the body directly can defer it into the body's trace; a
-// caller that goes through EmitChoices passes nullptr and lets the real node
-// graph emit it.
+/// Walks past EATS_AT_LEAST tags and at most one deferrable ActionNode wrapper
+/// to expose the first "real" body node. Returns nullptr if the chain has more
+/// than one non-deferrable action. The wrapper (e.g. STORE_POSITION for the
+/// implicit capture group 0) is returned in *wrapper_out when non-null, so a
+/// caller that emits the body directly can defer it into the body's trace; a
+/// caller that goes through EmitChoices passes nullptr and lets the real node
+/// graph emit it.
 pub unsafe fn FindBodyNodeUnderOneWrapper(body: *mut Node, wrapper_out: *mut *mut ActionNode) -> *mut Node {
     if !wrapper_out.is_null() {
         *wrapper_out = std::ptr::null_mut::<ActionNode>();
@@ -5758,10 +6164,10 @@ pub unsafe fn FindBodyNodeUnderOneWrapper(body: *mut Node, wrapper_out: *mut *mu
     node
 }
 
-// Emits `body` against a copy of `base_trace`, deferring `wrapper` (if any)
-// into the trace so its action (e.g. the capture-0 STORE_POSITION) runs as part
-// of the body's flush. For callers that emit the body directly rather than
-// through EmitChoices.
+/// Emits `body` against a copy of `base_trace`, deferring `wrapper` (if any)
+/// into the trace so its action (e.g. the capture-0 STORE_POSITION) runs as part
+/// of the body's flush. For callers that emit the body directly rather than
+/// through EmitChoices.
 pub unsafe fn EmitBodyMaybeWrapped(
     compiler: *mut Compiler,
     body: *mut Node,
@@ -5776,8 +6182,16 @@ pub unsafe fn EmitBodyMaybeWrapped(
 }
 
 impl ChoiceNode {
-    // Shared structural gate for the two inline SkipUntil* scan strategies. See the
-    // header for the full contract.
+    /// Shared structural gate for the inline SkipUntil* scan strategies below.
+    /// Returns the body node of the implicit `.*?` lazy-star loop (alt 1 is an
+    /// omnivorous Text re-entering this loop) for inspection, skipping past any
+    /// EATS_AT_LEAST tags and at most one deferrable ActionNode wrapper (e.g.
+    /// STORE_POSITION for capture 0). When *wrapper_out is provided it receives
+    /// that wrapper (for callers that emit the body directly and must defer it).
+    /// Returns nullptr if `this` is not that shape. The caller computes this once
+    /// and passes the result into both EmitSkipUntil* strategies below.
+    /// Shared structural gate for the two inline SkipUntil* scan strategies. See the
+    /// header for the full contract.
     pub unsafe fn MatchLazyStarLoopBody(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -5795,6 +6209,14 @@ impl ChoiceNode {
         FindBodyNodeUnderOneWrapper((*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node(), wrapper_out)
     }
 
+    /// Sibling of EmitOptimizedUnanchoredSearch for the SkipUntilOneOfMasked
+    /// peephole pattern. `body`/`wrapper` come from MatchLazyStarLoopBody. If
+    /// `body` is a 2-alt Choice of Texts whose first 4 chars yield useful
+    /// QuickCheck details, emits the scan op dispatching directly to the two
+    /// alternative bodies (with a back-edge re-checking alt 1 at the same
+    /// position, mirroring the peephole) and returns the body-emission result;
+    /// the caller propagates it and skips EmitChoices. Returns nullopt if `body`
+    /// is not that shape, so the caller falls through to the BitInTable strategy.
     pub unsafe fn EmitSkipUntilOneOfMaskedSearch(
         this: *mut Self,
         mut compiler: *mut Compiler,
@@ -5856,6 +6278,10 @@ impl ChoiceNode {
             if alt_text.is_null() {
                 return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
+            // The bodies are emitted forward from the candidate with at_start=FALSE
+            // (see the emit_alt lambda below); the inner alternatives of the implicit
+            // `.*?` search are always forward-reading. A backward TextNode would break
+            // both the forward scan geometry and the at_start assumption.
         }
         // The masked op loads a 4-char window at each candidate.
         let kPossiblyAtStart = false;
@@ -5926,6 +6352,24 @@ impl ChoiceNode {
         {
             return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
+        // Emit the op dispatching directly to the two alternative bodies, mirroring
+        // the peephole-folded form (which routes on_match1->alt0, on_match2->alt1
+        // plus a preserved-tail back-edge, and is ~2% faster on regex-dna than
+        // routing all exits to one candidate and re-deriving the dispatch in
+        // EmitChoices). The resulting control flow:
+        //
+        //   loop:       SkipUntilOneOfMasked(...) -> alt0_body / alt1_body / fail
+        //   advance:    cp += 1; goto loop
+        //   retry_alt1: reload, re-check alt 1's QC; miss -> advance, else fall
+        //               through to alt1_body   (alt 0's backtrack target)
+        //   alt1_body:  <alt 1>   backtrack -> advance
+        //   alt0_body:  <alt 0>   backtrack -> retry_alt1   (try alt 1 here)
+        //   fail:       Backtrack
+        //
+        // The op's scalar dispatcher (which the SIMD path funnels through) loads
+        // kSkipChars chars, bounds-checks to max_offset, and verifies the per-alt
+        // mask before reaching on_match*, so each body carries characters_preloaded /
+        // bound_checked_up_to / quick_check_performed for its alternative.
         let mut masm = Compiler::macro_assembler(compiler);
         // The scan reads the candidate at offset 0 and steps forward one char.
         let kScanCpOffset: i32 = 0;
@@ -5969,7 +6413,7 @@ impl ChoiceNode {
             masm,
             kScanCpOffset,
             std::ptr::null_mut::<Label>(),
-            false,
+            /* check_bounds= */ false,
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars,
             RegExpMacroAssembler::kDefaultBoundsCheckOffset,
         );
@@ -5986,6 +6430,8 @@ impl ChoiceNode {
             inner: &raw mut inner,
             wrapper: &raw mut wrapper,
         };
+        // alt 1 is emitted first so it falls through from retry_alt1; alt 0
+        // backtracks to retry_alt1 (the priority chain).
         let r = ChoiceNode_EmitSkipUntilOneOfMaskedSearch_Lambda::call(
             &raw const emit_alt,
             &raw mut alt1_body as *mut Label,
@@ -6016,17 +6462,17 @@ impl ChoiceNode {
 
 pub const ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kNumAlternatives: i32 = 2;
 
-// The masked op loads a 4-char window at each candidate.
+/// The masked op loads a 4-char window at each candidate.
 pub const ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars: i32 = 4;
 
-// Per-alt and union QuickCheck details across the first kSkipChars
-// characters. Budget=1 is enough since both alts are TextNodes; QC fills
-// positions locally without recursing into Choices.
+/// Per-alt and union QuickCheck details across the first kSkipChars
+/// characters. Budget=1 is enough since both alts are TextNodes; QC fills
+/// positions locally without recursing into Choices.
 pub const ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCBudget: i32 = 1;
 
-// Both alternatives' QC details describe the window starting at the scan
-// candidate, so each fills from -- and the union merges at -- window
-// position 0.
+/// Both alternatives' QC details describe the window starting at the scan
+/// candidate, so each fills from -- and the union merges at -- window
+/// position 0.
 pub const ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCWindowStart: i32 = 0;
 
 #[repr(C)]
@@ -6064,11 +6510,11 @@ impl ChoiceNode_EmitSkipUntilOneOfMaskedSearch_Lambda {
     }
 }
 
-// Builds the SkipUntilBitInTable boolean table (and the SIMD nibble table when
-// want_nibble_table) from the leading ClassRanges into *table_out /
-// *nibble_table_out. Returns false without allocating if the class is
-// unsuitable. 1 = "might match, stop scanning"; 0 = "skip". Chars >= 128 fold
-// into (c & 0x7f) with OR; the extra false positives are filtered by the body.
+/// Builds the SkipUntilBitInTable boolean table (and the SIMD nibble table when
+/// want_nibble_table) from the leading ClassRanges into *table_out /
+/// *nibble_table_out. Returns false without allocating if the class is
+/// unsuitable. 1 = "might match, stop scanning"; 0 = "skip". Chars >= 128 fold
+/// into (c & 0x7f) with OR; the extra false positives are filtered by the body.
 pub unsafe fn BuildBitTableForClassPrefix(
     cr: *mut ClassRanges,
     one_byte: bool,
@@ -6078,6 +6524,9 @@ pub unsafe fn BuildBitTableForClassPrefix(
     table_out: *mut Handle<ByteArray>,
     nibble_table_out: *mut Handle<ByteArray>,
 ) -> bool {
+    // The table indexes by (c & 0x7f) and caps iteration at the one-byte max, so
+    // it is only correct for 1-byte subjects today. The `one_byte` parameter is
+    // kept for the planned 2-byte widening (see the TODO at the call site).
     // TODO(jgruber): Negated classes (e.g. `[^"]*"`) are common leading classes
     // and could be supported by marking the complement set. Mind the mod-128
     // folding order: compute membership over the full [0, 0xff] range first
@@ -6177,27 +6626,28 @@ pub unsafe fn BuildBitTableForClassPrefix(
     true
 }
 
-// In 1-byte mode the subject character is at most 0xff, so we only consider
-// that far. Ranges are canonicalized (ascending), so if the smallest `from`
-// is already past kMaxChar nothing would be set: bail without allocating.
+/// In 1-byte mode the subject character is at most 0xff, so we only consider
+/// that far. Ranges are canonicalized (ascending), so if the smallest `from`
+/// is already past kMaxChar nothing would be set: bail without allocating.
 pub const BuildBitTableForClassPrefix_kMaxChar: u32 = String_::kMaxOneByteCharCode as u32;
 
-// The class is suitable; allocate the table(s) now.
-// TODO(jgruber): Dedupe with GetSkipTable.
+/// The class is suitable; allocate the table(s) now.
+/// TODO(jgruber): Dedupe with GetSkipTable.
 pub const BuildBitTableForClassPrefix_kMask: i32 = RegExpMacroAssembler::kTableMask;
 
 pub const BuildBitTableForClassPrefix_kSize: i32 = RegExpMacroAssembler::kTableSize;
 
-// Collects up to two code units <= max_char from the canonical (ascending)
-// range list `ranges` into `chars`, in order. Returns the number collected (0,
-// 1, or 2), or kCharSetTooLarge if a third such unit exists, in which case no
-// single SkipUntil* op covers the set.
+/// Collects up to two code units <= max_char from the canonical (ascending)
+/// range list `ranges` into `chars`, in order. Returns the number collected (0,
+/// 1, or 2), or kCharSetTooLarge if a third such unit exists, in which case no
+/// single SkipUntil* op covers the set.
 pub const kCharSetTooLarge: i32 = -1;
 
 pub unsafe fn CollectSmallCharSet(ranges: *const ZoneList<CharacterRange>, max_char: u32, chars: *mut u32) -> i32 {
     let mut count: i32 = 0;
     for r in rt::each(ZoneList::<CharacterRange>::begin_const(ranges), ZoneList::<CharacterRange>::end_const(ranges)) {
         if (*r).from() > max_char {
+            // canonical ascending: nothing lower left
             break;
         }
         let mut c = (*r).from();
@@ -6214,12 +6664,12 @@ pub unsafe fn CollectSmallCharSet(ranges: *const ZoneList<CharacterRange>, max_c
     count
 }
 
-// Emits the cheapest SkipUntil* op that stops the scan at one of `chars`
-// (`count` is 1 or 2 code units). Mirrors EmitQuickCheck's masked/unmasked
-// selection: a one-bit-apart pair (e.g. the case-insensitive {a, A}) folds into
-// a single masked compare, as in ShortCutEmitCharacterPair. Both exits target
-// the same labels; search preludes pass on_match == on_no_match and re-check
-// the body there, consume loops pass the loop exit for both.
+/// Emits the cheapest SkipUntil* op that stops the scan at one of `chars`
+/// (`count` is 1 or 2 code units). Mirrors EmitQuickCheck's masked/unmasked
+/// selection: a one-bit-apart pair (e.g. the case-insensitive {a, A}) folds into
+/// a single masked compare, as in ShortCutEmitCharacterPair. Both exits target
+/// the same labels; search preludes pass on_match == on_no_match and re-check
+/// the body there, consume loops pass the loop exit for both.
 pub unsafe fn EmitSkipUntilSmallCharSet(
     masm: *mut RegExpMacroAssembler,
     one_byte: bool,
@@ -6271,6 +6721,13 @@ pub unsafe fn EmitSkipUntilSmallCharSet(
 }
 
 impl ChoiceNode {
+    /// Sibling of EmitOptimizedUnanchoredSearch: accelerates the implicit
+    /// unanchored search to the first position where `body` (from
+    /// MatchLazyStarLoopBody) can match, via the cheapest applicable SkipUntil*
+    /// scan (Char / CharAnd / CharOrChar / BitInTable). Emits a straight-line
+    /// prelude; the caller unconditionally falls through to EmitChoices afterwards
+    /// (which emits the body at the candidate position), so there is no need to
+    /// report back whether the prelude fired.
     pub unsafe fn EmitSkipUntilSearchPrelude(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -6426,6 +6883,12 @@ impl ChoiceNode {
         ) {
             return;
         }
+        // Emit the scan as a straight-line prelude, mirroring
+        // EmitOptimizedUnanchoredSearch: it advances to the next position whose first
+        // character is in the class and falls through to `cont`. The caller emits the
+        // body there via EmitChoices, and the loop's continue-alternative provides
+        // advance + rescan. At end-of-input the scan also falls through to `cont`,
+        // where the body fails its bounds check and the loop terminates.
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTable)(
             masm,
             kScanCpOffset,
@@ -6439,6 +6902,12 @@ impl ChoiceNode {
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).Bind)(masm, &raw mut cont);
     }
 
+    /// Emitted from EmitOptimizedUnanchoredSearch (the Boyer-Moore seam). If the
+    /// search body is Text(prefix) -> Choice(3 Texts) -- what a shared-prefix
+    /// 3-way alternation factors into, e.g. /<script|<style|<link/ -- emits a
+    /// SkipUntilOneOfMasked3 that fuses |bm|'s skip-table scan with a 3-way masked
+    /// dispatch, routing every exit to one `cont`. Returns true if emitted, so the
+    /// caller skips the bare table scan and falls through to EmitChoices.
     pub unsafe fn EmitOneOfMasked3Search(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -6568,6 +7037,10 @@ impl ChoiceNode {
                 return false;
             }
         }
+        // cont-routing: every exit (end-of-input and all three dispatch matches)
+        // lands on `cont`; the op's internal advance loop rejects non-candidates in
+        // SIMD. The caller falls through to EmitChoices, which matches the prefix +
+        // alternation (with correct priority) at the surviving candidate.
         let masm = Compiler::macro_assembler(compiler);
         let mut cont = Label::new();
         let bounds = BoyerMooreLookahead::length(bm).wrapping_sub(1);
@@ -6599,17 +7072,24 @@ impl ChoiceNode {
     }
 }
 
+/// The op dispatches three ways.
 pub const ChoiceNode_EmitOneOfMasked3Search_kNumAlternatives: i32 = 3;
 
-// The op loads a 4-char window at offset 0 (combined check) and another at
-// the prefix end (per-alt dispatch); both must be in bounds.
+/// The op loads a 4-char window at offset 0 (combined check) and another at
+/// the prefix end (per-alt dispatch); both must be in bounds.
 pub const ChoiceNode_EmitOneOfMasked3Search_kSkipChars: i32 = 4;
 
+/// recurse prefix -> Choice
 pub const ChoiceNode_EmitOneOfMasked3Search_kCombinedBudget: i32 = 4;
 
+/// each alt is a plain Text
 pub const ChoiceNode_EmitOneOfMasked3Search_kAltBudget: i32 = 1;
 
 impl ChoiceNode {
+    /// For a greedy one-byte character-class body, emit a single SkipUntilChar /
+    /// SkipUntilCharOrChar / SkipUntilCharAnd scan over its exit set in place of
+    /// the per-iteration body + back-edge (landing on |exit|), and return true.
+    /// The caller keeps the surrounding loop frame. False if not fusible.
     pub unsafe fn MaybeEmitFixedLengthConsumeScan(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -6703,6 +7183,7 @@ impl ChoiceNode {
             return false;
         }
         if count == 0 {
+            // Body matches everything: never stops.
             return false;
         }
         // The scan reads the current position and steps forward one code unit; only
@@ -6710,6 +7191,10 @@ impl ChoiceNode {
         let kScanCpOffset: i32 = 0;
         let kScanAdvanceBy: i32 = 1;
         let kBoundsCheckOffset: i32 = 0;
+        // Both exits target |exit|: on a stop char the position is left there for the
+        // continuation, at end-of-input at the greedy maximum; the caller's step-back
+        // walks back from either. See the SkipUntil* position contract in
+        // regexp-macro-assembler.h.
         EmitSkipUntilSmallCharSet(
             Compiler::macro_assembler(compiler),
             Compiler::one_byte(compiler),
@@ -6724,27 +7209,29 @@ impl ChoiceNode {
         true
     }
 
-    // Attempts to emit this choice as a masked-value dispatch instead of the
-    // linear alternative chain in EmitChoices.  Eligible when every
-    // alternative's first-load quick check rationalizes to the SAME mask over
-    // the preloaded word: the masked input then selects the only group of
-    // alternatives that can possibly match, because a quick check's
-    // (mask, value) pair is a necessary condition for its alternative.  Two
-    // consequences replace the linear chain:
-    //
-    // - Selection costs one masked compare per DISTINCT value (a group), not
-    //   one per alternative.
-    // - On a selected alternative's failure, only same-value alternatives
-    //   remain viable; once the group is exhausted the whole choice
-    //   backtracks, skipping the remaining alternatives' quick checks
-    //   entirely.
-    //
-    // Match priority is preserved: within a group, alternatives are tried in
-    // their original order; across groups, the masked value is mutually
-    // exclusive, so skipped alternatives could not have matched.
-    //
-    // Returns the emission result if the dispatch was emitted, nullopt if the
-    // choice is not eligible (the caller falls through to the linear chain).
+    /// Emits the choice as a dispatch over a shared masked quick-check value
+    /// when all alternatives agree on the mask; nullopt if not eligible.
+    /// Attempts to emit this choice as a masked-value dispatch instead of the
+    /// linear alternative chain in EmitChoices.  Eligible when every
+    /// alternative's first-load quick check rationalizes to the SAME mask over
+    /// the preloaded word: the masked input then selects the only group of
+    /// alternatives that can possibly match, because a quick check's
+    /// (mask, value) pair is a necessary condition for its alternative.  Two
+    /// consequences replace the linear chain:
+    ///
+    /// - Selection costs one masked compare per DISTINCT value (a group), not
+    ///   one per alternative.
+    /// - On a selected alternative's failure, only same-value alternatives
+    ///   remain viable; once the group is exhausted the whole choice
+    ///   backtracks, skipping the remaining alternatives' quick checks
+    ///   entirely.
+    ///
+    /// Match priority is preserved: within a group, alternatives are tried in
+    /// their original order; across groups, the masked value is mutually
+    /// exclusive, so skipped alternatives could not have matched.
+    ///
+    /// Returns the emission result if the dispatch was emitted, nullopt if the
+    /// choice is not eligible (the caller falls through to the linear chain).
     pub unsafe fn TryEmitMaskedValueDispatch(
         this: *mut Self,
         compiler: *mut Compiler,
@@ -7130,24 +7617,25 @@ pub const ChoiceNode_TryEmitMaskedValueDispatch_kMinAlternatives: i32 = 4;
 
 pub const ChoiceNode_TryEmitMaskedValueDispatch_kMinGroups: i32 = 3;
 
-// The bits on which the group values differ select the group; the
-// remaining value bits are common to all groups.  When there are enough
-// groups and the differing bits span a small window, dispatch through a
-// jump table on that window instead of the compare chain.
-//
-// Three quantities drive the table: |value_diff| bounds the window (the
-// contiguous bit range in which any two groups differ); |common_mask|
-// says which bits within that window actually constrain the value (the
-// rest are don't-cares that repeat a group across several indices); and
-// the fill loop below replicates each group over its don't-care bits.
-//
-// Example: groups {0x41, 0x43, 0x61} under common_mask 0xFF differ only
-// in bits 1 and 5, so value_diff = 0x22, table_shift = 1, table_bits = 5
-// (a 32-entry table indexed by bits 1..5).  The common_mask bits outside
-// the window (0xFF & ~0x3E = 0xC1) are constant across groups and are
-// checked once up front (pre_mask); the table resolves the rest.
+/// The bits on which the group values differ select the group; the
+/// remaining value bits are common to all groups.  When there are enough
+/// groups and the differing bits span a small window, dispatch through a
+/// jump table on that window instead of the compare chain.
+///
+/// Three quantities drive the table: |value_diff| bounds the window (the
+/// contiguous bit range in which any two groups differ); |common_mask|
+/// says which bits within that window actually constrain the value (the
+/// rest are don't-cares that repeat a group across several indices); and
+/// the fill loop below replicates each group over its don't-care bits.
+///
+/// Example: groups {0x41, 0x43, 0x61} under common_mask 0xFF differ only
+/// in bits 1 and 5, so value_diff = 0x22, table_shift = 1, table_bits = 5
+/// (a 32-entry table indexed by bits 1..5).  The common_mask bits outside
+/// the window (0xFF & ~0x3E = 0xC1) are constant across groups and are
+/// checked once up front (pre_mask); the table resolves the rest.
 pub const ChoiceNode_TryEmitMaskedValueDispatch_kMinGroupsForTableSwitch: i32 = 6;
 
+/// Up to 64 entries.
 pub const ChoiceNode_TryEmitMaskedValueDispatch_kMaxTableSwitchBits: i32 = 6;
 
 impl ChoiceNode {
@@ -7208,6 +7696,8 @@ impl ChoiceNode {
                 // invalidating the preload register and bounds guarantee the next
                 // alternative may assume; route them through a checked reload.
                 if body_parked_grant != parked_grant::kNone {
+                    // The grant is only ever set on the two-alternative search loop, so
+                    // the granted alternative is the body at index 0.
                     Trace::set_backtrack(&raw mut new_trace, &raw mut parked_reentry as *mut Label);
                     Trace::set_parked_grant(&raw mut new_trace, body_parked_grant);
                 } else {
@@ -7322,7 +7812,7 @@ impl ChoiceNode {
                 ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(
                     macro_assembler,
                     Trace::backtrack(trace),
-                );
+                ); // Backtracks if null.
             } else {
                 ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(
                     macro_assembler,
@@ -7421,7 +7911,7 @@ impl ChoiceNode {
                 ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(
                     macro_assembler,
                     Trace::backtrack(trace),
-                );
+                ); // Backtracks if null.
             } else {
                 // Preload width zero: there is no preload contract to re-establish,
                 // and the next alternative checks its own bounds.
@@ -7467,6 +7957,9 @@ impl ActionNode {
         }
         let _rc = rt::scoped(RecursionCheck::new(compiler));
         match (*this).action_type_ {
+            // Start with the actions we know how to defer. These are just recorded in
+            // the new trace, no code is emitted right now.  (If we backtrack then we
+            // don't have to perform and undo these actions.)
             Self::STORE_POSITION
             | Self::RESTORE_POSITION
             | Self::INCREMENT_REGISTER
@@ -7488,6 +7981,7 @@ impl ActionNode {
                     return r;
                 }
             }
+            // We don't yet have the ability to defer these.
             Self::BEGIN_POSITIVE_SUBMATCH | Self::BEGIN_NEGATIVE_SUBMATCH => {
                 if !Trace::is_trivial(trace) {
                     // Complex situation: Flush the trace state to the assembler and
@@ -7525,6 +8019,8 @@ impl ActionNode {
                         Trace::backtrack(trace),
                     );
                 } else if know_dist && stored_pos < Trace::cp_offset(trace) {
+                    // If we know we've advanced we can generate the continuation
+                    // immediately.
                     let this_4 = SeqNode::on_success(this as *const SeqNode);
                     let r: EmitResult = ((**(this_4 as *const *const Node_vtable)).Emit)(this_4, compiler, trace);
                     if r.IsError() {
@@ -7643,6 +8139,8 @@ impl UnanchoredAdvanceNode {
         not_at_start: bool,
         budget: i32,
     ) {
+        // UnanchoredAdvance dynamically shifts position, so we do not propagate
+        // details through it.
     }
 
     pub unsafe fn FillInBMInfo(
@@ -7653,6 +8151,8 @@ impl UnanchoredAdvanceNode {
         bm: *mut BoyerMooreLookahead,
         not_at_start: bool,
     ) {
+        // UnanchoredAdvance dynamically shifts position, so we do not propagate
+        // details through it.
     }
 }
 
@@ -7714,18 +8214,18 @@ impl TextNode {
     }
 }
 
-// Assertion propagation moves information about assertions such as
-// \b to the affected nodes.  For instance, in /.\b./ information must
-// be propagated to the first '.' that whatever follows needs to know
-// if it matched a word or a non-word, and to the second '.' that it
-// has to check if it succeeds a word or non-word.  In this case the
-// result will be something like:
-//
-//   +-------+        +------------+
-//   |   .   |        |      .     |
-//   +-------+  --->  +------------+
-//   | word? |        | check word |
-//   +-------+        +------------+
+/// Assertion propagation moves information about assertions such as
+/// \b to the affected nodes.  For instance, in /.\b./ information must
+/// be propagated to the first '.' that whatever follows needs to know
+/// if it matched a word or a non-word, and to the second '.' that it
+/// has to check if it succeeds a word or non-word.  In this case the
+/// result will be something like:
+///
+///   +-------+        +------------+
+///   |   .   |        |      .     |
+///   +-------+  --->  +------------+
+///   | word? |        | check word |
+///   +-------+        +------------+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertionPropagator {
@@ -7782,9 +8282,9 @@ impl AssertionPropagator {
     }
 }
 
-// Propagates information about the minimum size of successful matches from
-// successor nodes to their predecessors. Note that all eats_at_least values
-// are initialized to zero before analysis.
+/// Propagates information about the minimum size of successful matches from
+/// successor nodes to their predecessors. Note that all eats_at_least values
+/// are initialized to zero before analysis.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EatsAtLeastPropagator {
@@ -7823,7 +8323,10 @@ impl EatsAtLeastPropagator {
                     *Node::eats_at_least_info(SeqNode::on_success(ActionNode::success_node(that) as *const SeqNode)),
                 );
             }
-            ActionNode::POSITIVE_SUBMATCH_SUCCESS => {}
+            ActionNode::POSITIVE_SUBMATCH_SUCCESS => {
+                // We do not propagate eats_at_least data through positive submatch
+                // success because it rewinds input.
+            }
             ActionNode::EATS_AT_LEAST => {
                 let mut eats = *Node::eats_at_least_info(SeqNode::on_success(that as *const SeqNode));
                 EatsAtLeastInfo::SetMax(&raw mut eats, ActionNode::stored_eats_at_least(that));
@@ -7906,8 +8409,11 @@ impl EatsAtLeastPropagator {
     }
 }
 
-// Iterates the node graph and provides the opportunity for propagators to set
-// values that depend on successor nodes.
+// -------------------------------------------------------------------
+// Analysis
+
+/// Iterates the node graph and provides the opportunity for propagators to set
+/// values that depend on successor nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Analysis_5c6f {
@@ -7973,20 +8479,13 @@ impl Analysis_5c6f {
             Self::fail(this, error::kAnalysisStackOverflow);
             return;
         }
-        let o_1 = Node::info(that);
-        if (*o_1).been_analyzed() || {
-            let o_2 = Node::info(that);
-            (*o_2).being_analyzed()
-        } {
+        if (*Node::info(that)).been_analyzed() || (*Node::info(that)).being_analyzed() {
             return;
         }
-        let o_3 = Node::info(that);
-        (*o_3).set_being_analyzed(true);
+        (*Node::info(that)).set_being_analyzed(true);
         ((**(that as *const *const Node_vtable)).Accept)(that, this as *mut NodeVisitor);
-        let o_4 = Node::info(that);
-        (*o_4).set_being_analyzed(false);
-        let o_5 = Node::info(that);
-        (*o_5).set_been_analyzed(true);
+        (*Node::info(that)).set_being_analyzed(false);
+        (*Node::info(that)).set_been_analyzed(true);
     }
 
     #[inline]
@@ -8002,7 +8501,9 @@ impl Analysis_5c6f {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn VisitEnd(this: *mut Self, that: *mut EndNode) {}
+    pub unsafe fn VisitEnd(this: *mut Self, that: *mut EndNode) {
+        // nothing to do
+    }
 
     #[inline]
     pub unsafe fn VisitText(this: *mut Self, that: *mut TextNode) {
@@ -8120,6 +8621,9 @@ impl Analysis_5c6f {
     }
 }
 
+/// Analysis performs assertion propagation and computes eats_at_least_ values.
+/// See the comments on AssertionPropagator and EatsAtLeastPropagator for more
+/// details.
 pub unsafe fn AnalyzeRegExp(isolate: *mut Isolate, is_one_byte: bool, node: *mut Node) -> Error {
     let mut analysis = Analysis_5c6f::new(isolate, is_one_byte);
     Analysis_5c6f::EnsureAnalyzed(&raw mut analysis, node);
@@ -8157,7 +8661,7 @@ impl ChoiceNode {
         while i < ZoneList::<GuardedAlternative>::length(alts) {
             let alt = ZoneList::<GuardedAlternative>::at(alts, i);
             if !(*alt).guards().is_null() && ZoneList::<*mut Guard>::length((*alt).guards()) != 0 {
-                BoyerMooreLookahead::SetRest(bm, offset);
+                BoyerMooreLookahead::SetRest(bm, offset); // Give up trying to fill in info.
                 Node::SaveBMInfo(this as *mut Node, bm, not_at_start, offset);
                 return;
             }
@@ -8269,7 +8773,7 @@ impl TextNode {
             budget.wrapping_sub(1),
             bm,
             true,
-        );
+        ); // Not at start after a text node.
         if initial_offset == 0 {
             Node::set_bm_info(this as *mut Node, not_at_start, bm);
         }
@@ -8277,6 +8781,11 @@ impl TextNode {
 }
 
 impl Compiler {
+    /// Preprocessing is the final step of node creation before analysis
+    /// and assembly. It includes:
+    /// - Wrapping the body of the regexp in capture 0.
+    /// - Inserting the implicit .* before/after the regexp if necessary.
+    /// - If the input is a one-byte string, filtering out nodes that can't match.
     pub unsafe fn PreprocessRegExp(this: *mut Self, data: *mut CompileData, is_one_byte: bool) -> *mut Node {
         // Wrap the body of the regexp in capture #0.
         let captured_body =
@@ -8287,6 +8796,8 @@ impl Compiler {
             Node::kRecursionBudget,
         ) && !IsSticky(Self::flags(this))
         {
+            // Add a .*? at the beginning, outside the body capture, unless
+            // this expression is anchored at the beginning or sticky.
             (*this).has_search_prefix_ = true;
             let loop_node = Quantifier::ToNode(
                 0,
@@ -8301,6 +8812,8 @@ impl Compiler {
                 (*data).contains_anchor,
             );
             if (*data).contains_anchor {
+                // Unroll loop once, to take care of the case that might start
+                // at the start of input.
                 let first_step_node = Zone::internal_New_T_102_41a51::<ChoiceNode>(
                     Self::zone(this),
                     ChoiceNode::new(2, Self::flags(this), Self::zone(this)),
@@ -8356,9 +8869,9 @@ impl NonAssertingLabel {
     pub unsafe fn new(compiler: *mut Compiler) -> Self { Self { base: Label::new(), compiler_: compiler } }
 }
 
-// The '2' variant is has inclusive from and exclusive to.
-// This covers \s as defined in ECMA-262 5.1, 15.10.2.12,
-// which include WhiteSpace (7.2) or LineTerminator (7.3) values.
+/// The '2' variant is has inclusive from and exclusive to.
+/// This covers \s as defined in ECMA-262 5.1, 15.10.2.12,
+/// which include WhiteSpace (7.2) or LineTerminator (7.3) values.
 pub const kRangeEndMarker: u32 = 0x110000;
 
 pub static kSpaceRanges: rt::Const<[i32; 21]> = rt::Const::new([
@@ -8385,7 +8898,7 @@ pub static kSpaceRanges: rt::Const<[i32; 21]> = rt::Const::new([
     kRangeEndMarker as i32,
 ]);
 
-pub const kSpaceRangeCount: i32 = size_of::<[i8; 21]>() as i32;
+pub const kSpaceRangeCount: i32 = rt::len(kSpaceRanges.p()) as i32;
 
 pub static kWordRanges: rt::Const<[i32; 9]> = rt::Const::new([
     b'0' as i32,
@@ -8399,22 +8912,22 @@ pub static kWordRanges: rt::Const<[i32; 9]> = rt::Const::new([
     kRangeEndMarker as i32,
 ]);
 
-pub const kWordRangeCount: i32 = size_of::<[i8; 9]>() as i32;
+pub const kWordRangeCount: i32 = rt::len(kWordRanges.p()) as i32;
 
 pub static kDigitRanges: rt::Const<[i32; 3]> = rt::Const::new([b'0' as i32, b'9' as i32 + 1, kRangeEndMarker as i32]);
 
-pub const kDigitRangeCount: i32 = size_of::<[i8; 3]>() as i32;
+pub const kDigitRangeCount: i32 = rt::len(kDigitRanges.p()) as i32;
 
 pub static kLineTerminatorRanges: rt::Const<[i32; 7]> =
     rt::Const::new([0x000A, 0x000B, 0x000D, 0x000E, 0x2028, 0x202A, kRangeEndMarker as i32]);
 
-pub const kLineTerminatorRangeCount: i32 = size_of::<[i8; 7]>() as i32;
+pub const kLineTerminatorRangeCount: i32 = rt::len(kLineTerminatorRanges.p()) as i32;
 
-// More makes code generation slower, less makes V8 benchmark score lower.
+/// More makes code generation slower, less makes V8 benchmark score lower.
 pub const kMaxLookaheadForBoyerMoore: u32 = 8;
 
-// In a 3-character pattern you can maximally step forwards 3 characters
-// at a time, which is not always enough to pay for the extra logic.
+/// In a 3-character pattern you can maximally step forwards 3 characters
+/// at a time, which is not always enough to pay for the extra logic.
 pub const kPatternTooShortForBoyerMoore: u32 = 2;
 
 #[inline]
@@ -8424,16 +8937,16 @@ pub unsafe fn NeedsUnicodeCaseEquivalents(flags: Flags<i32, i32>) -> bool {
     IsEitherUnicode(flags) && IsIgnoreCase(flags)
 }
 
-// Details of a quick mask-compare check that can look ahead in the
-// input stream.
+/// Details of a quick mask-compare check that can look ahead in the
+/// input stream.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct QuickCheckDetails {
-    // How many characters do we have quick check information from.  This is
-    // the same for all branches of a choice node.
+    /// How many characters do we have quick check information from.  This is
+    /// the same for all branches of a choice node.
     pub characters_: i32,
     pub positions_: [QuickCheckDetails_Position; QuickCheckDetails::kMaxPositions as usize],
-    // These values are the condensate of the above array after Rationalize().
+    /// These values are the condensate of the above array after Rationalize().
     pub mask_: u32,
     pub value_: u32,
 }
@@ -8445,7 +8958,7 @@ impl QuickCheckDetails {
             characters_: 0,
             positions_: {
                 let mut v_1 = rt::room!([QuickCheckDetails_Position; 4]);
-                rt::construct_array(&raw mut v_1 as *mut QuickCheckDetails_Position, 4usize, |e_2| {
+                rt::construct_array(&raw mut v_1 as *mut QuickCheckDetails_Position, rt::len(&raw const v_1), |e_2| {
                     *e_2 = QuickCheckDetails_Position::new()
                 });
                 v_1
@@ -8458,9 +8971,11 @@ impl QuickCheckDetails {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, characters: i32) {
         (*this).characters_ = characters;
-        rt::construct_array(&raw mut (*this).positions_ as *mut QuickCheckDetails_Position, 4usize, |e_1| {
-            *e_1 = QuickCheckDetails_Position::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).positions_ as *mut QuickCheckDetails_Position,
+            rt::len(&raw const (*this).positions_),
+            |e_1| *e_1 = QuickCheckDetails_Position::new(),
+        );
         (*this).mask_ = 0;
         (*this).value_ = 0;
     }
@@ -8548,35 +9063,36 @@ impl QuickCheckDetails {
     pub const kMaxPositions: i32 = 4;
 }
 
-// Improve the speed that we scan for an initial point where a non-anchored
-// regexp can match by using a Boyer-Moore-like table. This is done by
-// identifying non-greedy non-capturing loops in the nodes that eat any
-// character one at a time.  For example in the middle of the regexp
-// /foo[\s\S]*?bar/ we find such a loop.  There is also such a loop implicitly
-// inserted at the start of any non-anchored regexp.
-//
-// When we have found such a loop we look ahead in the nodes to find the set of
-// characters that can come at given distances. For example for the regexp
-// /.?foo/ we know that there are at least 3 characters ahead of us, and the
-// sets of characters that can occur are [any, [f, o], [o]]. We find a range in
-// the lookahead info where the set of characters is reasonably constrained. In
-// our example this is from index 1 to 2 (0 is not constrained). We can now
-// look 3 characters ahead and if we don't find one of [f, o] (the union of
-// [f, o] and [o]) then we can skip forwards by the range size (in this case 2).
-//
-// For Unicode input strings we do the same, but modulo 128.
-//
-// We also look at the first string fed to the regexp and use that to get a hint
-// of the character frequencies in the inputs. This affects the assessment of
-// whether the set of characters is 'reasonably constrained'.
-//
-// We also have another lookahead mechanism (called quick check in the code),
-// which uses a wide load of multiple characters followed by a mask and compare
-// to determine whether a match is possible at this point.
+/// Improve the speed that we scan for an initial point where a non-anchored
+/// regexp can match by using a Boyer-Moore-like table. This is done by
+/// identifying non-greedy non-capturing loops in the nodes that eat any
+/// character one at a time.  For example in the middle of the regexp
+/// /foo[\s\S]*?bar/ we find such a loop.  There is also such a loop implicitly
+/// inserted at the start of any non-anchored regexp.
+///
+/// When we have found such a loop we look ahead in the nodes to find the set of
+/// characters that can come at given distances. For example for the regexp
+/// /.?foo/ we know that there are at least 3 characters ahead of us, and the
+/// sets of characters that can occur are [any, [f, o], [o]]. We find a range in
+/// the lookahead info where the set of characters is reasonably constrained. In
+/// our example this is from index 1 to 2 (0 is not constrained). We can now
+/// look 3 characters ahead and if we don't find one of [f, o] (the union of
+/// [f, o] and [o]) then we can skip forwards by the range size (in this case 2).
+///
+/// For Unicode input strings we do the same, but modulo 128.
+///
+/// We also look at the first string fed to the regexp and use that to get a hint
+/// of the character frequencies in the inputs. This affects the assessment of
+/// whether the set of characters is 'reasonably constrained'.
+///
+/// We also have another lookahead mechanism (called quick check in the code),
+/// which uses a wide load of multiple characters followed by a mask and compare
+/// to determine whether a match is possible at this point.
 pub type ContainedInLattice = u32;
 pub const kNotYet: ContainedInLattice = 0;
 pub const kLatticeIn: ContainedInLattice = 1;
 pub const kLatticeOut: ContainedInLattice = 2;
+/// Can also mean both in and out.
 pub const kLatticeUnknown: ContainedInLattice = 3;
 
 #[inline]
@@ -8586,7 +9102,9 @@ pub unsafe fn Combine(a: ContainedInLattice, b: ContainedInLattice) -> Contained
 #[derive(Clone, Copy)]
 pub struct BoyerMoorePositionInfo {
     pub map_: bitset_128,
+    /// Number of set bits in the map.
     pub map_count_: i32,
+    /// The \w character class.
     pub w_: ContainedInLattice,
 }
 
@@ -8614,13 +9132,13 @@ impl BoyerMoorePositionInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoyerMooreLookahead {
-    // This is the value obtained by EatsAtLeast.  If we do not have at least this
-    // many characters left in the sample string then the match is bound to fail.
-    // Therefore it is OK to read a character this far ahead of the current match
-    // point.
+    /// This is the value obtained by EatsAtLeast.  If we do not have at least this
+    /// many characters left in the sample string then the match is bound to fail.
+    /// Therefore it is OK to read a character this far ahead of the current match
+    /// point.
     pub length_: i32,
     pub compiler_: *mut Compiler,
-    // 0xff for Latin1, 0xffff for UTF-16.
+    /// 0xff for Latin1, 0xffff for UTF-16.
     pub max_char_: i32,
     pub bitmaps_: *mut ZoneList<*mut BoyerMoorePositionInfo>,
     pub caches_node_info_: bool,
@@ -8682,8 +9200,8 @@ impl BoyerMooreLookahead {
         }
     }
 
-    // Transient probes opt out so they don't clobber the shared bm_info_ (see
-    // Node::set_bm_info).
+    /// Transient probes opt out so they don't clobber the shared bm_info_ (see
+    /// Node::set_bm_info).
     #[inline]
     pub unsafe fn caches_node_info(this: *const Self) -> bool { (*this).caches_node_info_ }
 
@@ -8691,17 +9209,17 @@ impl BoyerMooreLookahead {
     pub unsafe fn set_caches_node_info(this: *mut Self, value: bool) { (*this).caches_node_info_ = value; }
 }
 
-// There are many ways to generate code for a node.  This class encapsulates
-// the current way we should be generating.  In other words it encapsulates
-// the current state of the code generator.  The effect of this is that we
-// generate code for paths that the matcher can take through the regular
-// expression.  A given node in the regexp can be code-generated several times
-// as it can be part of several traces.  For example for the regexp:
-// /foo(bar|ip)baz/ the code to match baz will be generated twice, once as part
-// of the foo-bar-baz trace and once as part of the foo-ip-baz trace.  The code
-// to match foo is generated only once (the traces have a common prefix).  The
-// code to store the capture is deferred and generated (twice) after the places
-// where baz has been matched.
+/// There are many ways to generate code for a node.  This class encapsulates
+/// the current way we should be generating.  In other words it encapsulates
+/// the current state of the code generator.  The effect of this is that we
+/// generate code for paths that the matcher can take through the regular
+/// expression.  A given node in the regexp can be code-generated several times
+/// as it can be part of several traces.  For example for the regexp:
+/// /foo(bar|ip)baz/ the code to match baz will be generated twice, once as part
+/// of the foo-bar-baz trace and once as part of the foo-ip-baz trace.  The code
+/// to match foo is generated only once (the traces have a common prefix).  The
+/// code to store the capture is deferred and generated (twice) after the places
+/// where baz has been matched.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Trace {
@@ -8717,8 +9235,8 @@ pub struct Trace {
     pub next_: *const Trace,
 }
 
-// A value for a property that is either known to be true, known to be false,
-// or not known.
+/// A value for a property that is either known to be true, known to be false,
+/// or not known.
 pub type Trace_TriBool = u32;
 impl Trace {
     pub const FALSE_VALUE: Trace_TriBool = 0;
@@ -8760,50 +9278,53 @@ impl Trace {
     }
 }
 
-// End the trace.  This involves flushing the deferred actions in the trace
-// and pushing a backtrack location onto the backtrack stack.  Once this is
-// done we can start a new trace or go to one that has already been
-// generated.
+/// End the trace.  This involves flushing the deferred actions in the trace
+/// and pushing a backtrack location onto the backtrack stack.  Once this is
+/// done we can start a new trace or go to one that has already been
+/// generated.
 pub type Trace_FlushMode = u32;
 impl Trace {
+    /// Normal flush of the deferred actions, generates code for backtracking.
     pub const kFlushFull: Trace_FlushMode = 0;
+    /// Matching has succeeded, so current position and backtrack stack will be
+    /// ignored and need not be written.
     pub const kFlushSuccess: Trace_FlushMode = 1;
 
-    // Some callers add/subtract 1 from cp_offset, assuming that the result is
-    // still valid. That's obviously not the case when our `cp_offset` is only
-    // checked against kMinCPOffset/kMaxCPOffset, so we need to apply the some
-    // slack.
-    // TODO(jgruber): It would be better if all callers checked against limits
-    // themselves when doing so; but unfortunately not all callers have
-    // abort-compilation mechanisms.
+    /// Some callers add/subtract 1 from cp_offset, assuming that the result is
+    /// still valid. That's obviously not the case when our `cp_offset` is only
+    /// checked against kMinCPOffset/kMaxCPOffset, so we need to apply the some
+    /// slack.
+    /// TODO(jgruber): It would be better if all callers checked against limits
+    /// themselves when doing so; but unfortunately not all callers have
+    /// abort-compilation mechanisms.
     pub const kCPOffsetSlack: i32 = 1;
 
     #[inline]
     pub unsafe fn cp_offset(this: *const Self) -> i32 { (*this).cp_offset_ }
 
-    // Does any trace in the chain have an action?
+    /// Does any trace in the chain have an action?
     #[inline]
     pub unsafe fn has_any_actions(this: *const Self) -> bool {
         BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>((*this).flags_)
     }
 
-    // Does this particular trace object have an action?
+    /// Does this particular trace object have an action?
     #[inline]
     pub unsafe fn has_action(this: *const Self) -> bool { !(*this).action_.is_null() }
 
     #[inline]
     pub unsafe fn action(this: *const Self) -> *mut ActionNode { (*this).action_ }
 
-    // A trivial trace is one that has no deferred actions or other state that
-    // affects the assumptions used when generating code.  There is no recorded
-    // backtrack location in a trivial trace, so with a trivial trace we will
-    // generate code that, on a failure to match, gets the backtrack location
-    // from the backtrack stack rather than using a direct jump instruction.  We
-    // always start code generation with a trivial trace and non-trivial traces
-    // are created as we emit code for nodes or add to the list of deferred
-    // actions in the trace.  The location of the code generated for a node using
-    // a trivial trace is recorded in a label in the node so that gotos can be
-    // generated to that code.
+    /// A trivial trace is one that has no deferred actions or other state that
+    /// affects the assumptions used when generating code.  There is no recorded
+    /// backtrack location in a trivial trace, so with a trivial trace we will
+    /// generate code that, on a failure to match, gets the backtrack location
+    /// from the backtrack stack rather than using a direct jump instruction.  We
+    /// always start code generation with a trivial trace and non-trivial traces
+    /// are created as we emit code for nodes or add to the list of deferred
+    /// actions in the trace.  The location of the code generated for a node using
+    /// a trivial trace is recorded in a label in the node so that gotos can be
+    /// generated to that code.
     #[inline]
     pub unsafe fn is_trivial(this: *const Self) -> bool {
         (*this).backtrack_.is_null()
@@ -8834,18 +9355,18 @@ impl Trace {
     #[inline]
     pub unsafe fn backtrack(this: *const Self) -> *mut Label { (*this).backtrack_ }
 
-    // What the loop-exit backtrack target tolerates when a drain-omitted loop
-    // unwinds to it with the input position parked at the loop's greedy extent
-    // (see ParkedGrant for the levels, and the terminology block in
-    // regexp-nodes.h for "loop-exit backtrack").  The parked position can be
-    // anywhere in [trace position, subject end] -- including the end itself, so
-    // the search-retry re-entry reloads with a bounds check.
-    //
-    // The grant is issued only at emission sites where the target's behavior is
-    // known by construction, and is revoked automatically whenever the backtrack
-    // target changes (see set_backtrack).  Crossing a choice into an alternative
-    // additionally requires that no sibling can match at a skipped position
-    // (see ChoiceNode::EmitChoices).
+    /// What the loop-exit backtrack target tolerates when a drain-omitted loop
+    /// unwinds to it with the input position parked at the loop's greedy extent
+    /// (see ParkedGrant for the levels, and the terminology block in
+    /// regexp-nodes.h for "loop-exit backtrack").  The parked position can be
+    /// anywhere in [trace position, subject end] -- including the end itself, so
+    /// the search-retry re-entry reloads with a bounds check.
+    ///
+    /// The grant is issued only at emission sites where the target's behavior is
+    /// known by construction, and is revoked automatically whenever the backtrack
+    /// target changes (see set_backtrack).  Crossing a choice into an alternative
+    /// additionally requires that no sibling can match at a skipped position
+    /// (see ChoiceNode::EmitChoices).
     #[inline]
     pub unsafe fn parked_grant(this: *const Self) -> ParkedGrant {
         BitField_ParkedGrant_3_2::base_decode_u32_b9b77::<
@@ -8871,8 +9392,8 @@ impl Trace {
         &raw mut (*this).quick_check_performed_
     }
 
-    // Clears any inherited parked-position grant; see parked_grant() for when
-    // an alternative must do this.
+    /// Clears any inherited parked-position grant; see parked_grant() for when
+    /// an alternative must do this.
     #[inline]
     pub unsafe fn reset_parked_grant(this: *mut Self) {
         (*this).flags_ = BitField_ParkedGrant_3_2::base_update_u32_T_a3d73::<
@@ -8960,15 +9481,18 @@ impl Trace {
     pub const kNoStore: i32 = kMinInt;
 }
 
-// For a given register, records the actions recorded in the trace.
-// See ScanDeferredActions.
+/// For a given register, records the actions recorded in the trace.
+/// See ScanDeferredActions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Trace_RegisterFlushInfo {
     pub undo_action: Trace_DeferredActionUndoType,
     pub value: i32,
+    /// Set register to value.
     pub absolute: bool,
+    /// Clear register (set to zero):
     pub clear: bool,
+    /// Store current position plus value to register.
     pub store_position: i32,
 }
 
@@ -8979,14 +9503,14 @@ impl Trace_RegisterFlushInfo {
     }
 }
 
-// Used for fixed length greedy loops (counted loops like .*) and for
-// omnivorous non-greedy loops (the initial loop ahead of a non-anchored
-// regexp).
+/// Used for fixed length greedy loops (counted loops like .*) and for
+/// omnivorous non-greedy loops (the initial loop ahead of a non-anchored
+/// regexp).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialLoopState {
-    // Step backwards (fixed length greed loop) or forwards (non-greedy
-    // omnivourous loop.
+    /// Step backwards (fixed length greed loop) or forwards (non-greedy
+    /// omnivourous loop.
     pub step_label_: NonAssertingLabel,
     pub loop_top_label_: NonAssertingLabel,
     pub loop_choice_node_: *mut ChoiceNode,
@@ -9040,7 +9564,7 @@ impl FrequencyCollator {
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
             &raw mut (*this).frequencies_ as *mut FrequencyCollator_CharacterFrequency,
-            128usize,
+            rt::len(&raw const (*this).frequencies_),
             |e_1| *e_1 = FrequencyCollator_CharacterFrequency::new(),
         );
         (*this).total_samples_ = 0;
@@ -9059,11 +9583,12 @@ impl FrequencyCollator {
         (*this).total_samples_ = (*this).total_samples_.wrapping_add(1);
     }
 
-    // Does not measure in percent, but rather per-128 (the table size from the
-    // regexp macro assembler).
+    /// Does not measure in percent, but rather per-128 (the table size from the
+    /// regexp macro assembler).
     #[inline]
     pub unsafe fn Frequency(this: *mut Self, in_character: i32) -> i32 {
         if (*this).total_samples_ < 1 {
+            // Division by zero.
             return 1;
         }
         let freq_in_per128: i32 = rt::div(
@@ -9116,7 +9641,7 @@ pub struct Compiler {
     pub to_node_overflow_check_ticks_: i32,
     pub optimize_: bool,
     pub read_backward_: bool,
-    // Set by PreprocessRegExp when it prepends the `.*?` search loop.
+    /// Set by PreprocessRegExp when it prepends the `.*?` search loop.
     pub has_search_prefix_: bool,
     pub current_expansion_factor_: i32,
     pub frequency_collator_: FrequencyCollator,
@@ -9136,8 +9661,8 @@ impl Compiler {
         v_1
     }
 
-    // Lookarounds to match lone surrogates for unicode character class matches
-    // are never nested. We can therefore reuse registers.
+    /// Lookarounds to match lone surrogates for unicode character class matches
+    /// are never nested. We can therefore reuse registers.
     #[inline]
     pub unsafe fn UnicodeLookaroundStackRegister(this: *mut Self) -> i32 {
         if (*this).unicode_lookaround_stack_register_ == Self::kNoRegister {
@@ -9265,11 +9790,11 @@ impl Compiler {
         (*this).current_expansion_factor_ = value;
     }
 
-    // The recursive nature of ToNode node generation means we may run into stack
-    // overflow issues. We introduce periodic checks to detect these, and the
-    // tick counter helps limit overhead of these checks.
-    // TODO(jgruber): This is super hacky and should be replaced by an abort
-    // mechanism or iterative node generation.
+    /// The recursive nature of ToNode node generation means we may run into stack
+    /// overflow issues. We introduce periodic checks to detect these, and the
+    /// tick counter helps limit overhead of these checks.
+    /// TODO(jgruber): This is super hacky and should be replaced by an abort
+    /// mechanism or iterative node generation.
     #[inline]
     pub unsafe fn ToNodeMaybeCheckForStackOverflow(this: *mut Self) {
         let v_1 = (*this).to_node_overflow_check_ticks_;
@@ -9288,7 +9813,7 @@ impl Compiler {
     pub const kNoRegister: i32 = -1;
 }
 
-// Categorizes character ranges into BMP, non-BMP, lead, and trail surrogates.
+/// Categorizes character ranges into BMP, non-BMP, lead, and trail surrogates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeRangeSplitter {

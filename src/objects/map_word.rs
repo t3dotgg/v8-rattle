@@ -13,14 +13,26 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 
 impl MapWord {
+    // Normal state: the map word contains a map pointer.
+
+    // Include the non-inl header before the rest of the headers.
+
+    /// Create a map word from a map pointer.
     #[inline]
     pub unsafe fn FromMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> Self { Self::new(map.base.base.ptr()) }
 
+    /// View this map word as a map pointer.
     #[inline]
     pub unsafe fn ToMap(self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         internal_UncheckedCast_Tagged_Object_244_56155::<Map>(Tagged_Object::new_usize(self.value_))
     }
 
+    // Scavenge collection: the map word of live objects in the from space
+    // contains a forwarding address (a heap object pointer in the to space).
+
+    /// True if this map word is a forwarding address for a scavenge
+    /// collection.  Only valid during a scavenge collection (specifically,
+    /// when all map words are heap object pointers, i.e. not during a full GC).
     #[inline]
     pub unsafe fn IsForwardingAddress(self) -> bool {
         // When external code space is enabled forwarding pointers are encoded as
@@ -29,6 +41,7 @@ impl MapWord {
         (self.value_ as u32 as isize & kSmiTagMask) == kSmiTag as isize
     }
 
+    /// Create a map word from a forwarding address.
     #[inline]
     pub unsafe fn FromForwardingAddress(map_word_host: Tagged_HeapObject, object: Tagged_HeapObject) -> Self {
         // When external code space is enabled forwarding pointers are encoded as
@@ -39,6 +52,7 @@ impl MapWord {
         map_word
     }
 
+    /// View this map word as a forwarding address.
     #[inline]
     pub unsafe fn ToForwardingAddress(self, map_word_host: Tagged_HeapObject) -> Tagged_HeapObject {
         // When the sandbox or the external code space is enabled, forwarding
@@ -51,20 +65,20 @@ impl MapWord {
     }
 }
 
-// Heap objects typically have a map pointer in their first word.  However,
-// during GC other data (e.g. mark bits, forwarding addresses) is sometimes
-// encoded in the first word.  The class MapWord is an abstraction of the
-// value in a heap object's first word.
-//
-// When external code space is enabled forwarding pointers are encoded as
-// Smi values representing a diff from the source or map word host object
-// address in kObjectAlignment chunks. Such a representation has the following
-// properties:
-// a) it can hold both positive an negative diffs for full pointer compression
-//    cage size (HeapObject address has only valuable 30 bits while Smis have
-//    31 bits),
-// b) it's independent of the pointer compression base and pointer compression
-//    scheme.
+/// Heap objects typically have a map pointer in their first word.  However,
+/// during GC other data (e.g. mark bits, forwarding addresses) is sometimes
+/// encoded in the first word.  The class MapWord is an abstraction of the
+/// value in a heap object's first word.
+///
+/// When external code space is enabled forwarding pointers are encoded as
+/// Smi values representing a diff from the source or map word host object
+/// address in kObjectAlignment chunks. Such a representation has the following
+/// properties:
+/// a) it can hold both positive an negative diffs for full pointer compression
+///    cage size (HeapObject address has only valuable 30 bits while Smis have
+///    31 bits),
+/// b) it's independent of the pointer compression base and pointer compression
+///    scheme.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapWord {
@@ -75,9 +89,9 @@ impl MapWord {
     #[inline]
     pub unsafe fn ptr(self) -> usize { self.value_ }
 
-    // When pointer compression is enabled, MapWord is uniquely identified by
-    // the lower 32 bits. On the other hand full-value comparison is not correct
-    // because map word in a forwarding state might have corrupted upper part.
+    /// When pointer compression is enabled, MapWord is uniquely identified by
+    /// the lower 32 bits. On the other hand full-value comparison is not correct
+    /// because map word in a forwarding state might have corrupted upper part.
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool { self.ptr() as u32 == other.ptr() as u32 }
 

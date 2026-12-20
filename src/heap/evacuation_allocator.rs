@@ -23,6 +23,8 @@ use crate::src::heap::paged_spaces::{CompactionSpaceCollection, PagedSpaceBase};
 use crate::src::objects::tagged::Tagged_HeapObject;
 
 impl EvacuationAllocator {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn Allocate(
         this: *mut Self,
@@ -30,6 +32,8 @@ impl EvacuationAllocator {
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
         alignment: AllocationAlignment,
     ) -> AllocationResult {
+        // TODO(425150995): We should have uint versions for allocation to avoid
+        // introducing OOBs via sign-extended ints along the way.
         object_size = object_size;
         match space {
             NEW_SPACE => MainAllocator::AllocateRaw(
@@ -146,6 +150,7 @@ impl EvacuationAllocator {
                 Self::FreeLastInMainAllocator(this, Self::shared_space_allocator(this), object, unsafe_object_size);
             }
             _ => {
+                // Only new and old space supported.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
         }
@@ -169,6 +174,8 @@ impl EvacuationAllocator {
         }
     }
 
+    /// Needs to be called from the main thread to finalize this
+    /// EvacuationAllocator.
     pub unsafe fn Finalize(this: *mut Self) {
         if !(*this).new_space_.is_null() {
             MainAllocator::FreeLinearAllocationArea(Self::new_space_allocator(this));
@@ -205,8 +212,8 @@ impl EvacuationAllocator {
     }
 }
 
-// Allocator encapsulating thread-local allocation durning collection. Assumes
-// that all other allocations also go through EvacuationAllocator.
+/// Allocator encapsulating thread-local allocation durning collection. Assumes
+/// that all other allocations also go through EvacuationAllocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EvacuationAllocator {

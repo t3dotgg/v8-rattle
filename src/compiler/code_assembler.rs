@@ -170,6 +170,9 @@ use crate::src::base::macros::implicit_cast;
 use crate::src::builtins::copies::src::codegen::tnode::internal_value_3bd4d;
 
 impl CodeAssemblerState {
+    /// Create with CallStub linkage.
+    /// |result_size| specifies the number of results returned by the stub.
+    /// TODO(rmcilroy): move result_size to the CallInterfaceDescriptor.
     pub unsafe fn ctor_CallInterfaceDescriptor_ref(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -226,12 +229,15 @@ impl CodeAssemblerState {
         (*this).call_epilogue_ = __Cr_function_fn_d0930::new();
         (*this).exception_handler_labels_ = vector_a344::new();
         (*this).next_variable_id_ = 0;
-        let a_2 = RawMachineAssembler::graph((*this).raw_assembler_.op_arrow());
-        let a_3 = RawMachineAssembler::common((*this).raw_assembler_.op_arrow());
-        let a_4 = Zone::New_JSOperatorBuilder(zone, zone);
-        let a_5 = RawMachineAssembler::simplified((*this).raw_assembler_.op_arrow());
-        let a_6 = RawMachineAssembler::machine((*this).raw_assembler_.op_arrow());
-        (*this).jsgraph_ = Zone::New_JSGraph(zone, isolate, a_2, a_3, a_4, a_5, a_6);
+        (*this).jsgraph_ = Zone::New_JSGraph(
+            zone,
+            isolate,
+            RawMachineAssembler::graph((*this).raw_assembler_.op_arrow()),
+            RawMachineAssembler::common((*this).raw_assembler_.op_arrow()),
+            Zone::New_JSOperatorBuilder(zone, zone),
+            RawMachineAssembler::simplified((*this).raw_assembler_.op_arrow()),
+            RawMachineAssembler::machine((*this).raw_assembler_.op_arrow()),
+        );
         (*this).macro_call_stack_ = vector_pair_const_i8_ptr_i32::new();
     }
 
@@ -324,6 +330,7 @@ impl CodeAssembler {
         call_prologue: *const __Cr_function_fn_d0930,
         call_epilogue: *const __Cr_function_fn_d0930,
     ) {
+        // The callback can be registered only once.
         __Cr_function_fn_d0930::__Cr_op_assign_function_fn_ref_4f41a(
             &raw mut (*(*this).state_).call_prologue_,
             call_prologue,
@@ -345,6 +352,7 @@ impl CodeAssembler {
         );
     }
 
+    /// Calls respective callback registered in the state.
     pub unsafe fn CallPrologue(this: *mut Self) {
         if __Cr_function_fn_d0930::to_bool(&raw const (*(*this).state_).call_prologue_) {
             __Cr_function_fn_d0930::call(&raw const (*(*this).state_).call_prologue_);
@@ -364,6 +372,7 @@ impl CodeAssembler {
 
 impl CodeAssembler_BuiltinCompilationScheduler {
     pub unsafe fn dtor(this: *mut Self) {
+        // Did you forget to call AwaitAndFinalizeCurrentBatch()?
         let _cmp = CmpEQImpl_i32_usize(0, (*this).current_batch_zone_size_);
         rt::check!(_cmp, V8_Fatal, c"0 == current_batch_zone_size_");
         rt::check!(
@@ -379,6 +388,7 @@ impl CodeAssembler_BuiltinCompilationScheduler {
     pub unsafe fn CompileCode(this: *mut Self, isolate: *mut Isolate, mut job: unique_ptr_TurbofanCompilationJob) {
         let _job = rt::guard(&raw mut job);
         let kInputZoneBatchSize: usize = 1536 * MB as usize;
+        // This must be called from the main thread.
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             CompilationJob::SUCCEEDED,
             OptimizedCompilationJob::PrepareJob(job.op_arrow() as *mut OptimizedCompilationJob, isolate),
@@ -533,6 +543,7 @@ impl CodeAssembler {
         MachineOperatorBuilder::Word64Ctz(RawMachineAssembler::machine(Self::raw_assembler(this))).IsSupported()
     }
 
+    /// Constants.
     pub unsafe fn UniqueInt32Constant(this: *mut Self, value: i32) -> TNode<Int32T> {
         Self::UncheckedCast_Node_ptr::<Int32T>(
             this,
@@ -616,6 +627,8 @@ impl CodeAssembler {
     }
 
     pub unsafe fn CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this: *mut Self, object: Handle<HeapObject>) {
+        // This must be called on the main thread so that the builtins constant
+        // indices are reproducible from run to run of mksnapshot.
         let mut dummy_root: RootIndex = 0;
         let mut dummy_builtin: Builtin = 0;
         if Isolate::IsGeneratingEmbeddedBuiltins(Self::isolate(this))
@@ -634,7 +647,7 @@ impl CodeAssembler {
         }
     }
 
-    // This emits an untyped heap constant that is never a hole.
+    /// This emits an untyped heap constant that is never a hole.
     pub unsafe fn UntypedHeapConstantNoHole(this: *mut Self, object: Handle<HeapObject>) -> TNode<HeapObject> {
         // jsgraph()->HeapConstantNoHole does a CHECK that it is in fact a hole
         // value.
@@ -642,14 +655,14 @@ impl CodeAssembler {
         Self::UncheckedCast_Node_ptr::<HeapObject>(this, JSGraph::HeapConstantNoHole(Self::jsgraph(this), object))
     }
 
-    // This is used to emit untyped heap constants that can be a hole value.
-    // Only use this if you really need to and cannot use *NoHole or *Hole.
+    /// This is used to emit untyped heap constants that can be a hole value.
+    /// Only use this if you really need to and cannot use *NoHole or *Hole.
     pub unsafe fn UntypedHeapConstantMaybeHole(this: *mut Self, object: Handle<HeapObject>) -> TNode<HeapObject> {
         Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, object);
         Self::UncheckedCast_Node_ptr::<HeapObject>(this, JSGraph::HeapConstantMaybeHole(Self::jsgraph(this), object))
     }
 
-    // This is used to emit an untyped heap constant that can only be Hole values.
+    /// This is used to emit an untyped heap constant that can only be Hole values.
     pub unsafe fn UntypedHeapConstantHole(this: *mut Self, object: Handle<HeapObject>) -> TNode<HeapObject> {
         Self::CanonicalizeEmbeddedBuiltinsConstantIfNeeded(this, object);
         Self::UncheckedCast_Node_ptr::<HeapObject>(this, JSGraph::HeapConstantHole(Self::jsgraph(this), object))
@@ -766,6 +779,7 @@ impl CodeAssembler {
         let m = IntMatcher::<isize, 28>::compiler_new_Node_ptr_407c1(node.to_Node_ptr());
         if ValueMatcher::<isize, 28>::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
             let value = *ValueMatcher::<isize, 28>::compiler_ResolvedValue_const_3004d(&raw const m.base);
+            // Make sure that the value is actually a smi
             let _cmp = CmpEQImpl_i32_isize(0, value & ((1 << kSmiShiftSize) - 1));
             rt::check!(_cmp, V8_Fatal, c"0 == value & ((static_cast<intptr_t>(1) << kSmiShiftSize) - 1)");
             *out_value = Tagged_Smi::new_usize(value as usize);
@@ -854,6 +868,18 @@ impl CodeAssembler {
 
     pub unsafe fn IsAtStart(this: *const Self) -> bool { RawMachineAssembler::IsAtStart(Self::raw_assembler(this)) }
 
+    /// Support for code with a "dynamic" parameter count.
+    ///
+    /// Code assembled by our code assembler always has a "static" parameter count
+    /// as defined by the call descriptor for the code. This parameter count is
+    /// known at compile time. However, some builtins also have a "dynamic"
+    /// parameter count because they can be installed on different function
+    /// objects with different parameter counts. In that case, the actual
+    /// parameter count is only known at runtime. Examples of such builtins
+    /// include the CompileLazy builtin and the InterpreterEntryTrampoline, or the
+    /// generic JSToWasm wrappers. These builtins then may have to obtain the
+    /// "dynamic" parameter count, for example to correctly remove all function
+    /// arguments (including padding arguments) from the stack.
     pub unsafe fn HasDynamicJSParameterCount(this: *mut Self) -> bool {
         !RawMachineAssembler::dynamic_js_parameter_count(Self::raw_assembler(this)).is_null()
     }
@@ -866,6 +892,10 @@ impl CodeAssembler {
     }
 
     pub unsafe fn SetDynamicJSParameterCount(this: *mut Self, parameter_count: TNode<Uint16T>) {
+        // For code to support a dynamic parameter count, its static parameter count
+        // must currently be zero (kDontAdaptArgumentsSentinel), i.e. varargs.
+        // Otherwise we'd also need to ensure that the dynamic parameter count is not
+        // smaller than the static one.
         RawMachineAssembler::set_dynamic_js_parameter_count(Self::raw_assembler(this), parameter_count.to_Node_ptr());
     }
 
@@ -1012,6 +1042,8 @@ impl CodeAssembler {
         RawMachineAssembler::StaticAssert(Self::raw_assembler(this), value.to_Node_ptr(), source);
     }
 
+    /// The following methods refer to source positions in CSA or Torque code
+    /// compiled during mksnapshot, not JS compiled at runtime.
     pub unsafe fn SetSourcePosition(this: *mut Self, file: *const i8, line: i32) {
         RawMachineAssembler::SetCurrentExternalSourcePosition(
             Self::raw_assembler(this),
@@ -1034,6 +1066,7 @@ impl CodeAssembler {
 
     pub unsafe fn Bind(this: *mut Self, label: *mut CodeAssemblerLabel) { CodeAssemblerLabel::Bind(label); }
 
+    /// Access to the frame pointer.
     pub unsafe fn LoadFramePointer(this: *mut Self) -> TNode<RawPtrT> {
         Self::UncheckedCast_Node_ptr::<RawPtrT>(this, RawMachineAssembler::LoadFramePointer(Self::raw_assembler(this)))
     }
@@ -1045,6 +1078,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Access to the stack pointer.
     pub unsafe fn LoadStackPointer(this: *mut Self) -> TNode<RawPtrT> {
         Self::UncheckedCast_Node_ptr::<RawPtrT>(this, RawMachineAssembler::LoadStackPointer(Self::raw_assembler(this)))
     }
@@ -1791,6 +1825,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Pairwise operations for 32bit.
     pub unsafe fn Int32PairAdd(
         this: *mut Self,
         lhs_lo_word: TNode<Word32T>,
@@ -1991,6 +2026,7 @@ impl CodeAssembler {
         )
     }
 
+    /// No-op on 32-bit, otherwise zero extend.
     pub unsafe fn ChangeUint32ToWord(this: *mut Self, value: TNode<Word32T>) -> TNode<UintPtrT> {
         if MachineOperatorBuilder::Is64(RawMachineAssembler::machine(Self::raw_assembler(this))) {
             return Self::UncheckedCast_Node_ptr::<UintPtrT>(
@@ -2001,6 +2037,7 @@ impl CodeAssembler {
         Self::ReinterpretCast::<UintPtrT>(this, value.to_Node_ptr())
     }
 
+    /// No-op on 32-bit, otherwise sign extend.
     pub unsafe fn ChangeInt32ToIntPtr(this: *mut Self, value: TNode<Word32T>) -> TNode<IntPtrT> {
         if MachineOperatorBuilder::Is64(RawMachineAssembler::machine(Self::raw_assembler(this))) {
             return Self::UncheckedCast_Node_ptr::<IntPtrT>(
@@ -2011,6 +2048,8 @@ impl CodeAssembler {
         Self::ReinterpretCast::<IntPtrT>(this, value.to_Node_ptr())
     }
 
+    /// Changes a double to an inptr_t for pointer arithmetic outside of Smi range.
+    /// Assumes that the double can be exactly represented as an int.
     pub unsafe fn ChangeFloat64ToIntPtr(this: *mut Self, value: TNode<Float64T>) -> TNode<IntPtrT> {
         if MachineOperatorBuilder::Is64(RawMachineAssembler::machine(Self::raw_assembler(this))) {
             return Self::UncheckedCast_Node_ptr::<IntPtrT>(
@@ -2037,6 +2076,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Same in the opposite direction.
     pub unsafe fn ChangeUintPtrToFloat64(this: *mut Self, value: TNode<UintPtrT>) -> TNode<Float64T> {
         if MachineOperatorBuilder::Is64(RawMachineAssembler::machine(Self::raw_assembler(this))) {
             return Self::ChangeUint64ToFloat64(this, Self::ReinterpretCast::<Uint64T>(this, value.to_Node_ptr()));
@@ -2056,6 +2096,9 @@ impl CodeAssembler {
         )
     }
 
+    /// Changes an intptr_t to a double, e.g. for storing an element index
+    /// outside Smi range in a HeapNumber. Lossless on 32-bit,
+    /// rounds on 64-bit (which doesn't affect valid element indices).
     pub unsafe fn RoundIntPtrToFloat64(this: *mut Self, value: *mut Node) -> TNode<Float64T> {
         if MachineOperatorBuilder::Is64(RawMachineAssembler::machine(Self::raw_assembler(this))) {
             return Self::UncheckedCast_Node_ptr::<Float64T>(
@@ -2069,6 +2112,10 @@ impl CodeAssembler {
         )
     }
 
+    /// Truncates a float to a 32-bit integer. If the float is outside of 32-bit
+    /// range, make sure that overflow detection is easy. In particular, return
+    /// int_min instead of int_max on arm platforms by using parameter
+    /// kSetOverflowToMin.
     pub unsafe fn TruncateFloat32ToInt32(this: *mut Self, value: TNode<Float32T>) -> TNode<Int32T> {
         Self::UncheckedCast_Node_ptr::<Int32T>(
             this,
@@ -2591,6 +2638,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Load raw memory location.
     pub unsafe fn Load(this: *mut Self, type_: MachineType, base: *mut Node) -> *mut Node {
         RawMachineAssembler::Load(Self::raw_assembler(this), type_, base)
     }
@@ -2617,6 +2665,8 @@ impl CodeAssembler {
         RawMachineAssembler::LoadImmutable_Node_ptr(Self::raw_assembler(this), type_, base, offset)
     }
 
+    /// Load uncompressed tagged value from (most likely off JS heap) memory
+    /// location.
     pub unsafe fn LoadFullTagged(this: *mut Self, base: *mut Node) -> TNode<Object> {
         Self::BitcastWordToTagged(this, TNode::<WordT>::new_T::<RawPtrT>(Self::Load_RawPtrT(this, base)))
     }
@@ -2626,6 +2676,8 @@ impl CodeAssembler {
         base: *mut Node,
         offset: TNode<IntPtrT>,
     ) -> TNode<Object> {
+        // Please use LoadFromObject(MachineType::MapInHeader(), object,
+        // IntPtrConstant(-kHeapObjectTag)) instead.
         Self::BitcastWordToTagged(
             this,
             TNode::<WordT>::new_T::<RawPtrT>(Self::Load_RawPtrT_TNode_WordT(
@@ -2827,8 +2879,8 @@ impl CodeAssembler {
         TNode::<T>::UncheckedCast(value.to_Node_ptr())
     }
 
-    // ReinterpretCast<T>(v) has the power to cast even when the type of v is
-    // unrelated to T. Use with care.
+    /// ReinterpretCast<T>(v) has the power to cast even when the type of v is
+    /// unrelated to T. Use with care.
     #[inline]
     pub unsafe fn ReinterpretCast<T: Copy>(this: *mut Self, value: *mut Node) -> TNode<T> {
         TNode::<T>::UncheckedCast(value)
@@ -2843,8 +2895,8 @@ impl CodeAssembler {
         CodeAssembler_CheckedNode::<T, true, false>::new(value.to_Node_ptr(), this, location)
     }
 
-    // Since TrustedCasts are inherently unsafe the "legitimation" shall document
-    // the reasoning behind its safe use.
+    /// Since TrustedCasts are inherently unsafe the "legitimation" shall document
+    /// the reasoning behind its safe use.
     #[inline]
     pub unsafe fn compiler_TrustedCast_T_i8_ptr_i8_ptr_600_d39c9<U: Copy>(
         this: *mut Self,
@@ -2959,16 +3011,16 @@ impl CodeAssembler {
         )
     }
 
-    // Projections
+    /// Projections
     #[inline]
-    pub unsafe fn Projection<T1: Copy, T2: Copy, T: Copy, const index: i32>(
+    pub unsafe fn Projection<T1: Copy, T2: Copy, T: Copy, const INDEX: i32>(
         this: *mut Self,
         value: TNode<PairT<T1, T2>>,
     ) -> TNode<T> {
-        Self::UncheckedCast_Node_ptr::<T>(this, Self::Projection_i32(this, index, value.to_Node_ptr()))
+        Self::UncheckedCast_Node_ptr::<T>(this, Self::Projection_i32(this, INDEX, value.to_Node_ptr()))
     }
 
-    // Calls
+    /// Calls
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn CallRuntime_FunctionId_TNode_Object_T_T_1410<T: Copy, U: Copy, T_2: Copy>(
@@ -3704,10 +3756,10 @@ impl CodeAssembler {
         );
     }
 
-    //
-    // If context passed to CallBuiltin is nullptr, it won't be passed to the
-    // builtin.
-    //
+    ///
+    /// If context passed to CallBuiltin is nullptr, it won't be passed to the
+    /// builtin.
+    ///
     #[inline]
     pub unsafe fn CallBuiltin_Builtin_TNode_Object_T_T_1449<T: Copy, U: Copy, T_2: Copy>(
         this: *mut Self,
@@ -3916,6 +3968,9 @@ impl CodeAssembler {
         args_4: TNode<U>,
         args_5: TNode<V>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_d6357::<T, U, V>(
@@ -3940,6 +3995,9 @@ impl CodeAssembler {
         args_6: TNode<W>,
         args_7: TNode<X>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_4754f::<T, U, V, W, X>(
@@ -3963,6 +4021,9 @@ impl CodeAssembler {
         args: TNode<T>,
         args_4: TNode<U>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_a76bb::<T, U>(
@@ -3982,6 +4043,9 @@ impl CodeAssembler {
         context: TNode<Object>,
         args: TNode<T>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_088b5::<T>(
@@ -4003,6 +4067,9 @@ impl CodeAssembler {
         args_5: TNode<V>,
         args_6: TNode<W>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_5b46d::<T, U, V, W>(
@@ -4035,6 +4102,9 @@ impl CodeAssembler {
         args_7: TNode<W>,
         args_8: TNode<X>,
     ) {
+        // Tail calling from a wasm builtin to a non-wasm builtin is not supported
+        // because of stack switching. Use a call instead so that we switch to the
+        // central stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_aa325::<T, U, V, W, X>(
@@ -4050,6 +4120,10 @@ impl CodeAssembler {
             args_8,
         );
     }
+
+    //
+    // If context passed to CallStub is nullptr, it won't be passed to the stub.
+    //
 
     #[inline]
     pub unsafe fn compiler_CallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_b16c1<
@@ -4484,8 +4558,8 @@ impl CodeAssembler {
         );
     }
 
-    // LINT.IfChange
-    // Call the given JavaScript callable through one of the JS Call builtins.
+    /// LINT.IfChange
+    /// Call the given JavaScript callable through one of the JS Call builtins.
     #[inline]
     pub unsafe fn compiler_CallJS_Builtin_TNode_Context_TNode_Object_TNode_JSAny__23e93<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -4497,6 +4571,8 @@ impl CodeAssembler {
         args_6: TNode<U>,
         args_7: TNode<V>,
     ) -> TNode<JSAny> {
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(3);
         let arity = Self::Int32Constant(this, argc);
@@ -4532,6 +4608,8 @@ impl CodeAssembler {
         args: TNode<T>,
         args_6: TNode<T>,
     ) -> TNode<JSAny> {
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(2);
         let arity = Self::Int32Constant(this, argc);
@@ -4566,6 +4644,8 @@ impl CodeAssembler {
         receiver: TNode<JSAny>,
         args: TNode<T>,
     ) -> TNode<JSAny> {
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(1);
         let arity = Self::Int32Constant(this, argc);
@@ -4603,6 +4683,8 @@ impl CodeAssembler {
         args_7: TNode<T>,
         args_8: TNode<T>,
     ) -> TNode<JSAny> {
+        // Unimplemented. Add code for switching to the central stack here if
+        // needed. See {CallBuiltin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(4);
         let arity = Self::Int32Constant(this, argc);
@@ -4633,7 +4715,7 @@ impl CodeAssembler {
         ))
     }
 
-    // Call to a C function.
+    /// Call to a C function.
     #[inline]
     pub unsafe fn CallCFunction_Node_ptr_optional_MachineType_T_T_T_T_1647<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
@@ -4795,7 +4877,7 @@ impl CodeAssembler {
         )
     }
 
-    // Call to a C function, while saving/restoring caller registers.
+    /// Call to a C function, while saving/restoring caller registers.
     #[inline]
     pub unsafe fn CallCFunctionWithCallerSavedRegisters_T<T: Copy, U: Copy, V: Copy>(
         this: *mut Self,
@@ -5030,6 +5112,10 @@ impl CodeAssembler {
         TNode::<Union_Smi_Object_aab6>::new_T::<Object>(Self::LoadRoot(this, root_index))
     }
 
+    /// Load a value from the root array.
+    /// If map packing is enabled, LoadRoot for a root map returns the unpacked map
+    /// word (i.e., the map). Use LoadRootMapWord to obtain the packed map word
+    /// instead.
     pub unsafe fn LoadRoot(this: *mut Self, root_index: RootIndex) -> TNode<Object> {
         if RootsTable::IsImmortalImmovable(root_index) {
             let root = Isolate::root_handle(Self::isolate(this), root_index);
@@ -5069,6 +5155,7 @@ impl CodeAssembler {
         RawMachineAssembler::UnalignedLoad(Self::raw_assembler(this), type_, base.to_Node_ptr(), offset.to_Node_ptr())
     }
 
+    /// Store value to raw memory location.
     pub unsafe fn Store(this: *mut Self, base: *mut Node, value: *mut Node) {
         RawMachineAssembler::Store(
             Self::raw_assembler(this),
@@ -5209,6 +5296,7 @@ impl CodeAssembler {
     }
 
     pub unsafe fn Store_Node_ptr(this: *mut Self, base: *mut Node, offset: *mut Node, value: *mut Node) {
+        // Please use OptimizedStoreMap(base, value) instead.
         RawMachineAssembler::Store_Node_ptr(
             Self::raw_assembler(this),
             machine_representation::kTagged,
@@ -5247,6 +5335,7 @@ impl CodeAssembler {
         offset: *mut Node,
         value: *mut Node,
     ) {
+        // Please use OptimizedStoreMap(base, value) instead.
         RawMachineAssembler::Store_Node_ptr(
             Self::raw_assembler(this),
             rep,
@@ -5301,9 +5390,12 @@ impl CodeAssembler {
         offset: *mut Node,
         value: *mut Node,
     ) {
+        // Please use OptimizedStoreMap(base, value) instead.
         RawMachineAssembler::Store_Node_ptr(Self::raw_assembler(this), rep, base, offset, value, kNoWriteBarrier);
     }
 
+    /// Stores uncompressed tagged value to (most likely off JS heap) memory
+    /// location without write barrier.
     pub unsafe fn StoreFullTaggedNoWriteBarrier(this: *mut Self, base: TNode<RawPtrT>, tagged_value: TNode<Object>) {
         Self::StoreNoWriteBarrier(
             this,
@@ -5319,6 +5411,7 @@ impl CodeAssembler {
         offset: TNode<IntPtrT>,
         tagged_value: TNode<Object>,
     ) {
+        // Please use OptimizedStoreMap(base, tagged_value) instead.
         Self::StoreNoWriteBarrier_Node_ptr(
             this,
             MachineType::PointerRepresentation(),
@@ -5345,6 +5438,8 @@ impl CodeAssembler {
         );
     }
 
+    /// {value_high} is used for 64-bit stores on 32-bit platforms, must be
+    /// nullptr in other cases.
     pub unsafe fn AtomicStore64(
         this: *mut Self,
         order: AtomicMemoryOrder,
@@ -5463,6 +5558,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Exchange value at raw memory location
     pub unsafe fn AtomicExchange(
         this: *mut Self,
         type_: MachineType,
@@ -5482,6 +5578,7 @@ impl CodeAssembler {
         )
     }
 
+    /// Compare and Exchange value at raw memory location
     pub unsafe fn AtomicCompareExchange(
         this: *mut Self,
         type_: MachineType,
@@ -5507,6 +5604,7 @@ impl CodeAssembler {
         RawMachineAssembler::MemoryBarrier(Self::raw_assembler(this), order);
     }
 
+    /// Store a value to the root array.
     pub unsafe fn StoreRoot(this: *mut Self, root_index: RootIndex, value: TNode<Object>) {
         let roots_table = Self::IsolateField(this, isolate_field_id::kRootsTable);
         let offset = RootsTable::offset_of(root_index);
@@ -5518,6 +5616,8 @@ impl CodeAssembler {
         );
     }
 
+    /// No-op that guarantees that the value is kept alive till this point even
+    /// if GC happens.
     pub unsafe fn Retain(this: *mut Self, value: TNode<Object>) {
         RawMachineAssembler::Retain(Self::raw_assembler(this), value.to_Node_ptr());
     }
@@ -5526,6 +5626,7 @@ impl CodeAssembler {
         RawMachineAssembler::Projection(Self::raw_assembler(this), index, value)
     }
 
+    /// Optimized memory operations that map to Turbofan simplified nodes.
     pub unsafe fn OptimizedAllocate(
         this: *mut Self,
         size: TNode<IntPtrT>,
@@ -5692,6 +5793,8 @@ impl CodeAssembler {
         old_sp
     }
 
+    /// Switch the SP back to the secondary stack after switching to the central
+    /// stack.
     pub unsafe fn SwitchFromTheCentralStack(this: *mut Self, old_sp: TNode<RawPtrT>) {
         let do_switch = Self::ExternalConstant(this, ExternalReference::wasm_switch_from_the_central_stack_for_js());
         rt::local!(skip, CodeAssemblerLabel);
@@ -5721,6 +5824,10 @@ impl CodeAssembler {
         Self::Bind(this, skip);
     }
 
+    /// If the current code is running on a secondary stack, move the stack pointer
+    /// to the central stack (but not the frame pointer) and adjust the stack
+    /// limit. Returns the old stack pointer, or nullptr if no switch was
+    /// performed.
     pub unsafe fn SwitchToTheCentralStackIfNeeded(this: *mut Self) -> TNode<RawPtrT> {
         rt::local!(old_sp, TypedCodeAssemblerVariable<RawPtrT>);
         TypedCodeAssemblerVariable::<RawPtrT>::ctor_T::<{ PhiMachineRepresentationOf_RawPtrT }>(
@@ -5734,7 +5841,7 @@ impl CodeAssembler {
         let _no_switch = rt::guard(no_switch);
         rt::local!(end, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(end, this, CodeAssemblerLabel::kNonDeferred);
-        let _end = rt::guard(end);
+        let _end = rt::guard(end); // -> return value of the call (kTaggedPointer)
         let is_on_central_stack_flag = Self::LoadUint8FromRootRegister(
             this,
             Self::IntPtrConstant(this, IsolateData::is_on_central_stack_flag_offset() as isize),
@@ -5793,7 +5900,7 @@ impl CodeAssembler {
         );
     }
 
-    // LINT.IfChange
+    /// LINT.IfChange
     pub unsafe fn CallStubN(
         this: *mut Self,
         call_mode: StubCallMode,
@@ -5820,6 +5927,8 @@ impl CodeAssembler {
         Self::CallEpilogue(this);
         return_value
     }
+
+    // LINT.ThenChange(/src/codegen/turboshaft-builtins-assembler-inl.h)
 
     pub unsafe fn TailCallStubImpl(
         this: *mut Self,
@@ -5873,7 +5982,7 @@ impl CodeAssembler {
         Self::CallStubN(this, call_mode, descriptor, NodeArray::<12>::size(inputs), NodeArray::<12>::data(inputs))
     }
 
-    // LINT.IfChange
+    /// LINT.IfChange
     pub unsafe fn CallJSStubImpl(
         this: *mut Self,
         descriptor: *const CallInterfaceDescriptor,
@@ -5906,6 +6015,7 @@ impl CodeAssembler {
         for arg in rt::values(args.begin(), args.end()) {
             NodeArray::<16>::Add(inputs, arg);
         }
+        // Context argument is implicit so isn't counted.
         if (*descriptor).HasContextParameter() {
             NodeArray::<16>::Add(inputs, context.to_Node_ptr());
         }
@@ -5917,6 +6027,8 @@ impl CodeAssembler {
             NodeArray::<16>::data(inputs),
         )
     }
+
+    // LINT.ThenChange(/src/codegen/turboshaft-builtins-assembler-inl.h)
 
     pub unsafe fn TailCallStubThenBytecodeDispatchImpl(
         this: *mut Self,
@@ -5972,16 +6084,23 @@ impl CodeAssembler {
             args_5.to_Node_ptr(),
             args_6.to_Node_ptr(),
         ];
-        let _cmp = CmpEQImpl_i32_usize((*descriptor).GetParameterCount().wrapping_add(1), size_of::<[i8; 5]>());
+        let _cmp = CmpEQImpl_i32_usize((*descriptor).GetParameterCount().wrapping_add(1), rt::len(&raw const nodes));
         rt::check!(_cmp, V8_Fatal, c"descriptor.GetParameterCount() + 1 == (sizeof(ArraySizeHelper(nodes)))");
         RawMachineAssembler::TailCallN(
             Self::raw_assembler(this),
             call_descriptor,
-            size_of::<[i8; 5]>() as i32,
+            rt::len(&raw const nodes) as i32,
             &raw mut nodes as *const *mut Node,
         );
     }
 
+    /// Tailcalls to the given code object with JSCall linkage. The JS arguments
+    /// (including receiver) are supposed to be already on the stack.
+    /// This is a building block for implementing trampoline stubs that are
+    /// installed instead of code objects with JSCall linkage.
+    /// Note that no arguments adaption is going on here - all the JavaScript
+    /// arguments are left on the stack unmodified. Therefore, this tail call can
+    /// only be used after arguments adaptation has been performed already.
     pub unsafe fn TailCallJSCode(
         this: *mut Self,
         code: TNode<Code>,
@@ -6008,18 +6127,19 @@ impl CodeAssembler {
             dispatch_handle.to_Node_ptr(),
             context.to_Node_ptr(),
         ];
+        // + 2 for code and context.
         let _cmp = CmpEQImpl_i32_usize(
             StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::internal_GetParameterCount_fff8b::<
                 { JSTrampolineDescriptor::kParameterCount },
             >()
             .wrapping_add(2),
-            size_of::<[i8; 6]>(),
+            rt::len(&raw const nodes),
         );
         rt::check!(_cmp, V8_Fatal, c"descriptor.GetParameterCount() + 2 == (sizeof(ArraySizeHelper(nodes)))");
         RawMachineAssembler::TailCallN(
             Self::raw_assembler(this),
             call_descriptor,
-            size_of::<[i8; 6]>() as i32,
+            rt::len(&raw const nodes) as i32,
             &raw mut nodes as *const *mut Node,
         );
     }
@@ -6313,9 +6433,10 @@ impl CodeAssembler {
         MachineOperatorBuilder::UnalignedStoreSupported(RawMachineAssembler::machine(Self::raw_assembler(this)), rep)
     }
 
-    // RawMachineAssembler delegate helpers:
+    /// RawMachineAssembler delegate helpers:
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { RawMachineAssembler::isolate(Self::raw_assembler(this)) }
 
+    /// Helpers which delegate to RawMachineAssembler.
     pub unsafe fn factory(this: *const Self) -> *mut Factory { Isolate::factory(Self::isolate(this)) }
 
     pub unsafe fn zone(this: *const Self) -> *mut Zone { RawMachineAssembler::zone(Self::raw_assembler(this)) }
@@ -6331,10 +6452,10 @@ impl CodeAssembler {
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*(*this).state_).jsgraph_ }
 }
 
-// The core implementation of Variable is stored through an indirection so
-// that it can outlive the often block-scoped Variable declarations. This is
-// needed to ensure that variable binding and merging through phis can
-// properly be verified.
+/// The core implementation of Variable is stored through an indirection so
+/// that it can outlive the often block-scoped Variable declarations. This is
+/// needed to ensure that variable binding and merging through phis can
+/// properly be verified.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerVariable_Impl {
@@ -6365,11 +6486,9 @@ impl CodeAssemblerVariable_ImplComparator {
 
 impl CodeAssemblerVariable {
     pub unsafe fn ctor(this: *mut Self, assembler: *mut CodeAssembler, rep: MachineRepresentation) {
-        let this_1 = CodeAssembler::zone(assembler);
-        let a_2 = CodeAssemblerState::NextVariableId(CodeAssembler::state(assembler));
         (*this).impl_ = Zone::internal_New_T_102_41a51::<CodeAssemblerVariable_Impl>(
-            this_1,
-            CodeAssemblerVariable_Impl::new(rep, a_2),
+            CodeAssembler::zone(assembler),
+            CodeAssemblerVariable_Impl::new(rep, CodeAssemblerState::NextVariableId(CodeAssembler::state(assembler))),
         );
         (*this).state_ = CodeAssembler::state(assembler);
         set_Impl_ptr_7e4c::insert_Impl_ptr_ref(&raw mut (*(*this).state_).variables_.base, &raw const (*this).impl_);
@@ -6490,6 +6609,9 @@ impl CodeAssemblerLabel {
                     }
                 }
             }
+            // If the following asserts, then you've jumped to a label without a bound
+            // variable along that path that expects to merge its value into a phi.
+            // This can also occur if a label is bound that is never jumped to.
             // If the label is already bound, we already know the set of variables to
             // merge and phi nodes have already been created.
             if (*this).bound_ {
@@ -6733,6 +6855,8 @@ impl ScopedExceptionHandler {
         }
     }
 
+    /// Use this constructor for compatability/ports of old CSA code only. New code
+    /// should use the CodeAssemblerExceptionHandlerLabel version.
     pub unsafe fn ctor_CodeAssemblerLabel_ptr(
         this: *mut Self,
         assembler: *mut CodeAssembler,
@@ -6806,26 +6930,26 @@ pub mod store_to_object_write_barrier {
     pub const kFull: i32 = 2;
 }
 
-// A "public" interface used by components outside of compiler directory to
-// create code objects with TurboFan's backend. This class is mostly a thin
-// shim around the RawMachineAssembler, and its primary job is to ensure that
-// the innards of the RawMachineAssembler and other compiler implementation
-// details don't leak outside of the compiler directory.
-//
-// V8 components that need to generate low-level code using this interface
-// should include this header--and this header only--from the compiler
-// directory (this is actually enforced). Since all interesting data
-// structures are forward declared, it's not possible for clients to peek
-// inside the compiler internals.
-//
-// In addition to providing isolation between TurboFan and code generation
-// clients, CodeAssembler also provides an abstraction for creating variables
-// and enhanced Label functionality to merge variable values along paths where
-// they have differing values, including loops.
-//
-// The CodeAssembler itself is stateless (and instances are expected to be
-// temporary-scoped and short-lived); all its state is encapsulated into
-// a CodeAssemblerState instance.
+/// A "public" interface used by components outside of compiler directory to
+/// create code objects with TurboFan's backend. This class is mostly a thin
+/// shim around the RawMachineAssembler, and its primary job is to ensure that
+/// the innards of the RawMachineAssembler and other compiler implementation
+/// details don't leak outside of the compiler directory.
+///
+/// V8 components that need to generate low-level code using this interface
+/// should include this header--and this header only--from the compiler
+/// directory (this is actually enforced). Since all interesting data
+/// structures are forward declared, it's not possible for clients to peek
+/// inside the compiler internals.
+///
+/// In addition to providing isolation between TurboFan and code generation
+/// clients, CodeAssembler also provides an abstraction for creating variables
+/// and enhanced Label functionality to merge variable values along paths where
+/// they have differing values, including loops.
+///
+/// The CodeAssembler itself is stateless (and instances are expected to be
+/// temporary-scoped and short-lived); all its state is encapsulated into
+/// a CodeAssemblerState instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssembler {
@@ -6842,42 +6966,42 @@ impl CodeAssembler {
     pub unsafe fn new(state: *mut CodeAssemblerState) -> Self { Self { state_: state } }
 }
 
-// A scheduler to ensure deterministic builtin compilation regardless of
-// v8_flags.concurrent_builtin_generation.
-//
-// Builtin jobs are compiled in three (3) stages: PrepareJob, ExecuteJob, and
-// FinalizeJob.
-//
-// PrepareJob and FinalizeJob may allocate on the heap and must run on the
-// main thread. ExecuteJob only allocates in the job's Zone and may run on a
-// helper thread. To ensure deterministic builds, there must be a total order
-// of all heap allocations across all spaces. In other words, there must be a
-// single total order of PrepareJob and FinalizeJob calls.
-//
-// This order is enforced by batching according to zone size. For each batch,
-//
-//   1. In ascending order of job->FinalizeOrder(), call PrepareJob for each
-//      job.
-//   2. Call ExecuteJob for each job in the batch in any order, possibly in
-//      parallel.
-//   3. In ascending order of job->FinalizeOrder(), call FinalizeJob for each
-//      job.
-//
-// Example use:
-//
-// BuiltinCompilationScheduler scheduler;
-// scheduler.CompileCode(job1);
-// scheduler.CompileCode(job2);
-// scheduler.AwaitAndFinalizeCurrentBatch();
+/// A scheduler to ensure deterministic builtin compilation regardless of
+/// v8_flags.concurrent_builtin_generation.
+///
+/// Builtin jobs are compiled in three (3) stages: PrepareJob, ExecuteJob, and
+/// FinalizeJob.
+///
+/// PrepareJob and FinalizeJob may allocate on the heap and must run on the
+/// main thread. ExecuteJob only allocates in the job's Zone and may run on a
+/// helper thread. To ensure deterministic builds, there must be a total order
+/// of all heap allocations across all spaces. In other words, there must be a
+/// single total order of PrepareJob and FinalizeJob calls.
+///
+/// This order is enforced by batching according to zone size. For each batch,
+///
+///   1. In ascending order of job->FinalizeOrder(), call PrepareJob for each
+///      job.
+///   2. Call ExecuteJob for each job in the batch in any order, possibly in
+///      parallel.
+///   3. In ascending order of job->FinalizeOrder(), call FinalizeJob for each
+///      job.
+///
+/// Example use:
+///
+/// BuiltinCompilationScheduler scheduler;
+/// scheduler.CompileCode(job1);
+/// scheduler.CompileCode(job2);
+/// scheduler.AwaitAndFinalizeCurrentBatch();
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssembler_BuiltinCompilationScheduler {
     pub builtins_installed_count_: i32,
-    // The sum of the size of Zones of all queued jobs.
+    /// The sum of the size of Zones of all queued jobs.
     pub current_batch_zone_size_: usize,
-    // Only used when !v8_flags.concurrent_builtin_generation. Used to keep the
-    // allocation order identical between generating builtins concurrently and
-    // non-concurrently for reproducible builds.
+    /// Only used when !v8_flags.concurrent_builtin_generation. Used to keep the
+    /// allocation order identical between generating builtins concurrently and
+    /// non-concurrently for reproducible builds.
     pub main_thread_output_queue_: __Cr_deque_04573<unique_ptr_TurbofanCompilationJob>,
 }
 
@@ -6902,6 +7026,10 @@ impl CodeAssembler_BuiltinCompilationScheduler {
     #[inline]
     pub unsafe fn builtins_installed_count(this: *const Self) -> i32 { (*this).builtins_installed_count_ }
 }
+
+// ===========================================================================
+// Base Assembler
+// ===========================================================================
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7813,7 +7941,7 @@ impl CodeAssembler {
     }
 }
 
-// Hack for supporting SourceLocation alongside template packs.
+/// Hack for supporting SourceLocation alongside template packs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssembler_MessageWithSourceLocation {
@@ -7822,8 +7950,8 @@ pub struct CodeAssembler_MessageWithSourceLocation {
 }
 
 impl CodeAssembler_MessageWithSourceLocation {
-    // Allow implicit construction, necessary for the hack.
-    // NOLINTNEXTLINE
+    /// Allow implicit construction, necessary for the hack.
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new(message: *const i8, loc: SourceLocation) -> Self { Self { message, loc } }
 }
@@ -8439,8 +8567,8 @@ impl CodeAssembler {
         Self::Word32Equal_TNode_Word32T(this, left, TNode::<Word32T>::new_T::<Int32T>(Self::Int32Constant(this, right)))
     }
 
-    // A specialized version of TailCallBuiltin for builtins with JS linkage.
-    // The JS arguments (including receiver) must already be on the stack.
+    /// A specialized version of TailCallBuiltin for builtins with JS linkage.
+    /// The JS arguments (including receiver) must already be on the stack.
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn TailCallJSBuiltin(
@@ -8452,6 +8580,9 @@ impl CodeAssembler {
         arg_count: TNode<Int32T>,
         dispatch_handle: TNode<JSDispatchHandleT>,
     ) {
+        // Tail calling from a wasm builtin to a JS builtin is not supported because
+        // of stack switching. Use a call instead so that we switch to the central
+        // stack and back if needed.
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
         Self::compiler_TailCallStub_CallInterfaceDescriptor_ref_TNode_Code_TNode_Ob_5b46d::<
@@ -8466,9 +8597,9 @@ impl CodeAssembler {
     pub unsafe fn state(this: *mut Self) -> *mut CodeAssemblerState { (*this).state_ }
 }
 
-// TODO(solanes, v8:6949): this class should be merged into
-// TypedCodeAssemblerVariable. It's required to be separate for
-// CodeAssemblerVariableLists.
+/// TODO(solanes, v8:6949): this class should be merged into
+/// TypedCodeAssemblerVariable. It's required to be separate for
+/// CodeAssemblerVariableLists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeAssemblerVariable {
@@ -8545,11 +8676,11 @@ pub struct CodeAssemblerLabel {
     pub merge_count_: usize,
     pub state_: *mut CodeAssemblerState,
     pub label_: *mut RawMachineLabel,
-    // Map of variables that need to be merged to their phi nodes (or placeholders
-    // for those phis).
+    /// Map of variables that need to be merged to their phi nodes (or placeholders
+    /// for those phis).
     pub variable_phis_: map_Impl_ptr_Node_ptr_ImplComparator,
-    // Map of variables to the list of value nodes that have been added from each
-    // merge path in their order of merging.
+    /// Map of variables to the list of value nodes that have been added from each
+    /// merge path in their order of merging.
     pub variable_merges_: map_Impl_ptr_e5d5,
 }
 
@@ -8740,7 +8871,7 @@ pub struct CodeAssemblerState {
     pub exception_handler_labels_: vector_a344,
     pub next_variable_id_: u32,
     pub jsgraph_: *mut JSGraph,
-    // Only used by CodeStubAssembler builtins.
+    /// Only used by CodeStubAssembler builtins.
     pub macro_call_stack_: vector_pair_const_i8_ptr_i32,
 }
 

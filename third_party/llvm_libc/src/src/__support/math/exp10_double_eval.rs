@@ -23,10 +23,13 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 
+/// log(10) = 0x1.26bb1bbb55516p+1 - 0x1.f48ad494ea3e9p-53
 pub const LOG_10: NumberPair_f64 = NumberPair_f64 { lo: -2.1707562233822494e-16, hi: 2.302585092994046 };
 
+/// Fast-path Ziv error bound for exp10:
 pub const EXP10_ERR_D: f64 = 8.131516293641283e-20;
 
+/// Exact powers of 10 in double precision: 10^1, 10^2, ..., 10^22.
 pub static EXP10_EXACT: rt::Const<[f64; 22]> = rt::Const::new([
     1e01, 1e02, 1e03, 1e04, 1e05, 1e06, 1e07, 1e08, 1e09, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19,
     1e20, 1e21, 1e22,
@@ -69,6 +72,9 @@ pub unsafe fn exp10(x: f64) -> f64 {
             }
         }
     }
+    // Now -0x1.439b746e36b53p+8 < x < -0x1.bcb7b1526e50ep-56 or
+    //     0x1.bcb7b1526e50ep-56 < x < 0x1.34413509f79ffp+8.
+
     // Range reduction:
     // Let x = k * (log10(2) / 2^N) + dx
     // in which:
@@ -106,7 +112,7 @@ pub unsafe fn exp10(x: f64) -> f64 {
     // we fold the linear cross-term u.hi * corr into u.lo.
     let MLOG10_2_HI_53: f64 = -0.002351796841124853;
     let MLOG10_2_MID_53_LOG10: f64 = 5.0436113998798737e-20;
-    let t1 = multiply_add(kd, MLOG10_2_HI_53, x);
+    let t1 = multiply_add(kd, MLOG10_2_HI_53, x); // exact
     let corr = kd * MLOG10_2_MID_53_LOG10;
     let mut u = exact_mult_f64_27(t1, LOG_10.hi);
     let lo1 = multiply_add(t1, LOG_10.lo, corr);

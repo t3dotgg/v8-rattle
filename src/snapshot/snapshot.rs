@@ -113,6 +113,8 @@ use crate::src::utils::memcopy::CopyBytes;
 use crate::src::utils::utils::PrintF;
 use crate::src::utils::version::Version;
 
+// The common functionality when building with or without snapshots.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotImpl {
@@ -130,9 +132,27 @@ impl SnapshotImpl {
         WriteLittleEndianValue_usize::<u32>((data as usize).wrapping_add(offset as usize), value);
     }
 
+    // Snapshot blob layout:
+    // [0] number of contexts N
+    // [1] rehashability
+    // [2] checksum
+    // [3] read-only snapshot checksum
+    // [4] (64 bytes) version string
+    // [5] offset to startup
+    // [6] offset to shared heap
+    // [7] offset to context 0
+    // [8] offset to context 1
+    // ...
+    // ... offset to context N - 1
+    // ... read-only snapshot data (first, for alignment)
+    // ... startup snapshot data
+    // ... shared heap snapshot data
+    // ... context 0 snapshot data
+    // ... context 1 snapshot data
+
     pub const kNumberOfContextsOffset: u32 = 0;
 
-    // TODO(yangguo): generalize rehashing, and remove this flag.
+    /// TODO(yangguo): generalize rehashing, and remove this flag.
     pub const kRehashabilityOffset: u32 = Self::kNumberOfContextsOffset + kUInt32Size as u32;
 
     pub const kChecksumOffset: u32 = Self::kRehashabilityOffset + kUInt32Size as u32;
@@ -163,7 +183,7 @@ impl SnapshotImpl {
         )
     }
 
-    // The read-only snapshot is placed first, right after the header.
+    /// The read-only snapshot is placed first, right after the header.
     #[inline]
     pub unsafe fn ReadOnlySnapshotOffset(num_contexts: i32) -> u32 {
         ((Self::kFirstContextOffsetOffset.wrapping_add(num_contexts.wrapping_mul(kInt32Size) as u32) as isize)
@@ -182,6 +202,8 @@ pub unsafe fn MaybeDecompress(ret: *mut SnapshotData, isolate: *mut Isolate, sna
 }
 
 impl Snapshot {
+    // ---------------- Helper methods ------------------------------------------
+
     pub unsafe fn HasContextSnapshot(isolate: *mut Isolate, index: usize) -> bool {
         // Do not use snapshots if the isolate is used to create snapshots.
         let blob = Isolate::snapshot_blob(isolate);
@@ -214,6 +236,10 @@ impl Snapshot {
         ) == 0
     }
 
+    // ---------------- Deserialization -----------------------------------------
+
+    /// Initialize the Isolate from the internal snapshot. Returns false if no
+    /// snapshot could be found.
     pub unsafe fn Initialize(isolate: *mut Isolate) -> bool {
         if !Isolate::snapshot_available(isolate) {
             return false;
@@ -244,6 +270,7 @@ impl Snapshot {
         )
     }
 
+    /// Create a new context using the internal context snapshot.
     pub unsafe fn NewContextFromSnapshot(
         isolate: *mut Isolate,
         global_proxy: DirectHandle<JSGlobalProxy>,
@@ -269,8 +296,9 @@ impl Snapshot {
         )
     }
 
-    // static
     pub unsafe fn ClearReconstructableDataForSerialization(isolate: *mut Isolate, clear_recompilable_data: bool) {
+        // Clear SFIs and JSRegExps.
+
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
             let mut sfis_to_clear = vector_Handle_SharedFunctionInfo::new();
@@ -296,6 +324,7 @@ impl Snapshot {
                                     .op_arrow(),
                                 ) == script_type::kExtension
                             {
+                                // Don't clear extensions, they cannot be recompiled.
                                 break 'next;
                             }
                             if SharedFunctionInfo::CanDiscardCompiled(
@@ -303,7 +332,7 @@ impl Snapshot {
                                 std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>(
                                 ),
                             ) {
-                                vector_Handle_SharedFunctionInfo::emplace_back_T_Isolate_ptr_ref_1088(
+                                vector_Handle_SharedFunctionInfo::emplace_back_T_Isolate_ptr_ref_1091(
                                     &raw mut sfis_to_clear,
                                     shared,
                                     isolate,
@@ -376,6 +405,7 @@ impl Snapshot {
                             .op_arrow(),
                         ) == script_type::kExtension
                     {
+                        // Don't clear extensions, they cannot be recompiled.
                         break 'next;
                     }
                     // Also, clear out feedback vectors and recompilable code.
@@ -442,7 +472,6 @@ impl Snapshot {
         }
     }
 
-    // static
     pub unsafe fn SerializeDeserializeAndVerifyForTesting(
         isolate: *mut Isolate,
         default_context: DirectHandle<Context>,
@@ -543,7 +572,9 @@ impl Snapshot_SerializeDeserializeAndVerifyForTesting_Lambda {
 }
 
 impl Snapshot {
-    // static
+    /// Serializes the given isolate and contexts. Each context may have an
+    /// associated callback to serialize internal fields. The default context must
+    /// be passed at index 0.
     pub unsafe fn Create(
         isolate: *mut Isolate,
         contexts: *mut vector_Tagged_Context,
@@ -856,6 +887,9 @@ impl SnapshotImpl {
             Self::kVersionStringLength as usize,
         ));
         let mut payload_offset = read_only_offset;
+        // Read-only snapshot first, so it's close to the start of the blob.
+        // When the blob is page-aligned in the executable, this allows the
+        // RO space image within it to also be page-aligned.
         let mut payload_length = SnapshotData::RawData(read_only_snapshot).length() as u32;
         CopyBytes::<i8>(
             data.offset(payload_offset as isize),
@@ -980,7 +1014,6 @@ impl Snapshot {
         rehashability != 0
     }
 
-    // static
     pub unsafe fn ExtractReadOnlySnapshotChecksum(data: *const StartupData) -> u32 {
         SnapshotImpl::GetHeaderValue(data, SnapshotImpl::kReadOnlySnapshotChecksumOffset)
     }
@@ -1201,6 +1234,13 @@ pub unsafe fn WarmUpSnapshotDataBlobInternal(cold_snapshot_blob: StartupData, wa
         c"cold_snapshot_blob.raw_size > 0 && cold_snapshot_blob.data != nullptr"
     );
     rt::check!(!warmup_source.is_null(), V8_Fatal, c"(warmup_source) != nullptr");
+    // Use following steps to create a warmed up snapshot blob from a cold one:
+    //  - Create a new isolate from the cold snapshot.
+    //  - Create a new context to run the warmup script. This will trigger
+    //    compilation of executed functions.
+    //  - Create a new context. This context will be unpolluted.
+    //  - Serialize the isolate and the second context into a new snapshot blob.
+
     let mut allocator = unique_ptr_Allocator::new_165(ArrayBuffer_Allocator::NewDefaultAllocator());
     let _allocator = rt::guard(&raw mut allocator);
     rt::local!(params, Isolate_CreateParams);
@@ -1274,6 +1314,12 @@ impl SnapshotCreatorImpl {
         );
     }
 
+    /// This ctor is used for internal usages:
+    /// 1. %ProfileCreateSnapshotDataBlob(): Needs to hook into an existing
+    ///    Isolate.
+    ///
+    /// TODO(v8:14490): Refactor 1. to go through the public API and simplify this
+    /// part of the internal snapshot creator.
     pub unsafe fn ctor_Isolate_ptr_isize_ptr_StartupData_ptr_bool(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1559,7 +1605,6 @@ pub unsafe fn ConvertSerializedObjectsToFixedArray_DirectHandle_NativeContext(
 }
 
 impl SnapshotCreatorImpl {
-    // static
     pub unsafe fn CreateBlob(
         this: *mut Self,
         function_code_handling: SnapshotCreator_FunctionCodeHandling,
@@ -1733,16 +1778,44 @@ pub struct Snapshot {
     pub _empty: u8,
 }
 
+// ---------------- Serialization -------------------------------------------
+
 pub type Snapshot_SerializerFlag = u32;
 impl Snapshot {
+    /// If set, serializes unknown external references as verbatim data. This
+    /// usually leads to invalid state if the snapshot is deserialized in a
+    /// different isolate or a different process.
+    /// If unset, all external references must be known to the encoder.
     pub const kAllowUnknownExternalReferencesForTesting: Snapshot_SerializerFlag = 1 << 0;
+    /// If set, the serializer enters a more permissive mode which allows
+    /// serialization of a currently active, running isolate. This has multiple
+    /// effects; for example, open handles are allowed, microtasks may exist,
+    /// etc. Note that in this mode, the serializer is allowed to skip
+    /// visitation of certain problematic areas even if they are non-empty. The
+    /// resulting snapshot is not guaranteed to result in a runnable context
+    /// after deserialization.
+    /// If unset, we assert that these previously mentioned areas are empty.
     pub const kAllowActiveIsolateForTesting: Snapshot_SerializerFlag = 1 << 1;
+    /// If set, the ReadOnlySerializer and the SharedHeapSerializer reconstructs
+    /// their respective object caches from the existing ReadOnlyHeap's read-only
+    /// object cache or the existing shared heap's object cache so the same
+    /// mapping is used.  This mode is used for testing deserialization of a
+    /// snapshot from a live isolate that's using a shared ReadOnlyHeap or is
+    /// attached to a shared isolate. Otherwise during deserialization the
+    /// indices will mismatch, causing deserialization crashes when e.g. types
+    /// mismatch.  If unset, the read-only object cache is populated as read-only
+    /// objects are serialized, and the shared heap object cache is populated as
+    /// shared heap objects are serialized.
     pub const kReconstructReadOnlyAndSharedObjectCachesForTesting: Snapshot_SerializerFlag = 1 << 2;
+    /// If set, allows serializing trusted objects whose maps are not in
+    /// SERIALIZABLE_TRUSTED_OBJECT_MAP_ROOT_LIST. This is enabled for snapshot
+    /// serialization, while code serialization disallows non-serializable
+    /// trusted objects by default.
     pub const kAllowSerializingAllTrustedObjects: Snapshot_SerializerFlag = 1 << 3;
 
     pub const kDefaultSerializerFlags: Flags<u32, u32> = Flags::<u32, u32> { mask_: 0, _of: std::marker::PhantomData };
 
-    // To be implemented by the snapshot source.
+    /// To be implemented by the snapshot source.
     #[cfg(any(
         feature = "v8_heap_base_unittests",
         feature = "bigint_shell",
@@ -1780,7 +1853,7 @@ pub unsafe fn SetSnapshotFromFile(p0: *mut StartupData) {
     rt::gap("never defined: v8::internal::SetSnapshotFromFile, src/snapshot/snapshot.h:153")
 }
 
-// The implementation of the API-exposed class SnapshotCreator.
+/// The implementation of the API-exposed class SnapshotCreator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotCreatorImpl {
@@ -1802,6 +1875,7 @@ impl SnapshotCreatorImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotCreatorImpl_SerializableContext {
+    /// A GlobalHandle.
     pub handle_location: *mut usize,
     pub callback: SerializeEmbedderFieldsCallback,
 }

@@ -119,6 +119,7 @@ use crate::test_::common::wasm::wasm_module_runner::{
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitModuleDis;
 
+/// This has to come after windows.h.
 pub unsafe fn CompileAllFunctionsForReferenceExecution(native_module: *mut NativeModule, max_steps: *mut i32) -> bool {
     let module = NativeModule::module(native_module);
     rt::local!(code_ref_scope, WasmCodeRefScope);
@@ -197,6 +198,7 @@ pub unsafe fn ValuesEquivalent(init_lhs: *const WasmValue, init_rhs: *const Wasm
         if !WasmValue::type_(lhs).op_eq(WasmValue::type_(rhs)) {
             return false;
         }
+        // top, bottom, void can't get here.
         rt::check!(!WasmValue::type_(lhs).base.is_sentinel(), V8_Fatal, c"!lhs.type().is_sentinel()");
         if WasmValue::type_(lhs).base.is_numeric() {
             if !WasmValue::op_eq(lhs, rhs) {
@@ -1129,8 +1131,8 @@ pub unsafe fn CompileTimeImportsForFuzzing(ret: *mut CompileTimeImports) {
     core::mem::forget(_result);
 }
 
-// Compile a baseline module. We pass a pointer to a max step counter and a
-// nondeterminsm flag that are updated during execution by Liftoff.
+/// Compile a baseline module. We pass a pointer to a max step counter and a
+/// nondeterminsm flag that are updated during execution by Liftoff.
 pub unsafe fn CompileReferenceModule(
     isolate: *mut Isolate,
     wire_bytes: base_Vector_d161b<u8>,
@@ -1160,6 +1162,7 @@ pub unsafe fn CompileReferenceModule(
     rt::local!(imports_error, WasmError);
     ValidateAndSetBuiltinImports(imports_error, module.get(), wire_bytes, compile_imports, &raw mut detected_features);
     let _imports_error = rt::guard(imports_error);
+    // The module was compiled before.
     rt::check!(!WasmError::has_error(imports_error), V8_Fatal, c"!imports_error.has_error()");
     let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize(module.get());
     {
@@ -1223,7 +1226,7 @@ pub unsafe fn CompileReferenceModule(
     ))
 }
 
-// Create the module object.
+/// Create the module object.
 pub static CompileReferenceModule_kNoSourceUrl: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(rt::zeroed());
 
@@ -1287,6 +1290,8 @@ pub unsafe fn ExecuteReferenceRun(
         };
     }
     let mut instance_ref = DirectHandle::<WasmInstanceObject>::new();
+    // Before execution, there should be no dangling nondeterminism registered on
+    // the engine, no pending exception, and no termination request.
     // Try to instantiate the reference instance, return if it fails.
     {
         rt::local!(thrower, ErrorThrower);
@@ -1297,13 +1302,13 @@ pub unsafe fn ExecuteReferenceRun(
             isolate,
             thrower,
             module_ref,
-            MaybeDirectHandle::<JSReceiver>::new(),
+            /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
             MaybeDirectHandle::<Map>::new(),
         )
         .internal_ToHandle_T_const_282_87837(&raw mut instance_ref)
         {
             Isolate::clear_exception(isolate);
-            ErrorThrower::Reset(thrower);
+            ErrorThrower::Reset(thrower); // Ignore errors.
             return ExecutionResult {
                 instance: DirectHandle::<WasmInstanceObject>::new(),
                 exception: unique_ptr_const_i8_array::__Cr_new_435_25e41(),
@@ -1463,8 +1468,8 @@ impl ExecuteReferenceRun_Lambda {
     }
 }
 
-// This function instantiates and runs the module for the actual, non-reference
-// run.
+/// This function instantiates and runs the module for the actual, non-reference
+/// run.
 pub unsafe fn ExecuteNonReferenceRun(
     ret: *mut __Cr_optional_695cf<ExecutionResult, __optional_move_base_ExecutionResult_0>,
     isolate: *mut Isolate,
@@ -1482,7 +1487,7 @@ pub unsafe fn ExecuteNonReferenceRun(
             isolate,
             thrower,
             module_object,
-            MaybeDirectHandle::<JSReceiver>::new(),
+            /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
             MaybeDirectHandle::<Map>::new(),
         )
         .internal_ToHandle_T_const_282_87837(&raw mut instance)
@@ -1611,8 +1616,8 @@ pub unsafe fn GlobalsMatch(
     global_mismatches == 0
 }
 
-// Compares two memory regions efficiently by skipping non-resident pages.
-// Processes memory in batches to minimize metadata overhead.
+/// Compares two memory regions efficiently by skipping non-resident pages.
+/// Processes memory in batches to minimize metadata overhead.
 pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: usize) -> bool {
     if total_length == 0 {
         return true;
@@ -2032,6 +2037,14 @@ pub unsafe fn TablesMatch(
     table_mismatches == 0
 }
 
+// First creates a reference module fully compiled with Liftoff, with
+// instrumentation to stop after a given number of steps and to record any
+// nondeterminism while executing. If execution finishes within {max_steps},
+// {module_object} is instantiated, its "main" function is executed, and the
+// result is compared against the reference execution. If non-determinism was
+// detected during the reference execution, the result is allowed to differ.
+
+/// Returns 0 or -1, see {WasmExecutionFuzzer::FuzzWasmModule}.
 pub unsafe fn ExecuteAgainstReference(
     isolate: *mut Isolate,
     module_object: DirectHandle<WasmModuleObject>,
@@ -2363,14 +2376,14 @@ pub unsafe fn GenerateTestCase_StdoutStream_ref(
     MjsunitModuleDis::ctor(disassembler, out, module, names, wire_bytes, allocator, !compiles);
     let _disassembler = rt::guard(disassembler);
     MjsunitModuleDis::PrintModule(disassembler, extra_flags, emit_call_main);
-    let offsets = false;
+    let offsets = false; // Not supported by MjsunitModuleDis.
     MultiLineStringBuilder::WriteTo(out, os as *mut ostream, offsets, std::ptr::null_mut::<vector_BigO>());
 }
 
-// Libfuzzer sometimes runs a test twice (for detecting memory leaks), and in
-// this case we do not want multiple outputs by this function.
-// Similarly if we explicitly execute the same test multiple times (via
-// `-runs=N`).
+/// Libfuzzer sometimes runs a test twice (for detecting memory leaks), and in
+/// this case we do not want multiple outputs by this function.
+/// Similarly if we explicitly execute the same test multiple times (via
+/// `-runs=N`).
 pub static GenerateTestCase_did_output_before: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> =
     rt::Global::zeroed();
 
@@ -2405,6 +2418,10 @@ pub static kDummyModuleWireBytes: rt::Global<[u8; 28]> = rt::Global::new([
     kI32Code,
 ]);
 
+/// Validate a module containing a few wasm-gc types. This can be done to
+/// prepulate the TypeCanonicalizer with a few canonical types, so that a
+/// module-specific type index is more likely to be different from its canonical
+/// type index.
 pub unsafe fn AddDummyTypesToTypeCanonicalizer(isolate: *mut Isolate) {
     let type_count = TypeCanonicalizer::GetCurrentNumberOfTypes(GetTypeCanonicalizer());
     let is_valid: bool = {
@@ -2421,10 +2438,16 @@ pub unsafe fn AddDummyTypesToTypeCanonicalizer(isolate: *mut Isolate) {
         )
     };
     rt::check!(is_valid, V8_Fatal, c"is_valid");
+    // As the types are reset on each run by the fuzzer, the validation should
+    // have added new types to the TypeCanonicalizer.
     let _cmp = CmpGTImpl_usize_usize(TypeCanonicalizer::GetCurrentNumberOfTypes(GetTypeCanonicalizer()), type_count);
     rt::check!(_cmp, V8_Fatal, c"GetTypeCanonicalizer()->GetCurrentNumberOfTypes() > type_count");
 }
 
+/// On the first call, enables all staged wasm features and experimental features
+/// that are ready for fuzzing. All subsequent calls are no-ops. This avoids race
+/// conditions with threads reading the flags. Fuzzers are executed in their own
+/// process anyway, so this should not interfere with anything.
 pub unsafe fn EnableExperimentalWasmFeatures(isolate: *mut crate::include::v8_isolate::Isolate) {
     // Call the constructor exactly once (per process!). The compiler will
     // properly synchronize this.
@@ -2433,6 +2456,8 @@ pub unsafe fn EnableExperimentalWasmFeatures(isolate: *mut crate::include::v8_is
             EnableExperimentalWasmFeatures_EnableExperimentalWasmFeatures::new(isolate);
         EnableExperimentalWasmFeatures_one_time_enable_experimental_features_guard.end();
     }
+    // Ensure that within the same process we always pass the same isolate. You
+    // would get surprising results otherwise.
     let _cmp = base_CmpEQImpl_T_T_424_904f3::<crate::include::v8_isolate::Isolate>(
         (*EnableExperimentalWasmFeatures_one_time_enable_experimental_features.p()).isolate,
         isolate,
@@ -2456,6 +2481,15 @@ impl EnableExperimentalWasmFeatures_EnableExperimentalWasmFeatures {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_compact_imports, true);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_custom_descriptors, true);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_wide_arithmetic, true);
+        // Enable non-staged experimental features or other experimental flags
+        // that we also want to fuzz, e.g., new optimizations.
+        // Note: If you add a Wasm feature here, you will also have to add the
+        // respective flag(s) to the mjsunit/wasm/generate-random-module.js test,
+        // otherwise that fails on an unsupported feature.
+        // You may also want to add the flag(s) to the JS file header in
+        // `PrintModule()` of `mjsunit-module-disassembler-impl.h`, to make bugs
+        // easier to reproduce with generated mjsunit test cases.
+
         // The "pure Wasm" part of this proposal is considered ready for
         // fuzzing, the JS-related part (prototypes etc) not yet.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_custom_descriptors, true);
@@ -2473,8 +2507,8 @@ impl EnableExperimentalWasmFeatures_EnableExperimentalWasmFeatures {
     }
 }
 
-// Call the constructor exactly once (per process!). The compiler will
-// properly synchronize this.
+/// Call the constructor exactly once (per process!). The compiler will
+/// properly synchronize this.
 pub static EnableExperimentalWasmFeatures_one_time_enable_experimental_features: rt::Global<
     EnableExperimentalWasmFeatures_EnableExperimentalWasmFeatures,
 > = rt::Global::zeroed();
@@ -2482,6 +2516,7 @@ pub static EnableExperimentalWasmFeatures_one_time_enable_experimental_features:
 pub static EnableExperimentalWasmFeatures_one_time_enable_experimental_features_guard: rt::StaticGuard =
     rt::StaticGuard::new();
 
+/// Clear the type canonicalizer storage and re-add the dummy types.
 pub unsafe fn ResetTypeCanonicalizer(isolate: *mut crate::include::v8_isolate::Isolate) {
     let i_isolate = isolate as *mut Isolate;
     // Make sure that there are no NativeModules left referencing the canonical
@@ -2507,6 +2542,12 @@ pub unsafe fn ResetTypeCanonicalizer(isolate: *mut crate::include::v8_isolate::I
 }
 
 impl WasmExecutionFuzzer {
+    /// The main entry point: Generate a module from the data, using
+    /// `GenerateModule` defined below. Returns `-1` if the test case is not
+    /// interesting for fuzzing; otherwise returns `0`.
+    /// This should be returned to libfuzzer to indicate that the test case should
+    /// not be added to the corpus (see
+    /// https://llvm.org/docs/LibFuzzer.html#rejecting-unwanted-inputs).
     pub unsafe fn FuzzWasmModule(this: *mut Self, mut data: base_Vector_d161b<u8>, require_valid: bool) -> i32 {
         let support = FuzzerSupport::Get();
         let isolate = FuzzerSupport::GetIsolate(support);

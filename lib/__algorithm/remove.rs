@@ -23,10 +23,7 @@ pub unsafe fn remove<T: Copy>(
     __first = __Cr_find_T_T_T_232_a6d55::<T>(__first, __last, __value);
     if !__Cr_op_eq_T_T_bc68b::<*mut T>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut *mut T>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut *mut T>;
-            __Cr_op_eq_T_T_bc68b::<*mut T>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<*mut T>(*__wrap_iter::<*mut *mut T>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if *i.op_deref() != *__value {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut *mut T>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -45,11 +42,10 @@ pub unsafe fn remove_e598(
     __first = find_effb(__first, __last, __value);
     if !__Cr_op_eq_T_T_bc68b::<*mut StatsCollector_AllocationObserver>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut *mut StatsCollector_AllocationObserver>::__Cr_op_inc_0be8d(&raw mut i)
-                as *const __wrap_iter<*mut *mut StatsCollector_AllocationObserver>;
-            __Cr_op_eq_T_T_bc68b::<*mut StatsCollector_AllocationObserver>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<*mut StatsCollector_AllocationObserver>(
+            *__wrap_iter::<*mut *mut StatsCollector_AllocationObserver>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !(*i.op_deref()).is_null() {
                 *__first.op_deref() = *i.op_deref();
                 __wrap_iter::<*mut *mut StatsCollector_AllocationObserver>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -68,10 +64,7 @@ pub unsafe fn remove_f599(
     __first = find_1e5c(__first, __last, __value);
     if !__Cr_op_eq_T_T_bc68b::<String16>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 = __wrap_iter::<*mut String16>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut String16>;
-            __Cr_op_eq_T_T_bc68b::<String16>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<String16>(*__wrap_iter::<*mut String16>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !String16::op_eq(i.op_deref(), __value) {
                 String16::v8_inspector_op_assign_String16_ref_3cee2(__first.op_deref(), i.op_deref());
                 __wrap_iter::<*mut String16>::__Cr_op_inc_0be8d(&raw mut __first);

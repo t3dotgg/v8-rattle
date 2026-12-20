@@ -9,16 +9,23 @@ use crate::src::base::atomicops::{Acquire_Load_i32, Release_Store_i32, SeqCst_Me
 use crate::src::profiler::cpu_profiler::TickSampleEventRecord;
 
 impl SamplingCircularQueue_TickSampleEventRecord_246 {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Executed on the application thread.
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
             &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
-            246usize,
+            rt::len(&raw const (*this).buffer_),
             |e_1| SamplingCircularQueue_Entry::<TickSampleEventRecord, 246>::ctor(e_1),
         );
         (*this).enqueue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>;
         (*this).dequeue_pos_ = &raw mut (*this).buffer_ as *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>;
     }
 
+    /// Executed on the consumer (analyzer) thread.
+    /// Retrieves, but does not remove, the head of this queue, returning nullptr
+    /// if this queue is empty. After the record had been read by a consumer,
+    /// Remove must be called.
     pub unsafe fn Peek(this: *mut Self) -> *mut TickSampleEventRecord {
         SeqCst_MemoryFence();
         if Acquire_Load_i32(&raw const (*(*this).dequeue_pos_).marker) == kFull as i32 {
@@ -32,6 +39,8 @@ impl SamplingCircularQueue_TickSampleEventRecord_246 {
         (*this).dequeue_pos_ = Self::Next(this, (*this).dequeue_pos_);
     }
 
+    /// StartEnqueue returns a pointer to a memory location for storing the next
+    /// record or nullptr if all entries are full at the moment.
     pub unsafe fn StartEnqueue(this: *mut Self) -> *mut TickSampleEventRecord {
         SeqCst_MemoryFence();
         if Acquire_Load_i32(&raw const (*(*this).enqueue_pos_).marker) == kEmpty as i32 {
@@ -40,6 +49,8 @@ impl SamplingCircularQueue_TickSampleEventRecord_246 {
         std::ptr::null_mut::<TickSampleEventRecord>()
     }
 
+    /// Notifies the queue that the producer has complete writing data into the
+    /// memory returned by StartEnqueue and it can be passed to the consumer.
     pub unsafe fn FinishEnqueue(this: *mut Self) {
         Release_Store_i32(&raw mut (*(*this).enqueue_pos_).marker, kFull as i32);
         (*this).enqueue_pos_ = Self::Next(this, (*this).enqueue_pos_);
@@ -57,12 +68,12 @@ impl SamplingCircularQueue_TickSampleEventRecord_246 {
     }
 }
 
-// Lock-free cache-friendly sampling circular queue for large
-// records. Intended for fast transfer of large records between a
-// single producer and a single consumer. If the queue is full,
-// StartEnqueue will return nullptr. The queue is designed with
-// a goal in mind to evade cache lines thrashing by preventing
-// simultaneous reads and writes to adjanced memory locations.
+/// Lock-free cache-friendly sampling circular queue for large
+/// records. Intended for fast transfer of large records between a
+/// single producer and a single consumer. If the queue is full,
+/// StartEnqueue will return nullptr. The queue is designed with
+/// a goal in mind to evade cache lines thrashing by preventing
+/// simultaneous reads and writes to adjanced memory locations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingCircularQueue_TickSampleEventRecord_246 {
@@ -72,9 +83,12 @@ pub struct SamplingCircularQueue_TickSampleEventRecord_246 {
     pub dequeue_pos_: *mut SamplingCircularQueue_Entry<TickSampleEventRecord, 246>,
 }
 
-// Reserved values for the entry marker.
+/// Reserved values for the entry marker.
 pub type SamplingCircularQueue_Enum = u32;
+/// Marks clean (processed) entries.
 pub const kEmpty: SamplingCircularQueue_Enum = 0;
+/// Marks entries already filled by the producer but not yet
+/// completely processed by the consumer.
 pub const kFull: SamplingCircularQueue_Enum = 1;
 
 #[repr(C, align(64))]

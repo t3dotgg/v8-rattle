@@ -183,6 +183,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"1".as_ptr(), buffer.begin()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"1\", buffer.begin())");
+        // CHECK_EQ(22, point);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(22, point);
         rt::check!(_cmp, V8_Fatal, c"22 == point");
         rt::check!(

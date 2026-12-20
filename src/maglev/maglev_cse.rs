@@ -1219,8 +1219,8 @@ pub unsafe fn fast_hash_combine_usize_T_82<const kInputCount: usize>(
     hash
 }
 
-// Canonicalizes the input order of a commutative node so that `a op b` and
-// `b op a` hash and compare equal. A no-op for non-commutative nodes.
+/// Canonicalizes the input order of a commutative node so that `a op b` and
+/// `b op a` hash and compare equal. A no-op for non-commutative nodes.
 pub unsafe fn CanonicalizeCommutative(inputs: *mut __Cr_array_b7f31<*mut ValueNode, 2>) {
     if (IsConstantNode(NodeBase::opcode(
         &raw const (**__Cr_array_b7f31::<*mut ValueNode, 2>::op_index(inputs, 0)).base.base,
@@ -1237,9 +1237,9 @@ pub unsafe fn CanonicalizeCommutative(inputs: *mut __Cr_array_b7f31<*mut ValueNo
     }
 }
 
-// Hashes an already-constructed node the same way
-// MaglevReducer::AddNewNodeOrGetEquivalent hashes the same node at emission
-// time. `inputs` must already be canonicalized (see CanonicalizeCommutative).
+/// Hashes an already-constructed node the same way
+/// MaglevReducer::AddNewNodeOrGetEquivalent hashes the same node at emission
+/// time. `inputs` must already be canonicalized (see CanonicalizeCommutative).
 pub unsafe fn HashNode<NodeT: Copy, const N: usize, const M: u16>(
     node: *const NodeT,
     inputs: *mut __Cr_array_b7f31<*mut ValueNode, N>,

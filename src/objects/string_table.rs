@@ -70,6 +70,10 @@ use crate::src::utils::memcopy::{
 use crate::src::utils::ostreams::OFStream;
 
 impl StringTableKey {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn new(raw_hash_field: u32, length: u32) -> Self {
         Self {
@@ -302,16 +306,16 @@ impl StringTable_OffHeapStringHashSet {
     }
 }
 
-// Data holds the actual data of the string table, including capacity and number
-// of elements.
-//
-// It is a variable sized structure, with a "header" followed directly in memory
-// by the elements themselves. These are accessed as offsets from the elements_
-// field, which itself provides storage for the first element.
-//
-// The elements themselves are stored as an open-addressed hash table, with
-// quadratic probing and Smi 0 and Smi 1 as the empty and deleted sentinels,
-// respectively.
+/// Data holds the actual data of the string table, including capacity and number
+/// of elements.
+///
+/// It is a variable sized structure, with a "header" followed directly in memory
+/// by the elements themselves. These are accessed as offsets from the elements_
+/// field, which itself provides storage for the first element.
+///
+/// The elements themselves are stored as an open-addressed hash table, with
+/// quadratic probing and Smi 0 and Smi 1 as the empty and deleted sentinels,
+/// respectively.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTable_Data {
@@ -363,6 +367,7 @@ impl StringTable_Data {
     }
 
     pub unsafe fn op_new(size: usize, capacity: i32) -> *mut rt::c_void {
+        // Make sure the size given is the size of the Data structure.
         OffHeapHashTableBase_OffHeapStringHashSet::Allocate_Data_20(capacity)
     }
 
@@ -482,17 +487,17 @@ impl StringTable {
     }
 }
 
-// InternalizedStringKey carries a string/internalized-string object as key.
+/// InternalizedStringKey carries a string/internalized-string object as key.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalizedStringKey {
     pub base: StringTableKey,
     pub string_: DirectHandle<String_>,
-    // Copy of the string to be internalized (only set if the string is not
-    // in-place internalizable). We can't override the original string, as
-    // internalized external strings don't set the resource directly (deferred to
-    // MakeThin to ensure unique ownership of the resource), and thus would break
-    // equality checks in case of hash collisions.
+    /// Copy of the string to be internalized (only set if the string is not
+    /// in-place internalizable). We can't override the original string, as
+    /// internalized external strings don't set the resource directly (deferred to
+    /// MakeThin to ensure unique ownership of the resource), and thus would break
+    /// equality checks in case of hash collisions.
     pub internalized_string_: MaybeDirectHandle<InternalizedString>,
     pub maybe_internalized_map_: MaybeDirectHandle<Map>,
     pub encoding_: InternalizedStringKey_Encoding,
@@ -536,12 +541,12 @@ pub mod internalized_string_key_encoding {
 }
 
 impl InternalizedStringKey {
-    // `encoding` is set to `kOneByte` or `kTwoByte` by callers that just hashed
-    // `string` and observed via the hasher whether the content fits in one byte.
-    // If `encoding` is `kUnknown` (e.g., `string` was already hashed prior to
-    // LookupString), PrepareForInsertion will inspect the string on a table miss
-    // to ensure strings with one-byte content are always internalized as
-    // one-byte.
+    /// `encoding` is set to `kOneByte` or `kTwoByte` by callers that just hashed
+    /// `string` and observed via the hasher whether the content fits in one byte.
+    /// If `encoding` is `kUnknown` (e.g., `string` was already hashed prior to
+    /// LookupString), PrepareForInsertion will inspect the string on a table miss
+    /// to ensure strings with one-byte content are always internalized as
+    /// one-byte.
     #[inline]
     pub unsafe fn new(string: DirectHandle<String_>, hash: u32, encoding: InternalizedStringKey_Encoding) -> Self {
         let mut this = Self {
@@ -555,6 +560,9 @@ impl InternalizedStringKey {
             encoding_: encoding,
         };
         this.base.vptr = &raw const InternalizedStringKey_VTABLE.0.0.slots as *const rt::Table;
+        // When sharing the string table, it's possible that another thread already
+        // internalized the key, in which case StringTable::LookupKey will perform a
+        // redundant lookup and return the already internalized copy.
         this
     }
 
@@ -588,6 +596,8 @@ impl InternalizedStringKey {
                 return;
             }
             string_transition_strategy::kAlreadyTransitioned => {
+                // We can see already internalized strings here only when sharing the
+                // string table and allowing concurrent internalization.
                 (*this).internalized_string_ = MaybeDirectHandle::<InternalizedString>::new_T_259::<InternalizedString>(
                     internal_Cast_T_SourceLocation_520_cef79::<String_, InternalizedString>(
                         (*this).string_,
@@ -613,10 +623,24 @@ impl InternalizedStringKey {
             && !shape.IsUncachedExternal()
             && !Isolate::is_executing_api_interrupt(isolate);
         if can_move_resource && shape.IsExternalOneByte() {
+            // Shared external strings are always in-place internalizable.
+            // If this assumption is invalidated in the future, make sure that we
+            // fully initialize (copy contents) for shared external strings, as the
+            // original string is not transitioned to a ThinString (setting the
+            // resource) immediately.
             (*this).internalized_string_ = MaybeDirectHandle::<InternalizedString>::new_T_259::<InternalizedString>(
                 Factory::InternalizeExternalString::<ExternalOneByteString>(Isolate::factory(isolate), (*this).string_),
             );
         } else if can_move_resource && shape.IsExternalTwoByte() && !known_one_byte_content {
+            // Shared external strings are always in-place internalizable.
+            // If this assumption is invalidated in the future, make sure that we
+            // fully initialize (copy contents) for shared external strings, as the
+            // original string is not transitioned to a ThinString (setting the
+            // resource) immediately.
+            // External two-byte strings whose content fits in one byte fall through
+            // to NewInternalizedStringImpl below, which allocates a SeqOneByteString.
+            // The original external resource stays alive on the source string until
+            // it is migrated by MakeThin.
             (*this).internalized_string_ = MaybeDirectHandle::<InternalizedString>::new_T_259::<InternalizedString>(
                 Factory::InternalizeExternalString::<ExternalTwoByteString>(Isolate::factory(isolate), (*this).string_),
             );
@@ -774,11 +798,17 @@ pub unsafe fn SetInternalizedReference(
             );
         }
     } else if !Isolate::is_executing_api_interrupt(isolate) {
+        // Skip transitioning strings to ThinStrings during API interrupts. MakeThin
+        // shrinks SeqStrings in-place and releases ExternalString resources, which
+        // would invalidate cached StringPrepareForGetCodeUnit pointers in compiled
+        // Wasm loops.
         String_::MakeThin_Isolate(string.op_arrow(), isolate, internalized);
     }
 }
 
 impl StringTable {
+    /// Find string in the string table. If it is not there yet, it is
+    /// added. The return value is the string found.
     pub unsafe fn LookupString(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -872,6 +902,7 @@ impl StringTable {
         result
     }
 
+    /// Returns true if the string is already in the string table.
     pub unsafe fn HasString(this: *mut Self, isolate: *mut Isolate, string: DirectHandle<String_>) -> bool {
         let mut result = DirectHandle::<InternalizedString>::new();
         let flat_string = DirectHandle::<String_>::internal_new_T_674_f08ef(String_::Flatten_String__Handle(
@@ -904,6 +935,8 @@ impl StringTable {
             .__Cr_has_value_const_bef97()
     }
 
+    /// Try to find a string in the string table using the given key, without
+    /// inserting it if not found. This is a lock-free, read-only probe.
     pub unsafe fn TryLookupKey_InternalizedStringKey_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -1219,11 +1252,48 @@ impl StringTable {
         )
     }
 
+    /// Find string in the string table, using the given key. If the string is not
+    /// there yet, it is created (by the key) and added. The return value is the
+    /// string found.
     pub unsafe fn LookupKey_InternalizedStringKey_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
         key: *mut InternalizedStringKey,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1300,6 +1370,40 @@ impl StringTable {
         isolate: *mut Isolate,
         key: *mut SeqSubStringKey<SeqOneByteString>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1376,6 +1480,40 @@ impl StringTable {
         isolate: *mut Isolate,
         key: *mut SeqSubStringKey<SeqTwoByteString>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1452,6 +1590,40 @@ impl StringTable {
         isolate: *mut Isolate,
         key: *mut SequentialStringKey<u8>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1529,6 +1701,40 @@ impl StringTable {
         isolate: *mut LocalIsolate,
         key: *mut SequentialStringKey<u8>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1605,6 +1811,40 @@ impl StringTable {
         isolate: *mut Isolate,
         key: *mut SequentialStringKey<u16>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1682,6 +1922,40 @@ impl StringTable {
         isolate: *mut LocalIsolate,
         key: *mut SequentialStringKey<u16>,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1758,6 +2032,40 @@ impl StringTable {
         isolate: *mut Isolate,
         key: *mut StringTableInsertionKey,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1833,6 +2141,40 @@ impl StringTable {
         isolate: *mut LocalIsolate,
         key: *mut StringTableInsertionKey,
     ) -> DirectHandle<InternalizedString> {
+        // String table lookups are allowed to be concurrent, assuming that:
+        //
+        //   - The Heap access is allowed to be concurrent (using LocalHeap or
+        //     similar),
+        //   - All writes to the string table are guarded by the Isolate string table
+        //     mutex,
+        //   - Resizes of the string table first copies the old contents to the new
+        //     table, and only then sets the new string table pointer to the new
+        //     table,
+        //   - Only GCs can remove elements from the string table.
+        //
+        // These assumptions allow us to make the following statement:
+        //
+        //   "Reads are allowed when not holding the lock, as long as false negatives
+        //    (misses) are ok. We will never get a false positive (hit of an entry no
+        //    longer in the table)"
+        //
+        // This is because we _know_ that if we find an entry in the string table, any
+        // entry will also be in all reallocations of that tables. This is required
+        // for strong consistency of internalized string equality implying reference
+        // equality.
+        //
+        // We therefore try to optimistically read from the string table without
+        // taking the lock (both here and in the NoAllocate version of the lookup),
+        // and on a miss we take the lock and try to write the entry, with a second
+        // read lookup in case the non-locked read missed a write.
+        //
+        // One complication is allocation -- we don't want to allocate while holding
+        // the string table lock. This applies to both allocation of new strings, and
+        // re-allocation of the string table on resize. So, we optimistically allocate
+        // (without copying values) outside the lock, and potentially discard the
+        // allocation if another write also did an allocation. This assumes that
+        // writes are rarer than reads.
+
         // First try to find the string in the table. This is safe to do even if the
         // table is now reallocated; we won't find a stale entry in the old table
         // because the new table won't delete it's corresponding entry until the
@@ -1924,6 +2266,7 @@ impl StringTable {
             let mut new_data =
                 StringTable_Data::Resize(cage_base, __Cr_unique_ptr_Data_995ad::new_165(data), new_capacity);
             let _new_data = rt::guard(&raw mut new_data);
+            // `new_data` is the new owner of `data`.
             // Release-store the new data pointer as `data_`, so that it can be
             // acquire-loaded by other threads. This string table becomes the owner of
             // the pointer.
@@ -1975,8 +2318,8 @@ impl<Char: Copy> CharBuffer<Char> {
 
 pub const kInlinedBufferSize: usize = 256;
 
-// Copies `sink.size()` characters of the direct string `str`, whose shape is
-// `shape`, into `sink`.
+/// Copies `sink.size()` characters of the direct string `str`, whose shape is
+/// `shape`, into `sink`.
 #[inline(always)]
 pub unsafe fn CopyDirectStringChars_u8(
     sink: __Cr_span_af3c9<u8, *mut u8>,
@@ -2096,13 +2439,17 @@ pub unsafe fn TryCopyConsStringDirect_u16(
 }
 
 impl StringTable_Data {
-    // static
+    /// Helper method for StringTable::TryStringToIndexOrLookupExisting.
     pub unsafe fn TryStringToIndexOrLookupExisting_u8(
         isolate: *mut Isolate,
         string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start: usize,
     ) -> usize {
+        // TODO(leszeks): This method doesn't really belong on StringTable::Data.
+        // Ideally it would be a free function in an anonymous namespace, but that
+        // causes issues around method and class visibility.
+
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let length = String_::length(string.op_arrow());
         // The source hash is usable if it is not from a sliced string.
@@ -2222,6 +2569,10 @@ impl StringTable_Data {
         source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         start: usize,
     ) -> usize {
+        // TODO(leszeks): This method doesn't really belong on StringTable::Data.
+        // Ideally it would be a free function in an anonymous namespace, but that
+        // causes issues around method and class visibility.
+
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let length = String_::length(string.op_arrow());
         // The source hash is usable if it is not from a sliced string.
@@ -2337,13 +2688,17 @@ impl StringTable_Data {
 }
 
 impl StringTable {
-    // static
+    /// {raw_string} must be a tagged String pointer.
+    /// Returns a tagged pointer: either a Smi if the string is an array index, an
+    /// internalized string, or a Smi sentinel.
     pub unsafe fn TryStringToIndexOrLookupExisting(isolate: *mut Isolate, raw_string: usize) -> usize {
         let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
             Tagged_Object::new_usize(raw_string),
             SourceLocation::CurrentIfDebug(),
         );
         if IsInternalizedString_Tagged_HeapObject(string.base) {
+            // string could be internalized, if the string table is shared and another
+            // thread internalized it.
             return raw_string;
         }
         // Valid array indices are >= 0, so they cannot be mixed up with any of
@@ -2387,6 +2742,7 @@ impl StringTable {
         StringTable_Data::TryStringToIndexOrLookupExisting_u16(isolate, string, source, start)
     }
 
+    /// Insert a range of strings. Only for use during isolate deserialization.
     pub unsafe fn InsertForIsolateDeserialization(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2412,6 +2768,7 @@ impl StringTable {
         }
     }
 
+    /// Insert the single empty string. Only for use during heap bootstrapping.
     pub unsafe fn InsertEmptyStringForBootstrapping(this: *mut Self, isolate: *mut Isolate) {
         {
             let _table_write_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).write_mutex_));
@@ -2456,6 +2813,8 @@ impl StringTable {
         ))
     }
 
+    /// The following methods must be called either while holding the write lock,
+    /// or while in a Heap safepoint.
     pub unsafe fn IterateElements(this: *mut Self, visitor: *mut RootVisitor) {
         // This should only happen during garbage collection when background threads
         // are paused, so the load can be relaxed.
@@ -2504,8 +2863,10 @@ impl StringTable {
     }
 }
 
-// A generic key for lookups into the string table, which allows heteromorphic
-// lookup and on-demand creation of new strings.
+// Has to be the last include (doesn't have include guards):
+
+/// A generic key for lookups into the string table, which allows heteromorphic
+/// lookup and on-demand creation of new strings.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTableKey_vtable {
@@ -2557,17 +2918,17 @@ impl StringTableKey {
     }
 }
 
-// StringTable, for internalizing strings. The Lookup methods are designed to be
-// thread-safe, in combination with GC safepoints.
-//
-// The string table layout is defined by its Data implementation class, see
-// StringTable::Data for details.
+/// StringTable, for internalizing strings. The Lookup methods are designed to be
+/// thread-safe, in combination with GC safepoints.
+///
+/// The string table layout is defined by its Data implementation class, see
+/// StringTable::Data for details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTable {
     pub data_: __Cr_atomic_d8969<*mut StringTable_Data>,
-    // Write mutex is mutable so that readers of concurrently mutated values (e.g.
-    // NumberOfElements) are allowed to lock it while staying const.
+    /// Write mutex is mutable so that readers of concurrently mutated values (e.g.
+    /// NumberOfElements) are allowed to lock it while staying const.
     pub write_mutex_: Mutex,
     pub isolate_: *mut Isolate,
 }

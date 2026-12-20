@@ -418,6 +418,7 @@ impl Lambda_108 {
 }
 
 pub unsafe fn TestTraceEventDisabledCategory(platform: *mut MockTracingPlatform) {
+    // Disabled category, will not add events.
     let mut trace_event_unique_category_group_enabled110 =
         Acquire_Load_isize(TestTraceEventDisabledCategory_trace_event_unique_atomic110.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled110.is_null() {
@@ -494,6 +495,7 @@ pub unsafe fn start_register_test_TraceEventDisabledCategory() {
     rt::at_exit!(register_test_TraceEventDisabledCategory.p());
 }
 
+/// Disabled category, will not add events.
 pub static TestTraceEventDisabledCategory_trace_event_unique_atomic110: rt::Global<isize> = rt::Global::new(0);
 
 pub static TestTraceEventDisabledCategory_trace_event_unique_atomic111: rt::Global<isize> = rt::Global::new(0);
@@ -520,6 +522,7 @@ impl Lambda_115 {
 }
 
 pub unsafe fn TestTraceEventNoArgs(platform: *mut MockTracingPlatform) {
+    // Enabled category will add 2 events.
     let mut trace_event_unique_category_group_enabled117 =
         Acquire_Load_isize(TestTraceEventNoArgs_trace_event_unique_atomic117.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled117.is_null() {
@@ -614,6 +617,7 @@ pub unsafe fn start_register_test_TraceEventNoArgs() {
     rt::at_exit!(register_test_TraceEventNoArgs.p());
 }
 
+/// Enabled category will add 2 events.
 pub static TestTraceEventNoArgs_trace_event_unique_atomic117: rt::Global<isize> = rt::Global::new(0);
 
 pub static TestTraceEventNoArgs_trace_event_unique_atomic118: rt::Global<isize> = rt::Global::new(0);
@@ -1856,11 +1860,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         let category = v8_str(c"cat".as_ptr());
         let name = v8_str(c"name".as_ptr());
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(phase),
+            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
             Local::<Value>::new_T_373::<String_>(category),
             Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 0)),
-            Local::<Value>::new_T_373::<Primitive>(undefined),
+            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 0)),
+            Local::<Value>::new_T_373::<Primitive>(/* data */ undefined),
         ];
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const trace),
@@ -1890,11 +1894,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
             Local::<Value>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(phase),
+            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
             Local::<Value>::new_T_373::<String_>(category),
             Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 123)),
-            Local::<Value>::new_T_373::<Object>(data),
+            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 123)),
+            Local::<Value>::new_T_373::<Object>(/* data arg */ data),
         ];
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const trace),
@@ -1935,11 +1939,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
             Local::<Value>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(phase),
+            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
             Local::<Value>::new_T_373::<String_>(category),
             Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 123)),
-            Local::<Value>::new_T_373::<Object>(data),
+            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 123)),
+            Local::<Value>::new_T_373::<Object>(/* data arg */ data),
         ];
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const trace),
@@ -1981,11 +1985,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
             side_effect_type::kHasSideEffect,
         ));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, b'b' as i32)),
+            Local::<Value>::new_T_373::<Integer>(/* phase */ Integer::New(isolate, b'b' as i32)),
             Local::<Value>::new_T_373::<String_>(category),
             Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 456)),
-            Local::<Value>::new_T_373::<Function>(data),
+            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 456)),
+            Local::<Value>::new_T_373::<Function>(/* data arg */ data),
         ];
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const trace),
@@ -2015,11 +2019,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         let name = v8_str(c"name".as_ptr());
         let data = Symbol::New(isolate, v8_str(c"foo".as_ptr()));
         let mut argv: [Local<Value>; 5] = [
-            Local::<Value>::new_T_373::<Integer>(phase),
+            Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
             Local::<Value>::new_T_373::<String_>(category),
             Local::<Value>::new_T_373::<String_>(name),
-            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 789)),
-            Local::<Value>::new_T_373::<Symbol>(data),
+            Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 789)),
+            Local::<Value>::new_T_373::<Symbol>(/* data arg */ data),
         ];
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const trace),
@@ -2060,11 +2064,11 @@ pub unsafe fn TestBuiltinsTrace(platform: *mut MockTracingPlatform) {
         Local::<Value>::new_T_373::<Function>(toJSON),
     ));
     let mut argv: [Local<Value>; 5] = [
-        Local::<Value>::new_T_373::<Integer>(phase),
+        Local::<Value>::new_T_373::<Integer>(/* phase */ phase),
         Local::<Value>::new_T_373::<String_>(category),
         Local::<Value>::new_T_373::<String_>(name),
-        Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 202)),
-        Local::<Value>::new_T_373::<Object>(data),
+        Local::<Value>::new_T_373::<Integer>(/* id */ Integer::New(isolate, 202)),
+        Local::<Value>::new_T_373::<Object>(/* data arg */ data),
     ];
     let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
         Local::<Function>::op_arrow(&raw const trace),

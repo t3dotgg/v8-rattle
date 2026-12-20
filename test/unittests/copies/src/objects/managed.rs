@@ -41,8 +41,10 @@ use crate::test_::unittests::heap::heap_unittest::DeleteNative;
 use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
 use rt::offset_of;
 
-// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
-// to actually delete the shared pointer and decrement the shared refcount.
+// Include the non-inl header before the rest of the headers.
+
+/// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
+/// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn Destructor_DeleteNative(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<DeleteNative, *mut DeleteNative>;
     if !shared_ptr_ptr.is_null() {
@@ -68,7 +70,8 @@ pub unsafe fn Destructor_WithSharedManagedTag(ptr: *mut rt::c_void) {
 }
 
 impl Managed<WithSharedManagedTag> {
-    // static
+    /// Create a {Managed>} from an existing {std::shared_ptr} or {std::unique_ptr}
+    /// (which will automatically convert to a {std::shared_ptr}).
     pub unsafe fn From_shared_ptr_WithSharedManagedTag(
         isolate: *mut Isolate,
         estimated_size: usize,
@@ -131,7 +134,8 @@ impl Managed<WithSharedManagedTag> {
 }
 
 impl TrustedManaged<DeleteCounter> {
-    // static
+    /// Create a {Managed<CppType>} from an existing {std::shared_ptr} or
+    /// {std::unique_ptr} (which will implicitly convert to {std::shared_ptr}).
     pub unsafe fn From_shared_ptr_DeleteCounter(
         isolate: *mut Isolate,
         estimated_size: usize,
@@ -180,6 +184,7 @@ impl TrustedManaged<DeleteCounter> {
         handle
     }
 
+    /// Get a copy of the shared pointer to the C++ object.
     #[inline(always)]
     pub unsafe fn get(this: *const Self) -> shared_ptr<DeleteCounter, *mut DeleteCounter> {
         shared_ptr::<DeleteCounter, *mut DeleteCounter>::__Cr_new_T_d58d3(*Self::GetSharedPtrPtr(this))
@@ -187,7 +192,6 @@ impl TrustedManaged<DeleteCounter> {
 }
 
 impl CppGCManaged<DeleteNative> {
-    // static
     pub unsafe fn Create_shared_ptr_DeleteNative(
         isolate: *mut Isolate,
         mut estimated_size: usize,

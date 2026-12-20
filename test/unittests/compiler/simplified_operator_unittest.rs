@@ -36,6 +36,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestParamInfo, internal_DefaultParamName_T_384_2e593,
 };
 
+// -----------------------------------------------------------------------------
+
+// Pure operators.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PureOperator {
@@ -1233,6 +1237,10 @@ pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_dummy
         )
     };
 }
+
+// -----------------------------------------------------------------------------
+
+// Element access operators.
 
 pub static kElementAccesses: rt::Late<[ElementAccess; 23]> = rt::Late::zeroed();
 

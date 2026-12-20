@@ -63,6 +63,7 @@ pub unsafe fn FormatTimestamp(buffer: *mut i8, size: usize) {
     rt::snprintf(buffer.add(n), size.wrapping_sub(n), c".%03d".as_ptr(), rt::va!((tv.tv_usec / 1000) as i32));
 }
 
+/// Minimum level that is printed. Defaults to kInfo.
 pub unsafe fn SetLogLevel(level_: LogLevel) {
     __atomic_base_i32_0::store(&raw mut (*g_log_level.p()).base.base, level_, memory_order_relaxed);
 }
@@ -99,6 +100,8 @@ pub unsafe fn LogV(level_: LogLevel, component: *const i8, format: *const i8, ar
     fflush(*stderr.p());
 }
 
+/// Thread-safe, printf-style logging to stderr with a timestamp and a
+/// component label, e.g. "[12:34:56.789] [REPRL] message".
 pub unsafe fn Log(level_: LogLevel, component: *const i8, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
@@ -147,6 +150,7 @@ pub unsafe fn StringPrintfV(ret: *mut string, format: *const i8, args: *mut __va
     core::mem::forget(_result);
 }
 
+/// printf into a std::string.
 pub unsafe fn StringPrintf(ret: *mut string, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);

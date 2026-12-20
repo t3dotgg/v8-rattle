@@ -10,9 +10,9 @@ use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_promise::Promise;
 
 impl ValueHelper {
-    // Returns a handle's "value" for all kinds of abstract handles. For Local,
-    // it is equivalent to `*handle`. The variadic parameters support handle
-    // types with extra type parameters, like `Persistent<T, M>`.
+    /// Returns a handle's "value" for all kinds of abstract handles. For Local,
+    /// it is equivalent to `*handle`. The variadic parameters support handle
+    /// types with extra type parameters, like `Persistent<T, M>`.
     #[inline(always)]
     pub unsafe fn HandleAsValue_Global_Promise(handle: *const Global<Promise>) -> *mut Promise {
         IndirectHandleBase::value::<Promise>(&raw const (*handle).base.base)

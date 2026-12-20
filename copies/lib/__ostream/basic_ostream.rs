@@ -46,7 +46,7 @@ impl ostream {
         ios::init(rt::virtual_base::<Self, ios>(this, -3), __sb);
     }
 
-    // 27.7.2.6 Formatted output:
+    /// 27.7.2.6 Formatted output:
     #[inline]
     pub unsafe fn __Cr_op_shl_fn_54236(this: *mut Self, __pf: Option<unsafe fn(*mut Self) -> *mut Self>) -> *mut Self {
         rt::known(__pf)(this)
@@ -68,7 +68,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let facet: *const num_put_i8 = {
                             rt::temp!(t_1, locale);
@@ -109,7 +109,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let facet: *const num_put_i8 = {
                             rt::temp!(t_1, locale);
@@ -150,7 +150,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let facet: *const num_put_i8 = {
                             rt::temp!(t_1, locale);
@@ -187,7 +187,7 @@ impl ostream {
     #[inline]
     pub unsafe fn __put_num_i64(this: *mut Self, __value: i64) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let facet: *const num_put_i8 = {
                 rt::temp!(t_1, locale);
@@ -216,7 +216,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let facet: *const num_put_i8 = {
                             rt::temp!(t_1, locale);
@@ -253,7 +253,7 @@ impl ostream {
     #[inline]
     pub unsafe fn __put_num_u64(this: *mut Self, __value: u64) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let facet: *const num_put_i8 = {
                 rt::temp!(t_1, locale);
@@ -282,7 +282,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let facet: *const num_put_i8 = {
                             rt::temp!(t_1, locale);
@@ -323,7 +323,7 @@ impl ostream {
                 rt::tried!();
                 {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         let flags: u32 =
                             ios_base::flags_const(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::basefield;
@@ -366,7 +366,7 @@ impl ostream {
     #[inline]
     pub unsafe fn __put_num_integer_promote_u32(this: *mut Self, __value: u32) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             let flags = ios_base::flags_const(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::basefield;
             let facet: *const num_put_i8 = {
@@ -428,7 +428,7 @@ impl ostream {
                 rt::tried!();
                 if !ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)).is_null() {
                     let mut s: ostream_sentry = ostream_sentry::new(this);
-                    let ___s = rt::guard(&raw mut s);
+                    let _s = rt::guard(&raw mut s);
                     if ostream_sentry::to_bool(&raw const s) {
                         if streambuf::pubsync(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3))) == -1 {
                             ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::badbit);
@@ -444,6 +444,7 @@ impl ostream {
         this
     }
 
+    /// 27.7.2.5 seeks:
     #[inline]
     pub unsafe fn tellp(this: *mut Self) -> streampos {
         if ios::fail(rt::virtual_base::<Self, ios>(this, -3)) {

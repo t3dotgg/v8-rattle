@@ -56,6 +56,8 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 use crate::src::utils::allocation::Malloced;
 
 impl HeapObjectRange_iterator {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -119,6 +121,9 @@ impl HeapObjectRange {
 }
 
 impl PagedSpaceObjectIterator {
+    /// Advance to the next object, skipping free spaces and other fillers and
+    /// skipping the special garbage section of which there is one per space.
+    /// Returns nullptr when the iteration has ended.
     #[inline]
     pub unsafe fn Next(this: *mut Self) -> Tagged_HeapObject {
         loop {
@@ -220,18 +225,26 @@ impl PagedSpaceBase {
         size_in_bytes.wrapping_sub(wasted)
     }
 
+    /// Free a block of memory. During sweeping, we don't update the accounting
+    /// stats and don't link the free list category.
     #[inline(always)]
     pub unsafe fn Free(this: *mut Self, start: usize, size_in_bytes: usize) -> usize {
+        // during_sweep=
         Self::FreeInternal_0(this, start, size_in_bytes)
     }
 
     #[inline(always)]
     pub unsafe fn FreeDuringSweep(this: *mut Self, start: usize, size_in_bytes: usize) -> usize {
+        // during_sweep=
         Self::FreeInternal_1(this, start, size_in_bytes)
     }
 }
 
 impl PagedSpaceObjectIterator {
+    // ----------------------------------------------------------------------------
+    // PagedSpaceObjectIterator
+
+    /// Creates a new object iterator in a given space.
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, space: *const PagedSpaceBase) {
         *(this as *mut ObjectIterator) = ObjectIterator::new();
         (*this).base.vptr = &raw const PagedSpaceObjectIterator_VTABLE.0.0.slots as *const rt::Table;
@@ -244,8 +257,10 @@ impl PagedSpaceObjectIterator {
         Heap::MakeHeapIterable(heap, complete_sweeping_reason::kHeapObjectIterator);
     }
 
-    // We have hit the end of the page and should advance to the next block of
-    // objects.  This happens at the end of the page.
+    /// Slow path of next(), goes into the next page.  Returns false if the
+    /// iteration has ended.
+    /// We have hit the end of the page and should advance to the next block of
+    /// objects.  This happens at the end of the page.
     pub unsafe fn AdvanceToNextPage(this: *mut Self) -> bool {
         if (*this).current_page_.op_eq(ConstPageRange::end(&raw mut (*this).page_range_)) {
             return false;
@@ -265,6 +280,9 @@ impl PagedSpaceObjectIterator {
 }
 
 impl PagedSpaceBase {
+    // ----------------------------------------------------------------------------
+    // PagedSpaceBase implementation
+
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
@@ -304,6 +322,8 @@ impl PagedSpaceBase {
         page
     }
 
+    /// Cleans up the space, frees all pages in this space except those belonging
+    /// to the initial chunk, uncommits addresses in the initial chunk.
     pub unsafe fn TearDown(this: *mut Self) {
         let is_marking =
             IsolateData::is_marking(Isolate::isolate_data(Heap::isolate((*(this as *mut BaseSpace)).heap_)));
@@ -324,6 +344,8 @@ impl PagedSpaceBase {
         AllocationStats::Clear(&raw mut (*this).accounting_stats_);
     }
 
+    /// Merges {other} into the current space. Note that this modifies {other},
+    /// e.g., removes its bump pointer area and resets statistics.
     pub unsafe fn MergeCompactionSpace(this: *mut Self, other: *mut CompactionSpace) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(Self::mutex(this)));
         // Move over pages.
@@ -338,6 +360,12 @@ impl PagedSpaceBase {
             // Relinking requires the category to be unlinked.
             Self::RemovePage(other as *mut Self, p);
             ((**(this as *const *const PagedSpaceBase_vtable)).AddPage)(this, p);
+            // TODO(leszeks): Here we should allocation step, but:
+            //   1. Allocation groups are currently not handled properly by the sampling
+            //      allocation profiler, and
+            //   2. Observers might try to take the space lock, which isn't reentrant.
+            // We'll have to come up with a better solution for allocation stepping
+            // before shipping, which will likely be using LocalHeap.
         }
         let is_from_client_heap =
             CompactionSpace::destination_heap(other) == compaction_space_destination_heap::kSharedSpaceHeap;
@@ -360,6 +388,7 @@ impl PagedSpaceBase {
         }
     }
 
+    /// Approximate amount of physical memory committed for this space.
     pub unsafe fn CommittedPhysicalMemory(this: *const Self) -> usize {
         if !OS::HasLazyCommits() {
             return BaseSpace::CommittedMemory(this as *const BaseSpace);
@@ -424,6 +453,8 @@ impl PagedSpaceBase {
         }
     }
 
+    /// Remove a page if it has at least |size_in_bytes| bytes available that can
+    /// be used for allocation.
     pub unsafe fn RemovePageSafe(this: *mut Self, size_in_bytes: i32) -> *mut NormalPage {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(Self::mutex(this)));
         let page = FreeList::GetPageForSize(Space::free_list(this as *mut Space), size_in_bytes as usize);
@@ -447,6 +478,8 @@ impl PagedSpaceBase {
         Self::IncrementCommittedPhysicalMemory(this, MutablePage::CommittedPhysicalMemory(page as *const MutablePage));
     }
 
+    /// Adds the page to this space and returns the number of bytes added to the
+    /// free list of the space.
     pub unsafe fn AddPage(this: *mut Self, page: *mut NormalPage) -> usize {
         Self::AddPageImpl(this, page);
         Self::RelinkFreeListCategories(this, page)
@@ -459,6 +492,9 @@ impl PagedSpaceBase {
             page as *mut MutablePage,
         );
         Self::UnlinkFreeListCategories(this, page);
+        // Pages are only removed from new space when they are promoted to old space
+        // during a GC. This happens after sweeping as started and the allocation
+        // counters have been reset.
         if BaseSpace::identity(this as *const BaseSpace) == NEW_SPACE {
             NormalPage::ReleaseFreeListCategories(page);
         } else {
@@ -483,6 +519,7 @@ impl PagedSpaceBase {
         }
     }
 
+    /// Expands the space by a single page and returns true on success.
     pub unsafe fn TryExpand(this: *mut Self, local_heap: *mut LocalHeap, origin: AllocationOrigin) -> bool {
         let accounted_size =
             MemoryChunkLayout::AllocatableMemoryInMemoryChunk(BaseSpace::identity(this as *const BaseSpace));
@@ -533,6 +570,7 @@ impl PagedSpaceBase {
         true
     }
 
+    /// Returns the number of total pages in this space.
     pub unsafe fn CountTotalPages(this: *const Self) -> i32 {
         checked_cast_i32_CheckOnFailure_isize(distance_ConstPageIterator(
             Self::begin_const(this),
@@ -540,6 +578,10 @@ impl PagedSpaceBase {
         ))
     }
 
+    /// Available bytes without growing.  These are the bytes on the free list.
+    /// The bytes in the linear allocation area are not included in this total
+    /// because updating the stats would slow down allocation.  New pages are
+    /// immediately added to the free list so they show up here.
     pub unsafe fn Available(this: *const Self) -> usize {
         rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
         PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, this);
@@ -547,6 +589,8 @@ impl PagedSpaceBase {
         FreeList::Available((*this).base.base.free_list_.op_arrow())
     }
 
+    /// Wasted bytes in this space.  These are just the bytes that were thrown away
+    /// due to being too small to use for allocation.
     pub unsafe fn Waste(this: *const Self) -> usize { FreeList::wasted_bytes((*this).base.base.free_list_.op_arrow()) }
 
     pub unsafe fn RemovePageFromSpace(this: *mut Self, page: *mut NormalPage) {
@@ -657,11 +701,14 @@ impl PagedSpaceBase_RelinkFreeListCategories_Lambda {
 }
 
 impl PagedSpaceBase {
+    /// Refills the free list from the corresponding free list filled by the
+    /// sweeper.
     pub unsafe fn RefillFreeList(this: *mut Self) {
+        // Any PagedSpace might invoke RefillFreeList.
         {
             rt::local!(range_1, __Cr_vector_NormalPage_ptr_f8e8a);
             Sweeper::GetAllSweptPagesSafe(range_1, Heap::sweeper(BaseSpace::heap(this as *const BaseSpace)), this);
-            let ___range2 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for p in rt::values(
                 __Cr_vector_NormalPage_ptr_f8e8a::begin(range_1).__i_,
                 __Cr_vector_NormalPage_ptr_f8e8a::end(range_1).__i_,
@@ -690,7 +737,14 @@ impl PagedSpace {
 }
 
 impl CompactionSpace {
+    // -----------------------------------------------------------------------------
+    // CompactionSpace implementation
+
     pub unsafe fn NotifyNewPage(this: *mut Self, page: *mut NormalPage) {
+        // Incremental marking can be running on the main thread isolate, so when
+        // allocating a new page for the client's compaction space we can get a black
+        // allocated page. This is fine, since the page is not observed the main
+        // isolate until it's merged.
         __Cr_vector_NormalPage_ptr_f8e8a::__Cr_push_back_T_7444b(&raw mut (*this).new_pages_, page);
     }
 
@@ -710,6 +764,9 @@ impl CompactionSpace {
             if BasePage::never_allocate_on_chunk(p as *const BasePage) {
                 FreeList::EvictFreeListItems(Space::free_list(this as *mut Space), p);
             }
+            // Only during compaction pages can actually change ownership. This is
+            // safe because there exists no other competing action on the page links
+            // during compaction.
             let owner = MutablePage::owner(p as *const MutablePage) as *mut PagedSpace;
             let _guard = rt::scoped(LockGuard::<Mutex>::new(PagedSpaceBase::mutex(owner as *mut PagedSpaceBase)));
             PagedSpaceBase::RefineAllocatedBytesAfterSweeping(owner as *mut PagedSpaceBase, p);
@@ -768,6 +825,9 @@ impl CompactionSpaceCollection {
 }
 
 impl OldSpace {
+    // -----------------------------------------------------------------------------
+    // OldSpace implementation
+
     pub unsafe fn AddPromotedPage(this: *mut Self, page: *mut NormalPage, free_mode: FreeMode) {
         if (*v8_flags.p()).minor_ms.to_bool() {
             // Reset the page's allocated bytes. The page will be swept and the
@@ -788,6 +848,9 @@ impl OldSpace {
 }
 
 impl StickySpace {
+    // -----------------------------------------------------------------------------
+    // StickySpace implementation
+
     pub unsafe fn AdjustDifferenceInAllocatedBytes(this: *mut Self, diff: usize) {
         (*this).allocated_old_size_ = (*this).allocated_old_size_.wrapping_sub(diff);
     }
@@ -803,8 +866,10 @@ pub struct HeapObjectRange {
 #[derive(Clone, Copy)]
 pub struct HeapObjectRange_iterator {
     pub cage_base_: PtrComprCageBase,
+    /// Current iteration point.
     pub cur_addr_: usize,
     pub cur_size_: u32,
+    /// End iteration point.
     pub cur_end_: usize,
 }
 
@@ -824,14 +889,14 @@ impl HeapObjectRange {
     pub unsafe fn new(page: *const NormalPage) -> Self { Self { page_: page } }
 }
 
-// Heap object iterator in paged spaces.
-//
-// A PagedSpaceObjectIterator iterates objects from the bottom of the given
-// space to its top or from the bottom of the given page to its top.
-//
-// If objects are allocated in the page during iteration the iterator may
-// or may not iterate over those objects.  The caller must create a new
-// iterator in order to be sure to visit these new objects.
+/// Heap object iterator in paged spaces.
+///
+/// A PagedSpaceObjectIterator iterates objects from the bottom of the given
+/// space to its top or from the bottom of the given page to its top.
+///
+/// If objects are allocated in the page during iteration the iterator may
+/// or may not iterate over those objects.  The caller must create a new
+/// iterator in order to be sure to visit these new objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PagedSpaceObjectIterator {
@@ -911,12 +976,12 @@ pub struct PagedSpaceBase {
     pub executable_: Executability,
     pub compaction_space_kind_: CompactionSpaceKind,
     pub area_size_: usize,
-    // Accounting information for this space.
+    /// Accounting information for this space.
     pub accounting_stats_: AllocationStats,
-    // Mutex guarding any concurrent access to the space.
+    /// Mutex guarding any concurrent access to the space.
     pub space_mutex_: Mutex,
     pub committed_physical_memory_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    // Used for tracking bytes allocated since last gc in new space.
+    /// Used for tracking bytes allocated since last gc in new space.
     pub size_at_last_gc_: usize,
 }
 
@@ -965,21 +1030,21 @@ impl PagedSpaceBase {
         SpaceWithLinearArea::dtor(this as *mut SpaceWithLinearArea);
     }
 
-    // Does the space need executable memory?
+    /// Does the space need executable memory?
     #[inline]
     pub unsafe fn executable(this: *const Self) -> Executability { (*this).executable_ }
 
-    // Current capacity without growing (Size() + Available()).
+    /// Current capacity without growing (Size() + Available()).
     #[inline]
     pub unsafe fn Capacity(this: *const Self) -> usize {
         AllocationStats::Capacity(&raw const (*this).accounting_stats_)
     }
 
-    // Sets the capacity, the available space and the wasted space to zero.
-    // The stats are rebuilt during sweeping by adding each page to the
-    // capacity and the size when it is encountered.  As free spaces are
-    // discovered during the sweeping they are subtracted from the size and added
-    // to the available and wasted totals. The free list is cleared as well.
+    /// Sets the capacity, the available space and the wasted space to zero.
+    /// The stats are rebuilt during sweeping by adding each page to the
+    /// capacity and the size when it is encountered.  As free spaces are
+    /// discovered during the sweeping they are subtracted from the size and added
+    /// to the available and wasted totals. The free list is cleared as well.
     #[inline]
     pub unsafe fn ClearAllocatorState(this: *mut Self) {
         AllocationStats::ClearSize(&raw mut (*this).accounting_stats_);
@@ -990,10 +1055,10 @@ impl PagedSpaceBase {
         }
     }
 
-    // Allocated bytes in this space.  Garbage bytes that were not found due to
-    // concurrent sweeping are counted as being allocated!  The bytes in the
-    // current linear allocation area (between top and limit) are also counted
-    // here.
+    /// Allocated bytes in this space.  Garbage bytes that were not found due to
+    /// concurrent sweeping are counted as being allocated!  The bytes in the
+    /// current linear allocation area (between top and limit) are also counted
+    /// here.
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize { AllocationStats::Size(&raw const (*this).accounting_stats_) }
 
@@ -1017,7 +1082,7 @@ impl PagedSpaceBase {
         AllocationStats::IncreaseCapacity(&raw mut (*this).accounting_stats_, bytes);
     }
 
-    // Return size of allocatable area on a page in this space.
+    /// Return size of allocatable area on a page in this space.
     #[inline]
     pub unsafe fn AreaSize(this: *const Self) -> i32 { (*this).area_size_ as i32 }
 
@@ -1072,12 +1137,12 @@ impl PagedSpaceBase {
     #[inline]
     pub unsafe fn AdjustDifferenceInAllocatedBytes(this: *mut Self, diff: usize) {}
 
-    // PagedSpaces that should be included in snapshots have different, i.e.,
-    // smaller, initial pages.
+    /// PagedSpaces that should be included in snapshots have different, i.e.,
+    /// smaller, initial pages.
     #[inline]
     pub unsafe fn snapshotable(this: *const Self) -> bool { true }
 
-    // Spaces can use this method to get notified about pages added to it.
+    /// Spaces can use this method to get notified about pages added to it.
     #[inline]
     pub unsafe fn NotifyNewPage(this: *mut Self, page: *mut NormalPage) {}
 
@@ -1223,6 +1288,9 @@ impl PagedSpace {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Compaction space that is used temporarily during compaction.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactionSpace_vtable {
@@ -1256,8 +1324,8 @@ pub struct CompactionSpace_vtable {
 #[derive(Clone, Copy)]
 pub struct CompactionSpace {
     pub base: PagedSpace,
-    // Pages that were allocated in this local space and need to be merged
-    // to the main space.
+    /// Pages that were allocated in this local space and need to be merged
+    /// to the main space.
     pub new_pages_: __Cr_vector_NormalPage_ptr_f8e8a,
     pub destination_heap_: CompactionSpace_DestinationHeap,
 }
@@ -1306,10 +1374,12 @@ impl CompactionSpace {
     }
 }
 
-// Specifies to which heap the compaction space should be merged.
+/// Specifies to which heap the compaction space should be merged.
 pub type CompactionSpace_DestinationHeap = i32;
 pub mod compaction_space_destination_heap {
+    /// Should be merged to the same heap.
     pub const kSameHeap: i32 = 0;
+    /// Should be merged to the main isolate shared space.
     pub const kSharedSpaceHeap: i32 = 1;
 }
 
@@ -1344,12 +1414,12 @@ impl CompactionSpace {
     #[inline]
     pub unsafe fn destination_heap(this: *const Self) -> CompactionSpace_DestinationHeap { (*this).destination_heap_ }
 
-    // The space is temporary and not included in any snapshots.
+    /// The space is temporary and not included in any snapshots.
     #[inline]
     pub unsafe fn snapshotable(this: *const Self) -> bool { false }
 }
 
-// A collection of |CompactionSpace|s used by a single compaction task.
+/// A collection of |CompactionSpace|s used by a single compaction task.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompactionSpaceCollection {
@@ -1386,6 +1456,9 @@ impl CompactionSpaceCollection {
         }
     }
 }
+
+// -----------------------------------------------------------------------------
+// Old generation regular object space.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1467,8 +1540,8 @@ impl OldSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PagedSpace::dtor(this as *mut PagedSpace); }
 
-    // Creates an old space object. The constructor does not allocate pages
-    // from OS.
+    /// Creates an old space object. The constructor does not allocate pages
+    /// from OS.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         PagedSpace::ctor(
@@ -1482,6 +1555,10 @@ impl OldSpace {
         *(this as *mut *const rt::Table) = &raw const OldSpace_VTABLE.0.0.slots as *const rt::Table;
     }
 }
+
+// -----------------------------------------------------------------------------
+// StickySpace is a paged space that contain mixed young and old objects. Note
+// that its identity type is OLD_SPACE.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1516,7 +1593,7 @@ pub struct StickySpace_vtable {
 #[derive(Clone, Copy)]
 pub struct StickySpace {
     pub base: OldSpace,
-    // TODO(333906585): Consider tracking the young bytes instead.
+    /// TODO(333906585): Consider tracking the young bytes instead.
     pub allocated_old_size_: usize,
 }
 
@@ -1591,6 +1668,9 @@ impl StickySpace {
         (*this).allocated_old_size_ = (*this).allocated_old_size_.wrapping_sub(size);
     }
 }
+
+// -----------------------------------------------------------------------------
+// Old generation code object space.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1667,8 +1747,8 @@ impl CodeSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PagedSpace::dtor(this as *mut PagedSpace); }
 
-    // Creates a code space object. The constructor does not allocate pages from
-    // OS.
+    /// Creates a code space object. The constructor does not allocate pages from
+    /// OS.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         PagedSpace::ctor(
@@ -1682,6 +1762,9 @@ impl CodeSpace {
         *(this as *mut *const rt::Table) = &raw const CodeSpace_VTABLE.0.0.slots as *const rt::Table;
     }
 }
+
+// -----------------------------------------------------------------------------
+// Shared space regular object space.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1758,8 +1841,8 @@ impl SharedSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PagedSpace::dtor(this as *mut PagedSpace); }
 
-    // Creates a shared space object. The constructor does not allocate pages from
-    // OS.
+    /// Creates a shared space object. The constructor does not allocate pages from
+    /// OS.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         PagedSpace::ctor(
@@ -1773,6 +1856,12 @@ impl SharedSpace {
         *(this as *mut *const rt::Table) = &raw const SharedSpace_VTABLE.0.0.slots as *const rt::Table;
     }
 }
+
+// -----------------------------------------------------------------------------
+// Trusted space.
+// Essentially another old space that, when the sandbox is enabled, will be
+// located outside of the sandbox. As such an attacker cannot corrupt objects
+// located in this space and therefore these objects can be considered trusted.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1849,8 +1938,8 @@ impl TrustedSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PagedSpace::dtor(this as *mut PagedSpace); }
 
-    // Creates a trusted space object. The constructor does not allocate pages
-    // from OS.
+    /// Creates a trusted space object. The constructor does not allocate pages
+    /// from OS.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         PagedSpace::ctor(
@@ -1943,8 +2032,8 @@ impl SharedTrustedSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PagedSpace::dtor(this as *mut PagedSpace); }
 
-    // Creates a trusted space object. The constructor does not allocate pages
-    // from OS.
+    /// Creates a trusted space object. The constructor does not allocate pages
+    /// from OS.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, heap: *mut Heap) {
         PagedSpace::ctor(
@@ -1959,19 +2048,19 @@ impl SharedTrustedSpace {
     }
 }
 
-// Iterates over the chunks (pages and large object pages) that can contain
-// pointers to new space or to evacuation candidates.
+/// Iterates over the chunks (pages and large object pages) that can contain
+/// pointers to new space or to evacuation candidates.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OldGenerationMemoryChunkIterator {
     pub heap_: *mut Heap,
     pub state_: OldGenerationMemoryChunkIterator_State,
-    // The current type of {iterator_} depends on {state_}.
+    /// The current type of {iterator_} depends on {state_}.
     pub iterator_: variant_PageIterator_LargePageIterator,
 }
 
 impl OldGenerationMemoryChunkIterator {
-    // Applies `callback` to all `MutablePage` returned by the iterator.
+    /// Applies `callback` to all `MutablePage` returned by the iterator.
     #[inline]
     pub unsafe fn internal_ForAll_Lambda_Heap_ptr_Lambda_561_d995e(
         heap: *mut Heap,

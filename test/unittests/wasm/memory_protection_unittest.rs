@@ -71,6 +71,8 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ExitedUnsuccessfully, FLAGS_gtest_death_test_style, ForkingDeathTest,
 };
 
+// TODO(clemensb): Extend this to other OSes.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryProtectionTest {
@@ -128,6 +130,7 @@ impl MemoryProtectionTest {
     #[inline]
     pub unsafe fn SetUp(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_lazy_compilation, false);
+        // The key is initially write-protected.
         rt::check!(
             !WasmCodeManager::HasMemoryProtectionKeySupport() || !WasmCodeManager::MemoryProtectionKeyWritable(),
             V8_Fatal,
@@ -307,7 +310,7 @@ impl MemoryProtectionTest {
     }
 }
 
-// Define the bytes for a module with a single empty function.
+/// Define the bytes for a module with a single empty function.
 pub static MemoryProtectionTest_CompileNativeModule_module_bytes: rt::Const<[u8; 24]> = rt::Const::new([
     kWasmMagic as u8,
     (kWasmMagic >> 8) as u8,
@@ -833,7 +836,6 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope {
     }
 }
 
-// static
 pub static ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope_current_handler_scope_: rt::Global<
     *mut ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope,
 > = rt::Global::new(std::ptr::null_mut::<ParameterizedMemoryProtectionTestWithSignalHandling_SignalHandlerScope>());
@@ -1046,6 +1048,11 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test 
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        // We must run in the "threadsafe" mode in order to make the spawned process
+        // for the death test(s) re-execute the whole unit test up to the point of the
+        // death test. Otherwise we would not really test the signal handling setup
+        // that we use in the wild.
+        // (see https://google.github.io/googletest/reference/assertions.html)
         let _cmp = CmpEQImpl_const_i8_ptr_string_ref(c"threadsafe".as_ptr(), FLAGS_gtest_death_test_style.p());
         rt::check!(_cmp, V8_Fatal, c"\"threadsafe\" == ::testing::FLAGS_gtest_death_test_style");
         let write_in_signal_handler =
@@ -1087,8 +1094,16 @@ impl ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test 
         let expect_crash =
             write_in_signal_handler && MemoryProtectionTest::code_is_protected(this as *mut MemoryProtectionTest);
         if expect_crash {
+            // Avoid {ASSERT_DEATH_IF_SUPPORTED}, because it only accepts a regex as
+            // second parameter, and not a matcher as {ASSERT_DEATH}.
+
             loop {
                 if jump == 0 && AlwaysTrue() {
+                    // Check that the subprocess tried to write, but did not succeed.
+                    // non-sanitizer builds:
+                    // ASan:
+                    // MSan:
+                    // UBSan:
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                     if {
                         rt::temp!(t_4, PolymorphicMatcher<EndsWithMatcher_string>);

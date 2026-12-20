@@ -94,6 +94,9 @@ use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
+//
+// Public interface.
+
 pub unsafe fn Disassemble_WasmModule_ptr(
     module: *const WasmModule,
     wire_bytes: ModuleWireBytes,
@@ -115,7 +118,7 @@ pub unsafe fn Disassemble_WasmModule_ptr(
         names,
         wire_bytes,
         allocator,
-        unique_ptr_OffsetsProvider::new_157(),
+        /* no offsets yet */ unique_ptr_OffsetsProvider::new_157(),
         function_body_offsets,
     );
     let _md = rt::guard(md);
@@ -178,9 +181,10 @@ pub unsafe fn Disassemble(
 }
 
 impl MultiLineStringBuilder {
+    /// Note: implemented in wasm-disassembler.cc (which is also the only user).
     pub unsafe fn ToDisassemblyCollector(this: *mut Self, collector: *mut DisassemblyCollector) {
         if StringBuilder::length(this as *const StringBuilder) != 0 {
-            Self::NextLine(this, 0);
+            Self::NextLine(this, 0); // Finalize last line.
         }
         ((**(collector as *const *const DisassemblyCollector_vtable)).ReserveLineCount)(
             collector,
@@ -246,6 +250,7 @@ pub unsafe fn DisassembleFunctionImpl(
     MultiLineStringBuilder::WriteTo(sb, os, print_offsets, offsets);
 }
 
+/// Prefer this version if you have the required inputs.
 pub unsafe fn DisassembleFunction(
     module: *const WasmModule,
     func_index: i32,
@@ -260,6 +265,8 @@ pub unsafe fn DisassembleFunction(
     DisassembleFunctionImpl(module, func_index, code, module_bytes, names, os, collect_offsets);
 }
 
+/// Use this version when you don't have ModuleWireBytes or a NamesProvider,
+/// i.e. during streaming compilation.
 pub unsafe fn DisassembleFunction_Vector_const_u8(
     module: *const WasmModule,
     func_index: i32,
@@ -283,12 +290,15 @@ pub unsafe fn DisassembleFunction_Vector_const_u8(
     );
 }
 
+//
+// Helpers.
+
 pub static kHexChars: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
 pub static kUpperHexChars: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"0123456789ABCDEF"));
 
-// Returns the log2 of the alignment, e.g. "4" means 1<<4 == 16 bytes.
-// This is the same format as used in .wasm binary modules.
+/// Returns the log2 of the alignment, e.g. "4" means 1<<4 == 16 bytes.
+/// This is the same format as used in .wasm binary modules.
 pub unsafe fn GetDefaultAlignment(opcode: WasmOpcode) -> u32 {
     match opcode {
         kExprS128LoadMem | kExprS128StoreMem => 4,
@@ -427,6 +437,9 @@ pub unsafe fn PrintStringRaw(out: *mut StringBuilder, start: *const u8, end: *co
 }
 
 impl FunctionBodyDisassembler {
+    //
+    // FunctionBodyDisassembler.
+
     pub unsafe fn DecodeAsWat(
         this: *mut Self,
         out: *mut MultiLineStringBuilder,
@@ -506,7 +519,7 @@ impl FunctionBodyDisassembler {
         // Main loop.
         while (*this).base.base.pc_ < (*this).base.base.end_ && Decoder::ok(this as *const Decoder) {
             let opcode = Self::GetOpcode(this);
-            (*this).current_opcode_ = opcode;
+            (*this).current_opcode_ = opcode; // Some immediates need to know this.
             // Deal with indentation.
             if opcode == kExprEnd
                 || opcode == kExprElse
@@ -535,7 +548,7 @@ impl FunctionBodyDisassembler {
                 if Indentation::current(&raw mut indentation) < base_indentation {
                     op_shl_i8_ptr(out as *mut StringBuilder, c";; Unexpected end byte".as_ptr());
                 } else if Indentation::current(&raw mut indentation) == base_indentation {
-                    op_shl_i8_ptr(out as *mut StringBuilder, c")".as_ptr());
+                    op_shl_i8_ptr(out as *mut StringBuilder, c")".as_ptr()); // End of the function.
                 } else {
                     op_shl_i8_ptr(out as *mut StringBuilder, c"end".as_ptr());
                     let label = __Cr_vector_LabelInfo_450ce::back(&raw mut (*this).label_stack_) as *const LabelInfo;
@@ -584,7 +597,7 @@ impl FunctionBodyDisassembler {
     pub unsafe fn DecodeGlobalInitializer(this: *mut Self, out: *mut StringBuilder) {
         while (*this).base.base.pc_ < (*this).base.base.end_ {
             let opcode = Self::GetOpcode(this);
-            (*this).current_opcode_ = opcode;
+            (*this).current_opcode_ = opcode; // Some immediates need to know this.
             // Don't print the final "end".
             if opcode == kExprEnd && (*this).base.base.pc_.add(1) == (*this).base.base.end_ {
                 break;
@@ -610,7 +623,7 @@ impl FunctionBodyDisassembler {
     }
 
     pub unsafe fn PrintHexNumber(this: *mut Self, out: *mut StringBuilder, mut number: usize) {
-        let kBufferSize: usize = size_of::<usize>() * 2 + 2;
+        let kBufferSize: usize = size_of::<usize>() * 2 + 2; // +2 for "0x".
         rt::local!(buffer, [i8; size_of::<usize>() * 2 + 2]);
         let end = (buffer as *mut i8).add(kBufferSize);
         let mut ptr = end;
@@ -631,6 +644,9 @@ impl FunctionBodyDisassembler {
         rt::memcpy(output as *mut rt::c_void, ptr as *const rt::c_void, length);
     }
 }
+
+//
+// ImmediatesPrinter.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -689,6 +705,7 @@ impl ImmediatesPrinter_FullValidationTag {
     pub unsafe fn PrintSignature(this: *mut Self, sig_index: ModuleTypeIndex) {
         if WasmModule::has_signature((*(*this).owner_).base.module_, sig_index) {
             let sig = WasmModule::signature((*(*this).owner_).base.module_, sig_index);
+            // ignored
             PrintSignatureOneLine((*this).out_, sig, 0, Self::names(this), false, NamesProvider::kDontPrintIndex);
         } else {
             op_shl_i8_ptr(
@@ -703,6 +720,7 @@ impl ImmediatesPrinter_FullValidationTag {
         if Signature::<ValueType>::all(&raw const (*imm).sig).begin().is_null() {
             Self::PrintSignature(this, (*imm).sig_index);
         } else {
+            // ignored
             PrintSignatureOneLine(
                 (*this).out_,
                 &raw const (*imm).sig,
@@ -912,7 +930,7 @@ impl ImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn Length(this: *mut Self, imm: *mut IndexImmediate) {
-        op_shl_u32(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), (*imm).index);
+        op_shl_u32(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), (*imm).index); // --
     }
 
     #[inline]
@@ -1016,7 +1034,7 @@ impl ImmediatesPrinter_FullValidationTag {
 
     #[inline]
     pub unsafe fn I32Const(this: *mut Self, imm: *mut ImmI32Immediate) {
-        op_shl_i32(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), (*imm).value);
+        op_shl_i32(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), (*imm).value); // --
     }
 
     #[inline]
@@ -1122,6 +1140,7 @@ impl ImmediatesPrinter_FullValidationTag {
                 op_shl_i8_ptr((*this).out_, c" 0x".as_ptr());
                 let mut j: i32 = 3;
                 while j >= 0 {
+                    // Little endian.
                     let b = *(&raw mut (*imm).value as *mut u8).offset(i.wrapping_mul(4).wrapping_add(j) as isize);
                     op_shl((*this).out_, *(kUpperHexChars.p() as *const i8).offset((b as i32 >> 4) as isize));
                     op_shl((*this).out_, *(kUpperHexChars.p() as *const i8).offset((b & 0xF) as isize));
@@ -1255,6 +1274,9 @@ impl FunctionBodyDisassembler {
 }
 
 impl OffsetsProvider {
+    //
+    // OffsetsProvider.
+
     pub unsafe fn CollectOffsets(this: *mut Self, module: *const WasmModule, wire_bytes: base_Vector_d161b<u8>) {
         (*this).num_imported_tables_ = (*module).num_imported_tables;
         (*this).num_imported_globals_ = (*module).num_imported_globals;
@@ -1287,7 +1309,7 @@ impl OffsetsProvider {
             &raw mut (*this).data_offsets_,
             vector_WasmDataSegment::size(&raw const (*module).data_segments),
         );
-        vector_RecGroup::__Cr_reserve_usize_4df19(&raw mut (*this).recgroups_, 4);
+        vector_RecGroup::__Cr_reserve_usize_4df19(&raw mut (*this).recgroups_, 4); // We can't know, so this is just a guess.
         let mut unused_detected_features = WasmDetectedFeatures::new();
         rt::local!(decoder, ModuleDecoderImpl);
         ModuleDecoderImpl::ctor(
@@ -1308,6 +1330,9 @@ impl OffsetsProvider {
 }
 
 impl ModuleDisassembler {
+    //
+    // ModuleDisassembler.
+
     pub unsafe fn ctor(
         this: *mut Self,
         out: *mut MultiLineStringBuilder,
@@ -1351,7 +1376,7 @@ impl ModuleDisassembler {
         let offset = OffsetsProvider::type_offset((*this).offsets_.op_arrow(), type_index);
         MultiLineStringBuilder::NextLine((*this).out_, offset);
         op_shl_i8_ptr(op_shl_Indentation((*this).out_ as *mut StringBuilder, indentation), c"(type ".as_ptr());
-        let mut num_closing_parens: usize = 2;
+        let mut num_closing_parens: usize = 2; // One for "(type", one for "(struct" etc.
         NamesProvider::PrintTypeName((*this).names_, (*this).out_ as *mut StringBuilder, type_index, index_as_comment);
         let type_ = vector_TypeDefinition::op_index_const(&raw const (*(*this).module_).types, type_index as usize);
         if !(*type_).supertype.op_eq(kNoSuperType) {
@@ -1395,7 +1420,7 @@ impl ModuleDisassembler {
             }
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" (field ".as_ptr());
             Self::PrintMutableType(this, (*atype).base.mutability(), (*atype).element_type());
-            num_closing_parens = num_closing_parens.wrapping_add(1);
+            num_closing_parens = num_closing_parens.wrapping_add(1); // Closes "(field ...".
         } else if (*type_).kind == TypeDefinition::kStruct {
             let stype = *(*type_).struct_type();
             op_shl_i8_ptr((*this).out_ as *mut StringBuilder, c" (struct".as_ptr());
@@ -1548,6 +1573,7 @@ impl ModuleDisassembler {
             i = i.wrapping_add(1);
         }
         while OffsetsProvider_RecGroup::valid(&raw mut recgroup) {
+            // There could be empty recgroups at the end of the type section.
             MultiLineStringBuilder::NextLine((*this).out_, recgroup.offset);
             op_shl_i8_ptr(op_shl_Indentation((*this).out_ as *mut StringBuilder, indentation), c"(rec)".as_ptr());
             recgroup = OffsetsProvider::recgroup((*this).offsets_.op_arrow(), recgroup_index);
@@ -1971,7 +1997,7 @@ impl ModuleDisassembler {
         }
         Indentation::decrease(&raw mut indentation);
         MultiLineStringBuilder::set_current_line_bytecode_offset((*this).out_, (*this).wire_bytes_.length() as u32);
-        op_shl_i8_ptr(op_shl_Indentation((*this).out_ as *mut StringBuilder, indentation), c")".as_ptr());
+        op_shl_i8_ptr(op_shl_Indentation((*this).out_ as *mut StringBuilder, indentation), c")".as_ptr()); // End of the module.
         MultiLineStringBuilder::NextLine((*this).out_, 0);
     }
 
@@ -2126,8 +2152,8 @@ impl ModuleDisassembler {
         );
     }
 
-    // This mimics legacy wasmparser behavior. It might be a questionable choice,
-    // but we'll follow suit for now.
+    /// This mimics legacy wasmparser behavior. It might be a questionable choice,
+    /// but we'll follow suit for now.
     pub unsafe fn PrintStringAsJSON(this: *mut Self, ref_: WireBytesRef) {
         PrintStringAsJSON((*this).out_ as *mut StringBuilder, (*this).start_, ref_);
     }
@@ -2139,6 +2165,7 @@ pub unsafe fn PrintStringAsJSON(out: *mut StringBuilder, start: *const u8, ref_:
         let b = *ptr;
         if b <= 34 {
             match b {
+                // clang-format off
                 8 => {
                     op_shl_i8_ptr(out, c"\\b".as_ptr());
                 }
@@ -2163,6 +2190,7 @@ pub unsafe fn PrintStringAsJSON(out: *mut StringBuilder, start: *const u8, ref_:
                 b'"' => {
                     op_shl_i8_ptr(out, c"\\\"".as_ptr());
                 }
+                // clang-format on
                 _ => {
                     op_shl(
                         op_shl(

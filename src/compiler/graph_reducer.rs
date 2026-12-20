@@ -35,8 +35,12 @@ pub mod graph_reducer_state {
 }
 
 impl Reducer {
+    /// Invoked by the {GraphReducer} when all nodes are done.  Can be used to
+    /// do additional reductions at the end, which in turn can cause a new round
+    /// of reductions.
     pub unsafe fn Finalize(this: *mut Self) {}
 
+    /// Try to reduce a node if possible.
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node, observe_node_manager: *mut ObserveNodeManager) -> Reduction {
         let reduction: Reduction = ((**(this as *const *const Reducer_vtable)).Reduce)(this, node);
         if !observe_node_manager.is_null() && reduction.Changed() {
@@ -88,6 +92,7 @@ impl GraphReducer {
         ZoneVector::<*mut Reducer>::internal_push_back_T_8c5cf(&raw mut (*this).reducers_, &raw const reducer);
     }
 
+    /// Reduce a single node.
     pub unsafe fn ReduceNode(this: *mut Self, mut node: *mut Node) {
         Self::Push(this, node);
         loop {
@@ -121,8 +126,11 @@ impl GraphReducer {
         }
     }
 
+    /// Reduce the whole graph.
     pub unsafe fn ReduceGraph(this: *mut Self) { Self::ReduceNode(this, TFGraph::end(Self::graph(this))); }
 
+    /// Reduce a single node. Sets {*max_id} to the max node id before the last
+    /// reducer step so that only nodes created by a replacing reducer exceed it.
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node, max_id: *mut u32) -> Reduction {
         let mut skip = ZoneVector::<*mut Reducer>::end(&raw mut (*this).reducers_);
         let mut i = ZoneVector::<*mut Reducer>::begin(&raw mut (*this).reducers_);
@@ -131,78 +139,78 @@ impl GraphReducer {
                 TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
                 *max_id = TFGraph::NodeCount(Self::graph(this)).wrapping_sub(1) as u32;
                 let reduction = Reducer::Reduce(*i, node, (*this).observe_node_manager_);
-                if reduction.Changed() {
-                    if reduction.replacement() == node {
-                        // {replacement} == {node} represents an in-place reduction. Rerun
-                        // all the other reducers for this node, as now there may be more
-                        // opportunities for reduction.
-                        if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
-                            rt::local!(unparked, UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
-                            let _unparked = rt::guard(unparked);
-                            // TODO(neis): Disallow racy handle dereference once we stop
-                            // supporting --no-local-heaps --no-concurrent-inlining.
-                            {
-                                rt::temp!(t_1, StdoutStream);
-                                StdoutStream::ctor(t_1.p());
-                                ostream::__Cr_op_shl_fn_54236(
-                                    op_shl_i8_ptr_ref::<StdoutStream>(
-                                        op_shl_i8_array_ref::<StdoutStream, 13>(
-                                            op_shl_StdoutStream_Node_0(
-                                                op_shl_i8_array_ref::<StdoutStream, 23>(
-                                                    t_1.live(),
-                                                    c"- In-place update of #".as_ptr() as *const [i8; 23],
-                                                ),
-                                                node,
+                if !reduction.Changed() {
+                    // No change from this reducer.
+                } else if reduction.replacement() == node {
+                    // {replacement} == {node} represents an in-place reduction. Rerun
+                    // all the other reducers for this node, as now there may be more
+                    // opportunities for reduction.
+                    if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
+                        rt::local!(unparked, UnparkedScopeIfNeeded);
+                        UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
+                        let _unparked = rt::guard(unparked);
+                        // TODO(neis): Disallow racy handle dereference once we stop
+                        // supporting --no-local-heaps --no-concurrent-inlining.
+                        {
+                            rt::temp!(t_1, StdoutStream);
+                            StdoutStream::ctor(t_1.p());
+                            ostream::__Cr_op_shl_fn_54236(
+                                op_shl_i8_ptr_ref::<StdoutStream>(
+                                    op_shl_i8_array_ref::<StdoutStream, 13>(
+                                        op_shl_StdoutStream_Node_0(
+                                            op_shl_i8_array_ref::<StdoutStream, 23>(
+                                                t_1.live(),
+                                                c"- In-place update of #".as_ptr() as *const [i8; 23],
                                             ),
-                                            c" by reducer ".as_ptr() as *const [i8; 13],
+                                            node,
                                         ),
-                                        ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
-                                    ) as *mut ostream,
-                                    Some(endl_i8_char_traits_i8),
-                                );
-                            }
+                                        c" by reducer ".as_ptr() as *const [i8; 13],
+                                    ),
+                                    ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
+                                ) as *mut ostream,
+                                Some(endl_i8_char_traits_i8),
+                            );
                         }
-                        skip = i;
-                        i = ZoneVector::<*mut Reducer>::begin(&raw mut (*this).reducers_);
-                        continue;
-                    } else {
-                        // {node} was replaced by another node.
-                        if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
-                            rt::local!(unparked, UnparkedScopeIfNeeded);
-                            UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
-                            let _unparked_2 = rt::guard(unparked);
-                            // TODO(neis): Disallow racy handle dereference once we stop
-                            // supporting --no-local-heaps --no-concurrent-inlining.
-                            {
-                                rt::temp!(t_2, StdoutStream);
-                                StdoutStream::ctor(t_2.p());
-                                ostream::__Cr_op_shl_fn_54236(
-                                    op_shl_i8_ptr_ref::<StdoutStream>(
-                                        op_shl_i8_array_ref::<StdoutStream, 13>(
-                                            op_shl_StdoutStream_Node_0(
-                                                op_shl_i8_array_ref::<StdoutStream, 8>(
-                                                    op_shl_StdoutStream_Node_0(
-                                                        op_shl_i8_array_ref::<StdoutStream, 19>(
-                                                            t_2.live(),
-                                                            c"- Replacement of #".as_ptr() as *const [i8; 19],
-                                                        ),
-                                                        node,
-                                                    ),
-                                                    c" with #".as_ptr() as *const [i8; 8],
-                                                ),
-                                                reduction.replacement(),
-                                            ),
-                                            c" by reducer ".as_ptr() as *const [i8; 13],
-                                        ),
-                                        ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
-                                    ) as *mut ostream,
-                                    Some(endl_i8_char_traits_i8),
-                                );
-                            }
-                        }
-                        return reduction;
                     }
+                    skip = i;
+                    i = ZoneVector::<*mut Reducer>::begin(&raw mut (*this).reducers_);
+                    continue;
+                } else {
+                    // {node} was replaced by another node.
+                    if (*v8_flags.p()).trace_turbo_reduction.to_bool() {
+                        rt::local!(unparked, UnparkedScopeIfNeeded);
+                        UnparkedScopeIfNeeded::ctor(unparked, (*this).broker_, true);
+                        let _unparked_2 = rt::guard(unparked);
+                        // TODO(neis): Disallow racy handle dereference once we stop
+                        // supporting --no-local-heaps --no-concurrent-inlining.
+                        {
+                            rt::temp!(t_2, StdoutStream);
+                            StdoutStream::ctor(t_2.p());
+                            ostream::__Cr_op_shl_fn_54236(
+                                op_shl_i8_ptr_ref::<StdoutStream>(
+                                    op_shl_i8_array_ref::<StdoutStream, 13>(
+                                        op_shl_StdoutStream_Node_0(
+                                            op_shl_i8_array_ref::<StdoutStream, 8>(
+                                                op_shl_StdoutStream_Node_0(
+                                                    op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                        t_2.live(),
+                                                        c"- Replacement of #".as_ptr() as *const [i8; 19],
+                                                    ),
+                                                    node,
+                                                ),
+                                                c" with #".as_ptr() as *const [i8; 8],
+                                            ),
+                                            reduction.replacement(),
+                                        ),
+                                        c" by reducer ".as_ptr() as *const [i8; 13],
+                                    ),
+                                    ((**(*i as *const *const Reducer_vtable)).reducer_name)(*i),
+                                ) as *mut ostream,
+                                Some(endl_i8_char_traits_i8),
+                            );
+                        }
+                    }
+                    return reduction;
                 }
             }
             i = i.add(1);
@@ -215,10 +223,12 @@ impl GraphReducer {
         Reducer::Changed(node)
     }
 
+    /// Reduce the node on top of the stack.
     pub unsafe fn ReduceTop(this: *mut Self) {
         let entry = __Cr_stack_NodeState_ZoneDeque_NodeState_f428c::__Cr_top_ce181::<32>(&raw mut (*this).stack_.base);
         let node = (*entry).node;
         if Node::IsDead(node) {
+            // Node was killed while on stack.
             Self::Pop(this);
             return;
         }
@@ -283,10 +293,14 @@ impl GraphReducer {
         }
     }
 
+    /// Replace {node} with {replacement}.
     pub unsafe fn Replace(this: *mut Self, node: *mut Node, replacement: *mut Node) {
         Self::Replace_u32(this, node, replacement, u32::MAX);
     }
 
+    /// Replace all uses of {node} with {replacement} if the id of {replacement} is
+    /// less than or equal to {max_id}. Otherwise, replace all uses of {node} whose
+    /// id is less than or equal to {max_id} with the {replacement}.
     pub unsafe fn Replace_u32(this: *mut Self, node: *mut Node, replacement: *mut Node, max_id: u32) {
         if node == TFGraph::start(Self::graph(this)) {
             TFGraph::SetStart(Self::graph(this), replacement);
@@ -338,6 +352,9 @@ impl GraphReducer {
         }
     }
 
+    /// Replace value uses of {node} with {value} and effect uses of {node} with
+    /// {effect}. If {effect == nullptr}, then use the effect input to {node}. All
+    /// control uses will be relaxed assuming {node} cannot throw.
     pub unsafe fn ReplaceWithValue(
         this: *mut Self,
         node: *mut Node,
@@ -379,6 +396,7 @@ impl GraphReducer {
         }
     }
 
+    /// Node stack operations.
     pub unsafe fn Pop(this: *mut Self) {
         let node =
             (*__Cr_stack_NodeState_ZoneDeque_NodeState_f428c::__Cr_top_ce181::<32>(&raw mut (*this).stack_.base)).node;
@@ -394,6 +412,7 @@ impl GraphReducer {
         );
     }
 
+    /// Revisit queue operations.
     pub unsafe fn Recurse(this: *mut Self, node: *mut Node) -> bool {
         if NodeMarker::<u8>::compiler_Get_Node_ptr_55569(&raw mut (*this).state_, node) > graph_reducer_state::kRevisit
         {
@@ -412,7 +431,7 @@ impl GraphReducer {
     }
 }
 
-// Possible outcomes for decisions.
+/// Possible outcomes for decisions.
 pub type Decision = u8;
 pub mod decision {
     pub const kUnknown: u8 = 0;
@@ -420,7 +439,7 @@ pub mod decision {
     pub const kFalse: u8 = 2;
 }
 
-// Represents the result of trying to reduce a node in the graph.
+/// Represents the result of trying to reduce a node in the graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Reduction {
@@ -446,11 +465,11 @@ impl Reduction {
     }
 }
 
-// A reducer can reduce or simplify a given node based on its operator and
-// inputs. This class functions as an extension point for the graph reducer for
-// language-specific reductions (e.g. reduction based on types or constant
-// folding of low-level operators) can be integrated into the graph reduction
-// phase.
+/// A reducer can reduce or simplify a given node based on its operator and
+/// inputs. This class functions as an extension point for the graph reducer for
+/// language-specific reductions (e.g. reduction based on types or constant
+/// folding of low-level operators) can be integrated into the graph reduction
+/// phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Reducer_vtable {
@@ -489,7 +508,7 @@ impl Reducer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 
-    // Helper functions for subclasses to produce reductions for a node.
+    /// Helper functions for subclasses to produce reductions for a node.
     #[inline]
     pub unsafe fn NoChange() -> Reduction { Reduction::new(std::ptr::null_mut::<Node>()) }
 
@@ -500,8 +519,8 @@ impl Reducer {
     pub unsafe fn Changed(node: *mut Node) -> Reduction { Reduction::new(node) }
 }
 
-// An advanced reducer can also edit the graphs by changing and replacing nodes
-// other than the one currently being reduced.
+/// An advanced reducer can also edit the graphs by changing and replacing nodes
+/// other than the one currently being reduced.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdvancedReducer {
@@ -539,7 +558,7 @@ impl AdvancedReducer {
     pub unsafe fn dtor(this: *mut Self) { Reducer::dtor(this as *mut Reducer); }
 }
 
-// Observe the actions of this reducer.
+/// Observe the actions of this reducer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AdvancedReducer_Editor_vtable {
@@ -592,11 +611,11 @@ impl AdvancedReducer {
         this
     }
 
-    // Helper functions for subclasses to produce reductions for a node.
+    /// Helper functions for subclasses to produce reductions for a node.
     #[inline]
     pub unsafe fn Replace(node: *mut Node) -> Reduction { Reducer::Replace(node) }
 
-    // Helper functions for subclasses to edit the graph.
+    /// Helper functions for subclasses to edit the graph.
     #[inline]
     pub unsafe fn Replace_Node_ptr_Node_ptr(this: *mut Self, node: *mut Node, replacement: *mut Node) {
         ((**((*this).editor_ as *const *const AdvancedReducer_Editor_vtable)).Replace)(
@@ -638,16 +657,16 @@ impl AdvancedReducer {
         );
     }
 
-    // Relax the effects of {node} by immediately replacing effect and control
-    // uses of {node} with the effect and control input to {node}.
-    // TODO(turbofan): replace the effect input to {node} with {graph->start()}.
+    /// Relax the effects of {node} by immediately replacing effect and control
+    /// uses of {node} with the effect and control input to {node}.
+    /// TODO(turbofan): replace the effect input to {node} with {graph->start()}.
     #[inline]
     pub unsafe fn RelaxEffectsAndControls(this: *mut Self, node: *mut Node) {
         Self::ReplaceWithValue(this, node, node, std::ptr::null_mut::<Node>(), std::ptr::null_mut::<Node>());
     }
 
-    // Relax the control uses of {node} by immediately replacing them with the
-    // either the given {control} node, or the control input to {node}.
+    /// Relax the control uses of {node} by immediately replacing them with the
+    /// either the given {control} node, or the control input to {node}.
     #[inline]
     pub unsafe fn RelaxControls(this: *mut Self, node: *mut Node, control: *mut Node) {
         Self::ReplaceWithValue(this, node, node, node, control);
@@ -665,7 +684,7 @@ impl AdvancedReducer {
     }
 }
 
-// Performs an iterative reduction of a node graph.
+/// Performs an iterative reduction of a node graph.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphReducer {

@@ -71,15 +71,15 @@ pub struct NullMaybeType {
 
 pub const kNullMaybe: NullMaybeType = NullMaybeType { _empty: 0 };
 
-// *
-// A simple Maybe type, representing an object which may or may not have a
-// value, see https://hackage.haskell.org/package/base/docs/Data-Maybe.html.
-//
-// If an API method returns a Maybe<>, the API method can potentially fail
-// either because an exception is thrown, or because an exception is pending,
-// e.g. because a previous API call threw an exception that hasn't been caught
-// yet, or because a TerminateExecution exception was thrown. In that case, a
-// "Nothing" value is returned.
+/// *
+/// A simple Maybe type, representing an object which may or may not have a
+/// value, see https://hackage.haskell.org/package/base/docs/Data-Maybe.html.
+///
+/// If an API method returns a Maybe<>, the API method can potentially fail
+/// either because an exception is thrown, or because an exception is pending,
+/// e.g. because a previous API call threw an exception that hasn't been caught
+/// yet, or because a TerminateExecution exception was thrown. In that case, a
+/// "Nothing" value is returned.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Maybe<T> {
@@ -102,6 +102,9 @@ impl Maybe<Formattable> {
         icu_78_ctor_d25a7(&raw mut (*this).value_);
     }
 
+    /// *
+    /// Converts this Maybe<> to a value of type T. If this Maybe<> is
+    /// nothing (empty), |false| is returned and |out| is left untouched.
     #[inline(always)]
     pub unsafe fn To_Formattable_ptr(this: *const Self, out: *mut Formattable) -> bool {
         if Self::v8_IsJust_const_781cf(this) {
@@ -138,6 +141,9 @@ impl Maybe<Locale> {
         icu_78_ctor_d8abf(&raw mut (*this).value_);
     }
 
+    /// *
+    /// Converts this Maybe<> to a value of type T. If this Maybe<> is
+    /// nothing (empty), V8 will crash the process.
     #[inline(always)]
     pub unsafe fn v8_FromJust_const_63857(ret: *mut Locale, this: *const Self) {
         if !Self::v8_IsJust_const_781cf(this) {
@@ -204,6 +210,9 @@ impl Maybe<FormattedNumber> {
         Self { has_value_: false, value_: FormattedNumber::new() }
     }
 
+    /// *
+    /// Converts this Maybe<> to a value of type T. If this Maybe<> is
+    /// nothing (empty), V8 will crash the process.
     #[inline(always)]
     pub unsafe fn v8_FromJust_9fd11(ret: *mut FormattedNumber, this: *mut Self) {
         if !Self::v8_IsJust_const_781cf(this) {
@@ -353,6 +362,10 @@ impl Maybe<string> {
         Self::v8_IsJust_const_781cf(this)
     }
 
+    /// *
+    /// Converts this Maybe<> to a value of type T, moving out of it. If this
+    /// Maybe<> is nothing (empty), |false| is returned and |out| is left
+    /// untouched.
     #[inline(always)]
     pub unsafe fn MoveTo_string_ptr(this: *mut Self, out: *mut string) -> bool {
         if Self::v8_IsJust_const_781cf(this) {
@@ -1065,12 +1078,17 @@ impl<T: Copy> Maybe<T> {
     #[inline(always)]
     pub unsafe fn v8_IsJust_const_781cf(this: *const Self) -> bool { (*this).has_value_ }
 
+    /// *
+    /// Same as IsNothing(). It's useful for unified handling of empty states
+    /// with v8::MaybeLocal<T>.
     #[inline(always)]
     pub unsafe fn v8_IsEmpty_const_ccf13(self) -> bool { self.v8_IsNothing_const_179c1() }
 
     #[inline(always)]
     pub unsafe fn v8_IsEmpty_const_0dcf9(this: *const Self) -> bool { Self::v8_IsNothing_const_6c7a1(this) }
 
+    /// *
+    /// An alias for |FromJust|. Will crash if the Maybe<> is nothing.
     #[inline(always)]
     pub unsafe fn v8_ToChecked_const_dd023(this: *const Self) -> T { Self::v8_FromJust_const_fc48b(this) }
 
@@ -1122,6 +1140,9 @@ impl<T: Copy> Maybe<T> {
         (*this).value_
     }
 
+    /// *
+    /// Converts this Maybe<> to a value of type T, using a default value if this
+    /// Maybe<> is nothing (empty).
     #[inline(always)]
     pub unsafe fn FromMaybe(self, default_value: *const T) -> T {
         if self.has_value_ { self.value_ } else { *default_value }
@@ -1175,6 +1196,9 @@ impl Maybe<bool> {
     #[inline(always)]
     pub unsafe fn v8_new_NullMaybeType_ee4c0(p1: NullMaybeType) -> Self { Self { has_value_: false, value_: false } }
 
+    /// *
+    /// Short-hand for ToChecked(), which doesn't return a value. To be used, where
+    /// the actual value of the Maybe is not needed like Object::Set.
     #[inline(always)]
     pub unsafe fn Check(self) {
         if !self.v8_IsJust_const_90e4f() {
@@ -1553,9 +1577,9 @@ pub unsafe fn Just_GCOptions(ret: *mut Maybe<GCOptions>, t: *const GCOptions) {
     Maybe::<GCOptions>::v8_ctor_GCOptions_ref_884e2(ret, t);
 }
 
-// Don't use forwarding references here but instead use two overloads.
-// Forwarding references only work when type deduction takes place, which is not
-// the case for callsites such as Just<Type>(t).
+/// Don't use forwarding references here but instead use two overloads.
+/// Forwarding references only work when type deduction takes place, which is not
+/// the case for callsites such as Just<Type>(t).
 #[inline]
 pub unsafe fn v8_Just_T_148_b0ff5<T: Copy>(t: T) -> Maybe<T> { Maybe::<T>::v8_new_T_2167f(t) }
 
@@ -1630,7 +1654,7 @@ pub unsafe fn Just_CombinedRecord(ret: *mut Maybe<CombinedRecord>, t: *mut Combi
 #[inline]
 pub unsafe fn Just_RelativeTo(t: *mut RelativeTo) -> Maybe<RelativeTo> { Maybe::<RelativeTo>::new_RelativeTo_ref(t) }
 
-// A template specialization of Maybe<T> for the case of T = void.
+/// A template specialization of Maybe<T> for the case of T = void.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Maybe_void {

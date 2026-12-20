@@ -75,6 +75,8 @@ impl __Cr___bitset_eb375<2, 128> {
         ) {
             __throw_overflow_error(c"__bitset<_N_words, _Size>::to_ullong overflow error".as_ptr());
         }
+        // At this point, the effective bitset size (excluding leading zeros) fits in unsigned long long
+
         // If __storage_type is at least as large as unsigned long long, the result spans only one word
         (*this).__first_[0] as u64
     }
@@ -115,6 +117,7 @@ pub struct __Cr___bitset_675f5<const _Size: usize> {
 impl __Cr___bitset_675f5<8> {
     #[inline]
     pub unsafe fn __make_iter(this: *const Self, __pos: usize) -> __bit_iterator___bitset_1_8_1 {
+        // Allow the == case to accommodate the past-the-end iterator.
         if __pos != 64 {
             __bit_iterator___bitset_1_8_1::new(&raw const (*this).__first_, __pos as u32)
         } else {
@@ -130,7 +133,7 @@ impl __Cr___bitset_675f5<8> {
         __one: i8,
     ) {
         string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __one, rt::zeroed!(allocator<i8>));
-        let ___r = rt::guard(ret);
+        let _r = rt::guard(ret);
         let mut word = __invert_if_1_usize((*this).__first_);
         word &= (1 << 8) - 1;
         while word != 0 {
@@ -138,7 +141,7 @@ impl __Cr___bitset_675f5<8> {
             *string::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __zero;
             word &= word.wrapping_sub(1);
         }
-        core::mem::forget(___r);
+        core::mem::forget(_r);
     }
 
     #[inline]
@@ -149,7 +152,7 @@ impl __Cr___bitset_675f5<8> {
         __one: i8,
     ) {
         string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __zero, rt::zeroed!(allocator<i8>));
-        let ___r = rt::guard(ret);
+        let _r = rt::guard(ret);
         let mut word = __invert_if_0_usize((*this).__first_);
         word &= (1 << 8) - 1;
         while word != 0 {
@@ -157,7 +160,7 @@ impl __Cr___bitset_675f5<8> {
             *string::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __one;
             word &= word.wrapping_sub(1);
         }
-        core::mem::forget(___r);
+        core::mem::forget(_r);
     }
 }
 
@@ -197,6 +200,7 @@ pub type bitset_64 = bitset<64, __Cr___bitset_675f5<64>>;
 pub type bitset_8 = bitset<8, __Cr___bitset_675f5<8>>;
 
 impl bitset_1146 {
+    /// 23.3.5.1 constructors:
     #[inline]
     pub unsafe fn __Cr_ctor_b211b(this: *mut Self) {
         __Cr___bitset_eb375::<18, 1146>::__Cr_ctor_27291(this as *mut __Cr___bitset_eb375<18, 1146>);
@@ -212,6 +216,7 @@ impl bitset_128 {
         __Cr___bitset_eb375::<2, 128>::to_ullong(this as *const __Cr___bitset_eb375<2, 128>)
     }
 
+    /// 23.3.5.2 bitset operations:
     #[inline]
     pub unsafe fn op_and_assign_bitset_128_ref(this: *mut Self, __rhs: *const Self) -> *mut Self {
         __Cr___bitset_eb375::<2, 128>::op_and_assign(
@@ -357,6 +362,9 @@ impl bitset_8 {
 }
 
 impl<const _Size: usize, const N: usize> bitset<_Size, __Cr___bitset_eb375<N, _Size>> {
+    // element access:
+    // TODO(LLVM 25): Remove the opt-out
+
     #[inline]
     pub unsafe fn op_index_const(this: *const Self, __p: usize) -> bool {
         rt::check!(

@@ -17,7 +17,8 @@ use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::contexts::NativeContext;
 
 impl WasmEnabledFeatures {
-    // static
+    /// Retuns optional features that are enabled by flags, plus features that are
+    /// not enabled by a flag and are always on.
     pub unsafe fn FromFlags() -> Self {
         let mut features = Self::None_();
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_instruction_tracing.to_bool() {
@@ -65,7 +66,6 @@ impl WasmEnabledFeatures {
         features
     }
 
-    // static
     pub unsafe fn FromIsolate(isolate: *mut Isolate) -> Self {
         Self::FromContext(
             isolate,
@@ -73,7 +73,6 @@ impl WasmEnabledFeatures {
         )
     }
 
-    // static
     pub unsafe fn FromContext(isolate: *mut Isolate, context: DirectHandle<NativeContext>) -> Self {
         let mut features = Self::FromFlags();
         if !FlagValues::wasm_jitless.to_bool() && Isolate::IsWasmCustomDescriptorsEnabled(isolate, context) {
@@ -141,7 +140,7 @@ pub mod wasm_detected_feature {
     pub const gc_allocation: i32 = 34;
 }
 
-// Set of enabled features. This only includes features that have a flag.
+/// Set of enabled features. This only includes features that have a flag.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEnabledFeatures {
@@ -214,8 +213,8 @@ impl WasmEnabledFeatures {
     pub unsafe fn None_() -> Self { Self::new() }
 }
 
-// Set of detected features. This includes features that have a flag plus
-// features in FOREACH_WASM_NON_FLAG_FEATURE.
+/// Set of detected features. This includes features that have a flag plus
+/// features in FOREACH_WASM_NON_FLAG_FEATURE.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmDetectedFeatures {
@@ -226,8 +225,8 @@ impl WasmDetectedFeatures {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: EnumSet::<WasmDetectedFeature, usize>::base_new_07643() } }
 
-    // Construct from an enum set.
-    // NOLINTNEXTLINE(runtime/explicit)
+    /// Construct from an enum set.
+    /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
     pub unsafe fn new_EnumSet_WasmDetectedFeature_usize(features: EnumSet<WasmDetectedFeature, usize>) -> Self {
         Self { base: features }

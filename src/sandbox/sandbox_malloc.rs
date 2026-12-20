@@ -10,6 +10,18 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 
+// General-purpose memory allocator for in-sandbox memory.
+//
+// If the sandbox is not enabled, this will simply use base::Malloc.
+//
+// NOTE: This currently uses V8's own array buffer allocator (which is mainly
+// used by d8). However, that is a fairly inefficient allocator. In the future
+// it would be nice to have a "real" allocator for this purpose instead.
+//
+// NOTE: this allocator must only be used for UNTRUSTED memory as an attacker
+// can corrupt the contents of the returned buffers arbitrarily. As such, it is
+// for example generally unsafe to store any pointers in the returned memory.
+
 pub unsafe fn SandboxAllocArray_u8(num_elements: usize) -> *mut u8 {
     // It is generally unsafe to allocate non-trivial objects inside the sandbox,
     // in particular anything containing pointers. The static_assert is a
@@ -37,10 +49,10 @@ pub unsafe fn SandboxFree(ptr: *mut rt::c_void) {
     ((**(allocator as *const *const Allocator_vtable)).Free)(allocator, ptr);
 }
 
-// Deleter struct for use with std::unique_ptr:
-//
-// std::unique_ptr<int, SandboxFreeDeleter> foo_ptr(
-//     static_cast<int*>(SandboxAlloc(sizeof(int))));
+/// Deleter struct for use with std::unique_ptr:
+///
+/// std::unique_ptr<int, SandboxFreeDeleter> foo_ptr(
+///     static_cast<int*>(SandboxAlloc(sizeof(int))));
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxFreeDeleter {

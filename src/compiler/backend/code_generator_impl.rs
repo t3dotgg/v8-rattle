@@ -25,10 +25,10 @@ use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::ZoneObject;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Converts InstructionOperands from a given instruction to
-// architecture-specific
-// registers and operands after they have been assigned by the register
-// allocator.
+/// Converts InstructionOperands from a given instruction to
+/// architecture-specific
+/// registers and operands after they have been assigned by the register
+/// allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionOperandConverter {
@@ -39,6 +39,8 @@ pub struct InstructionOperandConverter {
 impl InstructionOperandConverter {
     #[inline]
     pub unsafe fn new(gen_: *mut CodeGenerator, instr: *mut Instruction) -> Self { Self { gen_, instr_: instr } }
+
+    // -- Instruction operand accesses with conversions --------------------------
 
     #[inline]
     pub unsafe fn InputRegister(self, index: usize) -> Register {
@@ -232,7 +234,7 @@ impl InstructionOperandConverter {
     pub unsafe fn frame_access_state(self) -> *mut FrameAccessState { CodeGenerator::frame_access_state(self.gen_) }
 }
 
-// Deoptimization exit.
+/// Deoptimization exit.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationExit {
@@ -288,11 +290,11 @@ impl DeoptimizationExit {
     #[inline]
     pub unsafe fn pos(this: *const Self) -> SourcePosition { (*this).pos_ }
 
-    // The label for the deoptimization call.
+    /// The label for the deoptimization call.
     #[inline]
     pub unsafe fn label(this: *mut Self) -> *mut Label { &raw mut (*this).label_ }
 
-    // The label after the deoptimization check, which will resume execution.
+    /// The label after the deoptimization check, which will resume execution.
     #[inline]
     pub unsafe fn continue_label(this: *mut Self) -> *mut Label { &raw mut (*this).continue_label_ }
 
@@ -319,9 +321,9 @@ impl DeoptimizationExit {
         (*this).immediate_args_ = immediate_args;
     }
 
-    // Returns whether the deopt exit has already been emitted. Most deopt exits
-    // are emitted contiguously at the end of the code, but unconditional deopt
-    // exits (kArchDeoptimize) may be inlined where they are encountered.
+    /// Returns whether the deopt exit has already been emitted. Most deopt exits
+    /// are emitted contiguously at the end of the code, but unconditional deopt
+    /// exits (kArchDeoptimize) may be inlined where they are encountered.
     #[inline]
     pub unsafe fn emitted(this: *const Self) -> bool { (*this).emitted_ }
 
@@ -331,7 +333,7 @@ impl DeoptimizationExit {
     pub const kNoDeoptIndex: i32 = kMaxInt16 + 1;
 }
 
-// Generator for out-of-line code that is emitted after the main code is done.
+/// Generator for out-of-line code that is emitted after the main code is done.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OutOfLineCode_vtable {

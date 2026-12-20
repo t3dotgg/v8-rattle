@@ -9,6 +9,14 @@
 
 use crate::src::base::numerics::safe_conversions_impl::CheckOnFailure;
 
+// Slightly adapted for inclusion in V8.
+// Copyright 2025 the V8 project authors. All rights reserved.
+
+// IWYU pragma: private
+
+// These are the non-functioning boilerplate implementations of the optimized
+// safe math routines.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckedMulFastAsmOp<T, U> {

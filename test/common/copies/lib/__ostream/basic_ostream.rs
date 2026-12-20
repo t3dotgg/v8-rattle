@@ -18,7 +18,7 @@ use crate::test_::common::copies::lib::__iterator::istreambuf_iterator::op_eq_i8
 impl ostream {
     pub unsafe fn op_shl_streambuf_ptr(this: *mut Self, __sb: *mut streambuf) -> *mut Self {
         let mut s = ostream_sentry::new(this);
-        let ___s = rt::guard(&raw mut s);
+        let _s = rt::guard(&raw mut s);
         if ostream_sentry::to_bool(&raw const s) {
             if !__sb.is_null() {
                 let mut i = istreambuf_iterator_i8::new_streambuf_ptr(__sb);

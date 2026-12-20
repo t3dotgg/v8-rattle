@@ -67,6 +67,8 @@ pub unsafe fn GetSpaceFromObject(object: Tagged_Object) -> AllocationSpace {
     BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(chunk)))
 }
 
+/// The following tests check that all the roots accessible via ReadOnlyRoots are
+/// in RO_SPACE.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTest_TestReadOnlyRoots_Test {
@@ -109,6 +111,8 @@ impl RootsTest_TestReadOnlyRoots_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const RootsTest_TestReadOnlyRoots_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The following tests check that all the roots accessible via ReadOnlyRoots are
+        // in RO_SPACE.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6399,10 +6403,10 @@ impl RootsTest_TestReadOnlyRoots_Test {
     }
 }
 
-// Applies to objects in mutable root slots; specific slots may point into RO
-// space (e.g. because the slot value may change and only the initial value is
-// in RO space; or, because RO promotion dynamically decides whether to promote
-// the slot value to RO space).
+/// Applies to objects in mutable root slots; specific slots may point into RO
+/// space (e.g. because the slot value may change and only the initial value is
+/// in RO space; or, because RO promotion dynamically decides whether to promote
+/// the slot value to RO space).
 pub unsafe fn CanBeInReadOnlySpace(factory: *mut Factory, object: Handle<Object>) -> bool {
     if Factory::api_private_symbol_table(factory).base.address() == object.base.address() {
         return true;
@@ -6468,12 +6472,15 @@ pub unsafe fn CanBeInReadOnlySpace(factory: *mut Factory, object: Handle<Object>
     false
 }
 
-// Some mutable roots may initially point to undefined until they are properly
-// initialized.
+/// Some mutable roots may initially point to undefined until they are properly
+/// initialized.
 pub unsafe fn IsUninitializedHole(object: DirectHandle<Object>) -> bool {
     !IsTrustedObject(object.internal_op_deref_const_1a7e3()) && IsUndefined(object.internal_op_deref_const_1a7e3())
 }
 
+/// The following tests check that all the roots accessible via public Heap
+/// accessors are not in RO_SPACE (with some exceptions, see
+/// CanBeInReadOnlySpace).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTest_TestHeapRootsNotReadOnly_Test {
@@ -6517,6 +6524,9 @@ impl RootsTest_TestHeapRootsNotReadOnly_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const RootsTest_TestHeapRootsNotReadOnly_Test_VTABLE.0.0.slots as *const rt::Table;
+        // The following tests check that all the roots accessible via public Heap
+        // accessors are not in RO_SPACE (with some exceptions, see
+        // CanBeInReadOnlySpace).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

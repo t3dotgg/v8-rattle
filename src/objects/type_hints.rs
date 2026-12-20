@@ -87,7 +87,7 @@ pub unsafe fn op_shl_StringAddFlags_ref(os: *mut ostream, flags: *const StringAd
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Type hints for an binary operation.
+/// Type hints for an binary operation.
 pub type BinaryOperationHint = u8;
 pub mod binary_operation_hint {
     pub const kNone: u8 = 0;
@@ -103,7 +103,7 @@ pub mod binary_operation_hint {
     pub const kAny: u8 = 10;
 }
 
-// Type hints for an compare operation.
+/// Type hints for an compare operation.
 pub type CompareOperationHint = u8;
 pub mod compare_operation_hint {
     pub const kNone: u8 = 0;
@@ -122,7 +122,7 @@ pub mod compare_operation_hint {
     pub const kAny: u8 = 13;
 }
 
-// Type hints for for..in statements.
+/// Type hints for for..in statements.
 pub type ForInHint = u8;
 pub mod for_in_hint {
     pub const kNone: u8 = 0;
@@ -131,8 +131,10 @@ pub mod for_in_hint {
     pub const kAny: u8 = 3;
 }
 
-// TODO(ishell): make it an enum class.
+/// TODO(ishell): make it an enum class.
 pub type StringAddFlags = u32;
+/// Omit both parameter checks.
 pub const STRING_ADD_CHECK_NONE: StringAddFlags = 0;
+/// Convert parameters when check fails (instead of throwing an exception).
 pub const STRING_ADD_CONVERT_LEFT: StringAddFlags = 1;
 pub const STRING_ADD_CONVERT_RIGHT: StringAddFlags = 2;

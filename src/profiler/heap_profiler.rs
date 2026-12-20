@@ -333,7 +333,7 @@ impl HeapProfiler_TakeSnapshot_Lambda {
             }
             *(*this).result = std::ptr::null_mut::<HeapSnapshot>();
         } else {
-            vector_unique_ptr_HeapSnapshot::__Cr_emplace_back_T_1088_d12f9(
+            vector_unique_ptr_HeapSnapshot::__Cr_emplace_back_T_1091_d12f9(
                 &raw mut (*(*this).this_).snapshots_,
                 (*this).result,
             );
@@ -342,7 +342,8 @@ impl HeapProfiler_TakeSnapshot_Lambda {
 }
 
 impl HeapProfiler {
-    // Precondition: only call this if you have just completed a full GC cycle.
+    /// Implementation of --heap-snapshot-on-oom.
+    /// Precondition: only call this if you have just completed a full GC cycle.
     pub unsafe fn WriteSnapshotToDiskAfterGC(this: *mut Self, options: HeapProfiler_HeapSnapshotOptions) {
         // We need to set a stack marker for the stack walk performed by the
         // snapshot generator to work.
@@ -444,7 +445,8 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
 }
 
 impl HeapProfiler {
-    // static
+    /// Returns the default heap snapshot options for snapshots intended for V8
+    /// devs.
     pub unsafe fn GetDefaultHeapSnapshotOptionsForTestingUsage() -> HeapProfiler_HeapSnapshotOptions {
         // Since this API is intended for V8 devs, we do not treat globals as
         // roots here on purpose.
@@ -454,6 +456,7 @@ impl HeapProfiler {
         options
     }
 
+    /// Just takes a snapshot performing GC as part of the snapshot.
     pub unsafe fn TakeSnapshotToFile(
         this: *mut Self,
         options: HeapProfiler_HeapSnapshotOptions,
@@ -612,7 +615,7 @@ impl HeapProfiler {
 
 impl HeapProfilerNativeMoveListener {
     pub unsafe fn ObjectMoveEvent(this: *mut Self, from: usize, to: usize, size: i32) {
-        HeapProfiler::ObjectMoveEvent((*this).profiler_, from, to, size, true);
+        HeapProfiler::ObjectMoveEvent((*this).profiler_, from, to, size, /* is_native_object= */ true);
     }
 }
 
@@ -806,7 +809,7 @@ impl HeapProfiler_QueryObjects_Lambda {
                 ) {
                     break 'next;
                 }
-                vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1088(
+                vector_Global_Object::emplace_back_Isolate_ptr_ref_T_1091(
                     (*this).objects,
                     &mut (HeapProfiler::isolate((*this).this_) as *mut Isolate),
                     &raw mut v8_obj,
@@ -817,9 +820,9 @@ impl HeapProfiler_QueryObjects_Lambda {
     }
 }
 
-// A class which can notify the corresponding HeapProfiler when the embedder
-// heap moves its objects to different locations, so that heap snapshots can
-// generate consistent IDs for moved objects.
+/// A class which can notify the corresponding HeapProfiler when the embedder
+/// heap moves its objects to different locations, so that heap snapshots can
+/// generate consistent IDs for moved objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapProfilerNativeMoveListener_vtable {
@@ -860,7 +863,7 @@ impl HeapProfilerNativeMoveListener {
         }
     }
 
-    // The subclass's destructor implementation should stop listening.
+    /// The subclass's destructor implementation should stop listening.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
 }
@@ -879,7 +882,7 @@ pub struct HeapProfiler_vtable {
 #[derive(Clone, Copy)]
 pub struct HeapProfiler {
     pub base: HeapObjectAllocationTracker,
-    // Mapping from HeapObject addresses to objects' uids.
+    /// Mapping from HeapObject addresses to objects' uids.
     pub ids_: unique_ptr_HeapObjectsMap,
     pub snapshots_: vector_unique_ptr_HeapSnapshot,
     pub names_: unique_ptr_StringsStorage,

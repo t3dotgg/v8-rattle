@@ -37,7 +37,6 @@ impl StateValuesCache {
         (*this).empty_state_values_ = std::ptr::null_mut::<Node>();
     }
 
-    // static
     pub unsafe fn AreKeysEqual(key1: *mut rt::c_void, key2: *mut rt::c_void) -> bool {
         let node_key1 = key1 as *mut StateValuesCache_NodeKey;
         let node_key2 = key2 as *mut StateValuesCache_NodeKey;
@@ -58,7 +57,6 @@ impl StateValuesCache {
         }
     }
 
-    // static
     pub unsafe fn IsKeysEqualToNode(key: *mut StateValuesCache_StateValuesKey, node: *mut Node) -> bool {
         if (*key).count != Node::InputCount(node) as usize {
             return false;
@@ -77,7 +75,6 @@ impl StateValuesCache {
         true
     }
 
-    // static
     pub unsafe fn AreValueKeysEqual(
         key1: *mut StateValuesCache_StateValuesKey,
         key2: *mut StateValuesCache_StateValuesKey,
@@ -163,6 +160,10 @@ impl StateValuesCache {
         node
     }
 
+    /// Fills {node_buffer}, starting from {node_count}, with {values}, starting
+    /// at {values_idx}, sparsely encoding according to {liveness}. {node_count} is
+    /// updated with the new number of inputs in {node_buffer}, and a bitmask of
+    /// the sparse encoding is returned.
     pub unsafe fn FillBufferWithValues(
         this: *mut Self,
         node_buffer: *mut __Cr_array_b7f31<*mut Node, 8>,
@@ -210,9 +211,15 @@ impl StateValuesCache {
         if level_ == 0 {
             input_mask =
                 Self::FillBufferWithValues(this, node_buffer, &raw mut node_count, values_idx, values, count, liveness);
+            // Make sure we returned a sparse input mask.
         } else {
             while *values_idx < count && node_count < Self::kMaxInputCount {
                 if count.wrapping_sub(*values_idx) < Self::kMaxInputCount.wrapping_sub(node_count) {
+                    // If we have fewer values remaining than inputs remaining, dump the
+                    // remaining values into this node.
+                    // TODO(leszeks): We could optimise this further by only counting
+                    // remaining live nodes.
+
                     let previous_input_count = node_count;
                     input_mask = Self::FillBufferWithValues(
                         this,
@@ -223,6 +230,10 @@ impl StateValuesCache {
                         count,
                         liveness,
                     );
+                    // Make sure we have exhausted our values.
+                    // Make sure we returned a sparse input mask.
+                    // Make sure we haven't touched inputs below previous_input_count in the
+                    // mask.
                     // Mark all previous inputs as live.
                     input_mask |= 1i32.wrapping_shl(previous_input_count as u32).wrapping_sub(1) as u32;
                     break;
@@ -232,10 +243,14 @@ impl StateValuesCache {
                     let v_1 = node_count;
                     node_count = v_1.wrapping_add(1);
                     *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, v_1) = subtree;
+                    // Don't touch the bitmask, so that it stays dense.
                 }
             }
         }
         if node_count == 1 && input_mask == SparseInputMask::kDenseBitMask {
+            // Elide the StateValue node if there is only one, dense input. This will
+            // only happen if we built a single subtree (as nodes with values are always
+            // sparse), and so we can replace ourselves with it.
             *__Cr_array_b7f31::<*mut Node, 8>::op_index(node_buffer, 0)
         } else {
             Self::GetValuesNodeFromCache(
@@ -268,6 +283,8 @@ impl StateValuesCache {
         }
         let mut values_idx: usize = 0;
         let tree = Self::BuildTree(this, &raw mut values_idx, values, count, liveness, height);
+        // The values should be exhausted by the end of BuildTree.
+        // The 'tree' must be rooted with a state value node.
         tree
     }
 }
@@ -299,6 +316,7 @@ impl StateValuesAccess_iterator {
         Self::EnsureValid(this);
     }
 
+    /// Returns the number of empty nodes that were skipped over.
     pub unsafe fn AdvanceTillNotEmpty(this: *mut Self) -> usize {
         let mut count: usize = 0;
         while !Self::done(this) && SparseInputMask_InputIterator::IsEmpty(Self::Top(this)) {
@@ -358,6 +376,7 @@ impl StateValuesAccess_iterator {
     }
 
     pub unsafe fn op_ne(this: *const Self, other: *const Self) -> bool {
+        // We only allow comparison with end().
         rt::check!(Self::done(other), V8_Fatal, c"other.done()");
         !Self::done(this)
     }
@@ -399,6 +418,7 @@ impl StateValuesAccess {
 pub struct StateValuesCache {
     pub js_graph_: *mut JSGraph,
     pub hash_map_: CustomMatcherTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_9024_Impl>,
+    /// One working space per level.
     pub working_space_: ZoneVector_array_Node_ptr_8,
     pub empty_state_values_: *mut Node,
 }
@@ -422,7 +442,7 @@ impl StateValuesCache_NodeKey {
 #[derive(Clone, Copy)]
 pub struct StateValuesCache_StateValuesKey {
     pub base: StateValuesCache_NodeKey,
-    // ValueArray - array of nodes ({node} has to be nullptr).
+    /// ValueArray - array of nodes ({node} has to be nullptr).
     pub count: usize,
     pub mask: SparseInputMask,
     pub values: *mut *mut Node,
@@ -489,6 +509,7 @@ impl StateValuesAccess {
     #[inline]
     pub unsafe fn new(node: *mut Node) -> Self {
         let this = Self { node_: node };
+        // We must not iterate parameters if they have been dead code eliminated.
         let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(node), IrOpcode::kDeadValue);
         rt::check!(_cmp, V8_Fatal, c"node->opcode() != IrOpcode::kDeadValue");
         this
@@ -503,6 +524,7 @@ impl StateValuesAccess {
 
     #[inline]
     pub unsafe fn begin_without_receiver(self) -> StateValuesAccess_iterator {
+        // Skip the receiver.
         *StateValuesAccess_iterator::op_inc(&mut self.begin())
     }
 

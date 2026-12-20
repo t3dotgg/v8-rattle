@@ -46,6 +46,7 @@ pub unsafe fn DecodeLocalDecls_FullValidationTag(
     if Decoder_FullValidationTag::validate && Decoder::failed(decoder as *const Decoder) {
         return false;
     }
+    // Copy the decoded locals types into {decls->local_types}.
     (*decls).num_locals = (*decoder).num_locals_;
     (*decls).local_types = (*decoder).local_types_;
     true
@@ -80,6 +81,7 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
     if Decoder_NoValidationTag::validate && Decoder::failed(decoder as *const Decoder) {
         return false;
     }
+    // Copy the decoded locals types into {decls->local_types}.
     (*decls).num_locals = (*decoder).num_locals_;
     (*decls).local_types = (*decoder).local_types_;
     true
@@ -111,11 +113,13 @@ pub unsafe fn ValidateAndDecodeLocalDeclsForTesting(
 }
 
 impl BytecodeIterator {
+    /// Create a new {BytecodeIterator}, starting after the locals declarations.
     pub unsafe fn ctor(this: *mut Self, start: *const u8, end: *const u8) {
         Decoder::ctor_u8_ptr_u8_ptr_u32(this as *mut Decoder, start, end, 0);
         (*this).base.vptr = &raw const BytecodeIterator_VTABLE.0.0.slots as *const rt::Table;
     }
 
+    /// Create a new {BytecodeIterator}, starting with locals declarations.
     pub unsafe fn ctor_BodyLocalDecls_ptr(
         this: *mut Self,
         start: *const u8,
@@ -205,13 +209,17 @@ pub unsafe fn AnalyzeLoopAssignmentForTesting(
     )
 }
 
-// A wrapper around the signature and bytes of a function.
+/// A wrapper around the signature and bytes of a function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBody {
+    /// function signature
     pub sig: *const Signature<ValueType>,
+    /// offset in the module bytes, for error reporting
     pub offset: u32,
+    /// start of the function body
     pub start: *const u8,
+    /// end of the function body
     pub end: *const u8,
 }
 
@@ -232,7 +240,8 @@ pub mod load_transformation_kind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BodyLocalDecls {
-    // The size of the encoded declarations.
+    /// The size of the encoded declarations.
+    /// size of encoded declarations
     pub encoded_size: u32,
     pub num_locals: u32,
     pub local_types: *mut ValueType,
@@ -245,7 +254,7 @@ impl BodyLocalDecls {
     }
 }
 
-// A simple forward iterator for bytecodes.
+/// A simple forward iterator for bytecodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeIterator {
@@ -283,7 +292,7 @@ impl BytecodeIterator {
     pub unsafe fn dtor(this: *mut Self) { Decoder::dtor(this as *mut Decoder); }
 }
 
-// Base class for both iterators defined below.
+/// Base class for both iterators defined below.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeIterator_iterator_base {
@@ -306,7 +315,7 @@ impl BytecodeIterator_iterator_base {
     pub unsafe fn new(ptr: *const u8, end: *const u8) -> Self { Self { ptr_: ptr, end_: end } }
 }
 
-// If one wants to iterate over the bytecode without looking at {pc_offset()}.
+/// If one wants to iterate over the bytecode without looking at {pc_offset()}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeIterator_opcode_iterator {
@@ -323,8 +332,8 @@ impl BytecodeIterator_opcode_iterator {
     }
 }
 
-// If one wants to iterate over the instruction offsets without looking at
-// opcodes.
+/// If one wants to iterate over the instruction offsets without looking at
+/// opcodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeIterator_offset_iterator {

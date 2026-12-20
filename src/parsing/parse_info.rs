@@ -86,7 +86,8 @@ impl UnoptimizedCompileFlags {
         Self::set_allow_heap_allocation(this, true);
     }
 
-    // static
+    /// Set-up flags for a compiling a particular function (either a lazy compile
+    /// or a recompile).
     pub unsafe fn ForFunctionCompile(
         isolate: *mut Isolate,
         shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -119,10 +120,11 @@ impl UnoptimizedCompileFlags {
             flags,
             SharedFunctionInfo::class_initializer_allows_await(shared.op_arrow()),
         );
+        // Do not support re-parsing top-level function of a wrapped script.
         *flags
     }
 
-    // static
+    /// Set-up flags for a full compilation of a given script.
     pub unsafe fn ForScriptCompile(
         isolate: *mut Isolate,
         script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
@@ -150,7 +152,7 @@ impl UnoptimizedCompileFlags {
         *flags
     }
 
-    // static
+    /// Set-up flags for a toplevel compilation.
     pub unsafe fn ForToplevelCompile(
         isolate: *mut Isolate,
         is_user_javascript: bool,
@@ -172,7 +174,8 @@ impl UnoptimizedCompileFlags {
         *flags
     }
 
-    // static
+    /// Set-up flags for a parallel toplevel function compilation, based on the
+    /// flags of an existing toplevel compilation.
     pub unsafe fn ForToplevelFunction(toplevel_flags: Self, literal: *const FunctionLiteral) -> Self {
         // Replicate the toplevel flags, then setup the function-specific flags.
         let mut flags = toplevel_flags;
@@ -180,13 +183,15 @@ impl UnoptimizedCompileFlags {
         flags
     }
 
-    // static
+    /// Create flags for a test.
     pub unsafe fn ForTest(isolate: *mut Isolate) -> Self {
         rt::local!(v_1, Self);
         Self::ctor(v_1, isolate, Script::kTemporaryScriptId);
         *v_1
     }
 
+    /// Set function info flags based on those in either FunctionLiteral or
+    /// SharedFunctionInfo |function|
     pub unsafe fn SetFlagsFromFunction_const_FunctionLiteral_ptr(this: *mut Self, function: *const FunctionLiteral) {
         Self::set_outer_language_mode(this, FunctionLiteral::language_mode(function));
         Self::set_function_kind(this, FunctionLiteral::kind(function));
@@ -410,6 +415,7 @@ impl ParseInfo {
         origin_options: ScriptOriginOptions,
         natives: NativesFlag,
     ) -> Handle<Script> {
+        // Create a script object describing the script to be compiled.
         let mut event = script_event_type::kCreate;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
@@ -463,6 +469,7 @@ impl ParseInfo {
         origin_options: ScriptOriginOptions,
         natives: NativesFlag,
     ) -> Handle<Script> {
+        // Create a script object describing the script to be compiled.
         let mut event = script_event_type::kCreate;
         if Self::is_streaming_compilation(this) {
             event = if Self::is_background_compilation(this) {
@@ -536,6 +543,8 @@ impl ParseInfo {
         this: *mut Self,
         script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
     ) {
+        // We set "is_eval" for wrapped scripts to get an outer declaration scope.
+        // This is a bit hacky, but ok since we can't be both eval and wrapped.
     }
 }
 
@@ -962,7 +971,7 @@ impl UnoptimizedCompileFlags {
     }
 }
 
-// The mutable state for a parse + unoptimized compile operation.
+/// The mutable state for a parse + unoptimized compile operation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnoptimizedCompileState {
@@ -994,12 +1003,12 @@ impl UnoptimizedCompileState {
     }
 }
 
-// A container for ParseInfo fields that are reusable across multiple parses and
-// unoptimized compiles.
-//
-// Note that this is different from UnoptimizedCompileState, which has mutable
-// state for a single compilation that is not reusable across multiple
-// compilations.
+/// A container for ParseInfo fields that are reusable across multiple parses and
+/// unoptimized compiles.
+///
+/// Note that this is different from UnoptimizedCompileState, which has mutable
+/// state for a single compilation that is not reusable across multiple
+/// compilations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReusableUnoptimizedCompileState {
@@ -1019,18 +1028,18 @@ impl rt::Destroy for ReusableUnoptimizedCompileState {
 }
 
 impl ReusableUnoptimizedCompileState {
-    // The AstRawString Zone stores the AstRawStrings in the AstValueFactory that
-    // can be reused across parses, and thereforce should stay alive between
-    // parses that reuse this reusable state and its AstValueFactory.
+    /// The AstRawString Zone stores the AstRawStrings in the AstValueFactory that
+    /// can be reused across parses, and thereforce should stay alive between
+    /// parses that reuse this reusable state and its AstValueFactory.
     #[inline]
     pub unsafe fn ast_raw_string_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).ast_raw_string_zone_ }
 
-    // The single parse Zone stores the data of a single parse, and can be cleared
-    // when that parse completes.
-    //
-    // This is in "reusable" state despite being wiped per-parse, because it
-    // allows us to reuse the Zone itself, and e.g. keep the same single parse
-    // Zone pointer in the AstValueFactory.
+    /// The single parse Zone stores the data of a single parse, and can be cleared
+    /// when that parse completes.
+    ///
+    /// This is in "reusable" state despite being wiped per-parse, because it
+    /// allows us to reuse the Zone itself, and e.g. keep the same single parse
+    /// Zone pointer in the AstValueFactory.
     #[inline]
     pub unsafe fn single_parse_zone(this: *mut Self) -> *mut Zone { &raw mut (*this).single_parse_zone_ }
 
@@ -1049,7 +1058,7 @@ impl ReusableUnoptimizedCompileState {
     #[inline]
     pub unsafe fn ast_string_constants(this: *const Self) -> *const AstStringConstants { (*this).ast_string_constants_ }
 
-    // TODO(cbruni): Switch this back to the main logger.
+    /// TODO(cbruni): Switch this back to the main logger.
     #[inline]
     pub unsafe fn v8_file_logger(this: *const Self) -> *mut V8FileLogger { (*this).v8_file_logger_ }
 
@@ -1057,11 +1066,11 @@ impl ReusableUnoptimizedCompileState {
     pub unsafe fn dispatcher(this: *const Self) -> *mut LazyCompileDispatcher { (*this).dispatcher_ }
 }
 
-// A container for the inputs, configuration options, and outputs of parsing.
+/// A container for the inputs, configuration options, and outputs of parsing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseInfo {
-    // ------------- Inputs to parsing and scope analysis -----------------------
+    /// ------------- Inputs to parsing and scope analysis -----------------------
     pub flags_: UnoptimizedCompileFlags,
     pub state_: *mut UnoptimizedCompileState,
     pub reusable_state_: *mut ReusableUnoptimizedCompileState,
@@ -1072,13 +1081,14 @@ pub struct ParseInfo {
     pub max_info_id_: i32,
     pub compile_hint_callback_: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
     pub compile_hint_callback_data_: *mut rt::c_void,
-    // ----------- Inputs+Outputs of parsing and scope analysis -----------------
+    /// ----------- Inputs+Outputs of parsing and scope analysis -----------------
     pub character_stream_: unique_ptr_Utf16CharacterStream,
     pub consumed_preparse_data_: unique_ptr_ConsumedPreparseData,
     pub function_name_: *const AstRawString,
     pub runtime_call_stats_: *mut RuntimeCallStats,
+    /// Used when block coverage is enabled.
     pub source_range_map_: *mut SourceRangeMap,
-    // ----------- Output of parsing and scope analysis ------------------------
+    /// ----------- Output of parsing and scope analysis ------------------------
     pub literal_: *mut FunctionLiteral,
     pub bits: u8,
 }
@@ -1155,20 +1165,20 @@ impl ParseInfo {
     #[inline]
     pub unsafe fn state(this: *const Self) -> *const UnoptimizedCompileState { (*this).state_ }
 
-    // Getters for state.
+    /// Getters for state.
     #[inline]
     pub unsafe fn pending_error_handler(this: *mut Self) -> *mut PendingCompilationErrorHandler {
         UnoptimizedCompileState::pending_error_handler((*this).state_)
     }
 
-    // Accessors for per-thread state.
+    /// Accessors for per-thread state.
     #[inline]
     pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit_ }
 
     #[inline]
     pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats { (*this).runtime_call_stats_ }
 
-    // Accessor methods for output flags.
+    /// Accessor methods for output flags.
     #[inline]
     pub unsafe fn allow_eval_cache(this: *const Self) -> bool { (*this).allow_eval_cache_() }
 

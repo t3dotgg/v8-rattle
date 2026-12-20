@@ -19,17 +19,38 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
+// *
+// \file
+// \brief C++ API: Canonical Iterator
+// /
+// *
+// <code>ParsePosition</code> is a simple class used by <code>Format</code>
+// and its subclasses to keep track of the current position during parsing.
+// The <code>parseObject</code> method in the various <code>Format</code>
+// classes requires a <code>ParsePosition</code> object as an argument.
+//
+// <p>
+// By design, as you parse through a string with different formats,
+// you can use the same <code>ParsePosition</code>, since the index parameter
+// records the current position.
+//
+// The ParsePosition class is not suitable for subclassing.
+//
+// @version     1.3 10/30/97
+// @author      Mark Davis, Helena Shih
+// @see         java.text.Format
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsePosition {
     pub base: UObject,
-    // *
-    // Input: the place you start parsing.
-    // <br>Output: position where the parse stopped.
-    // This is designed to be used serially,
-    // with each call setting index up for the next one.
+    /// *
+    /// Input: the place you start parsing.
+    /// <br>Output: position where the parse stopped.
+    /// This is designed to be used serially,
+    /// with each call setting index up for the next one.
     pub index: i32,
-    // *
-    // The index at which a parse error occurred.
+    /// *
+    /// The index at which a parse error occurred.
     pub errorIndex: i32,
 }

@@ -21,6 +21,8 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 impl MarkingWorklists_Local {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn Push(this: *mut Self, object: Tagged_HeapObject) {
         Worklist_Local::<Tagged_HeapObject, 64>::Push((*this).active_, object);
@@ -67,6 +69,7 @@ impl MarkingWorklists_Local {
         (*this).active_context_ = context;
     }
 
+    /// Publishes CppHeap objects.
     #[inline]
     pub unsafe fn PublishCppHeapObjects(this: *mut Self) {
         if !(*this).cpp_marking_state_.to_bool() {
@@ -161,6 +164,8 @@ impl MarkingWorklists_IsEmpty_Lambda {
 }
 
 impl MarkingWorklists {
+    /// This should be invoked at the start of marking with the list of contexts
+    /// that require object size accounting.
     pub unsafe fn CreateContextWorklists(this: *mut Self, contexts: *const vector_ElementOfImplCorpusType) {
         if vector_ElementOfImplCorpusType::empty(contexts) {
             return;
@@ -186,12 +191,14 @@ impl MarkingWorklists {
         }
     }
 
+    /// This should be invoked at the end of marking. All worklists must be
+    /// empty at that point.
     pub unsafe fn ReleaseContextWorklists(this: *mut Self) {
         vector_ContextWorklistPair::__Cr_clear_2542e(&raw mut (*this).context_worklists_);
         unordered_map_usize_u32_ContextHash::__Cr_clear_8a585(&raw mut (*this).worklist_by_context_);
     }
 
-    // static
+    /// Prints the stats about the global pool of the worklist.
     pub unsafe fn PrintWorklist(worklist_name: *const i8, worklist: *mut Worklist<Tagged_HeapObject, 64>) {}
 }
 
@@ -301,6 +308,9 @@ impl MarkingWorklists_Local {
         !(*this).cpp_marking_state_.to_bool() || CppMarkingState::IsLocalEmpty((*this).cpp_marking_state_.op_arrow())
     }
 
+    /// Publishes the local active marking worklist if its global worklist is
+    /// empty. In the per-context marking mode it also publishes the shared
+    /// worklist.
     pub unsafe fn ShareWork(this: *mut Self) {
         if !Worklist_Local::<Tagged_HeapObject, 64>::IsLocalEmpty(&raw const (*this).default_)
             && Worklist_Local::<Tagged_HeapObject, 64>::IsGlobalEmpty(&raw const (*this).default_)
@@ -341,10 +351,13 @@ impl MarkingWorklists_Local_ShareWork_Lambda {
 }
 
 impl MarkingWorklists_Local {
+    /// Publishes the local active marking worklist. Assume per-context marking
+    /// mode is not used.
     pub unsafe fn PublishWork(this: *mut Self) {
         Worklist_Local::<Tagged_HeapObject, 64>::Publish(&raw mut (*this).default_);
     }
 
+    /// Merges the on-hold worklist to the shared worklist.
     pub unsafe fn MergeOnHold(this: *mut Self) {
         Worklist_Local::<Tagged_HeapObject, 64>::Merge(&raw mut (*this).default_, &raw mut (*this).on_hold_);
     }
@@ -511,9 +524,39 @@ impl MarkingWorklists_Local {
     }
 }
 
-// Named pair of native context address and its marking worklist.
-// Since native contexts are allocated in the old generation, their addresses
-// a stable across Scavenges and stay valid throughout the marking phase.
+// We piggyback on marking to compute object sizes per native context that is
+// needed for the new memory measurement API. The algorithm works as follows:
+// 1) At the start of marking we create a marking worklist for each context.
+//    The existing shared, on_hold, and embedder worklists continue to work
+//    as they did before, but they hold objects that are not attributed to any
+//    context yet.
+// 2) Each marker has an active worklist where it pushes newly discovered
+//    objects. Initially the shared worklist is set as active for all markers.
+// 3) When a marker pops an object from the active worklist:
+//    a) It checks if the object has a known context (e.g. JSObjects, Maps,
+//       Contexts know the context they belong to). If that's the case, then
+//       the marker changes its active worklist to the worklist corresponding
+//       to the context of the object.
+//    b) It account the size of object to the active context.
+//    c) It visits all pointers in the object and pushes new objects onto the
+//       active worklist.
+// 4) When the active worklist becomes empty the marker selects any other
+//    non-empty worklist as the active worklist.
+// 5) The write barrier pushes onto the shared worklist.
+//
+// The main invariant for context worklists:
+//    If object X is in the worklist of context C, then either
+//    a) X has a context and that context is C.
+//    b) X is retained by object Y that has context C.
+//
+// The algorithm allows us to attribute context-independent objects such as
+// strings, numbers, FixedArrays to their retaining contexts. The algorithm is
+// not precise for context-independent objects that are shared between multiple
+// contexts. Such objects may be attributed to any retaining context.
+
+/// Named pair of native context address and its marking worklist.
+/// Since native contexts are allocated in the old generation, their addresses
+/// a stable across Scavenges and stay valid throughout the marking phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextWorklistPair {
@@ -541,21 +584,21 @@ impl ContextWorklistPair {
     }
 }
 
-// A helper class that owns all global marking worklists.
+/// A helper class that owns all global marking worklists.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklists {
-    // Worklist used for most objects.
+    /// Worklist used for most objects.
     pub default_: Worklist<Tagged_HeapObject, 64>,
-    // Concurrent marking uses this worklist to bail out of marking objects
-    // in new space's linear allocation area. Used to avoid black allocation
-    // for new space. This allow the compiler to remove write barriers
-    // for freshly allocatd objects.
+    /// Concurrent marking uses this worklist to bail out of marking objects
+    /// in new space's linear allocation area. Used to avoid black allocation
+    /// for new space. This allow the compiler to remove write barriers
+    /// for freshly allocatd objects.
     pub on_hold_: Worklist<Tagged_HeapObject, 64>,
-    // Worklist used for objects that are attributed to contexts that are
-    // not being measured.
+    /// Worklist used for objects that are attributed to contexts that are
+    /// not being measured.
     pub other_: Worklist<Tagged_HeapObject, 64>,
-    // Per-context worklists. Objects are in the `default_` worklist by default.
+    /// Per-context worklists. Objects are in the `default_` worklist by default.
     pub context_worklists_: vector_ContextWorklistPair,
     pub worklist_by_context_: unordered_map_usize_u32_ContextHash,
 }
@@ -566,10 +609,10 @@ impl rt::Destroy for MarkingWorklists {
 }
 
 impl MarkingWorklists {
-    // Fake addresses of special contexts used for per-context accounting.
-    // - kSharedContext is for objects that are not attributed to any context.
-    // - kOtherContext is for objects that are attributed to contexts that are
-    //   not being measured.
+    /// Fake addresses of special contexts used for per-context accounting.
+    /// - kSharedContext is for objects that are not attributed to any context.
+    /// - kOtherContext is for objects that are attributed to contexts that are
+    ///   not being measured.
     pub const kSharedContext: usize = 0;
 
     pub const kOtherContext: usize = 8;
@@ -583,7 +626,7 @@ impl MarkingWorklists {
         (*this).worklist_by_context_ = unordered_map_usize_u32_ContextHash::new();
     }
 
-    // Worklists implicitly check for emptiness on destruction.
+    /// Worklists implicitly check for emptiness on destruction.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         unordered_map_usize_u32_ContextHash::__Cr_dtor_0fbf7(&raw mut (*this).worklist_by_context_);
@@ -604,8 +647,8 @@ impl MarkingWorklists {
     #[inline]
     pub unsafe fn other(this: *mut Self) -> *mut Worklist<Tagged_HeapObject, 64> { &raw mut (*this).other_ }
 
-    // A list of (context, worklist) pairs that was set up at the start of
-    // marking by CreateContextWorklists.
+    /// A list of (context, worklist) pairs that was set up at the start of
+    /// marking by CreateContextWorklists.
     #[inline]
     pub unsafe fn context_worklists(this: *const Self) -> *const vector_ContextWorklistPair {
         &raw const (*this).context_worklists_
@@ -630,18 +673,18 @@ impl MarkingWorklists_ContextHash {
     }
 }
 
-// A thread-local view of the marking worklists. It owns all local marking
-// worklists and keeps track of the currently active local marking worklist
-// for per-context marking. In order to avoid additional indirections for
-// pushing and popping entries, the active_ worklist is not a pointer to
-// Local but an actual instance of Local with the following invariants:
-// - active_owner == worklist_by_context_[active_context_].get()
-// - *active_owner is empty (all fields are null) because its content has
-//   been moved to active_.
+/// A thread-local view of the marking worklists. It owns all local marking
+/// worklists and keeps track of the currently active local marking worklist
+/// for per-context marking. In order to avoid additional indirections for
+/// pushing and popping entries, the active_ worklist is not a pointer to
+/// Local but an actual instance of Local with the following invariants:
+/// - active_owner == worklist_by_context_[active_context_].get()
+/// - *active_owner is empty (all fields are null) because its content has
+///   been moved to active_.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingWorklists_Local {
-    // Points to either `default_`, `other_` or to a per-context worklist.
+    /// Points to either `default_`, `other_` or to a per-context worklist.
     pub active_: *mut Worklist_Local<Tagged_HeapObject, 64>,
     pub default_: Worklist_Local<Tagged_HeapObject, 64>,
     pub on_hold_: Worklist_Local<Tagged_HeapObject, 64>,
@@ -667,7 +710,7 @@ impl MarkingWorklists_Local {
 pub static MarkingWorklists_Local_kNoCppMarkingState: rt::Const<*mut rt::c_void> = rt::Const::new(rt::zeroed());
 
 impl MarkingWorklists_Local {
-    // Local worklists implicitly check for emptiness on destruction.
+    /// Local worklists implicitly check for emptiness on destruction.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_CppMarkingState::__Cr_dtor_0a9bb(&raw mut (*this).cpp_marking_state_);
@@ -677,7 +720,7 @@ impl MarkingWorklists_Local {
         Worklist_Local::<Tagged_HeapObject, 64>::dtor(&raw mut (*this).default_);
     }
 
-    // Returns the context of the active worklist.
+    /// Returns the context of the active worklist.
     #[inline]
     pub unsafe fn Context(this: *const Self) -> usize { (*this).active_context_ }
 

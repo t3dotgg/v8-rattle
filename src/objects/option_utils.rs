@@ -44,7 +44,8 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 
-// https://tc39.es/ecma402/#sec-getoptionsobject
+/// https://tc39.es/ecma262/#sec-getoptionsobject
+/// https://tc39.es/ecma402/#sec-getoptionsobject
 pub unsafe fn GetOptionsObject(
     isolate: *mut Isolate,
     options: DirectHandle<Object>,
@@ -67,11 +68,12 @@ pub unsafe fn GetOptionsObject(
             options, SourceLocation::CurrentIfDebug()
         ));
     }
-    let isolate__ = isolate;
+    // 3. Throw a TypeError exception.
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate__), message_template::kInvalidArgument)
+            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -82,7 +84,7 @@ pub unsafe fn GetOptionsObject(
     MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe)
 }
 
-// https://tc39.es/ecma402/#sec-coerceoptionstoobject
+/// https://tc39.es/ecma402/#sec-coerceoptionstoobject
 pub unsafe fn CoerceOptionsToObject(
     isolate: *mut Isolate,
     mut options: DirectHandle<Object>,
@@ -95,6 +97,7 @@ pub unsafe fn CoerceOptionsToObject(
             Isolate::factory(isolate),
         ));
     }
+    // 2. Return ? ToObject(options).
     if !Object::ToObject_Object_DirectHandle(isolate, options, method_name)
         .internal_To_T_const_289_76f8d::<Object>(&raw mut options)
     {
@@ -132,6 +135,9 @@ pub unsafe fn GetStringOption(
     if !Object::ToString_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_str) {
         return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
     }
+    // 2. d. if values is not undefined, then
+    // Skip: this overload is only for when values is undefined
+
     // 2. e. return value
     *result = value_str;
     v8_Just_T_148_b0ff5::<bool>(true)
@@ -165,7 +171,7 @@ pub unsafe fn GetBoolOption(
     v8_Just_T_148_b0ff5::<bool>(false)
 }
 
-// https://tc39.es/ecma402/#sec-defaultnumberoption
+/// https://tc39.es/ecma402/#sec-defaultnumberoption
 pub unsafe fn DefaultNumberOption(
     isolate: *mut Isolate,
     value: DirectHandle<Object>,
@@ -190,12 +196,12 @@ pub unsafe fn DefaultNumberOption(
         || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) < min as f64
         || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) > max as f64
     {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kPropertyValueOutOfRange,
                     property,
                 )
@@ -218,7 +224,7 @@ pub unsafe fn DefaultNumberOption(
     ))))
 }
 
-// https://tc39.es/ecma402/#sec-getnumberoption
+/// https://tc39.es/ecma402/#sec-getnumberoption
 pub unsafe fn GetNumberOption(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -242,7 +248,7 @@ pub unsafe fn GetNumberOption(
     DefaultNumberOption(isolate, value, min, max, fallback, property)
 }
 
-// https://tc39.es/ecma262/#sec-getoption while type is "number"
+/// https://tc39.es/ecma262/#sec-getoption while type is "number"
 pub unsafe fn GetNumberOptionAsDouble(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -273,12 +279,12 @@ pub unsafe fn GetNumberOptionAsDouble(
     }
     // b. If value is NaN, throw a RangeError exception.
     if IsNaN(value_num.internal_op_deref_const_8c205().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kPropertyValueOutOfRange,
                     property,
                 )
@@ -295,22 +301,22 @@ pub unsafe fn GetNumberOptionAsDouble(
     v8_Just_T_148_b0ff5::<f64>(Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()))
 }
 
-// ECMA402 9.2.10. GetOption( options, property, type, values, fallback)
-// https://tc39.es/ecma402/#sec-getoption and
-// https://tc39.es/proposal-temporal/#sec-getoption
-//
-// This is specialized for the case when type is string, and when you are
-// passing in a list of values to match against. If you just wish to get the
-// string, use the overload above. This function expects a list of
-// `enum_values`, which it will return on matching the corresponding
-// (index-wise) str_values entry, which is useful when trying to match against
-// an options list. If you do not need a particular enum but still wish to match
-// against a list of values, just pass in str_values twice.
-//
-// The enum in the enum_values is the corresponding value to the strings
-// in the str_values. If the option does not contains name,
-// default_value will be return. If default_value is not set, fallback
-// is treated as REQUIRED and this will error when a value cannot be matched.
+/// ECMA402 9.2.10. GetOption( options, property, type, values, fallback)
+/// https://tc39.es/ecma402/#sec-getoption and
+/// https://tc39.es/proposal-temporal/#sec-getoption
+///
+/// This is specialized for the case when type is string, and when you are
+/// passing in a list of values to match against. If you just wish to get the
+/// string, use the overload above. This function expects a list of
+/// `enum_values`, which it will return on matching the corresponding
+/// (index-wise) str_values entry, which is useful when trying to match against
+/// an options list. If you do not need a particular enum but still wish to match
+/// against a list of values, just pass in str_values twice.
+///
+/// The enum in the enum_values is the corresponding value to the strings
+/// in the str_values. If the option does not contains name,
+/// default_value will be return. If default_value is not set, fallback
+/// is treated as REQUIRED and this will error when a value cannot be matched.
 pub unsafe fn GetStringOption_span_const_string_view(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -320,11 +326,16 @@ pub unsafe fn GetStringOption_span_const_string_view(
     enum_values: __Cr_span_af3c9<i32, *const i32>,
     mut default_value: __Cr_optional_15d95<i32>,
 ) -> Maybe<i32> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return v8_Nothing_135_38e2d();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -359,12 +370,12 @@ pub unsafe fn GetStringOption_span_const_string_view(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -389,11 +400,16 @@ pub unsafe fn GetStringOption_optional_Value(
     enum_values: span_const_optional_Value,
     mut default_value: __Cr_optional_15d95<__Cr_optional_15d95<u32>>,
 ) -> Maybe<__Cr_optional_15d95<u32>> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_optional_Value();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -432,12 +448,12 @@ pub unsafe fn GetStringOption_optional_Value(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -462,11 +478,16 @@ pub unsafe fn GetStringOption_string_view(
     enum_values: span_const_string_view,
     mut default_value: optional_string_view,
 ) -> Maybe_string_view {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_string_view();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -507,12 +528,12 @@ pub unsafe fn GetStringOption_string_view(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -537,11 +558,16 @@ pub unsafe fn GetStringOption_ArithmeticOverflow(
     enum_values: __Cr_span_af3c9<temporal_rs_ArithmeticOverflow, *const temporal_rs_ArithmeticOverflow>,
     mut default_value: __Cr_optional_15d95<temporal_rs_ArithmeticOverflow>,
 ) -> Maybe<temporal_rs_ArithmeticOverflow> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_ArithmeticOverflow();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -582,12 +608,12 @@ pub unsafe fn GetStringOption_ArithmeticOverflow(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -612,11 +638,16 @@ pub unsafe fn GetStringOption_Disambiguation(
     enum_values: __Cr_span_af3c9<temporal_rs_Disambiguation, *const temporal_rs_Disambiguation>,
     mut default_value: __Cr_optional_15d95<temporal_rs_Disambiguation>,
 ) -> Maybe<temporal_rs_Disambiguation> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_Disambiguation();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -655,12 +686,12 @@ pub unsafe fn GetStringOption_Disambiguation(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -685,11 +716,16 @@ pub unsafe fn GetStringOption_DisplayCalendar(
     enum_values: __Cr_span_af3c9<temporal_rs_DisplayCalendar, *const temporal_rs_DisplayCalendar>,
     mut default_value: __Cr_optional_15d95<temporal_rs_DisplayCalendar>,
 ) -> Maybe<temporal_rs_DisplayCalendar> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_DisplayCalendar();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -728,12 +764,12 @@ pub unsafe fn GetStringOption_DisplayCalendar(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -758,11 +794,16 @@ pub unsafe fn GetStringOption_DisplayOffset(
     enum_values: __Cr_span_af3c9<temporal_rs_DisplayOffset, *const temporal_rs_DisplayOffset>,
     mut default_value: __Cr_optional_15d95<temporal_rs_DisplayOffset>,
 ) -> Maybe<temporal_rs_DisplayOffset> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_DisplayOffset();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -801,12 +842,12 @@ pub unsafe fn GetStringOption_DisplayOffset(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -831,11 +872,16 @@ pub unsafe fn GetStringOption_DisplayTimeZone(
     enum_values: __Cr_span_af3c9<temporal_rs_DisplayTimeZone, *const temporal_rs_DisplayTimeZone>,
     mut default_value: __Cr_optional_15d95<temporal_rs_DisplayTimeZone>,
 ) -> Maybe<temporal_rs_DisplayTimeZone> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_DisplayTimeZone();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -874,12 +920,12 @@ pub unsafe fn GetStringOption_DisplayTimeZone(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -904,11 +950,16 @@ pub unsafe fn GetStringOption_OffsetDisambiguation(
     enum_values: __Cr_span_af3c9<temporal_rs_OffsetDisambiguation, *const temporal_rs_OffsetDisambiguation>,
     mut default_value: __Cr_optional_15d95<temporal_rs_OffsetDisambiguation>,
 ) -> Maybe<temporal_rs_OffsetDisambiguation> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_OffsetDisambiguation();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -949,12 +1000,12 @@ pub unsafe fn GetStringOption_OffsetDisambiguation(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -979,11 +1030,16 @@ pub unsafe fn GetStringOption_RoundingMode(
     enum_values: __Cr_span_af3c9<temporal_rs_RoundingMode, *const temporal_rs_RoundingMode>,
     mut default_value: __Cr_optional_15d95<temporal_rs_RoundingMode>,
 ) -> Maybe<temporal_rs_RoundingMode> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_RoundingMode();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -1022,12 +1078,12 @@ pub unsafe fn GetStringOption_RoundingMode(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1052,11 +1108,16 @@ pub unsafe fn GetStringOption_TransitionDirection(
     enum_values: __Cr_span_af3c9<temporal_rs_TransitionDirection, *const temporal_rs_TransitionDirection>,
     mut default_value: __Cr_optional_15d95<temporal_rs_TransitionDirection>,
 ) -> Maybe<temporal_rs_TransitionDirection> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return Nothing_TransitionDirection();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -1097,12 +1158,12 @@ pub unsafe fn GetStringOption_TransitionDirection(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1127,11 +1188,16 @@ pub unsafe fn GetStringOption_FormatMatcherOption(
     enum_values: __Cr_span_af3c9<u32, *const u32>,
     mut default_value: __Cr_optional_15d95<u32>,
 ) -> Maybe<u32> {
+    // 1. Let value be ? Get(options, property).
+    // 2. c. Let value be ? ToString(value).
+
     let mut found_string = DirectHandle::<String_>::new();
     let found = GetStringOption(isolate, options, property, method_name, &raw mut found_string);
     if found.v8_IsEmpty_const_ccf13() {
         return v8_Nothing_135_f3b17();
     }
+    // 2. d. if values is not undefined, then
+
     if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found) {
         for i in 0..str_values.size() {
             if String_::IsEqualTo_0(
@@ -1168,12 +1234,12 @@ pub unsafe fn GetStringOption_FormatMatcherOption(
             allocation_type::kYoung,
         ),
     );
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1189,10 +1255,10 @@ pub unsafe fn GetStringOption_FormatMatcherOption(
     v8_Nothing_135_f3b17()
 }
 
-// A helper template to get string from option into a enum.
-// The enum in the enum_values is the corresponding value to the strings
-// in the str_values. If the option does not contains name,
-// default_value will be return.
+/// A helper template to get string from option into a enum.
+/// The enum in the enum_values is the corresponding value to the strings
+/// in the str_values. If the option does not contains name,
+/// default_value will be return.
 pub unsafe fn GetStringOrBooleanOption_UseGrouping(
     isolate: *mut Isolate,
     options: DirectHandle<JSReceiver>,
@@ -1238,6 +1304,7 @@ pub unsafe fn GetStringOrBooleanOption_UseGrouping(
         return v8_Just_T_140_d378b::<UseGrouping>(false_value);
     }
     let mut value_str = DirectHandle::<String_>::new();
+    // 6. Let value be ? ToString(value).
     if !Object::ToString_Object_DirectHandle(isolate, value).internal_To_T_const_289_0bbc7(&raw mut value_str) {
         return Maybe::<i32>::v8_new_NullMaybeType_bc55d(kNullMaybe);
     }
@@ -1269,12 +1336,12 @@ pub unsafe fn GetStringOrBooleanOption_UseGrouping(
             return v8_Just_T_140_d378b::<UseGrouping>(*enum_values.__Cr_op_index_usize_const_0f167(i));
         }
     }
-    let isolate__ = isolate;
+    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate__,
+        isolate_2,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_76d3(
-                Isolate::factory(isolate__),
+                Isolate::factory(isolate_2),
                 message_template::kValueOutOfRange,
                 value,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(

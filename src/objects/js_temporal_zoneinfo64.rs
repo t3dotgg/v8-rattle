@@ -14,6 +14,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::result_unique_ptr_Provider_monostate;
 
 impl ZoneInfo64Provider {
+    /// People should be using the singleton
     pub unsafe fn ctor(this: *mut Self) {
         (*this).provider = unique_ptr_Provider::new_157();
         let mut status = U_ZERO_ERROR;
@@ -77,6 +78,9 @@ impl ZoneInfo64Provider {
         if length == -1 {
             length = resb_length;
         }
+        // This really shouldn't happen: ICU4C pads these files
+        // to 4 when baking them in
+        // Length may not be known. If we're not OK with that, don't proceed.
         if length % 4 != 0 || length == -1 {
             unique_ptr_Provider::op_assign_unique_ptr_Provider_ref(
                 &raw mut (*this).provider,
@@ -84,8 +88,8 @@ impl ZoneInfo64Provider {
             );
             return;
         }
-        let data_32 = data as *const u32;
-        let data_span = __Cr_span_af3c9::<u32, *const u32>::__Cr_new_T_usize_439_c8865(data_32, (length / 4) as usize);
+        let data_span =
+            __Cr_span_af3c9::<u32, *const u32>::__Cr_new_T_usize_439_c8865(data as *const u32, (length / 4) as usize);
         let mut result = rt::room!(result_unique_ptr_Provider_monostate);
         Provider::new_zoneinfo64(&raw mut result, data_span);
         let _result = rt::guard(&raw mut result);
@@ -115,14 +119,14 @@ impl ZoneInfo64Provider {
     }
 }
 
-// Allocate it so that it gets leaked (-Wno-exit-destructors)
+/// Allocate it so that it gets leaked (-Wno-exit-destructors)
 pub static ZoneInfo64Provider_Singleton_SINGLETON: rt::Global<*mut ZoneInfo64Provider> = rt::Global::zeroed();
 
 pub static ZoneInfo64Provider_Singleton_SINGLETON_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl ZoneInfo64Provider {
-    // This destructor exists for completeness in case someone decides to use this
-    // as a stack value, though the default way of accessing this is via singleton.
+    /// This destructor exists for completeness in case someone decides to use this
+    /// as a stack value, though the default way of accessing this is via singleton.
     pub unsafe fn dtor(this: *mut Self) {
         // Release provider first since it
         // may reference memory
@@ -130,6 +134,9 @@ impl ZoneInfo64Provider {
             &raw mut (*this).provider,
             std::ptr::null_mut::<rt::c_void>(),
         );
+        // Then clean up memory
+        // This ideally is a no-op when using static data
+
         if !(*this).memory.is_null() {
             udata_close_78((*this).memory);
         }
@@ -137,11 +144,11 @@ impl ZoneInfo64Provider {
     }
 }
 
-// This class wraps timezone data, either loaded from ICU4C or static data,
-// to be used with timezone-using temporal_rs APIs
-//
-// Users should typically access this via
-// ZoneInfo64Provider::Singleton()
+/// This class wraps timezone data, either loaded from ICU4C or static data,
+/// to be used with timezone-using temporal_rs APIs
+///
+/// Users should typically access this via
+/// ZoneInfo64Provider::Singleton()
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneInfo64Provider {

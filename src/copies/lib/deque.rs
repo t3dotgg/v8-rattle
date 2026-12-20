@@ -265,10 +265,12 @@ impl __Cr_deque_04573<__state_i8> {
         *p_5 = (*p_5).wrapping_add(1);
     }
 
-    // Create front capacity for one block of elements.
-    // Strong guarantee.  Either do it or don't touch anything.
+    /// Create front capacity for one block of elements.
+    /// Strong guarantee.  Either do it or don't touch anything.
     pub unsafe fn __add_front_capacity(this: *mut Self) {
         let a = Self::__alloc(this);
+        // Else if __map_.size() < __map_.capacity() then we need to allocate 1 buffer
+        // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
         if Self::__back_spare::<5>(this) >= 5 {
             (*this).__start_ = (*this).__start_.wrapping_add(5);
             let mut pt =
@@ -281,6 +283,7 @@ impl __Cr_deque_04573<__state_i8> {
         } else if __Cr___split_buffer_pointer_layout_dd893::<*mut __state_i8>::size(&raw const (*this).__map_.base)
             < __Cr___split_buffer_pointer_layout_dd893::<*mut __state_i8>::capacity(&raw const (*this).__map_.base)
         {
+            // we can put the new buffer into the map, but don't shift things around
             // until all buffers are allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             if __Cr___split_buffer_pointer_layout_dd893::<*mut __state_i8>::__front_spare(
@@ -327,12 +330,12 @@ impl __Cr_deque_04573<__state_i8> {
                     &raw mut (*this).__map_.base,
                 ),
             );
-            let ___buf = rt::guard(buf);
+            let _buf = rt::guard(buf);
             let mut hold = unique_ptr___state_i8_ptr_3d8a::new_T_T_176(
                 allocator_traits::<allocator<__state_i8>>::__Cr_allocate_T_usize_1ae15(a, 5),
                 __allocator_destructor::<allocator<__state_i8>>::new(a, 5),
             );
-            let ___hold = rt::guard(&raw mut hold);
+            let _hold = rt::guard(&raw mut hold);
             __Cr___split_buffer_1b0b7::<*mut __state_i8>::__Cr_emplace_back_T_943_48ad5(
                 buf,
                 &mut unique_ptr___state_i8_ptr_3d8a::__Cr_get_const_01239(&raw const hold),
@@ -482,6 +485,7 @@ impl deque_pair_Nestability_unique_ptr_Task {
         let p = b.op_add::<32>(pos);
         let a = Self::__alloc(this);
         if pos as usize <= Self::size(this).wrapping_sub(1) / 2 {
+            // erase from front
             move_backward_db85(b, p, next_0973(p, 1));
             allocator_traits::<allocator_pair_Nestability_unique_ptr_Task>::__Cr_destroy_T_T_372_0dd5d::<
                 DefaultForegroundTaskRunner_Nestability,
@@ -491,6 +495,7 @@ impl deque_pair_Nestability_unique_ptr_Task {
             (*this).__start_ = (*this).__start_.wrapping_add(1);
             Self::__Cr___maybe_remove_front_spare_bool_95cb7::<32>(this, true);
         } else {
+            // erase from back
             let i = move__8742(next_0973(p, 1), Self::__Cr_end_062c3::<32>(this), p);
             allocator_traits::<allocator_pair_Nestability_unique_ptr_Task>::__Cr_destroy_T_T_372_0dd5d::<
                 DefaultForegroundTaskRunner_Nestability,
@@ -1295,7 +1300,7 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
             {
                 let br = deque_pair_Tagged_String__i32___deque_range::op_deref(&raw const begin_1);
                 let mut tx = deque_pair_Tagged_String__i32__ConstructTransaction::new(this, br);
-                let ___tx = rt::guard(&raw mut tx);
+                let _tx = rt::guard(&raw mut tx);
                 while tx.__pos_ != tx.__end_ {
                     allocator_traits::<allocator<pair_Tagged_String__i32>>::__Cr_construct_T_T_T_361_17111::<
                         allocator<pair_Tagged_String__i32>,
@@ -1309,8 +1314,8 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
         }
     }
 
-    // Create back capacity for __n elements.
-    // Strong guarantee.  Either do it or don't touch anything.
+    /// Create back capacity for __n elements.
+    /// Strong guarantee.  Either do it or don't touch anything.
     pub unsafe fn __add_back_capacity_usize(this: *mut Self, __n: usize) {
         let a = Self::__alloc(this);
         let mut nb =
@@ -1319,9 +1324,11 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
             >::empty(&raw const (*this).__map_.base) as usize));
         // Number of unused blocks at front:
         let mut front_capacity = Self::__front_spare(this) / 32;
-        front_capacity = front_capacity.min(nb);
-        nb = nb.wrapping_sub(front_capacity);
+        front_capacity = front_capacity.min(nb); // don't take more than you need
+        nb = nb.wrapping_sub(front_capacity); // number of blocks need to allocate
         // If __nb == 0, then we have sufficient capacity.
+        // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
+        // Else need to allocate __nb buffers, *and* we need to reallocate __map_.
         if nb == 0 {
             (*this).__start_ = (*this).__start_.wrapping_sub(32usize.wrapping_mul(front_capacity));
             while front_capacity > 0 {
@@ -1341,6 +1348,7 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
                 &raw const (*this).__map_.base,
             ))
         {
+            // we can put the new buffers into the map, but don't shift things around
             // until all buffers are allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
             while nb > 0 {
@@ -1403,7 +1411,7 @@ impl __Cr_deque_04573<pair_Tagged_String__i32> {
                     &raw mut (*this).__map_.base,
                 ),
             );
-            let ___buf = rt::guard(buf);
+            let _buf = rt::guard(buf);
             let mut guard =
                 rt::room!(__exception_guard_noexceptions<deque_pair_Tagged_String__i32___add_back_capacity_Lambda>);
             __Cr___make_exception_guard_T_135_366b1::<deque_pair_Tagged_String__i32___add_back_capacity_Lambda>(
@@ -1666,6 +1674,7 @@ impl __Cr_deque_04573<*mut TurbofanCompilationJob> {
         let p = b.op_add::<64>(pos);
         if n > 0 {
             if pos as usize <= Self::size(this).wrapping_sub(n as usize) / 2 {
+                // erase from front
                 let i = move_backward_0746(b, p, p.op_add::<64>(n));
                 while !__Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(b, i) {
                     __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut b);
@@ -1675,6 +1684,7 @@ impl __Cr_deque_04573<*mut TurbofanCompilationJob> {
                 (*this).__start_ = (*this).__start_.wrapping_add(n as usize);
                 while Self::__Cr___maybe_remove_front_spare_bool_95cb7::<64>(this, true) {}
             } else {
+                // erase from back
                 let mut i_2 = move__16c9(p.op_add::<64>(n), Self::__Cr_end_062c3::<64>(this), p);
                 let e = Self::__Cr_end_062c3::<64>(this);
                 while !__Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(i_2, e) {

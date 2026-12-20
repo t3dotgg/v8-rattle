@@ -24,8 +24,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
-// A recent time for the test.
-// 2019-05-08T04:16:04.845Z
+/// A recent time for the test.
+/// 2019-05-08T04:16:04.845Z
 pub const kStartTime: isize = 1557288964845;
 
 #[repr(C)]
@@ -261,6 +261,11 @@ impl DateCache_AdoptDefaultFirst_Test {
         rt::local!(t4, LocalTimezoneThread);
         LocalTimezoneThread::ctor(t4);
         let _t4 = rt::guard(t4);
+        // The AdoptDefaultFirst will always pass. Just a test to ensure
+        // our testing code itself is correct.
+        // We finish all the operation AdoptDefaultThread before
+        // running all other thread so it won't show the problem of
+        // AdoptDefault trashing newly create default.
         rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
         Thread::Join(t1 as *mut Thread);
         rt::check!(Thread::Start(t2 as *mut Thread), V8_Fatal, c"t2.Start()");
@@ -380,6 +385,11 @@ impl DateCache_AdoptDefaultMixed_Test {
         rt::local!(t4, LocalTimezoneThread);
         LocalTimezoneThread::ctor(t4);
         let _t4 = rt::guard(t4);
+        // The AdoptDefaultMixed run AdoptDefaultThread concurrently
+        // with other thread so if the AdoptDefault is not thread safe
+        // it will cause crash in other thread because the TimeZone
+        // newly created by createDefault could be trashed by AdoptDefault
+        // while a deleted DEFAULT_ZONE got cloned.
         rt::check!(Thread::Start(t1 as *mut Thread), V8_Fatal, c"t1.Start()");
         rt::check!(Thread::Start(t2 as *mut Thread), V8_Fatal, c"t2.Start()");
         rt::check!(Thread::Start(t3 as *mut Thread), V8_Fatal, c"t3.Start()");

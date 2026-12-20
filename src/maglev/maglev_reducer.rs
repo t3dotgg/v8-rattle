@@ -763,6 +763,8 @@ impl MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraph
                 InlinedAllocation::ForceEscaping(receiver);
             }
         }
+        // Eager deopt continuations cannot be nested, so this should always be
+        // null.
         (*reducer).current_eager_deopt_scope_ = this;
     }
 
@@ -773,6 +775,9 @@ impl MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraph
 }
 
 impl MaglevReducer_MaglevGraphBuilder {
+    /// Add a new node with a dynamic set of inputs which are initialized by the
+    /// `post_create_input_initializer` function before the node is added to the
+    /// graph.
     pub unsafe fn AddNewNode_Call_Lambda_c610(
         this: *mut Self,
         input_count: usize,
@@ -1140,6 +1145,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         )
     }
 
+    /// Add a new node with a static set of inputs.
     pub unsafe fn AddNewNode_c856(
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
@@ -5045,6 +5051,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         ) as *mut Node)
     }
 
+    /// Add a new node with a static set of inputs.
     pub unsafe fn AddNewNodeNoInputConversion_AllocationBlock_5ae9(
         this: *mut Self,
         inputs: initializer_list<*mut ValueNode>,
@@ -5060,6 +5067,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ArgumentsLength {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_ArgumentsLength(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ArgumentsLength>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ArgumentsLength(Self::zone(this), inputs.size());
@@ -5072,6 +5080,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ChangeFloat64ToHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeFloat64ToHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_bfb79(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeFloat64ToHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeFloat64ToHoleyFloat64(Self::zone(this), inputs.size());
@@ -5085,6 +5094,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ChangeInt32ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeInt32ToFloat64_bool_initializer_list_ValueNode_ptr_241_c04ef(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeInt32ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeInt32ToFloat64(Self::zone(this), inputs.size());
@@ -5098,6 +5108,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ChangeIntPtrToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeIntPtrToFloat64_bool_initializer_list_ValueNode_ptr_241_c89eb(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeIntPtrToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeIntPtrToFloat64(Self::zone(this), inputs.size());
@@ -5111,6 +5122,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ChangeUint32ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeUint32ToFloat64_bool_initializer_list_ValueNode_ptr_241_c6b25(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeUint32ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeUint32ToFloat64(Self::zone(this), inputs.size());
@@ -5127,6 +5139,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckFloat64IsSmi_bool_initializer_list_ValueNode_ptr_241_43db5(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckFloat64IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckFloat64IsSmi(Self::zone(this), inputs.size());
@@ -5140,6 +5153,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckHeapObject {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckHeapObject(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckHeapObject>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckHeapObject(Self::zone(this), inputs.size());
@@ -5153,6 +5167,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckHoleyFloat64IsSmi {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckHoleyFloat64IsSmi_bool_initializer_list_ValueNode_ptr_241_c1cbb(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckHoleyFloat64IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckHoleyFloat64IsSmi(Self::zone(this), inputs.size());
@@ -5166,6 +5181,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckHoleyFloat64NotHoleOrUndefined {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_96d4(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckHoleyFloat64NotHoleOrUndefined>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_0ad5(Self::zone(this), inputs.size());
@@ -5182,6 +5198,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckInt32IsSmi_bool_initializer_list_ValueNode_ptr_241_6bb73(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckInt32IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckInt32IsSmi(Self::zone(this), inputs.size());
@@ -5198,6 +5215,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckIntPtrIsSmi_bool_initializer_list_ValueNode_ptr_241_80c71(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckIntPtrIsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckIntPtrIsSmi(Self::zone(this), inputs.size());
@@ -5212,6 +5230,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckNumber {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckNumber_Conversion(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_Conversion_ref_2083_080bb(Self::zone(this), inputs.size(), args);
@@ -5227,6 +5246,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckSmi_bool_initializer_list_ValueNode_ptr_241_f0a79(
                 this, false, inputs,
             );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckSmi(Self::zone(this), inputs.size());
@@ -5243,6 +5263,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckUint32IsSmi_bool_initializer_list_ValueNode_ptr_241_47de4(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckUint32IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckUint32IsSmi(Self::zone(this), inputs.size());
@@ -5258,6 +5279,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckValue {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckValue_b0be(this, false, inputs, args, args_3);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckValue>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_HeapObjectRef_ref(Self::zone(this), inputs.size(), args, args_3);
@@ -5271,6 +5293,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_27b2e(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedFloat64ToInt32(Self::zone(this), inputs.size());
@@ -5284,6 +5307,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedFloat64ToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckedFloat64ToUint32(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedFloat64ToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedFloat64ToUint32(Self::zone(this), inputs.size());
@@ -5297,6 +5321,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedHoleyFloat64ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedHoleyFloat64ToFloat64_bool_initializer_list_ValueNode_ptr_241_cc685(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedHoleyFloat64ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedHoleyFloat64ToFloat64(Self::zone(this), inputs.size());
@@ -5310,6 +5335,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedHoleyFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedHoleyFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_a9858(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedHoleyFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedHoleyFloat64ToInt32(Self::zone(this), inputs.size());
@@ -5323,6 +5349,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedHoleyFloat64ToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckedHoleyFloat64ToUint32(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedHoleyFloat64ToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedHoleyFloat64ToUint32(Self::zone(this), inputs.size());
@@ -5336,6 +5363,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedInt32ToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckedInt32ToUint32(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedInt32ToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedInt32ToUint32(Self::zone(this), inputs.size());
@@ -5349,6 +5377,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedIntPtrToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedIntPtrToInt32_bool_initializer_list_ValueNode_ptr_241_015cd(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedIntPtrToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedIntPtrToInt32(Self::zone(this), inputs.size());
@@ -5362,6 +5391,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedIntPtrToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_CheckedIntPtrToUint32(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedIntPtrToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedIntPtrToUint32(Self::zone(this), inputs.size());
@@ -5375,6 +5405,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedNumberOrOddballToUint8Clamped {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_9cd6(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedNumberOrOddballToUint8Clamped>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_d76b(Self::zone(this), inputs.size());
@@ -5388,6 +5419,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedNumberToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedNumberToInt32_bool_initializer_list_ValueNode_ptr_241_e5655(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedNumberToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedNumberToInt32(Self::zone(this), inputs.size());
@@ -5402,6 +5434,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedObjectToIndex {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedObjectToIndex_CheckType_bool_initializer_list_ValueNode_ptr_CheckType_r_15a4d(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedObjectToIndex>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedObjectToIndex_CheckType(Self::zone(this), inputs.size(), args);
@@ -5415,6 +5448,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedSmiTagFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagFloat64_bool_initializer_list_ValueNode_ptr_241_4033b(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagFloat64(Self::zone(this), inputs.size());
@@ -5428,6 +5462,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedSmiTagHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_0c801(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagHoleyFloat64(Self::zone(this), inputs.size());
@@ -5444,6 +5479,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagInt32_bool_initializer_list_ValueNode_ptr_241_94335(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagInt32(Self::zone(this), inputs.size());
@@ -5457,6 +5493,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedSmiTagIntPtr {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagIntPtr_bool_initializer_list_ValueNode_ptr_241_36fab(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagIntPtr>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagIntPtr(Self::zone(this), inputs.size());
@@ -5470,6 +5507,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedSmiTagUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagUint32_bool_initializer_list_ValueNode_ptr_241_9a9dd(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagUint32(Self::zone(this), inputs.size());
@@ -5486,6 +5524,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiUntag_bool_initializer_list_ValueNode_ptr_241_3fc62(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiUntag>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiUntag(Self::zone(this), inputs.size());
@@ -5499,6 +5538,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut CheckedUint32ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedUint32ToInt32_bool_initializer_list_ValueNode_ptr_241_8ff4d(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedUint32ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedUint32ToInt32(Self::zone(this), inputs.size());
@@ -5525,6 +5565,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Float64Compare {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Float64Compare_Operation_bool_initializer_list_ValueNode_ptr_Operation_r_675af(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64Compare>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64Compare_Operation(Self::zone(this), inputs.size(), args);
@@ -5541,6 +5582,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_Float64SameValue_bool_initializer_list_ValueNode_ptr_241_f94d6(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64SameValue>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64SameValue(Self::zone(this), inputs.size());
@@ -5555,6 +5597,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Float64ToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Float64ToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_90789(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -5569,6 +5612,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Float64ToTagged {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Float64ToTagged_e5e4(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToTagged>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToTagged_6ff1(Self::zone(this), inputs.size(), args);
@@ -5582,6 +5626,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Float64ToUint8Clamped {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Float64ToUint8Clamped(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToUint8Clamped>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToUint8Clamped(Self::zone(this), inputs.size());
@@ -5604,6 +5649,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut GetContinuationPreservedEmbedderData {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_0533(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<GetContinuationPreservedEmbedderData>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_e6ee(Self::zone(this), inputs.size());
@@ -5624,6 +5670,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut HoleyFloat64IsUndefinedOrHole {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_HoleyFloat64IsUndefinedOrHole_bool_initializer_list_ValueNode_ptr_241_a4d6b(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<HoleyFloat64IsUndefinedOrHole>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_HoleyFloat64IsUndefinedOrHole(Self::zone(this), inputs.size());
@@ -5638,6 +5685,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut HoleyFloat64ToTagged {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_90cf(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<HoleyFloat64ToTagged>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_3949(Self::zone(this), inputs.size(), args);
@@ -5653,6 +5701,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut InitialValue {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_InitialValue_e8ca(this, false, inputs, args, args_3);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<InitialValue>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Register_ref(Self::zone(this), inputs.size(), args, args_3);
@@ -5668,6 +5717,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result =
                 Self::AddNewNodeOrGetEquivalent_InitialValue_Register_NodeType(this, false, inputs, args, args_3);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<InitialValue>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Register_ref(Self::zone(this), inputs.size(), args, args_3);
@@ -5691,6 +5741,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Int32Compare {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Int32Compare_Operation_bool_initializer_list_ValueNode_ptr_Operation_r_f0dbd(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32Compare>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32Compare_Operation(Self::zone(this), inputs.size(), args);
@@ -5705,6 +5756,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Int32ToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Int32ToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_b255f(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32ToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32ToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -5719,6 +5771,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Int32ToNumber {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Int32ToNumber_7e28(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32ToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32ToNumber_434a(Self::zone(this), inputs.size(), args);
@@ -5732,6 +5785,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Int32ToUint8Clamped {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Int32ToUint8Clamped(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32ToUint8Clamped>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32ToUint8Clamped(Self::zone(this), inputs.size());
@@ -5746,6 +5800,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut IntPtrToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_IntPtrToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_6295d(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<IntPtrToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_IntPtrToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -5762,6 +5817,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_IntPtrToNumber_bool_initializer_list_ValueNode_ptr_241_2097a(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<IntPtrToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_IntPtrToNumber(Self::zone(this), inputs.size());
@@ -5776,6 +5832,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut LoadFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_LoadFloat64_i32_bool_initializer_list_ValueNode_ptr_i32_ref_241_7bfa5(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<LoadFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_LoadFloat64_i32(Self::zone(this), inputs.size(), args);
@@ -5790,6 +5847,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut LoadInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_LoadInt32_i32(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<LoadInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_LoadInt32_i32(Self::zone(this), inputs.size(), args);
@@ -5811,6 +5869,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let result = Self::AddNewNodeOrGetEquivalent::<*mut i32>(
                 this, false, inputs, args, args_3, args_4, args_5, args_6, args_7,
             );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<LoadTaggedField>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Zone_ptr_usize_i32_ref_NodeType_ref_PropertyCon(
@@ -5843,6 +5902,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut RestLength {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_RestLength_i32(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<RestLength>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_RestLength_i32(Self::zone(this), inputs.size(), args);
@@ -5878,6 +5938,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_StringLength_bool_initializer_list_ValueNode_ptr_241_06b48(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<StringLength>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_StringLength(Self::zone(this), inputs.size());
@@ -5894,6 +5955,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_TaggedEqual_bool_initializer_list_ValueNode_ptr_241_3ee7a(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TaggedEqual>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TaggedEqual(Self::zone(this), inputs.size());
@@ -5908,6 +5970,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TestUndetectable {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TestUndetectable_CheckType_bool_initializer_list_ValueNode_ptr_CheckType_r_8de11(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TestUndetectable>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Zone_ptr_usize_CheckType_ref_2083(Self::zone(this), inputs.size(), args);
@@ -5921,6 +5984,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut ThrowIfNotCallable {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_ThrowIfNotCallable(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ThrowIfNotCallable>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ThrowIfNotCallable(Self::zone(this), inputs.size());
@@ -5935,6 +5999,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_15d3(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateCheckedNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_d4889(Self::zone(this), inputs.size(), args);
@@ -5948,6 +6013,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TruncateFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TruncateFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_93b9d(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TruncateFloat64ToInt32(Self::zone(this), inputs.size());
@@ -5961,6 +6027,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TruncateHoleyFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TruncateHoleyFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_c83ac(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateHoleyFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TruncateHoleyFloat64ToInt32(Self::zone(this), inputs.size());
@@ -5984,6 +6051,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_17ca(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateUnsafeNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_c7d25(Self::zone(this), inputs.size(), args);
@@ -5998,6 +6066,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_e2c7(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateUnsafeNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_c7d25(Self::zone(this), inputs.size(), args);
@@ -6014,6 +6083,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_Uint32ToNumber_bool_initializer_list_ValueNode_ptr_241_e5902(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Uint32ToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Uint32ToNumber(Self::zone(this), inputs.size());
@@ -6027,6 +6097,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut Uint32ToUint8Clamped {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Uint32ToUint8Clamped(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Uint32ToUint8Clamped>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Uint32ToUint8Clamped(Self::zone(this), inputs.size());
@@ -6058,6 +6129,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut UnsafeInt32ToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeInt32ToUint32_bool_initializer_list_ValueNode_ptr_241_45383(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeInt32ToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeInt32ToUint32(Self::zone(this), inputs.size());
@@ -6071,6 +6143,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut UnsafeSmiTagFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagFloat64_bool_initializer_list_ValueNode_ptr_241_517b6(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagFloat64(Self::zone(this), inputs.size());
@@ -6084,6 +6157,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> *mut UnsafeSmiTagHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_84711(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagHoleyFloat64(Self::zone(this), inputs.size());
@@ -6100,6 +6174,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagInt32_bool_initializer_list_ValueNode_ptr_241_bfd59(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagInt32(Self::zone(this), inputs.size());
@@ -6116,6 +6191,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagIntPtr_bool_initializer_list_ValueNode_ptr_241_cdc74(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagIntPtr>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagIntPtr(Self::zone(this), inputs.size());
@@ -6132,6 +6208,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagUint32_bool_initializer_list_ValueNode_ptr_241_1a2cc(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagUint32(Self::zone(this), inputs.size());
@@ -6148,6 +6225,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiUntag_bool_initializer_list_ValueNode_ptr_241_5055e(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiUntag>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiUntag(Self::zone(this), inputs.size());
@@ -18243,6 +18321,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     }
 
     pub unsafe fn maglev_AddInitializedNodeToGraph_Node_ptr_f076e(this: *mut Self, node: *mut Node) {
+        // VirtualObjects should never be add to the Maglev graph.
         Graph::increment_total_nodes((*this).graph_);
         // ~Subgraph() restores current_block() to the block before the splice so that
         // sequential sibling subgraphs within the same reduced node can chain onto
@@ -18294,6 +18373,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         }
     }
 
+    /// TODO(marja): When we have C++26, `inputs` can be std::span<ValueNode*>,
+    /// since std::intializer_list can be converted to std::span.
     pub unsafe fn SetNodeInputs_8d1b(
         this: *mut Self,
         node: *mut AllocateElementsArray,
@@ -25134,6 +25215,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         ReduceResult::Done()
     }
 
+    /// TODO(marja): When we have C++26, `inputs` can be std::span<ValueNode*>,
+    /// since std::intializer_list can be converted to std::span.
     pub unsafe fn SetNodeInputsNoConversion_75cc(
         this: *mut Self,
         node: *mut ArgumentsElements,
@@ -28807,9 +28890,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28824,9 +28906,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28845,9 +28926,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28863,9 +28943,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28881,9 +28960,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28902,9 +28980,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28923,9 +29000,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28941,9 +29017,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28958,9 +29033,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28976,9 +29050,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -28994,9 +29067,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29017,9 +29089,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29035,9 +29106,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29055,9 +29125,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29073,9 +29142,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29091,9 +29159,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29111,9 +29178,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29129,9 +29195,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29147,9 +29212,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29167,9 +29231,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29190,9 +29253,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29210,9 +29272,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29230,9 +29291,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29248,9 +29308,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29266,9 +29325,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29284,9 +29342,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29302,9 +29359,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29320,9 +29376,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29338,9 +29393,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29356,9 +29410,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29379,9 +29432,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29400,9 +29452,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29418,9 +29469,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29436,9 +29486,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29454,9 +29503,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29474,9 +29522,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29492,9 +29539,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29510,9 +29556,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29531,9 +29576,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29554,9 +29598,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29572,9 +29615,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29590,9 +29632,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29608,9 +29649,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29631,9 +29671,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29649,9 +29688,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29672,9 +29710,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29690,9 +29727,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29711,9 +29747,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29734,9 +29769,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29752,9 +29786,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29769,9 +29802,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29787,9 +29819,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29810,9 +29841,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29833,9 +29863,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29853,9 +29882,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29876,9 +29904,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29893,9 +29920,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29914,9 +29940,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29931,9 +29956,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -29948,9 +29972,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -30119,6 +30142,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         elements: *mut ValueNode,
         index: *mut ValueNode,
     ) -> ReduceResult {
+        // We won't try to reason about the type of the elements array and thus also
+        // cannot end up with an empty type for it.
         if Self::maglev_AbortIfInvalidFixedArrayIndex_ValueNode_ptr_2329_6c6a1::<{ kMaxLength }>(this, index)
             .IsDoneWithAbort()
         {
@@ -30142,6 +30167,9 @@ impl MaglevReducer_MaglevGraphBuilder {
         mut property_key: PropertyKey,
         mut maybe_assigned: MaybeAssignedFlag,
     ) -> ReduceResult {
+        // Unfortunately we need to check for empty types this late. If you think we
+        // can detect them earlier, have a look at
+        // test/mjsunit/maglev/regress-538884561-2.js.
         if Self::IsEmptyNodeType(this, Self::maglev_GetType_ValueNode_ptr_d0494(this, value)) {
             return Self::maglev_BuildAbort_AbortReason_8090f(this, abort_reason::kUnreachable);
         }
@@ -30183,6 +30211,9 @@ impl MaglevReducer_MaglevGraphBuilder {
         mut store_mode: StoreTaggedMode,
         mut property_key: PropertyKey,
     ) -> ReduceResult {
+        // Unfortunately we need to check for empty types this late. If you think we
+        // can detect them earlier, have a look at
+        // test/mjsunit/maglev/regress-538884561-2.js.
         if Self::IsEmptyNodeType(this, Self::maglev_GetType_ValueNode_ptr_d0494(this, value)) {
             return Self::maglev_BuildAbort_AbortReason_8090f(this, abort_reason::kUnreachable);
         }
@@ -30389,6 +30420,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         ReduceResult::Done()
     }
 
+    /// Converts a VirtualObject slot value to the ValueRepresentation expected by
+    /// BuildInitializeStore for `desc.type`.
     pub unsafe fn maglev_ConvertForField_ValueNode_ptr_Field_ref_137a9(
         this: *mut Self,
         value: *mut ValueNode,
@@ -31419,6 +31452,12 @@ impl MaglevReducer_MaglevGraphBuilder {
             access_mode::kLoad,
         );
         if Self::is_turbolev(this) && kind.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            // We record a map hint for Turbolev so that LateEscapeAnalysis knows that
+            // we just loaded an elements array, which means that it can't alias with
+            // a property array.
+            // TODO(dmercadier): also record from which object this elements array came
+            // from, since 2 elements arrays for objects with different maps cannot
+            // alias.
             if Self::maglev_BuildAssumeMapForElements_ValueNode_ptr_ElementsKind_1dbfd(
                 this,
                 elements,
@@ -31566,6 +31605,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         .base
     }
 
+    /// Get a tagged representation node whose value is equivalent to the given
+    /// node.
     pub unsafe fn maglev_GetTaggedValue_ValueNode_ptr_UseReprHintRecording_c5810(
         this: *mut Self,
         value: *mut ValueNode,
@@ -31745,6 +31786,10 @@ impl MaglevReducer_MaglevGraphBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Get an Int32 representation node whose value is equivalent to the given
+    /// node.
+    ///
+    /// Deopts if the value is not exactly representable as an Int32.
     pub unsafe fn maglev_GetInt32_ValueNode_ptr_bool_ebe20(
         this: *mut Self,
         value: *mut ValueNode,
@@ -31755,6 +31800,9 @@ impl MaglevReducer_MaglevGraphBuilder {
         if !int32_value.is_null() {
             return ReduceResult::new_Node_ptr(int32_value as *mut Node);
         }
+        // We could emit unconditional eager deopts for other kinds of constant, but
+        // it's not necessary, the appropriate checking conversion nodes will deopt.
+
         let node_info = KnownNodeAspects::GetOrCreateInfoFor(
             Self::maglev_known_node_aspects_eb0be(this),
             Self::broker(this),
@@ -31790,6 +31838,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// This does not emit any conversion.
     pub unsafe fn maglev_TryGetInt32_ValueNode_ptr_840ea(this: *mut Self, value: *mut ValueNode) -> *mut ValueNode {
         if ValueNode::is_int32(value) {
             return value;
@@ -31828,6 +31877,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 this, inputs, args,
             );
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -31851,6 +31901,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         }
         let result = Self::maglev_AddNewControlNode_Deopt_DeoptimizeReason_ref_initializer_list_ValueNode_ptr_DeoptimizeReason_eafb1(this, inputs, args);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -31875,6 +31926,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         }
         let result = Self::maglev_AddNewControlNode_Throw_Function_ref_bool_ref_initializer_list_ValueNode_ptr_Function_ref_boo_7a8f3(this, inputs, args, args_3);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -31920,6 +31972,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         Self::maglev_EmitAbruptBlockEnd_Throw_Function_ref_bool_ref_initializer_list_ValueNode_ptr_Function_ref_boo_6a1ae(this, initializer_list::<*mut ValueNode> { __begin_: &[input] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }, &raw mut function, &raw mut has_input)
     }
 
+    /// Use TryGetConstant instead.
     pub unsafe fn maglev_TryGetHeapObjectConstant_ValueNode_ptr_ValueNode_ptr_ptr_33557(
         this: *mut Self,
         node: *mut ValueNode,
@@ -32057,6 +32110,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         __Cr_optional_15d95::<u32>::__Cr_new_dfa05()
     }
 
+    /// Get an Int32 representation node whose value is equivalent to the ToInt32
+    /// truncation of the given node (including a ToNumber call). Only trivial
+    /// ToNumber is allowed -- values that are already numeric, and optionally
+    /// oddballs.
+    ///
+    /// Deopts if the ToNumber is non-trivial.
     pub unsafe fn maglev_GetTruncatedInt32ForToNumber_ValueNode_ptr_NodeType_70770(
         this: *mut Self,
         value: *mut ValueNode,
@@ -32110,6 +32169,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     )
                     .op_arrow(),
                 ));
+                // All oddball ToNumber truncations are valid Smis.
                 return ReduceResult::new_Node_ptr(Self::GetInt32Constant(this, truncated_value) as *mut Node);
             }
             opcode::kFloat64Constant => {
@@ -32119,6 +32179,8 @@ impl MaglevReducer_MaglevGraphBuilder {
                     ))));
                 return ReduceResult::new_Node_ptr(Self::GetInt32Constant(this, truncated_value) as *mut Node);
             }
+            // We could emit unconditional eager deopts for other kinds of constant, but
+            // it's not necessary, the appropriate checking conversion nodes will deopt.
             _ => {}
         }
         let node_info = Self::maglev_GetOrCreateInfoFor_ValueNode_ptr_d2186(this, value);
@@ -32204,6 +32266,9 @@ impl MaglevReducer_MaglevGraphBuilder {
                 .base,
             );
         }
+        // We could emit unconditional eager deopts for other kinds of constant, but
+        // it's not necessary, the appropriate checking conversion nodes will deopt.
+
         let alt_f64 = KnownNodeAspects::TryGetAlternativeFor(
             Self::maglev_known_node_aspects_eb0be(this),
             value,
@@ -32256,6 +32321,10 @@ impl MaglevReducer_MaglevGraphBuilder {
                     // also become the canonical float64_alternative.
                     return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, float64_value) as *mut Node);
                 }
+                // NumberOrOddball->Float64 conversions are not exact alternatives, since
+                // they lose the information that this is an oddball, so they can only
+                // become the canonical float64_alternative if they are a known number
+                // (and therefore not oddball).
                 return Self::maglev_BuildNumberOrOddballToFloat64_ValueNode_ptr_NodeType_01682(this, value, narrowed_input_type);
             }
             value_representation::kInt32 => return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeInt32ToFloat64_initializer_list_ValueNode_ptr_184_68431(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
@@ -32290,6 +32359,8 @@ impl MaglevReducer_MaglevGraphBuilder {
     ) -> ReduceResult {
         ValueNode::MaybeRecordUseReprHint(value, use_representation::kHoleyFloat64);
         if ValueNode::is_holey_float64(value) {
+            // The value is returned as it is, keeping whatever hole or undefined it
+            // carries, so a caller assuming a number would not get what it asked for.
             return ReduceResult::new_Node_ptr(value as *mut Node);
         }
         // Process constants first to avoid allocating NodeInfo for them.
@@ -32376,6 +32447,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         ReduceResult::new_Node_ptr(NodeInfo_AlternativeNodes::set_holey_float64(alternative, Self::maglev_AddNewNodeNoInputConversion_UnsafeFloat64ToHoleyFloat64_initializer_list_ValueNode_ptr_184_3733b(this, initializer_list::<*mut ValueNode> { __begin_: &[float64] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node)
     }
 
+    /// This does not emit any conversion.
     pub unsafe fn TryGetFloat64ForToNumber(
         this: *mut Self,
         value: *mut ValueNode,
@@ -32406,10 +32478,15 @@ impl MaglevReducer_MaglevGraphBuilder {
         std::ptr::null_mut::<ValueNode>()
     }
 
+    /// This does not emit any conversion.
     pub unsafe fn TryGetFloat64(this: *mut Self, value: *mut ValueNode) -> *mut ValueNode {
         Self::TryGetFloat64ForToNumber(this, value, node_type::kNumber)
     }
 
+    /// Get a Float64 representation node whose value is equivalent to the given
+    /// node.
+    ///
+    /// Deopts if the value is not exactly representable as a Float64.
     pub unsafe fn maglev_GetFloat64_ValueNode_ptr_95ace(this: *mut Self, value: *mut ValueNode) -> ReduceResult {
         Self::maglev_GetFloat64ForToNumber_ValueNode_ptr_NodeType_418e6(this, value, node_type::kNumber)
     }
@@ -32443,6 +32520,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     }
                     return __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(Float64::new_f64(cst));
                 }
+                // Oddballs should be RootConstants.
                 return __Cr_optional_15d95::<Float64>::__Cr_new_0c043();
             }
             opcode::kInt32Constant => {
@@ -32548,6 +32626,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     }
                     return __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(Float64::new_f64(cst));
                 }
+                // Oddballs should be RootConstants.
                 return __Cr_optional_15d95::<Float64>::__Cr_new_0c043();
             }
             opcode::kInt32Constant => {
@@ -32697,6 +32776,9 @@ impl MaglevReducer_MaglevGraphBuilder {
                 *maps,
             );
         }
+        // TODO(verwaest): Support other objects with possible known stable maps as
+        // well.
+
         MaybeReduceResult::new()
     }
 
@@ -32777,6 +32859,9 @@ impl MaglevReducer_MaglevGraphBuilder {
             return MaybeReduceResult::Checked(&raw mut res);
         }
         let known_info = Self::maglev_GetOrCreateInfoFor_ValueNode_ptr_d2186(this, object);
+        // TODO(v8:7700): Check if the {maps} - {known_maps} size is smaller than
+        // {maps} \intersect {known_maps}, we can emit CheckNotMaps instead.
+
         // Emit checks.
         if KnownMapsMerger::<base_Vector_d161b<MapRef>>::emit_check_with_migration(&raw const merger)
             && !migration_done_outside
@@ -32899,6 +32984,7 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn SetKnownValue(this: *mut Self, node: *mut ValueNode, ref_: ObjectRef, new_node_type: NodeType) {
         let known_info = Self::maglev_GetOrCreateInfoFor_ValueNode_ptr_d2186(this, node);
+        // ref type should be compatible with type.
         ObjectRef::IsHeapObject(&raw const ref_);
         NodeInfo::IntersectType(known_info, new_node_type);
         NodeInfo_AlternativeNodes::set_checked_value(NodeInfo::alternative(known_info), Self::GetConstant(this, ref_));
@@ -33691,6 +33777,10 @@ impl MaglevReducer_MaglevGraphBuilder {
             } else {
                 Self::GetConstant(this, callable.base.base.base)
             };
+            // If we reach this point, then we've passed the
+            // ReducerBaseCanBuildCall<BaseT> check, which only holds for the
+            // GraphBuilder, for which CanEagerDeopt is true, which means that we can
+            // emit a CheckMaps.
             if Self::maglev_BuildCheckMaps_ValueNode_ptr_Vector_const_MapRef_optional_Valu_899aa(
                 this,
                 callable_node,
@@ -34531,6 +34621,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         mut lhs: *mut ValueNode,
         rhs: *mut ValueNode,
     ) -> MaybeReduceResult {
+        // lhs and rhs need to be already converted to Float64. Otherwise
+        // equality checking is not valid.
         if lhs == rhs {
             if ValueNode::MayBeHoleOrUndefinedNan(lhs) {
                 let res = Self::maglev_AddNewNode_Float64ToSilencedFloat64_initializer_list_ValueNode_ptr_165_85ecf(
@@ -34589,6 +34681,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         mut lhs: *mut ValueNode,
         rhs: *mut ValueNode,
     ) -> MaybeReduceResult {
+        // lhs and rhs need to be already converted to HoleyFloat64. Otherwise
+        // equality checking is not valid.
         if lhs == rhs {
             if ValueNode::MayBeHoleOrUndefinedNan(lhs) {
                 let res = Self::maglev_AddNewNode_Float64ToSilencedFloat64_initializer_list_ValueNode_ptr_165_85ecf(
@@ -34981,6 +35075,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         )
     }
 
+    /// TODO(victorgomes): Support DoneWithoutValue.
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_ee2bb(
         this: *mut Self,
         cond: maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<
@@ -34991,12 +35086,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35014,7 +35109,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35054,12 +35149,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35077,7 +35172,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35117,12 +35212,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35140,7 +35235,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35177,12 +35272,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35195,7 +35290,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35232,12 +35327,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35250,7 +35345,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35287,12 +35382,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35305,7 +35400,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35342,12 +35437,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35360,7 +35455,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35397,12 +35492,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35415,7 +35510,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35452,12 +35547,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35475,7 +35570,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35512,12 +35607,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35533,7 +35628,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35573,12 +35668,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35594,7 +35689,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35634,12 +35729,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35655,7 +35750,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35692,12 +35787,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35713,7 +35808,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -35750,12 +35845,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -35768,7 +35863,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -36580,6 +36675,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                         )
                         .base;
                     }
+                    // TODO(verwaest): Add support for ToNumberOrNumeric and deopt.
                     _ => {}
                 }
             }
@@ -36667,6 +36763,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             value_representation::kHoleyFloat64 => {
                 arg = Self::maglev_AddNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64_initializer_list_ValueNode_ptr_184_e7417(this, initializer_list::<*mut ValueNode> { __begin_: &[arg] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode;
             }
+            // TODO(victorgomes): Uint32 and IntPtr only need a single comparison
+            // against zero.
             value_representation::kUint32 | value_representation::kIntPtr | value_representation::kFloat64 => {}
             value_representation::kRawPtr | value_representation::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -37306,6 +37404,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                     );
                 }
             }
+            // We don't do any aliasing analysis, so stores clobber all other cached
+            // loads of a property with that key. We only need to do this for
+            // non-constant properties, since constant properties are known not to
+            // change and therefore can't be clobbered.
+            // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
+            // whether there's an intersection of known maps.
             if Self::maglev_is_tracing_const_4407b(this) {
                 {
                     rt::temp!(t_2, Tracer);
@@ -40143,6 +40247,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         .base
     }
 
+    /// Returns kDoneWithoutPayload if checks passed successfully.
     pub unsafe fn maglev_TryReduceDatePrototypeGetFieldPrologue_JSFunctionRef_CallArguments_ref_aa213(
         this: *mut Self,
         target: JSFunctionRef,
@@ -40233,6 +40338,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let field_value = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // All cached JSDate fields are Smi|NaN.
         if Self::maglev_BuildCheckSmi_ValueNode_ptr_f8958(this, field_value).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -40673,6 +40779,10 @@ impl MaglevReducer_MaglevGraphBuilder {
             offset_of!(JSArray, base.base.properties_or_hash_) as u32,
             Self::GetRootConstant(this, root_index::kEmptyFixedArray) as *mut ValueNode,
         );
+        // Either the value is a Smi already, or we force a conversion to Smi and
+        // cache the value in its alternative representation node.
+        // TODO(454485895): Consider removing this workaround since
+        // HoleyFloat64ToTagged now canonicalizes by default.
         {
             if Self::maglev_GetSmiValue_ValueNode_ptr_UseReprHintRecording_90e7e(
                 this,
@@ -40775,6 +40885,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     pub unsafe fn CreateFixedArray(this: *mut Self, values: base_Vector_d161b<*mut ValueNode>) -> *mut VirtualObject {
         let map = JSHeapBroker::fixed_array_map(Self::broker(this));
         let length = values.length();
+        // FixedArray header fields are: map, length
         let mut slot_count = (VirtualFixedArrayShape::header_slot_count as i32).wrapping_add(length);
         let vobj = NodeBase::New_VirtualObject_f424(
             Self::zone(this),
@@ -41485,7 +41596,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             args,
             on_fulfilled,
             on_rejected,
-            true,
+            /* needs_then_protector= */ true,
         )
     }
 
@@ -41515,13 +41626,13 @@ impl MaglevReducer_MaglevGraphBuilder {
             args,
             on_fulfilled,
             on_rejected,
-            false,
+            /* needs_then_protector= */ false,
         )
     }
 
-    // Like JSNativeContextSpecialization::ReduceJSResolvePromise: returns true
-    // if {value} provably has no "then" property, in which case ResolvePromise
-    // can be strength-reduced to FulfillPromise.
+    /// Like JSNativeContextSpecialization::ReduceJSResolvePromise: returns true
+    /// if {value} provably has no "then" property, in which case ResolvePromise
+    /// can be strength-reduced to FulfillPromise.
     pub unsafe fn maglev_CanElideResolvePromiseThenLookup_ValueNode_ptr_835d1(
         this: *mut Self,
         value: *mut ValueNode,
@@ -41884,6 +41995,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let last_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // RegExpPrototypeTestFast requires lastIndex to be a positive Smi.
         if Self::maglev_BuildCheckSmi_ValueNode_ptr_f8958(this, last_index).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -42061,6 +42173,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         .base
     }
 
+    /// Reduces a TypedArray construct (not call — calling a TypedArray
+    /// constructor without new throws) to Builtin::kCreateTypedArray.
     pub unsafe fn TryReduceTypedArrayConstructor(
         this: *mut Self,
         context: *mut ValueNode,
@@ -42084,6 +42198,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         } else {
             Self::GetRootConstant(this, root_index::kUndefinedValue) as *mut ValueNode
         };
+        // The caller (the construct dispatch) is responsible for pushing the
+        // construct-stub deopt frame scope.
         rt::local!(continuation, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>);
         MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::ctor(
             continuation,
@@ -42279,6 +42395,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+
         let mut res = Self::maglev_TryReduceConstantStringAt_ValueNode_ptr_ValueNode_ptr_StringAtOOBMode_3d7c5(
             this,
             receiver,
@@ -42288,6 +42406,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         if res.IsDone() {
             return MaybeReduceResult::Checked(&raw mut res).base;
         }
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_85651(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -42373,6 +42492,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+
         // Try to constant-fold if receiver and index are constant
         let cst = Self::maglev_TryGetConstant_String__ValueNode_ptr_ValueNode_ptr_ptr_856_20559(
             this,
@@ -42411,6 +42532,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 }
             }
         }
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_85651(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -42490,6 +42612,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_85651(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -42562,6 +42686,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return MaybeReduceResult::new();
         }
         let mut receiver = Self::GetValueOrUndefined(this, CallArguments::receiver(args));
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_85651(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -42759,6 +42884,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return MaybeReduceResult::new();
         }
         let receiver = Self::GetValueOrUndefined(this, CallArguments::receiver(args));
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_85651(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -43243,12 +43369,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         result
     }
 
-    // Whether an eager deopt frame is available at the current position, ie,
-    // whether a reduction is allowed to emit nodes that can eager deopt. This is
-    // always the case while building the graph, but not while optimizing it: a
-    // node that only has lazy deopt info has no eager deopt frame to clone, and
-    // its lazy deopt frame cannot be used instead, since that one describes the
-    // state *after* the bytecode rather than the state needed to re-execute it.
+    /// Whether an eager deopt frame is available at the current position, ie,
+    /// whether a reduction is allowed to emit nodes that can eager deopt. This is
+    /// always the case while building the graph, but not while optimizing it: a
+    /// node that only has lazy deopt info has no eager deopt frame to clone, and
+    /// its lazy deopt frame cannot be used instead, since that one describes the
+    /// state *after* the bytecode rather than the state needed to re-execute it.
     #[inline]
     pub unsafe fn maglev_CanEagerDeopt_const_1df62(this: *const Self) -> bool {
         MaglevGraphBuilder::CanEagerDeopt((*this).base_)
@@ -43507,14 +43633,14 @@ impl MaglevReducer_MaglevGraphBuilder {
         );
     }
 
-    // This indicates that the reducer base has tracing enabled.
+    /// This indicates that the reducer base has tracing enabled.
     #[inline]
     pub unsafe fn maglev_is_tracing_const_4407b(this: *const Self) -> bool {
         MaglevGraphBuilder::is_tracing((*this).base_)
     }
 
-    // TODO(victorgomes): Delete these access (or move to private) when the
-    // speculation scope is moved inside MaglevReducer.
+    /// TODO(victorgomes): Delete these access (or move to private) when the
+    /// speculation scope is moved inside MaglevReducer.
     #[inline]
     pub unsafe fn current_speculation_feedback(this: *const Self) -> FeedbackSource {
         (*this).current_speculation_feedback_
@@ -43557,10 +43683,10 @@ impl MaglevReducer_MaglevGraphBuilder {
         KnownNodeAspects::CheckTypes(Self::maglev_known_node_aspects_eb0be(this), Self::broker(this), node, types)
     }
 
-    // Record type information for `node`. The caller needs to insert the
-    // corresponding Check node after this, if needed. If the resulting
-    // type is empty (i.e., it's impossible that `node` has the wanted type),
-    // insert an unconditional deopt.
+    /// Record type information for `node`. The caller needs to insert the
+    /// corresponding Check node after this, if needed. If the resulting
+    /// type is empty (i.e., it's impossible that `node` has the wanted type),
+    /// insert an unconditional deopt.
     #[inline]
     pub unsafe fn maglev_EnsureType_ValueNode_ptr_NodeType_DeoptimizeReason_NodeTyp_5501a(
         this: *mut Self,
@@ -43585,9 +43711,9 @@ impl MaglevReducer_MaglevGraphBuilder {
         MaybeReduceResult::new()
     }
 
-    // Record type information for `node`, when we already know it must have the
-    // given type. When the resulting type is empty (i.e., it's impossible that
-    // `node` has the wanted type), insert an Abort.
+    /// Record type information for `node`, when we already know it must have the
+    /// given type. When the resulting type is empty (i.e., it's impossible that
+    /// `node` has the wanted type), insert an Abort.
     #[inline]
     pub unsafe fn maglev_RecordType_ValueNode_ptr_NodeType_NodeType_ptr_f7a36(
         this: *mut Self,
@@ -43655,8 +43781,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         KnownNodeAspects::GetOrCreateInfoFor(Self::maglev_known_node_aspects_eb0be(this), Self::broker(this), node)
     }
 
-    // Returns true if we statically know that {lhs} and {rhs} have disjoint
-    // types.
+    /// Returns true if we statically know that {lhs} and {rhs} have disjoint
+    /// types.
     #[inline]
     pub unsafe fn maglev_HaveDisjointTypes_ValueNode_ptr_ValueNode_ptr_c4091(
         this: *mut Self,
@@ -44439,7 +44565,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         )
     }
 
-    pub unsafe fn ConvertInputTo<const hint: i32>(
+    pub unsafe fn ConvertInputTo<const HINT: i32>(
         this: *mut Self,
         input: *mut ValueNode,
         expected: ValueRepresentation,
@@ -44452,7 +44578,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         match expected {
             value_representation::kTagged => {
                 return MaglevReducer_MaglevGraphBuilder::maglev_GetTaggedValue_ValueNode_ptr_UseReprHintRecording_c5810(
-                    this, input, hint,
+                    this, input, HINT,
                 );
             }
             value_representation::kInt32 => {
@@ -44468,6 +44594,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             | value_representation::kIntPtr
             | value_representation::kRawPtr
             | value_representation::kNone => {
+                // These conversion should be explicitly done beforehand.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -44684,9 +44811,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -44702,9 +44828,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -44961,6 +45086,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                 && (NodeBase::opcode(&raw const (*left).base.base) == opcode::kInt32AddWithOverflow
                     || NodeBase::opcode(&raw const (*left).base.base) == opcode::kInt32SubtractWithOverflow)
             {
+                // Don't fold the |0 in (a + b)|0 and similar expressions, so that we can
+                // track whether removing the overflow checking from the "a + b" operation
+                // is fine. This requires differentiating between the users of the "a + b"
+                // node and the users of the "(a + b)|0" node.
+
                 // TODO(marja): To support Int32MultiplyWithOverflow and
                 // Int32DivideWithOverflow, we need to be able to reason about ranges.
                 //
@@ -45036,6 +45166,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 if cst_right != 0 {
                     // x / n = x reciprocal_int_mult(x, n)
                     if cst_right < 0 {
+                        // Deopt if division would result in -0.
                         if MaglevReducer_MaglevGraphBuilder::AddNewNode_03f4(
                             this,
                             initializer_list::<*mut ValueNode> {
@@ -45082,6 +45213,9 @@ impl MaglevReducer_MaglevGraphBuilder {
                         return ReduceResult::DoneWithAbort().base;
                     }
                     let shifted_quot = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+                    // TODO(victorgomes): This should actually be NodeType::kInt32, but we
+                    // don't have it. The idea here is that the value is either 0 or 1, so
+                    // we can cast Uint32 to Int32 without a check.
                     if MaglevReducer_MaglevGraphBuilder::maglev_RecordType_ValueNode_ptr_NodeType_NodeType_ptr_f7a36(
                         this,
                         sign_bit,
@@ -45365,12 +45499,12 @@ impl MaglevReducer_MaglevGraphBuilder {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphBuilder);
-        Subgraph_MaglevGraphBuilder::ctor(sg, this, 1);
+        Subgraph_MaglevGraphBuilder::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch =
             SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32::<
                 Subgraph_MaglevGraphBuilder,
-            >(&raw mut (*sg).base.base, 1);
+            >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder =
             MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
@@ -45387,7 +45521,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new(0);
-        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphBuilder>(&raw mut (*sg).base.base, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_efc17 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>; 1] as *const *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -46841,6 +46975,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut ChangeFloat64ToHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeFloat64ToHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_e1203(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeFloat64ToHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeFloat64ToHoleyFloat64(Self::zone(this), inputs.size());
@@ -46854,6 +46989,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut ChangeInt32ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeInt32ToFloat64_bool_initializer_list_ValueNode_ptr_241_b6a8e(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeInt32ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeInt32ToFloat64(Self::zone(this), inputs.size());
@@ -46867,6 +47003,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut ChangeIntPtrToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeIntPtrToFloat64_bool_initializer_list_ValueNode_ptr_241_011a3(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeIntPtrToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeIntPtrToFloat64(Self::zone(this), inputs.size());
@@ -46880,6 +47017,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut ChangeUint32ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_ChangeUint32ToFloat64_bool_initializer_list_ValueNode_ptr_241_cf6a3(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<ChangeUint32ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_ChangeUint32ToFloat64(Self::zone(this), inputs.size());
@@ -46896,6 +47034,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckFloat64IsSmi_bool_initializer_list_ValueNode_ptr_241_ebd46(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckFloat64IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckFloat64IsSmi(Self::zone(this), inputs.size());
@@ -46909,6 +47048,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckHoleyFloat64IsSmi {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckHoleyFloat64IsSmi_bool_initializer_list_ValueNode_ptr_241_05476(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckHoleyFloat64IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckHoleyFloat64IsSmi(Self::zone(this), inputs.size());
@@ -46925,6 +47065,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckInt32IsSmi_bool_initializer_list_ValueNode_ptr_241_02116(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckInt32IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckInt32IsSmi(Self::zone(this), inputs.size());
@@ -46941,6 +47082,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckIntPtrIsSmi_bool_initializer_list_ValueNode_ptr_241_61053(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckIntPtrIsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckIntPtrIsSmi(Self::zone(this), inputs.size());
@@ -46956,6 +47098,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckSmi_bool_initializer_list_ValueNode_ptr_241_69c12(
                 this, false, inputs,
             );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckSmi(Self::zone(this), inputs.size());
@@ -46972,6 +47115,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckUint32IsSmi_bool_initializer_list_ValueNode_ptr_241_d3c58(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckUint32IsSmi>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckUint32IsSmi(Self::zone(this), inputs.size());
@@ -46985,6 +47129,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_3765e(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedFloat64ToInt32(Self::zone(this), inputs.size());
@@ -46998,6 +47143,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedHoleyFloat64ToFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedHoleyFloat64ToFloat64_bool_initializer_list_ValueNode_ptr_241_9194b(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedHoleyFloat64ToFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedHoleyFloat64ToFloat64(Self::zone(this), inputs.size());
@@ -47011,6 +47157,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedHoleyFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedHoleyFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_62b8a(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedHoleyFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedHoleyFloat64ToInt32(Self::zone(this), inputs.size());
@@ -47024,6 +47171,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedIntPtrToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedIntPtrToInt32_bool_initializer_list_ValueNode_ptr_241_6a9a6(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedIntPtrToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedIntPtrToInt32(Self::zone(this), inputs.size());
@@ -47037,6 +47185,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedNumberToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedNumberToInt32_bool_initializer_list_ValueNode_ptr_241_5d46b(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedNumberToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedNumberToInt32(Self::zone(this), inputs.size());
@@ -47051,6 +47200,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedObjectToIndex {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedObjectToIndex_CheckType_bool_initializer_list_ValueNode_ptr_CheckType_r_88af1(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedObjectToIndex>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedObjectToIndex_CheckType(Self::zone(this), inputs.size(), args);
@@ -47064,6 +47214,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedSmiTagFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagFloat64_bool_initializer_list_ValueNode_ptr_241_946a4(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagFloat64(Self::zone(this), inputs.size());
@@ -47077,6 +47228,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedSmiTagHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_f46a7(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagHoleyFloat64(Self::zone(this), inputs.size());
@@ -47093,6 +47245,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagInt32_bool_initializer_list_ValueNode_ptr_241_e97f0(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagInt32(Self::zone(this), inputs.size());
@@ -47106,6 +47259,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedSmiTagIntPtr {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagIntPtr_bool_initializer_list_ValueNode_ptr_241_247c1(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagIntPtr>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagIntPtr(Self::zone(this), inputs.size());
@@ -47119,6 +47273,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedSmiTagUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiTagUint32_bool_initializer_list_ValueNode_ptr_241_edc2a(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiTagUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiTagUint32(Self::zone(this), inputs.size());
@@ -47135,6 +47290,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_CheckedSmiUntag_bool_initializer_list_ValueNode_ptr_241_32ff4(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedSmiUntag>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedSmiUntag(Self::zone(this), inputs.size());
@@ -47148,6 +47304,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut CheckedUint32ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_CheckedUint32ToInt32_bool_initializer_list_ValueNode_ptr_241_88c03(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<CheckedUint32ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_CheckedUint32ToInt32(Self::zone(this), inputs.size());
@@ -47162,6 +47319,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Float64Compare {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Float64Compare_Operation_bool_initializer_list_ValueNode_ptr_Operation_r_ee128(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64Compare>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64Compare_Operation(Self::zone(this), inputs.size(), args);
@@ -47178,6 +47336,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_Float64SameValue_bool_initializer_list_ValueNode_ptr_241_ae5d4(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64SameValue>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64SameValue(Self::zone(this), inputs.size());
@@ -47192,6 +47351,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Float64ToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Float64ToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_812c8(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -47205,6 +47365,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Float64ToSilencedFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Float64ToSilencedFloat64_bool_initializer_list_ValueNode_ptr_241_a8a05(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToSilencedFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToSilencedFloat64(Self::zone(this), inputs.size());
@@ -47219,6 +47380,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Float64ToTagged {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Float64ToTagged_5ccc(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Float64ToTagged>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Float64ToTagged_6ff1(Self::zone(this), inputs.size(), args);
@@ -47232,6 +47394,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut HoleyFloat64IsUndefinedOrHole {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_HoleyFloat64IsUndefinedOrHole_bool_initializer_list_ValueNode_ptr_241_a3725(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<HoleyFloat64IsUndefinedOrHole>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_HoleyFloat64IsUndefinedOrHole(Self::zone(this), inputs.size());
@@ -47246,6 +47409,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut HoleyFloat64ToTagged {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_3ae2(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<HoleyFloat64ToTagged>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_3949(Self::zone(this), inputs.size(), args);
@@ -47270,6 +47434,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Int32Compare {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Int32Compare_Operation_bool_initializer_list_ValueNode_ptr_Operation_r_1b9af(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32Compare>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32Compare_Operation(Self::zone(this), inputs.size(), args);
@@ -47284,6 +47449,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Int32ToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_Int32ToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_49e45(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32ToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32ToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -47298,6 +47464,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut Int32ToNumber {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_Int32ToNumber_c781(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Int32ToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Int32ToNumber_434a(Self::zone(this), inputs.size(), args);
@@ -47312,6 +47479,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut IntPtrToBoolean {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_IntPtrToBoolean_bool_bool_initializer_list_ValueNode_ptr_bool_ref_24_bc54c(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<IntPtrToBoolean>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_IntPtrToBoolean_bool(Self::zone(this), inputs.size(), args);
@@ -47328,6 +47496,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_IntPtrToNumber_bool_initializer_list_ValueNode_ptr_241_14448(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<IntPtrToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_IntPtrToNumber(Self::zone(this), inputs.size());
@@ -47349,6 +47518,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             let result = Self::AddNewNodeOrGetEquivalent_LoadTaggedField_c4f6(
                 this, false, inputs, args, args_3, args_4, args_5, args_6, args_7,
             );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<LoadTaggedField>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Zone_ptr_usize_i32_ref_NodeType_ref_PropertyCon(
@@ -47394,6 +47564,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_TaggedEqual_bool_initializer_list_ValueNode_ptr_241_1c049(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TaggedEqual>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TaggedEqual(Self::zone(this), inputs.size());
@@ -47408,6 +47579,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TestUndetectable {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TestUndetectable_CheckType_bool_initializer_list_ValueNode_ptr_CheckType_r_f6f59(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TestUndetectable>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Zone_ptr_usize_CheckType_ref_2083(Self::zone(this), inputs.size(), args);
@@ -47422,6 +47594,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_5881(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateCheckedNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_d4889(Self::zone(this), inputs.size(), args);
@@ -47435,6 +47608,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TruncateFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TruncateFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_345ee(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TruncateFloat64ToInt32(Self::zone(this), inputs.size());
@@ -47448,6 +47622,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TruncateHoleyFloat64ToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_TruncateHoleyFloat64ToInt32_bool_initializer_list_ValueNode_ptr_241_54dee(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateHoleyFloat64ToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_TruncateHoleyFloat64ToInt32(Self::zone(this), inputs.size());
@@ -47471,6 +47646,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_85c3(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateUnsafeNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_c7d25(Self::zone(this), inputs.size(), args);
@@ -47485,6 +47661,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::AddNewNodeOrGetEquivalent_6b02(this, false, inputs, args);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<TruncateUnsafeNumberOrOddballToInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::maglev_New_Zone_ptr_usize_NodeType_ref_2083_c7d25(Self::zone(this), inputs.size(), args);
@@ -47501,6 +47678,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_Uint32ToNumber_bool_initializer_list_ValueNode_ptr_241_16ac4(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<Uint32ToNumber>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_Uint32ToNumber(Self::zone(this), inputs.size());
@@ -47532,6 +47710,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut UnsafeInt32ToUint32 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeInt32ToUint32_bool_initializer_list_ValueNode_ptr_241_88887(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeInt32ToUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeInt32ToUint32(Self::zone(this), inputs.size());
@@ -47545,6 +47724,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut UnsafeSmiTagFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagFloat64_bool_initializer_list_ValueNode_ptr_241_fd7cd(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagFloat64(Self::zone(this), inputs.size());
@@ -47558,6 +47738,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> *mut UnsafeSmiTagHoleyFloat64 {
         if (*v8_flags.p()).maglev_cse.to_bool() {
             let result = Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagHoleyFloat64_bool_initializer_list_ValueNode_ptr_241_90c5c(this, false, inputs);
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagHoleyFloat64>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagHoleyFloat64(Self::zone(this), inputs.size());
@@ -47574,6 +47755,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagInt32_bool_initializer_list_ValueNode_ptr_241_d4e26(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagInt32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagInt32(Self::zone(this), inputs.size());
@@ -47590,6 +47772,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagIntPtr_bool_initializer_list_ValueNode_ptr_241_75c3e(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagIntPtr>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagIntPtr(Self::zone(this), inputs.size());
@@ -47606,6 +47789,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiTagUint32_bool_initializer_list_ValueNode_ptr_241_617d7(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiTagUint32>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiTagUint32(Self::zone(this), inputs.size());
@@ -47622,6 +47806,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 Self::maglev_AddNewNodeOrGetEquivalent_UnsafeSmiUntag_bool_initializer_list_ValueNode_ptr_241_6b611(
                     this, false, inputs,
                 );
+            // Without input conversion, AddNewNodeOrGetEquivalent cannot bail out.
             return NodeBase::Cast::<UnsafeSmiUntag>(result.base.node() as *mut NodeBase);
         }
         let node = NodeBase::New_UnsafeSmiUntag(Self::zone(this), inputs.size());
@@ -54158,6 +54343,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
     }
 
     pub unsafe fn maglev_AddInitializedNodeToGraph_Node_ptr_daab2(this: *mut Self, node: *mut Node) {
+        // VirtualObjects should never be add to the Maglev graph.
         Graph::increment_total_nodes((*this).graph_);
         // ~Subgraph() restores current_block() to the block before the splice so that
         // sequential sibling subgraphs within the same reduced node can chain onto
@@ -54232,6 +54418,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             | value_representation::kIntPtr
             | value_representation::kRawPtr
             | value_representation::kNone => {
+                // These conversion should be explicitly done beforehand.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -56747,9 +56934,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56768,9 +56954,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56791,9 +56976,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56814,9 +56998,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56835,9 +57018,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56856,9 +57038,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56879,9 +57060,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56896,9 +57076,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -56917,9 +57096,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let result_location = get_1_DeoptFrame_ptr_Register_i32(&raw mut parts);
         let result_size = get_2_DeoptFrame_ptr_Register_i32(&raw mut parts);
         Graph::AddLazyTopFrame((*this).graph_, *top_frame, *result_location, *result_size);
-        let p_1 = NodeBase::lazy_deopt_info(node as *mut NodeBase);
         LazyDeoptInfo::ctor(
-            p_1,
+            NodeBase::lazy_deopt_info(node as *mut NodeBase),
             Self::zone(this),
             *top_frame,
             *result_location,
@@ -57026,6 +57204,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         elements: *mut ValueNode,
         index: *mut ValueNode,
     ) -> ReduceResult {
+        // We won't try to reason about the type of the elements array and thus also
+        // cannot end up with an empty type for it.
         if Self::maglev_AbortIfInvalidFixedArrayIndex_ValueNode_ptr_2329_df6ab::<{ kMaxLength }>(this, index)
             .IsDoneWithAbort()
         {
@@ -57049,6 +57229,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
         mut property_key: PropertyKey,
         mut maybe_assigned: MaybeAssignedFlag,
     ) -> ReduceResult {
+        // Unfortunately we need to check for empty types this late. If you think we
+        // can detect them earlier, have a look at
+        // test/mjsunit/maglev/regress-538884561-2.js.
         if Self::IsEmptyNodeType(this, Self::maglev_GetType_ValueNode_ptr_0e0e7(this, value)) {
             return Self::maglev_BuildAbort_AbortReason_77c7b(this, abort_reason::kUnreachable);
         }
@@ -58294,6 +58477,12 @@ impl MaglevReducer_MaglevGraphOptimizer {
             access_mode::kLoad,
         );
         if Self::is_turbolev(this) && kind.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            // We record a map hint for Turbolev so that LateEscapeAnalysis knows that
+            // we just loaded an elements array, which means that it can't alias with
+            // a property array.
+            // TODO(dmercadier): also record from which object this elements array came
+            // from, since 2 elements arrays for objects with different maps cannot
+            // alias.
             if Self::maglev_BuildAssumeMapForElements_ValueNode_ptr_ElementsKind_bb477(
                 this,
                 elements,
@@ -58630,6 +58819,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if !int32_value.is_null() {
             return ReduceResult::new_Node_ptr(int32_value as *mut Node);
         }
+        // We could emit unconditional eager deopts for other kinds of constant, but
+        // it's not necessary, the appropriate checking conversion nodes will deopt.
+
         let node_info = KnownNodeAspects::GetOrCreateInfoFor(
             Self::maglev_known_node_aspects_feed5(this),
             Self::broker(this),
@@ -58703,6 +58895,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 this, inputs, args,
             );
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -58725,6 +58918,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         }
         let result = Self::maglev_AddNewControlNode_Deopt_DeoptimizeReason_ref_initializer_list_ValueNode_ptr_DeoptimizeReason_9bd00(this, inputs, args);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -58748,6 +58942,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         }
         let result = Self::maglev_AddNewControlNode_Throw_Function_ref_bool_ref_initializer_list_ValueNode_ptr_Function_ref_boo_9b349(this, inputs, args, args_3);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -59003,6 +59198,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     )
                     .op_arrow(),
                 ));
+                // All oddball ToNumber truncations are valid Smis.
                 return ReduceResult::new_Node_ptr(Self::GetInt32Constant(this, truncated_value) as *mut Node);
             }
             opcode::kFloat64Constant => {
@@ -59012,6 +59208,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     ))));
                 return ReduceResult::new_Node_ptr(Self::GetInt32Constant(this, truncated_value) as *mut Node);
             }
+            // We could emit unconditional eager deopts for other kinds of constant, but
+            // it's not necessary, the appropriate checking conversion nodes will deopt.
             _ => {}
         }
         let node_info = Self::maglev_GetOrCreateInfoFor_ValueNode_ptr_3b78b(this, value);
@@ -59097,6 +59295,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 .base,
             );
         }
+        // We could emit unconditional eager deopts for other kinds of constant, but
+        // it's not necessary, the appropriate checking conversion nodes will deopt.
+
         let alt_f64 = KnownNodeAspects::TryGetAlternativeFor(
             Self::maglev_known_node_aspects_feed5(this),
             value,
@@ -59149,6 +59350,10 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     // also become the canonical float64_alternative.
                     return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>::maglev_call_ValueNode_ptr_const_f7fc8(&raw const set_float64_alternative, float64_value) as *mut Node);
                 }
+                // NumberOrOddball->Float64 conversions are not exact alternatives, since
+                // they lose the information that this is an oddball, so they can only
+                // become the canonical float64_alternative if they are a known number
+                // (and therefore not oddball).
                 return Self::maglev_BuildNumberOrOddballToFloat64_ValueNode_ptr_NodeType_52537(this, value, narrowed_input_type);
             }
             value_representation::kInt32 => return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>::maglev_call_ValueNode_ptr_const_f7fc8(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeInt32ToFloat64_initializer_list_ValueNode_ptr_184_88d3d(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
@@ -59183,6 +59388,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
     ) -> ReduceResult {
         ValueNode::MaybeRecordUseReprHint(value, use_representation::kHoleyFloat64);
         if ValueNode::is_holey_float64(value) {
+            // The value is returned as it is, keeping whatever hole or undefined it
+            // carries, so a caller assuming a number would not get what it asked for.
             return ReduceResult::new_Node_ptr(value as *mut Node);
         }
         // Process constants first to avoid allocating NodeInfo for them.
@@ -59302,6 +59509,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     }
                     return __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(Float64::new_f64(cst));
                 }
+                // Oddballs should be RootConstants.
                 return __Cr_optional_15d95::<Float64>::__Cr_new_0c043();
             }
             opcode::kInt32Constant => {
@@ -59407,6 +59615,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     }
                     return __Cr_optional_15d95::<Float64>::__Cr_new_T_389_124fd(Float64::new_f64(cst));
                 }
+                // Oddballs should be RootConstants.
                 return __Cr_optional_15d95::<Float64>::__Cr_new_0c043();
             }
             opcode::kInt32Constant => {
@@ -59574,6 +59783,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 *maps,
             );
         }
+        // TODO(verwaest): Support other objects with possible known stable maps as
+        // well.
+
         MaybeReduceResult::new()
     }
 
@@ -59617,6 +59829,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
             );
             return Self::TryFoldCheckConstantMaps_ZoneCompactSet_MapRef(this, heap_number_map, maps);
         }
+        // TODO(verwaest): Support other objects with possible known stable maps as
+        // well.
+
         MaybeReduceResult::new()
     }
 
@@ -59697,6 +59912,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return MaybeReduceResult::Checked(&raw mut res);
         }
         let known_info = Self::maglev_GetOrCreateInfoFor_ValueNode_ptr_3b78b(this, object);
+        // TODO(v8:7700): Check if the {maps} - {known_maps} size is smaller than
+        // {maps} \intersect {known_maps}, we can emit CheckNotMaps instead.
+
         // Emit checks.
         if KnownMapsMerger::<base_Vector_d161b<MapRef>>::emit_check_with_migration(&raw const merger)
             && !migration_done_outside
@@ -61451,6 +61669,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         mut lhs: *mut ValueNode,
         rhs: *mut ValueNode,
     ) -> MaybeReduceResult {
+        // lhs and rhs need to be already converted to Float64. Otherwise
+        // equality checking is not valid.
         if lhs == rhs {
             if ValueNode::MayBeHoleOrUndefinedNan(lhs) {
                 let res = Self::maglev_AddNewNode_Float64ToSilencedFloat64_initializer_list_ValueNode_ptr_165_a69fa(
@@ -61509,6 +61729,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
         mut lhs: *mut ValueNode,
         rhs: *mut ValueNode,
     ) -> MaybeReduceResult {
+        // lhs and rhs need to be already converted to HoleyFloat64. Otherwise
+        // equality checking is not valid.
         if lhs == rhs {
             if ValueNode::MayBeHoleOrUndefinedNan(lhs) {
                 let res = Self::maglev_AddNewNode_Float64ToSilencedFloat64_initializer_list_ValueNode_ptr_165_a69fa(
@@ -61902,11 +62124,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -61927,7 +62149,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -61967,11 +62189,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -61992,7 +62214,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62032,11 +62254,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62057,7 +62279,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62094,11 +62316,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62114,7 +62336,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62151,11 +62373,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62171,7 +62393,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62208,11 +62430,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62228,7 +62450,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62265,11 +62487,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62290,7 +62512,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62327,11 +62549,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62347,7 +62569,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62387,11 +62609,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62412,7 +62634,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62452,11 +62674,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62475,7 +62697,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62515,11 +62737,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62538,7 +62760,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62578,11 +62800,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62601,7 +62823,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -62641,11 +62863,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -62664,7 +62886,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -63180,6 +63402,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         )
                         .base;
                     }
+                    // TODO(verwaest): Add support for ToNumberOrNumeric and deopt.
                     _ => {}
                 }
             }
@@ -63267,6 +63490,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             value_representation::kHoleyFloat64 => {
                 arg = Self::maglev_AddNewNodeNoInputConversion_UnsafeHoleyFloat64ToFloat64_initializer_list_ValueNode_ptr_184_ccea1(this, initializer_list::<*mut ValueNode> { __begin_: &[arg] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode;
             }
+            // TODO(victorgomes): Uint32 and IntPtr only need a single comparison
+            // against zero.
             value_representation::kUint32 | value_representation::kIntPtr | value_representation::kFloat64 => {}
             value_representation::kRawPtr | value_representation::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -63866,6 +64091,12 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let props_for_key =
             KnownNodeAspects::GetLoadedPropertiesForKey(Self::maglev_known_node_aspects_feed5(this), constness, key);
         if constness == property_constness::kMutable && IsAnyStore(access_mode) {
+            // We don't do any aliasing analysis, so stores clobber all other cached
+            // loads of a property with that key. We only need to do this for
+            // non-constant properties, since constant properties are known not to
+            // change and therefore can't be clobbered.
+            // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
+            // whether there's an intersection of known maps.
             if Self::maglev_is_tracing_const_8b45d(this) {
                 {
                     rt::temp!(t_2, Tracer);
@@ -66770,6 +67001,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return ReduceResult::DoneWithAbort().base;
         }
         let field_value = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // All cached JSDate fields are Smi|NaN.
         if Self::maglev_BuildCheckSmi_ValueNode_ptr_33e1e(this, field_value).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -67338,7 +67570,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             args,
             on_fulfilled,
             on_rejected,
-            true,
+            /* needs_then_protector= */ true,
         )
     }
 
@@ -67368,7 +67600,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             args,
             on_fulfilled,
             on_rejected,
-            false,
+            /* needs_then_protector= */ false,
         )
     }
 
@@ -67734,6 +67966,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return ReduceResult::DoneWithAbort().base;
         }
         let last_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // RegExpPrototypeTestFast requires lastIndex to be a positive Smi.
         if Self::maglev_BuildCheckSmi_ValueNode_ptr_33e1e(this, last_index).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -68080,6 +68313,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+
         let mut res = Self::maglev_TryReduceConstantStringAt_ValueNode_ptr_ValueNode_ptr_StringAtOOBMode_8ccd1(
             this,
             receiver,
@@ -68089,6 +68324,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if res.IsDone() {
             return MaybeReduceResult::Checked(&raw mut res).base;
         }
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_3dc31(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -68174,6 +68410,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+
         // Try to constant-fold if receiver and index are constant
         let cst = Self::maglev_TryGetConstant_String__ValueNode_ptr_ValueNode_ptr_ptr_856_6f78b(
             this,
@@ -68212,6 +68450,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 }
             }
         }
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_3dc31(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -68291,6 +68530,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return ReduceResult::DoneWithAbort().base;
         }
         index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+        // Any other argument is ignored.
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_3dc31(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -68367,6 +68608,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return MaybeReduceResult::new();
         }
         let mut receiver = Self::GetValueOrUndefined(this, CallArguments::receiver(args));
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_3dc31(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -68564,6 +68806,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             return MaybeReduceResult::new();
         }
         let receiver = Self::GetValueOrUndefined(this, CallArguments::receiver(args));
+        // Ensure that {receiver} is actually a String.
         if Self::maglev_BuildCheckString_ValueNode_ptr_3dc31(this, receiver).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -69281,11 +69524,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
     #[inline]
     pub unsafe fn current_block_position(this: *const Self) -> BasicBlockPosition { (*this).current_block_position_ }
 
-    // Tracks whether any node that can throw was emitted since the last
-    // ResetPeriodThrowingNode(). Used by the optimizer to decide whether a
-    // reduced node's exception handler is still reachable: a reduction can lower
-    // a throwing node into several nodes where an intermediate throws but the
-    // returned value does not.
+    /// Tracks whether any node that can throw was emitted since the last
+    /// ResetPeriodThrowingNode(). Used by the optimizer to decide whether a
+    /// reduced node's exception handler is still reachable: a reduction can lower
+    /// a throwing node into several nodes where an intermediate throws but the
+    /// returned value does not.
     #[inline]
     pub unsafe fn ResetPeriodThrowingNode(this: *mut Self) { (*this).period_added_throwing_node_ = false; }
 
@@ -69751,6 +69994,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 && (NodeBase::opcode(&raw const (*left).base.base) == opcode::kInt32AddWithOverflow
                     || NodeBase::opcode(&raw const (*left).base.base) == opcode::kInt32SubtractWithOverflow)
             {
+                // Don't fold the |0 in (a + b)|0 and similar expressions, so that we can
+                // track whether removing the overflow checking from the "a + b" operation
+                // is fine. This requires differentiating between the users of the "a + b"
+                // node and the users of the "(a + b)|0" node.
+
                 // TODO(marja): To support Int32MultiplyWithOverflow and
                 // Int32DivideWithOverflow, we need to be able to reason about ranges.
                 //
@@ -69826,6 +70074,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 if cst_right != 0 {
                     // x / n = x reciprocal_int_mult(x, n)
                     if cst_right < 0 {
+                        // Deopt if division would result in -0.
                         if MaglevReducer_MaglevGraphOptimizer::AddNewNode_9e45(
                             this,
                             initializer_list::<*mut ValueNode> {
@@ -69872,6 +70121,9 @@ impl MaglevReducer_MaglevGraphOptimizer {
                         return ReduceResult::DoneWithAbort().base;
                     }
                     let shifted_quot = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
+                    // TODO(victorgomes): This should actually be NodeType::kInt32, but we
+                    // don't have it. The idea here is that the value is either 0 or 1, so
+                    // we can cast Uint32 to Int32 without a check.
                     if MaglevReducer_MaglevGraphOptimizer::maglev_RecordType_ValueNode_ptr_NodeType_NodeType_ptr_11920(
                         this,
                         sign_bit,
@@ -70136,11 +70388,11 @@ impl MaglevReducer_MaglevGraphOptimizer {
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
         rt::local!(sg, Subgraph_MaglevGraphOptimizer);
-        Subgraph_MaglevGraphOptimizer::ctor(sg, this, 1);
+        Subgraph_MaglevGraphOptimizer::ctor(sg, this, /* variable_count= */ 1);
         let _sg = rt::guard(sg);
         let mut else_branch = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32::<
             Subgraph_MaglevGraphOptimizer,
-        >(sg as *mut SubgraphBase_56a2, 1);
+        >(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
         let mut builder = MaglevReducer_MaglevGraphOptimizer_BranchBuilder::new(
             sg,
@@ -70160,7 +70412,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
             _ => {}
         }
         let mut v = SubgraphBase_Variable::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new(0);
-        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
+        let mut done = SubgraphBase_Label::<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>::new_T_i32_initializer_list_Variable_ptr::<Subgraph_MaglevGraphOptimizer>(sg as *mut SubgraphBase_56a2, /* predecessor_count= */ 2, std__initializer_list_Variable_ptr_ba084 { __begin_: &[&raw mut v] as *const [*mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>; 1] as *const *mut SubgraphBase_Variable<Subgraph_MaglevGraphOptimizer, MaglevGraphOptimizer>, __size_: 1 });
         let _done = rt::guard(&raw mut done);
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
@@ -70950,6 +71202,7 @@ impl MaglevReducer_MaglevPhiRepresentationSelector {
         }
         let result = Self::maglev_AddNewControlNode_Deopt_DeoptimizeReason_ref_initializer_list_ValueNode_ptr_DeoptimizeReason_a7106(this, inputs, args);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -70989,6 +71242,7 @@ impl<BaseT: Copy>
     }
 
     pub unsafe fn maglev_AddInitializedNodeToGraph_Node_ptr_d3abb(this: *mut Self, node: *mut Node) {
+        // VirtualObjects should never be add to the Maglev graph.
         Graph::increment_total_nodes((*this).graph_);
         // ~Subgraph() restores current_block() to the block before the splice so that
         // sequential sibling subgraphs within the same reduced node can chain onto
@@ -71329,6 +71583,7 @@ impl MaglevReducer_a3e4 {
                 this, inputs, args,
             );
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -71351,6 +71606,7 @@ impl MaglevReducer_a3e4 {
         }
         let result = Self::maglev_AddNewControlNode_Deopt_DeoptimizeReason_ref_initializer_list_ValueNode_ptr_DeoptimizeReason_df64a(this, inputs, args);
         if result.base.IsDoneWithAbort() {
+            // Converting an input already finished the block with a deopt.
             return ReduceResult::DoneWithAbort();
         }
         if !current_block_is_terminated {
@@ -72552,8 +72808,8 @@ impl<BaseT: Copy, T: Copy, U: Copy, V: Copy> MaglevReducer<BaseT, T, U, V> {
         Tracer::ctor_MaglevCompilationInfo_ptr(ret, Graph::compilation_info(Self::graph(this)));
     }
 
-    // This indicates it passes the function filter and this compilation _can_ be
-    // traced if some tracing flag is enabled.
+    /// This indicates it passes the function filter and this compilation _can_ be
+    /// traced if some tracing flag is enabled.
     #[inline]
     pub unsafe fn is_tracing_enabled(this: *const Self) -> bool { Graph::is_tracing_enabled(Self::graph(this)) }
 
@@ -76688,13 +76944,13 @@ impl<BaseT: Copy, T: Copy>
         )
     }
 
-    // When calling a JS-to-Wasm wrapper and Turbolev Wasm inlining is enabled,
-    // callers wrap all arguments with ProcessWasmArgument. This identity node
-    // carries an eager deopt frame state (the pre-call checkpoint) so that when
-    // the wrapper is later inlined by Turbolev, the conversion builtins can
-    // never lazily-deoptimize with a JSReceiver triggering valueOf
-    // (crbug.com/493307329). We wrap all args here (Maglev doesn't know the wasm
-    // signature); the reducer only uses the frame state for numeric params.
+    /// When calling a JS-to-Wasm wrapper and Turbolev Wasm inlining is enabled,
+    /// callers wrap all arguments with ProcessWasmArgument. This identity node
+    /// carries an eager deopt frame state (the pre-call checkpoint) so that when
+    /// the wrapper is later inlined by Turbolev, the conversion builtins can
+    /// never lazily-deoptimize with a JSReceiver triggering valueOf
+    /// (crbug.com/493307329). We wrap all args here (Maglev doesn't know the wasm
+    /// signature); the reducer only uses the frame state for numeric params.
     pub unsafe fn CanInlineJSToWasmWrapper(
         this: *mut Self,
         dispatch_handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
@@ -76731,6 +76987,7 @@ impl<BaseT: Copy, T: Copy>
             7 => OptionalRef::<StringRef>::new_InternalizedStringRef(JSHeapBroker::seven_string(Self::broker(this))),
             8 => OptionalRef::<StringRef>::new_InternalizedStringRef(JSHeapBroker::eight_string(Self::broker(this))),
             9 => OptionalRef::<StringRef>::new_InternalizedStringRef(JSHeapBroker::nine_string(Self::broker(this))),
+            // TODO(victorgomes): Should we embed the string instead?
             _ => OptionalRef::<StringRef>::new(),
         }
     }
@@ -76966,7 +77223,7 @@ impl<BaseT: Copy, T: Copy>
         maybe_value
     }
 
-    // Optional integer positions treat an omitted or known undefined value as 0.
+    /// Optional integer positions treat an omitted or known undefined value as 0.
     #[inline]
     pub unsafe fn GetValueOrZeroIfUndefined(this: *mut Self, maybe_value: *mut ValueNode) -> *mut ValueNode {
         let value = Self::GetValueOrUndefined(this, maybe_value);
@@ -77099,7 +77356,7 @@ pub struct MaglevReducer_BuildInlinedAllocation_Lambda<BaseT, T> {
         T,
     >,
     pub allocation_type: *mut AllocationType,
-    // Update the vobject's slot value.
+    /// Update the vobject's slot value.
     pub vobject: *mut *mut VirtualObject,
     pub values: *mut SmallZoneVector_pair_ValueNode_ptr_Field_8,
 }
@@ -79939,6 +80196,8 @@ pub struct MaglevReducer_BuildFloat64Sign_Lambda_4547<BaseT, T> {
 impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_c1637(this: *const Self) -> ReduceResult {
+        // Returning the input rather than zero is what makes NaN, +0 and -0
+        // pass through unchanged.
         MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6d288(
             (*this).this_,
             MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
@@ -79966,6 +80225,8 @@ impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_Mag
 impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer> {
     #[inline]
     pub unsafe fn maglev_call_const_6c6f6(this: *const Self) -> ReduceResult {
+        // Returning the input rather than zero is what makes NaN, +0 and -0
+        // pass through unchanged.
         MaglevReducer_MaglevGraphOptimizer::maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_4d954(
             (*this).this_,
             MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549::<
@@ -80886,6 +81147,8 @@ impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_2d8e0((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -80900,6 +81163,8 @@ impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphOptimiz
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphOptimizer::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_af697((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -80970,6 +81235,8 @@ impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphBui
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_2d8e0((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -80984,6 +81251,8 @@ impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphOpt
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphOptimizer::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_af697((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -81112,6 +81381,8 @@ impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<MaglevGraphBu
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_2d8e0((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphBuilder::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_5b491((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -81128,6 +81399,8 @@ impl
         // unsigned comparison. The index might actually be a negative signed
         // value, but this "unsafe" cast will still work, converting it into a
         // large unsigned value which compares greater than the length.
+        // 'index' and 'length' are both int32, so no input conversion is
+        // needed.
         MaglevReducer_MaglevGraphOptimizer::maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_af697((*this).this_, builder, operation::kLessThan, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).index] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode, MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNodeNoInputConversion_UnsafeInt32ToUint32_initializer_list_ValueNode_ptr_184_936fe((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).length] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode)
     }
 }
@@ -81251,6 +81524,7 @@ pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<BaseT, T> {
 impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_d0bde(this: *const Self) -> ReduceResult {
+        // TODO(marja): Consider TryReduceConstantStringAt.
         let res =
             MaglevReducer_MaglevGraphBuilder::maglev_AddNewNode_Int32Subtract_initializer_list_ValueNode_ptr_165_c0e9b(
                 (*this).this_,
@@ -81280,6 +81554,7 @@ impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder,
 impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer> {
     #[inline]
     pub unsafe fn maglev_call_const_184ce(this: *const Self) -> ReduceResult {
+        // TODO(marja): Consider TryReduceConstantStringAt.
         let res = MaglevReducer_MaglevGraphOptimizer::maglev_AddNewNode_Int32Subtract_initializer_list_ValueNode_ptr_165_9164b((*this).this_, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).receiver_length, MaglevReducer_MaglevGraphOptimizer::GetInt32Constant((*this).this_, 1) as *mut ValueNode] as *const [*mut ValueNode; 2] as *const *mut ValueNode, __size_: 2 }).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
@@ -81336,6 +81611,11 @@ impl<DerivedT: Copy, BaseT: Copy> SubgraphBase_Label<DerivedT, BaseT> {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // If variable_merge_state_ is non-null, at least one finalized BasicBlock
+        // in the graph has a control node whose BasicBlockRef is linked into
+        // `ref_` (in kRefList state) waiting for Bind() to resolve it to a target
+        // BasicBlock*. Destroying an unbound Label with live predecessors would
+        // leave dangling BasicBlockRef* pointers in the graph.
         rt::check!((*this).variable_merge_state_.is_null(), V8_Fatal, c"(variable_merge_state_) == nullptr");
     }
 
@@ -81346,6 +81626,7 @@ impl<DerivedT: Copy, BaseT: Copy> SubgraphBase_Label<DerivedT, BaseT> {
 }
 
 impl SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder> {
+    /// NOLINTNEXTLINE(runtime/explicit)
     pub unsafe fn new(label: *const SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState) -> Self {
         let mut this = Self::new_T_i32::<Subgraph_MaglevGraphBuilder>((*label).sg_, (*label).predecessor_count_);
         for var in rt::values(
@@ -81402,6 +81683,10 @@ impl SubgraphBase_3fd1 {
         ReduceResult::Done()
     }
 
+    /// Emits `fast_path_fn(&fallback)`, followed by `fallback_fn()` if `fallback`
+    /// is reachable, merging `vars` at the join point. Both the `fallback` and
+    /// join labels are always bound or trimmed even when `fast_path_fn` or
+    /// `fallback_fn` aborts.
     pub unsafe fn maglev_WithFallback_Lambda_Lambda_initializer_list_Variable_ptr_Lambda_ref_Lambda_dcf47(
         this: *mut Self,
         vars: std__initializer_list_Variable_ptr_efc17,
@@ -81752,8 +82037,8 @@ impl SubgraphBase_3fd1 {
         MaglevGraphBuilder_MaglevSubGraphBuilder::Goto(this as *mut MaglevGraphBuilder_MaglevSubGraphBuilder, label);
     }
 
-    // Default upper bound on the number of branches a WithFallback fast path may
-    // emit into its fallback label; unused predecessors are trimmed when binding.
+    /// Default upper bound on the number of branches a WithFallback fast path may
+    /// emit into its fallback label; unused predecessors are trimmed when binding.
     pub const kMaxFallbackPredecessors: i32 = 4;
 
     #[inline]
@@ -81819,9 +82104,9 @@ impl SubgraphBase_56a2 {
         Subgraph_MaglevGraphOptimizer::Goto(this as *mut Subgraph_MaglevGraphOptimizer, label);
     }
 
-    // Default CRTP hook; the builder side overrides to also MergeDead its
-    // separate interpreter-frame-state tracking. The optimizer never
-    // triggers it (its labels always have future_bind_offset_ = nullopt).
+    /// Default CRTP hook; the builder side overrides to also MergeDead its
+    /// separate interpreter-frame-state tracking. The optimizer never
+    /// triggers it (its labels always have future_bind_offset_ = nullopt).
     #[inline]
     pub unsafe fn MergeDeadInterpreterFrameState(
         this: *mut Self,
@@ -81876,8 +82161,8 @@ pub mod cpu_operation {
     pub const kMathClz32: i32 = 1;
 }
 
-// TODO(leszeks): Add a generic mechanism for marking nodes as optionally
-// supported.
+/// TODO(leszeks): Add a generic mechanism for marking nodes as optionally
+/// supported.
 pub type StringAtOOBMode = i32;
 pub mod string_at_oob_mode {
     pub const kElement: i32 = 0;
@@ -81899,6 +82184,7 @@ pub mod branch_result {
     pub const kDefault: i32 = 0;
     pub const kAlwaysTrue: i32 = 1;
     pub const kAlwaysFalse: i32 = 2;
+    /// Bailed out before evaluating the condition.
     pub const kAbort: i32 = 3;
 }
 
@@ -81910,6 +82196,7 @@ pub struct MaybeReduceResult {
 
 pub type MaybeReduceResult_Kind = u32;
 impl MaybeReduceResult {
+    /// No need to mask while returning the pointer.
     pub const kDoneWithPayload: MaybeReduceResult_Kind = 0;
     pub const kDoneWithAbort: MaybeReduceResult_Kind = 1;
     pub const kDoneWithoutPayload: MaybeReduceResult_Kind = 2;
@@ -81918,7 +82205,7 @@ impl MaybeReduceResult {
     #[inline]
     pub unsafe fn new() -> Self { Self { payload_: PointerWithPayload_Node_Kind_3::base_new_T_68fc5(Self::kFail) } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_Node_ptr(node: *mut Node) -> Self {
         Self { payload_: PointerWithPayload_Node_Kind_3::base_new_T_4e3cd(node) }
@@ -81945,32 +82232,32 @@ impl MaybeReduceResult {
     #[inline]
     pub unsafe fn node(self) -> *mut Node { self.payload_.GetPointerWithKnownPayload::<Node>(Self::kDoneWithPayload) }
 
-    // Either DoneWithValue, DoneWithoutValue or DoneWithAbort.
+    /// Either DoneWithValue, DoneWithoutValue or DoneWithAbort.
     #[inline]
     pub unsafe fn IsDone(self) -> bool { !self.IsFail() }
 
-    // MaybeReduceResult failed.
+    /// MaybeReduceResult failed.
     #[inline]
     pub unsafe fn IsFail(self) -> bool { self.kind() == Self::kFail }
 
-    // Done with a ValueNode.
+    /// Done with a ValueNode.
     #[inline]
     pub unsafe fn IsDoneWithValue(self) -> bool { self.HasValue() }
 
-    // Done with a Node.
+    /// Done with a Node.
     #[inline]
     pub unsafe fn IsDoneWithPayload(self) -> bool { self.kind() == Self::kDoneWithPayload }
 
-    // Done without producing a Node.
+    /// Done without producing a Node.
     #[inline]
     pub unsafe fn IsDoneWithoutPayload(self) -> bool { self.kind() == Self::kDoneWithoutPayload }
 
-    // Done with an abort (unconditional deopt, infinite loop in an inlined
-    // function, etc)
+    /// Done with an abort (unconditional deopt, infinite loop in an inlined
+    /// function, etc)
     #[inline]
     pub unsafe fn IsDoneWithAbort(self) -> bool { self.kind() == Self::kDoneWithAbort }
 
-    // Done and not aborting.
+    /// Done and not aborting.
     #[inline]
     pub unsafe fn IsDoneWithoutAbort(self) -> bool { self.IsDone() && !self.IsDoneWithAbort() }
 
@@ -82000,11 +82287,11 @@ pub struct ReduceResult {
 }
 
 impl ReduceResult {
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { base: MaybeReduceResult::new_Node_ptr(node) } }
 
-    // NOLINTNEXTLINE
+    /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn new_BranchResult(branch_result: BranchResult) -> Self {
         Self {
@@ -82153,28 +82440,28 @@ pub unsafe fn CompareUint32(lhs: u32, rhs: u32, operation: Operation) -> bool {
     }
 }
 
-// CallArguments encapsulates the arguments of a JS-level call so that
-// reducer code can read them uniformly regardless of where they came from.
-//
-// Two storage modes:
-//   * kOwned: a SmallVector of ValueNode* owned by this object. Used at
-//     bytecode-build time when arguments are gathered from a register list,
-//     synthesised, or copied. Mutating helpers (set_receiver, PopReceiver,
-//     PopSpread, PopArrayLikeArgument, ResizeDefaultArguments) operate on
-//     this storage.
-//   * kNodeView: a non-owning view over the input array of an existing
-//     call node. No allocation. Used at graph-optimizer time when reducing
-//     an existing Call / CallKnownBuiltin. Read-only; mutating helpers
-//     DCHECK-fail.
+/// CallArguments encapsulates the arguments of a JS-level call so that
+/// reducer code can read them uniformly regardless of where they came from.
+///
+/// Two storage modes:
+///   * kOwned: a SmallVector of ValueNode* owned by this object. Used at
+///     bytecode-build time when arguments are gathered from a register list,
+///     synthesised, or copied. Mutating helpers (set_receiver, PopReceiver,
+///     PopSpread, PopArrayLikeArgument, ResizeDefaultArguments) operate on
+///     this storage.
+///   * kNodeView: a non-owning view over the input array of an existing
+///     call node. No allocation. Used at graph-optimizer time when reducing
+///     an existing Call / CallKnownBuiltin. Read-only; mutating helpers
+///     DCHECK-fail.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallArguments {
     pub receiver_mode_: ConvertReceiverMode,
     pub mode_: CallArguments_Mode,
     pub storage_: CallArguments_Storage,
-    // Owned-mode storage. Empty in kNodeView mode.
+    /// Owned-mode storage. Empty in kNodeView mode.
     pub args_: SmallVector_ValueNode_ptr_8,
-    // Node-view-mode storage. Unused in kOwned mode.
+    /// Node-view-mode storage. Unused in kOwned mode.
     pub node_view_call_: *mut NodeBase,
     pub node_view_args_start_: i32,
     pub node_view_args_count_: i32,
@@ -82197,7 +82484,7 @@ impl CallArguments {
     pub const kWithSpread: CallArguments_Mode = 1;
     pub const kWithArrayLike: CallArguments_Mode = 2;
 
-    // === Owned constructors. ===
+    /// === Owned constructors. ===
     #[inline]
     pub unsafe fn ctor_ConvertReceiverMode_RegisterList_InterpreterFra(
         this: *mut Self,
@@ -82477,7 +82764,7 @@ pub struct MaglevReducer<BaseT, T, U, V> {
     pub current_block_position_: BasicBlockPosition,
     pub add_new_node_mode_: MaglevReducer_AddNewNodeMode,
     pub current_allocation_block_: *mut AllocationBlock,
-    // New node buffers.
+    /// New node buffers.
     pub new_nodes_at_: ZoneVector_pair_i32_Node_ptr,
     pub new_nodes_at_end_: ZoneVector<*mut Node>,
     pub period_added_throwing_node_: bool,
@@ -82492,9 +82779,9 @@ pub struct MaglevReducer<BaseT, T, U, V> {
             __Cr___optional_destruct_base_85709<MaglevReducer_PendingSplice<BaseT>>,
         >,
     >,
-    // The innermost optimizer-side Subgraph currently being built, or nullptr.
-    // Lets a nested Subgraph splice directly into its enclosing subgraph instead
-    // of recording a separate top-level pending splice.
+    /// The innermost optimizer-side Subgraph currently being built, or nullptr.
+    /// Lets a nested Subgraph splice directly into its enclosing subgraph instead
+    /// of recording a separate top-level pending splice.
     pub active_subgraph_: *mut V,
 }
 
@@ -82540,12 +82827,12 @@ pub type MaglevReducer_TruncationProcessor = MaglevReducer<
     Subgraph<TruncationProcessor>,
 >;
 
-// Pushes a continuation deopt frame onto the current lazy deopt frame
-// chain: nodes created while the scope is live get their lazy deopt frame
-// wrapped with this continuation. The frame data construction is shared
-// across reducer bases; the caller passes everything the frame needs (bases
-// may additionally implement the ReducerBaseWithDeoptFrameScopeHooks
-// hooks).
+/// Pushes a continuation deopt frame onto the current lazy deopt frame
+/// chain: nodes created while the scope is live get their lazy deopt frame
+/// wrapped with this continuation. The frame data construction is shared
+/// across reducer bases; the caller passes everything the frame needs (bases
+/// may additionally implement the ReducerBaseWithDeoptFrameScopeHooks
+/// hooks).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevReducer_LazyDeoptFrameScope<BaseT, T> {
@@ -82577,9 +82864,9 @@ impl rt::Destroy for MaglevReducer_LazyDeoptFrameScope<MaglevGraphOptimizer, Sub
     }
 }
 
-// Pushes an eager deopt continuation frame: eager deopts of nodes created
-// while the scope is live resume in the continuation instead of
-// re-executing the current bytecode.
+/// Pushes an eager deopt continuation frame: eager deopts of nodes created
+/// while the scope is live resume in the continuation instead of
+/// re-executing the current bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevReducer_EagerDeoptFrameScope<BaseT, T> {
@@ -82590,9 +82877,9 @@ pub struct MaglevReducer_EagerDeoptFrameScope<BaseT, T> {
         T,
     >,
     pub data_: DiscriminatedUnion_FrameType_93eb,
-    // An eager deopt continuation's parent has to be a lazy deopt
-    // continuation, because we want to continue _after_ the eager deopt
-    // continuation completes.
+    /// An eager deopt continuation's parent has to be a lazy deopt
+    /// continuation, because we want to continue _after_ the eager deopt
+    /// continuation completes.
     pub parent_: *mut MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
 }
 
@@ -82616,8 +82903,8 @@ pub const kMayBeInPrototypeChain: MaglevReducer_InferHasInPrototypeChainResult =
 pub const kIsInPrototypeChain: MaglevReducer_InferHasInPrototypeChainResult = 1;
 pub const kIsNotInPrototypeChain: MaglevReducer_InferHasInPrototypeChainResult = 2;
 
-// Bound functions are unwrapped recursively; cap how deep we follow the
-// bound_target_function chain to bound both graph size and stack usage.
+/// Bound functions are unwrapped recursively; cap how deep we follow the
+/// bound_target_function chain to bound both graph size and stack usage.
 pub const kMaxBoundFunctionDepth: i32 = 5;
 
 #[repr(C)]
@@ -82687,6 +82974,7 @@ impl MaglevReducer_PendingSplice<MaglevGraphOptimizer> {
 pub type MaglevReducer_AddNewNodeMode = i32;
 pub mod maglev_reducer_add_new_node_mode {
     pub const kBuffered: i32 = 0;
+    /// Only support insertion at block end.
     pub const kUnbuffered: i32 = 1;
 }
 
@@ -82737,7 +83025,7 @@ impl<DerivedT: Copy, BaseT: Copy, T: Copy> SubgraphBase<DerivedT, BaseT, T> {
             variable_frame_: InterpreterFrameState::new(
                 dummy_unit,
                 __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::new_mutrtcvoid(
-                    std::ptr::null_mut::<rt::c_void>(),
+                    /* known_node_aspects= */ std::ptr::null_mut::<rt::c_void>(),
                 ),
             ),
             _of: std::marker::PhantomData,
@@ -82811,18 +83099,18 @@ impl SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState {
 #[derive(Clone, Copy)]
 pub struct SubgraphBase_Label<DerivedT, BaseT> {
     pub predecessor_count_: i32,
-    // These are for tracking the values of Variables and merging them into
-    // variable_frame_.
+    /// These are for tracking the values of Variables and merging them into
+    /// variable_frame_.
     pub variable_merge_state_: *mut MergePointInterpreterFrameState,
     pub variable_liveness_: *mut BytecodeLivenessState,
     pub ref_: BasicBlockRef,
-    // Used only by MaglevSubGraphBuilder when the label is bound at a
-    // future bytecode offset; the optimizer never sets either of these.
-    // These are for tracking the values of registers and merging into the
-    // interpreter frame. Setting the future_bind_offset to the bytecode offset
-    // where the "bind" for this label will be enables tracking.
-    // TODO(marja): Unify merge_state_ and variable_merge_state_ and only
-    // have one.
+    /// Used only by MaglevSubGraphBuilder when the label is bound at a
+    /// future bytecode offset; the optimizer never sets either of these.
+    /// These are for tracking the values of registers and merging into the
+    /// interpreter frame. Setting the future_bind_offset to the bytecode offset
+    /// where the "bind" for this label will be enables tracking.
+    /// TODO(marja): Unify merge_state_ and variable_merge_state_ and only
+    /// have one.
     pub future_bind_offset_: __Cr_optional_15d95<i32>,
     pub merge_state_: *mut MergePointInterpreterFrameState,
     pub _of: std::marker::PhantomData<(DerivedT, BaseT)>,

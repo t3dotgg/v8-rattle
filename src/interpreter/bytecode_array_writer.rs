@@ -56,7 +56,7 @@ impl BytecodeArrayWriter {
         (*this).last_bytecode_had_source_info_ = false;
         (*this).elide_noneffectful_bytecodes_ = (*v8_flags.p()).ignition_elide_noneffectful_bytecodes.to_bool();
         (*this).exit_seen_in_block_ = false;
-        ZoneVector::<u8>::internal_reserve_usize_5e1d3(&raw mut (*this).bytecodes_, 512);
+        ZoneVector::<u8>::internal_reserve_usize_5e1d3(&raw mut (*this).bytecodes_, 512); // Derived via experimentation.
     }
 
     pub unsafe fn ToBytecodeArray_Isolate(
@@ -143,6 +143,7 @@ impl BytecodeArrayWriter {
 
     pub unsafe fn Write(this: *mut Self, node: *mut BytecodeNode) {
         if (*this).exit_seen_in_block_ {
+            // Don't emit dead code.
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
@@ -153,6 +154,7 @@ impl BytecodeArrayWriter {
 
     pub unsafe fn WriteJump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
         if (*this).exit_seen_in_block_ {
+            // Don't emit dead code.
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
@@ -163,6 +165,7 @@ impl BytecodeArrayWriter {
 
     pub unsafe fn WriteJumpLoop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
         if (*this).exit_seen_in_block_ {
+            // Don't emit dead code.
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
@@ -329,7 +332,6 @@ impl BytecodeArrayWriter {
     }
 }
 
-// static
 pub unsafe fn GetJumpWithConstantOperand(jump_bytecode: Bytecode) -> Bytecode {
     match jump_bytecode {
         bytecode::kJump => bytecode::kJumpConstant,
@@ -464,8 +466,11 @@ impl BytecodeArrayWriter {
         let switch_location = BytecodeJumpTable::switch_bytecode_offset(table);
         let operand_scale = BytecodeJumpTable::switch_bytecode_operand_scale(table);
         let switch_bytecode = Bytecodes::FromByte(*ZoneVector::<u8>::at(Self::bytecodes(this), switch_location));
+        // Currently only SwitchOnGeneratorState is supported, since uses of
+        // SwitchOnSmiNoFeedback can ensure that it is correctly sized.
         let _cmp = base_CmpEQImpl_T_T_424_3247d(switch_bytecode, bytecode::kSwitchOnGeneratorState);
         rt::check!(_cmp, V8_Fatal, c"switch_bytecode == Bytecode::kSwitchOnGeneratorState");
+        // Verify that there is a prefix bytecode if the operand scale would need one.
         let size_operand_location =
             switch_location.wrapping_add(Bytecodes::GetOperandOffset(switch_bytecode, 2, operand_scale) as usize);
         let operand_ptr = ZoneVector::<u8>::at(Self::bytecodes(this), size_operand_location);
@@ -573,14 +578,14 @@ impl BytecodeArrayWriter {
     }
 }
 
-// Class for emitting bytecode as the final stage of the bytecode
-// generation pipeline.
+/// Class for emitting bytecode as the final stage of the bytecode
+/// generation pipeline.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayWriter {
-    // Constants that act as placeholders for jump operands to be
-    // patched. These have operand sizes that match the sizes of
-    // reserved constant pool entries.
+    /// Constants that act as placeholders for jump operands to be
+    /// patched. These have operand sizes that match the sizes of
+    /// reserved constant pool entries.
     pub k8BitJumpPlaceholder: u32,
     pub k16BitJumpPlaceholder: u32,
     pub k32BitJumpPlaceholder: u32,
@@ -604,9 +609,9 @@ impl BytecodeArrayWriter {
         ZoneVector::<u8>::size(&raw const (*this).bytecodes_)
     }
 
-    // Maximum sized packed bytecode is comprised of a prefix bytecode,
-    // plus the actual bytecode, plus the maximum number of operands times
-    // the maximum operand size.
+    /// Maximum sized packed bytecode is comprised of a prefix bytecode,
+    /// plus the actual bytecode, plus the maximum number of operands times
+    /// the maximum operand size.
     pub const kMaxSizeOfPackedBytecode: usize =
         2 * size_of::<Bytecode>() + Bytecodes::kMaxOperands as usize * operand_size::kLast as usize;
 

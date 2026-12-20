@@ -12,9 +12,9 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::logging::FatalImpl;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 
-// PersistentNode represents a variant of two states:
-// 1) traceable node with a back pointer to the Persistent object;
-// 2) freelist entry.
+/// PersistentNode represents a variant of two states:
+/// 1) traceable node with a back pointer to the Persistent object;
+/// 2) freelist entry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentNode {
@@ -99,8 +99,8 @@ impl PersistentRegionBase {
     }
 }
 
-// Variant of PersistentRegionBase that checks whether the allocation and
-// freeing happens only on the thread that created the heap.
+/// Variant of PersistentRegionBase that checks whether the allocation and
+/// freeing happens only on the thread that created the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentRegion {
@@ -115,7 +115,7 @@ impl PersistentRegion {
         (*this).heap_ = heap;
     }
 
-    // Clears Persistent fields to avoid stale pointers after heap teardown.
+    /// Clears Persistent fields to avoid stale pointers after heap teardown.
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { PersistentRegionBase::dtor(this as *mut PersistentRegionBase); }
 
@@ -129,6 +129,7 @@ impl PersistentRegion {
         if !node.is_null() {
             return node;
         }
+        // Slow path allocation allows for checking thread correspondence.
         if !Self::IsCreationThread(this) {
             FatalImpl(
                 c"IsCreationThread()".as_ptr(),
@@ -144,8 +145,8 @@ impl PersistentRegion {
     }
 }
 
-// CrossThreadPersistent uses PersistentRegionBase but protects it using this
-// lock when needed.
+/// CrossThreadPersistent uses PersistentRegionBase but protects it using this
+/// lock when needed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentRegionLock {
@@ -157,8 +158,8 @@ impl rt::Destroy for PersistentRegionLock {
     unsafe fn destroy(this: *mut PersistentRegionLock) { PersistentRegionLock::dtor(this) }
 }
 
-// Variant of PersistentRegionBase that checks whether the PersistentRegionLock
-// is locked.
+/// Variant of PersistentRegionBase that checks whether the PersistentRegionLock
+/// is locked.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrossThreadPersistentRegion {

@@ -40,7 +40,7 @@ impl temporal_rs_Unit {
     pub const Month: Unit_Value = 9;
     pub const Year: Unit_Value = 10;
 
-    // Implicit conversions between enum and ::Value
+    /// Implicit conversions between enum and ::Value
     #[inline]
     pub unsafe fn new(v: Unit_Value) -> Self { Self { value: v } }
 

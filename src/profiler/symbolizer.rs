@@ -31,6 +31,9 @@ impl Symbolizer {
 pub unsafe fn EntryForVMState(tag: StateTag) -> *mut CodeEntry {
     match tag {
         GC => return CodeEntry::gc_entry(),
+        // DOM events handlers are reported as OTHER / EXTERNAL entries.
+        // To avoid confusing people, let's put all these entries into
+        // one bucket.
         JS | PARSER | COMPILER | BYTECODE_COMPILER | ATOMICS_WAIT | OTHER | IDLE_EXTERNAL | EXTERNAL | LOGGING => {
             return CodeEntry::program_entry();
         }
@@ -78,6 +81,8 @@ pub unsafe fn UnwindInlineStack(
 }
 
 impl Symbolizer {
+    /// Use the InstructionStreamMap to turn the raw addresses recorded in the
+    /// sample into code/function names.
     pub unsafe fn SymbolizeTickSample(
         ret: *mut Symbolizer_SymbolizedSample,
         this: *mut Self,

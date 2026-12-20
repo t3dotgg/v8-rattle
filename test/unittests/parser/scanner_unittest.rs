@@ -29,6 +29,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// Tests v8::internal::Scanner. Note that presently most unit tests for the
+// Scanner are in parsing-unittest.cc, rather than here.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerTest {
@@ -136,6 +139,9 @@ impl ScannerTest {
 
 pub static src_simple: rt::Const<[i8; 40]> = rt::Const::new(rt::chars(b"function foo() { var x = 2 * a() + b; }"));
 
+// CHECK_TOK checks token equality, but by checking for equality of the token
+// names. That should have the same result, but has much nicer error messaages.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerTest_HasImmediateCommaOrRightBracket_Test {
@@ -178,6 +184,8 @@ impl ScannerTest_HasImmediateCommaOrRightBracket_Test {
         ScannerTest::ctor(this as *mut ScannerTest);
         *(this as *mut *const rt::Table) =
             &raw const ScannerTest_HasImmediateCommaOrRightBracket_Test_VTABLE.0.0.slots as *const rt::Table;
+        // CHECK_TOK checks token equality, but by checking for equality of the token
+        // names. That should have the same result, but has much nicer error messaages.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -674,6 +682,7 @@ impl ScannerTest_AllThePushbacks_Test {
 #[derive(Clone, Copy)]
 pub struct ScannerTest_AllThePushbacks_Test_TestBody_Struct {
     pub src: *const i8,
+    /// Large enough for any of the test cases.
     pub tokens: [Token_Value; 5],
 }
 

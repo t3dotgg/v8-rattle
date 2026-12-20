@@ -1293,6 +1293,7 @@ impl StructTypesTest_SharedStruct_Test {
                 }
             }
         }
+        // i64 is 8-Byte-aligned in shared structs.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1320,6 +1321,7 @@ impl StructTypesTest_SharedStruct_Test {
                 }
             }
         }
+        // The i16 uses the gap caused by the i64 alignment.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1347,6 +1349,7 @@ impl StructTypesTest_SharedStruct_Test {
                 }
             }
         }
+        // f64 also uses 8-Byte-alignment.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(

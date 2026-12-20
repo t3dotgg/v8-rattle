@@ -16,11 +16,11 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::uscript::UScriptCode;
 
-// *
-// Returns display names of Locales and components of Locales. For
-// more information on language, script, region, variant, key, and
-// values, see Locale.
-// @stable ICU 4.4
+/// *
+/// Returns display names of Locales and components of Locales. For
+/// more information on language, script, region, variant, key, and
+/// values, see Locale.
+/// @stable ICU 4.4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleDisplayNames {

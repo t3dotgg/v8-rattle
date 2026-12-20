@@ -31,6 +31,7 @@ pub type __set_intersection_result_d2c9 =
 impl<_InIter1: Copy, T: Copy>
     __set_intersection_result<_InIter1, back_insert_iterator<__Cr_vector_a38e9<T, allocator<T>>>>
 {
+    /// need a constructor as C++03 aggregate init is hard
     #[inline]
     pub unsafe fn new(
         __in_iter1: _InIter1,

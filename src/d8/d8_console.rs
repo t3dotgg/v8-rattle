@@ -459,12 +459,12 @@ pub struct D8Console_vtable {
 pub struct D8Console {
     pub base: ConsoleDelegate,
     pub isolate_: *mut Isolate,
-    // Start times for the named timers created with console.time('foo') calls.
-    // Calling console.time() and console.timeEnd() without an explicit timer
-    // name will use the 'default' timer (similar to what the browser does).
-    // See https://console.spec.whatwg.org/#timer-table for the specification.
+    /// Start times for the named timers created with console.time('foo') calls.
+    /// Calling console.time() and console.timeEnd() without an explicit timer
+    /// name will use the 'default' timer (similar to what the browser does).
+    /// See https://console.spec.whatwg.org/#timer-table for the specification.
     pub timers_: map_string_TimeTicks,
-    // Origin for the timer used by console.timeStamp() calls.
+    /// Origin for the timer used by console.timeStamp() calls.
     pub origin_: TimeTicks,
     pub profiler_: *mut CpuProfiler,
     pub profiler_active_: bool,

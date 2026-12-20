@@ -42,7 +42,6 @@ impl Tunable {
 }
 
 impl TunableRegistry {
-    // static
     pub unsafe fn Instance() -> *mut Self {
         if TunableRegistry_Instance_registry_guard.begin() {
             *TunableRegistry_Instance_registry.p() =
@@ -84,6 +83,8 @@ impl TunableRegistry {
         std::ptr::null::<Tunable>()
     }
 
+    /// Sets a tunable; false with *error for an unknown name or a value
+    /// outside its range.
     pub unsafe fn Set(
         this: *mut Self,
         name: basic_string_view<i8, char_traits_i8>,
@@ -124,6 +125,7 @@ impl TunableRegistry {
         false
     }
 
+    /// Parses "name=value[,name=value...]" (the --tunable flag).
     pub unsafe fn SetFromList(
         this: *mut Self,
         list: basic_string_view<i8, char_traits_i8>,
@@ -197,6 +199,7 @@ impl TunableRegistry {
         true
     }
 
+    /// Back to the defaults (tests).
     pub unsafe fn Reset(this: *mut Self) {
         for t in rt::values(
             vector_Tunable_ptr::begin(&raw mut (*this).tunables_).__i_,
@@ -206,6 +209,7 @@ impl TunableRegistry {
         }
     }
 
+    /// sorted by name
     pub unsafe fn All(ret: *mut vector_const_Tunable_ptr, this: *const Self) {
         vector_const_Tunable_ptr::ctor_46d5(
             ret,
@@ -239,13 +243,14 @@ impl TunableRegistry_All_Lambda {
 }
 
 impl TunableRegistry {
+    /// One line per tunable: name = value (default, range)  doc.
     pub unsafe fn Help(ret: *mut string, this: *const Self) {
         string::ctor(ret);
         let _out = rt::guard(ret);
         {
             rt::local!(range_1, vector_const_Tunable_ptr);
             Self::All(range_1, this);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for t in
                 rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
             {
@@ -272,6 +277,7 @@ impl TunableRegistry {
         core::mem::forget(_out);
     }
 
+    /// {"name": value} of the tunables that differ from their default.
     pub unsafe fn NonDefaultsJson(ret: *mut string, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
@@ -279,7 +285,7 @@ impl TunableRegistry {
         {
             rt::local!(range_1, vector_const_Tunable_ptr);
             Self::All(range_1, this);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for t in
                 rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
             {
@@ -291,6 +297,7 @@ impl TunableRegistry {
         JsonObject::ToString(ret, o);
     }
 
+    /// {"name": value} of all tunables (the full configuration dump).
     pub unsafe fn AllJson(ret: *mut string, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
@@ -298,7 +305,7 @@ impl TunableRegistry {
         {
             rt::local!(range_1, vector_const_Tunable_ptr);
             Self::All(range_1, this);
-            let ___range1 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for t in
                 rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
             {
@@ -308,6 +315,35 @@ impl TunableRegistry {
         JsonObject::ToString(ret, o);
     }
 }
+
+// Tunables: the numbers inside generators, mutators and the engine that
+// used to be literals ("insert 1-3 fields", "replace by a literal with
+// probability 0.15"). Each one has a name that says who owns it
+// (`generators.ObjectDecl.max_fields`, `mutators.Input.literal_chance`), a
+// default, a range and one line of documentation, and can be set from the
+// configuration:
+//
+//   "tunables": {"generators.ObjectDecl.max_fields": 5}
+//   --tunable=generators.ObjectDecl.max_fields=5,mutators.Input.literal_chance=0.3
+//
+// An unknown name or a value outside the range is an error at startup.
+// `redline fuzz --help-tunables` lists them all; the `start` event records
+// the ones that differ from their default.
+//
+// Declare one at namespace scope next to its use:
+//
+//   REDLINE_TUNABLE(kObjectDeclMaxExtraFields,
+//   "generators.ObjectDecl.max_extra_fields", 3, 0, 32,
+//                   "fields an object literal gets beyond the first
+//                   (geometric)");
+//   ...
+//   int fields = 1 + r.SmallCount(kObjectDeclMaxExtraFields.AsInt());
+//
+// Convention: a tunable's default is exactly the number it replaced, so the
+// code reads as before; "max_extra_*" names the n in `1 + SmallCount(n)`.
+//
+// Reading a tunable is a plain load; values are set once, before the
+// workers start.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -346,7 +382,7 @@ impl Tunable {
     pub unsafe fn is_default(this: *const Self) -> bool { (*this).value_ == (*this).default_ }
 }
 
-// All tunables, by name (registered by their constructors).
+/// All tunables, by name (registered by their constructors).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TunableRegistry {

@@ -228,6 +228,8 @@ impl DiyFpTest_Multiply_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == product.f()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(11 + 13 + 64, product.e());
         rt::check!(_cmp, V8_Fatal, c"11 + 13 + 64 == product.e()");
+        // Halfway cases are allowed to round either way. So don't check for it.
+
         // Big numbers.
         diy_fp1 = DiyFp::new_usize(0xFFFF_FFFF_FFFF_FFFF, 11);
         diy_fp2 = DiyFp::new_usize(0xFFFF_FFFF_FFFF_FFFF, 13);

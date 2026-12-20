@@ -25,10 +25,7 @@ pub unsafe fn __min_element___less_ref_541d(
         return __first;
     }
     let mut i = __first;
-    while !{
-        let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
-        __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
-    } {
+    while !__Cr_op_eq_T_T_bc68b::<f64>(*__wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i), __last) {
         if __invoke___less_ref_f64_ref_f64_ref(
             __comp,
             *__invoke___identity_ref::<*mut f64>(__proj, i.op_deref()),

@@ -125,10 +125,10 @@ impl __tree_5083 {
             allocator_traits::<allocator<__tree_node_8a31>>::__Cr_allocate_T_usize_1ae15(na, 1),
             __tree_node_destructor::<allocator<__tree_node_8a31>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_8c3b(unique_ptr_abec::op_deref(&raw const h), *na, *__args, *__args_2, *__args_3);
         (*unique_ptr_abec::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -166,6 +166,8 @@ impl __tree_dd3b {
         )
     }
 
+    /// FIXME: Make this function const qualified. Unfortunately doing so
+    /// breaks existing code which uses non-const callable comparators.
     pub unsafe fn __find_equal_pair_const_string_i32(
         this: *mut Self,
         __v: *const pair<string, i32>,
@@ -238,10 +240,10 @@ impl __tree_dd3b {
             ),
             __tree_node_destructor::<allocator<__tree_node___value_type_string_i32_void_ptr>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_496b(unique_ptr_039c::op_deref(&raw const h), *na, *__args, __args_2);
         (*unique_ptr_039c::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 
@@ -256,10 +258,10 @@ impl __tree_dd3b {
             ),
             __tree_node_destructor::<allocator<__tree_node___value_type_string_i32_void_ptr>>::new(na, false),
         );
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         __construct_at_67dc(unique_ptr_039c::op_deref(&raw const h), *na, __args);
         (*unique_ptr_039c::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(___h);
+        core::mem::forget(_h);
         h
     }
 }
@@ -285,7 +287,7 @@ impl __tree_5083___emplace_unique_dc20_Lambda_1078 {
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_5083::__construct_node_2551((*this).this_, __args2, __args2_3, __args2_4);
-            let ___h = rt::guard(&raw mut h);
+            let _h = rt::guard(&raw mut h);
             __tree_5083::__insert_node_at(
                 (*this).this_,
                 *parent,
@@ -309,7 +311,7 @@ impl __tree_dd3b___emplace_unique_i8_ptr_ref_i32_Lambda_1090 {
         __args2_2: *mut i32,
     ) -> pair<__tree_iterator_988f, bool> {
         let mut h = __tree_dd3b::__construct_node_i8_ptr_ref_i32((*this).this_, __args2, __args2_2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parts = __tree_dd3b::__find_equal_pair_const_string_i32(
             (*this).this_,
             __tree_node___value_type_string_i32_void_ptr::__get_value(unique_ptr_039c::__Cr_op_arrow_const_1ffd7(
@@ -352,7 +354,7 @@ impl __tree_dd3b___emplace_unique_pair_const_i8_ptr_i32_Lambda_1090 {
         __args2: *mut pair<*const i8, i32>,
     ) -> pair<__tree_iterator_988f, bool> {
         let mut h = __tree_dd3b::__construct_node_pair_const_i8_ptr_i32((*this).this_, __args2);
-        let ___h = rt::guard(&raw mut h);
+        let _h = rt::guard(&raw mut h);
         let mut parts = __tree_dd3b::__find_equal_pair_const_string_i32(
             (*this).this_,
             __tree_node___value_type_string_i32_void_ptr::__get_value(unique_ptr_039c::__Cr_op_arrow_const_1ffd7(

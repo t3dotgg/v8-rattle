@@ -193,6 +193,9 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vect
         }
         PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
+    // If min_block_size is larger than OFFSET_OF_DATA_START(FixedArray), all
+    // blocks in the free list can be used to allocate a fixed array. This
+    // guarantees that we can fill the whole page.
     let mut available_sizes = vector_i32::new();
     let _available_sizes = rt::guard(&raw mut available_sizes);
     // Collect all free list block sizes
@@ -260,6 +263,7 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vect
         }
         PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_4);
     }
+    // Allocations in this method should not require a GC.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(epoch, GCTracer::CurrentEpoch(Heap::tracer(heap)));
     rt::check!(_cmp, V8_Fatal, c"epoch == heap->tracer()->CurrentEpoch()");
     Heap::FreeLinearAllocationAreas(heap);
@@ -347,6 +351,9 @@ impl HeapInternalsBase {
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::FreeLinearAllocationAreas(heap);
+        // If you see this check failing, disable the flag at the start of your test:
+        // v8_flags.stress_concurrent_allocation.Set(false);
+        // Background thread allocating concurrently interferes with this function.
         rt::check!(
             !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
             V8_Fatal,
@@ -388,6 +395,9 @@ impl HeapInternalsBase {
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
         Heap::FreeLinearAllocationAreas(heap);
+        // If you see this check failing, disable the flag at the start of your test:
+        // v8_flags.stress_concurrent_allocation.Set(false);
+        // Background thread allocating concurrently interferes with this function.
         rt::check!(
             !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
             V8_Fatal,
@@ -490,6 +500,9 @@ pub unsafe fn FillCurrentSemiSpacePageButNBytes(
     extra_bytes: i32,
     out_handles: *mut vector_Handle_FixedArray,
 ) {
+    // We cannot rely on `space->limit()` to point to the end of the current page
+    // in the case where inline allocations are disabled, it actually points to
+    // the current allocation pointer.
     let space_remaining = SemiSpaceNewSpace::GetSpaceRemainingOnCurrentPageForTesting(space);
     let _cmp = CmpGEImpl_i32_i32(space_remaining, extra_bytes);
     rt::check!(_cmp, V8_Fatal, c"space_remaining >= extra_bytes");
@@ -507,7 +520,7 @@ pub unsafe fn FillCurrentSemiSpacePageButNBytes(
     );
     let _handles = rt::guard(handles);
     if !out_handles.is_null() {
-        vector_Handle_FixedArray::__Cr_insert_T_T_T_539_c4e87(
+        vector_Handle_FixedArray::__Cr_insert_T_T_T_542_c4e87(
             out_handles,
             __wrap_iter::<*const Handle<FixedArray>>::new_T_56(vector_Handle_FixedArray::end(out_handles)),
             vector_Handle_FixedArray::begin(handles),
@@ -744,8 +757,8 @@ impl HeapInternalsBase {
         Heap::AllocateRaw(heap, size_in_bytes, type_, origin, kTaggedAligned)
     }
 
-    // This is the same as Factory::NewByteArray, except it doesn't retry on
-    // allocation failure.
+    /// This is the same as Factory::NewByteArray, except it doesn't retry on
+    /// allocation failure.
     pub unsafe fn AllocateByteArrayForTest(
         this: *mut Self,
         heap: *mut Heap,
@@ -813,8 +826,8 @@ impl HeapInternalsBase {
         AllocationResult::FromObject(array.base)
     }
 
-    // This is the same as Factory::NewContextfulMapForCurrentContext, except it
-    // doesn't retry on allocation failure.
+    /// This is the same as Factory::NewContextfulMapForCurrentContext, except it
+    /// doesn't retry on allocation failure.
     pub unsafe fn AllocateMapForTest(this: *mut Self, isolate: *mut Isolate) -> AllocationResult {
         let heap = Isolate::heap(isolate);
         let mut obj = Tagged_HeapObject::new();
@@ -1123,6 +1136,9 @@ impl TestWithHeapInternals {
 
     #[inline]
     pub unsafe fn SealCurrentObjects(this: *mut Self) {
+        // If you see this check failing, disable the flag at the start of your
+        // test: v8_flags.stress_concurrent_allocation.Set(false); Background
+        // thread allocating concurrently interferes with this function.
         rt::check!(
             !(*v8_flags.p()).stress_concurrent_allocation.to_bool(),
             V8_Fatal,
@@ -1691,10 +1707,10 @@ pub unsafe fn IsNewObjectInCorrectGeneration_TracedReference_Object(
     )
 }
 
-// ManualGCScope allows for disabling GC heuristics. This is useful for tests
-// that want to check specific corner cases around GC.
-//
-// The scope will finalize any ongoing GC on the provided Isolate.
+/// ManualGCScope allows for disabling GC heuristics. This is useful for tests
+/// that want to check specific corner cases around GC.
+///
+/// The scope will finalize any ongoing GC on the provided Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManualGCScope {

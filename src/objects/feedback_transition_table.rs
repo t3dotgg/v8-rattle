@@ -104,12 +104,12 @@ pub static CompareOperationFeedback_kFeedbackEncodeTable: rt::Const<CompareOpera
     });
 
 impl CompareOperationFeedback {
-    // static
+    // clang-format on
+
     pub unsafe fn GetTransitionMapAddress() -> usize {
         &raw const (*CompareOperationFeedback_kTransitionMap.p()).map as *const [u8; 32] as usize
     }
 
-    // static
     pub unsafe fn GetFeedbackEncodeTableAddress() -> usize {
         &raw const (*CompareOperationFeedback_kFeedbackEncodeTable.p()).lut as *const u8 as usize
     }
@@ -159,12 +159,12 @@ pub static BinaryOperationFeedback_kFeedbackEncodeTable: rt::Const<BinaryOperati
     });
 
 impl BinaryOperationFeedback {
-    // static
+    // clang-format on
+
     pub unsafe fn GetTransitionMapAddress() -> usize {
         &raw const (*BinaryOperationFeedback_kTransitionMap.p()).map as *const [u8; 16] as usize
     }
 
-    // static
     pub unsafe fn GetFeedbackEncodeTableAddress() -> usize {
         &raw const (*BinaryOperationFeedback_kFeedbackEncodeTable.p()).lut as *const u8 as usize
     }

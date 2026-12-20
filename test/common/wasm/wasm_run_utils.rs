@@ -141,7 +141,7 @@ use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_i32;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_e87b;
 
-// Helper Functions.
+/// Helper Functions.
 pub unsafe fn IsSameNan_u16(expected: u16, actual: u16) -> bool {
     // Sign is non-deterministic.
     let expected_bits = expected & !0x8000;
@@ -227,7 +227,7 @@ impl FunctionTargetAndImplicitArg {
         this
     }
 
-    // The "implicit_arg" will be a WasmTrustedInstanceData or a WasmImportData.
+    /// The "implicit_arg" will be a WasmTrustedInstanceData or a WasmImportData.
     #[inline]
     pub unsafe fn implicit_arg(this: *mut Self) -> DirectHandle<TrustedObject> { (*this).implicit_arg_ }
 
@@ -361,6 +361,7 @@ impl TestingModuleBuilder {
         address_type: AddressType,
         mut max_size: __Cr_optional_15d95<usize>,
     ) -> *mut u8 {
+        // The TestingModuleBuilder only supports one memory currently.
         let _cmp = CmpEQImpl_i32_usize(0, vector_WasmMemory::size(&raw const (*(*this).module_.op_arrow()).memories));
         rt::check!(_cmp, V8_Fatal, c"0 == module_->memories.size()");
         rt::check!((*this).mem0_start_.is_null(), V8_Fatal, c"(mem0_start_) == nullptr");
@@ -488,6 +489,12 @@ impl TestingModuleBuilder {
             );
         }
         let index = vector_WasmFunction::size(&raw const (*(*this).module_.op_arrow()).functions) as u32;
+        // sig
+        // func_index
+        // sig_index
+        // code
+        // imported
+        // exported
         vector_WasmFunction::__Cr_push_back_T_6da8b(
             &raw mut (*(*this).module_.op_arrow()).functions,
             &mut WasmFunction {
@@ -500,7 +507,7 @@ impl TestingModuleBuilder {
                 declared: false,
                 exact: false,
             },
-        );
+        ); // declared
         if type_ == Self::kImport {
             let p_1 = &raw mut (*(*this).module_.op_arrow()).num_imported_functions;
             *p_1 = (*p_1).wrapping_add(1);
@@ -532,6 +539,8 @@ impl TestingModuleBuilder {
         index
     }
 
+    /// Freezes the signature map of the module and allocates the storage for
+    /// export wrappers.
     pub unsafe fn InitializeWrapperCache(this: *mut Self) {
         TypeCanonicalizer::PrepareForCanonicalTypeId(
             (*this).isolate_,
@@ -563,6 +572,7 @@ impl TestingModuleBuilder {
         );
     }
 
+    /// Wrap the code so it can be called as a JS function.
     pub unsafe fn WrapCode(this: *mut Self, index: u32) -> DirectHandle<JSFunction> {
         Self::InitializeWrapperCache(this);
         let func_ref = WasmTrustedInstanceData::GetOrCreateFuncRef(
@@ -581,6 +591,8 @@ impl TestingModuleBuilder {
         WasmInternalFunction::GetOrCreateExternal(internal)
     }
 
+    /// If function_indexes is {nullptr}, the contents of the table will be
+    /// initialized with null functions.
     pub unsafe fn AddIndirectFunctionTable(
         this: *mut Self,
         function_indexes: *const u16,
@@ -588,7 +600,7 @@ impl TestingModuleBuilder {
         table_type: ValueType,
     ) {
         let table_index = vector_WasmTable::size(&raw const (*(*this).module_.op_arrow()).tables) as u32;
-        vector_WasmTable::__Cr_emplace_back_1088_f2b5d(&raw mut (*(*this).module_.op_arrow()).tables);
+        vector_WasmTable::__Cr_emplace_back_1091_f2b5d(&raw mut (*(*this).module_.op_arrow()).tables);
         let table = vector_WasmTable::back(&raw mut (*(*this).module_.op_arrow()).tables);
         (*table).initial_size = table_size;
         (*table).maximum_size = table_size as usize;
@@ -611,6 +623,7 @@ impl TestingModuleBuilder {
         });
         let canonical_type = WasmModule::canonical_type((*this).module_.op_arrow(), (*table).type_);
         let mut dispatch_table = DirectHandle::<WasmDispatchTable>::new();
+        // TODO(clemensb): Make this configurable.
         let table_obj = WasmTableObject::New(
             (*this).isolate_,
             internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WasmTrustedInstanceData>(
@@ -712,6 +725,7 @@ impl TestingModuleBuilder {
                 }
                 let _maybe_wrapper = rt::guard(&raw mut maybe_wrapper);
                 if optional_shared_ptr_WasmWrapperHandle::__Cr_to_bool_const_a5a8d(&raw const maybe_wrapper) {
+                    // !V8_ENABLE_DRUMBRAKE
                     WasmDispatchTable::SetForWrapper(
                         GetDispatchTable((*this).trusted_instance_data_, table_index).op_arrow(),
                         i as i32,
@@ -726,6 +740,7 @@ impl TestingModuleBuilder {
                         WasmDispatchTable::kNewEntry,
                     );
                 } else {
+                    // !V8_ENABLE_DRUMBRAKE
                     WasmDispatchTable::SetForNonWrapper(
                         GetDispatchTable((*this).trusted_instance_data_, table_index).op_arrow(),
                         i as i32,
@@ -886,7 +901,7 @@ impl TestingModuleBuilder {
 
     pub unsafe fn AddGlobal(this: *mut Self, type_: ValueType) -> *const WasmGlobal {
         let size = type_.base.value_kind_size();
-        (*this).global_offset_ = RoundUp_u32((*this).global_offset_, size as isize);
+        (*this).global_offset_ = RoundUp_u32((*this).global_offset_, size as isize); // align
         // Make sure that the returned pointer stays valid by pre-reserving enough
         // space.
         vector_WasmGlobal::__Cr_reserve_usize_4df19(
@@ -907,6 +922,7 @@ impl TestingModuleBuilder {
             },
         );
         (*this).global_offset_ = (*this).global_offset_.wrapping_add(size as u32);
+        // limit number of globals.
         let _cmp = CmpLTImpl_u32_u32((*this).global_offset_, kMaxGlobalsSize);
         rt::check!(_cmp, V8_Fatal, c"global_offset_ < kMaxGlobalsSize");
         vector_WasmGlobal::back(&raw mut (*(*this).module_.op_arrow()).globals)
@@ -916,6 +932,7 @@ impl TestingModuleBuilder {
         // Compute the estimate based on {kMaxFunctions} because we might still add
         // functions later. Assume 1k of code per function.
         let estimated_code_section_length = (kMaxFunctions * 1024) as i32;
+        // Pretend to have `kMaxFunctions` already when allocating the `NativeModule`.
         (*(*this).module_.op_arrow()).num_declared_functions = kMaxFunctions;
         let code_size_estimate = WasmCodeManager::EstimateNativeModuleCodeSize_i32(
             kMaxFunctions as i32,
@@ -977,6 +994,7 @@ impl TestingModuleBuilder {
             shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module),
             MaybeDirectHandle::<Map>::new(),
         );
+        // TODO(42204563): Avoid crashing if the instance object is not available.
         rt::check!(
             WasmTrustedInstanceData::has_instance_object(
                 trusted_data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
@@ -1223,10 +1241,10 @@ pub const kMaxFunctions: u32 = 10;
 
 pub const kMaxGlobalsSize: u32 = 128;
 
-// Don't execute more than 16k steps.
+/// Don't execute more than 16k steps.
 pub const kMaxNumSteps: i32 = 16 * 1024;
 
-// For tests that must manually import a JSFunction with source code.
+/// For tests that must manually import a JSFunction with source code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManuallyImportedJSFunction {
@@ -1234,9 +1252,9 @@ pub struct ManuallyImportedJSFunction {
     pub js_function: DirectHandle<JSFunction>,
 }
 
-// A Wasm module builder. Globals are pre-set, however, memory and code may be
-// progressively added by a test. In turn, we piecemeal update the runtime
-// objects, i.e. {WasmInstanceObject} and {WasmModuleObject}.
+/// A Wasm module builder. Globals are pre-set, however, memory and code may be
+/// progressively added by a test. In turn, we piecemeal update the runtime
+/// objects, i.e. {WasmInstanceObject} and {WasmModuleObject}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestingModuleBuilder {
@@ -1244,7 +1262,7 @@ pub struct TestingModuleBuilder {
     pub isolate_: *mut Isolate,
     pub enabled_features_: WasmEnabledFeatures,
     pub global_offset_: u32,
-    // The TestingModuleBuilder only supports one memory currently.
+    /// The TestingModuleBuilder only supports one memory currently.
     pub mem0_start_: *mut u8,
     pub mem0_size_: u32,
     pub execution_tier_: TestExecutionTier,
@@ -1320,7 +1338,7 @@ impl TestingModuleBuilder {
         }
     }
 
-    // TODO(14034): Allow selecting type finality.
+    /// TODO(14034): Allow selecting type finality.
     #[inline]
     pub unsafe fn AddSignature(this: *mut Self, sig: *const Signature<ValueType>) -> ModuleTypeIndex {
         let is_final = true;
@@ -1333,6 +1351,9 @@ impl TestingModuleBuilder {
         );
         TypeCanonicalizer::AddRecursiveGroup_WasmModule_ptr(GetTypeCanonicalizer(), (*this).module_.get(), 1);
         let size = vector_TypeDefinition::size(&raw const (*(*this).module_.op_arrow()).types);
+        // The {ModuleTypeIndex} can handle more, but users of this class
+        // often assume that each generated index fits into a byte, so
+        // ensure that here.
         let _cmp = CmpGTImpl_i32_usize(127, size);
         rt::check!(_cmp, V8_Fatal, c"127 > size");
         ModuleTypeIndex { base: TypeIndex { index: size.wrapping_sub(1) as u32 } }
@@ -1345,7 +1366,7 @@ impl TestingModuleBuilder {
         (*this).mem0_size_
     }
 
-    // Zero-initialize the memory.
+    /// Zero-initialize the memory.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn BlankMemory(this: *mut Self) {
@@ -1353,7 +1374,7 @@ impl TestingModuleBuilder {
         rt::memset(raw as *mut rt::c_void, 0i32, (*this).mem0_size_ as usize);
     }
 
-    // Pseudo-randomly initialize the memory.
+    /// Pseudo-randomly initialize the memory.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn RandomizeMemory(this: *mut Self, seed: u32) {
@@ -1485,8 +1506,8 @@ impl TestingModuleBuilder {
     pub unsafe fn max_steps_ptr(this: *mut Self) -> *mut i32 { &raw mut (*this).max_steps_ }
 }
 
-// A helper for compiling wasm functions for testing.
-// It contains the internal state for compilation (i.e. TurboFan graph).
+/// A helper for compiling wasm functions for testing.
+/// It contains the internal state for compilation (i.e. TurboFan graph).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmFunctionCompiler {
@@ -1531,8 +1552,8 @@ impl WasmFunctionCompiler {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
 }
 
-// A helper class to build a module around Wasm bytecode, generate machine
-// code, and run that code.
+/// A helper class to build a module around Wasm bytecode, generate machine
+/// code, and run that code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRunnerBase {
@@ -1591,9 +1612,9 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { HandleScope::isolate(&raw const (*this).handle_scope_) }
 
-    // Builds a graph from the given Wasm code and generates the machine
-    // code and call wrapper for that graph. This method must not be called
-    // more than once.
+    /// Builds a graph from the given Wasm code and generates the machine
+    /// code and call wrapper for that graph. This method must not be called
+    /// more than once.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn Build_u8_ptr(this: *mut Self, start: *const u8, end: *const u8) {
@@ -1617,9 +1638,9 @@ impl WasmRunnerBase {
         );
     }
 
-    // Resets the state for building the next function.
-    // The main function called will be the last generated function.
-    // Returns the index of the previously built function.
+    /// Resets the state for building the next function.
+    /// The main function called will be the last generated function.
+    /// Returns the index of the previously built function.
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn NewFunction(
@@ -1629,7 +1650,7 @@ impl WasmRunnerBase {
     ) -> *mut WasmFunctionCompiler {
         let p_1 = rt::operator_new(size_of::<WasmFunctionCompiler>()) as *mut WasmFunctionCompiler;
         WasmFunctionCompiler::ctor(p_1, &raw mut (*this).zone_, sig, &raw mut (*this).builder_, name);
-        vector_unique_ptr_WasmFunctionCompiler::__Cr_emplace_back_T_1088_d12f9(&raw mut (*this).functions_, &mut {
+        vector_unique_ptr_WasmFunctionCompiler::__Cr_emplace_back_T_1091_d12f9(&raw mut (*this).functions_, &mut {
             p_1
         });
         let sig_index = TestingModuleBuilder::AddSignature(Self::builder(this), sig);
@@ -1689,7 +1710,7 @@ impl WasmRunnerBase {
         TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), sig_id)
     }
 
-    // TODO(clemensb): Remove, use {CallViaJS} directly.
+    /// TODO(clemensb): Remove, use {CallViaJS} directly.
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn CheckCallApplyViaJS(

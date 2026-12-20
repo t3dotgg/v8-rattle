@@ -18,8 +18,11 @@ use crate::src::parsing::preparse_data::{ConsumedPreparseData, PreparseDataBuild
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-// Wraps a ZoneVector<uint8_t> to have with functions named the same as
-// Tagged<PodArray<uint8_t>>.
+// Classes which are internal to prepared-scope-data.cc, but are exposed in
+// a header for tests.
+
+/// Wraps a ZoneVector<uint8_t> to have with functions named the same as
+/// Tagged<PodArray<uint8_t>>.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneVectorWrapper {
@@ -67,8 +70,8 @@ pub struct BaseConsumedPreparseData<Data> {
         BaseConsumedPreparseData_ByteData<Data>,
         __Cr_default_delete_b7b17<BaseConsumedPreparseData_ByteData<Data>>,
     >,
-    // When consuming the data, these indexes point to the data we're going to
-    // consume next.
+    /// When consuming the data, these indexes point to the data we're going to
+    /// consume next.
     pub child_index_: i32,
 }
 
@@ -221,6 +224,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData_ByteData {
 
     #[inline]
     pub unsafe fn internal_ReadUint8_fb58b(this: *mut Self) -> u8 {
+        // Check that there indeed is a byte following.
         (*this).stored_quarters_ = 0;
         PreparseData::get((*this).data_.op_arrow(), {
             let v_1 = (*this).index_;
@@ -232,6 +236,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData_ByteData {
     #[inline]
     pub unsafe fn internal_ReadQuarter_dde90(this: *mut Self) -> u8 {
         if (*this).stored_quarters_ == 0 {
+            // Check that there indeed are quarters following.
             (*this).stored_byte_ = PreparseData::get((*this).data_.op_arrow(), {
                 let v_1 = (*this).index_;
                 (*this).index_ = v_1.wrapping_add(1);
@@ -287,6 +292,7 @@ impl BaseConsumedPreparseData_ByteData<ZoneVectorWrapper> {
 
     #[inline]
     pub unsafe fn internal_ReadUint8_2cdb2(this: *mut Self) -> u8 {
+        // Check that there indeed is a byte following.
         (*this).stored_quarters_ = 0;
         let this_1 = ZoneVectorWrapper::op_arrow(&raw const (*this).data_);
         let v_2 = (*this).index_;
@@ -297,6 +303,7 @@ impl BaseConsumedPreparseData_ByteData<ZoneVectorWrapper> {
     #[inline]
     pub unsafe fn internal_ReadQuarter_28a35(this: *mut Self) -> u8 {
         if (*this).stored_quarters_ == 0 {
+            // Check that there indeed are quarters following.
             let this_1 = ZoneVectorWrapper::op_arrow(&raw const (*this).data_);
             let v_2 = (*this).index_;
             (*this).index_ = v_2.wrapping_add(1);
@@ -311,9 +318,9 @@ impl BaseConsumedPreparseData_ByteData<ZoneVectorWrapper> {
     }
 }
 
-// Reading from the ByteData is only allowed when a ReadingScope is on the
-// stack. This ensures that we have a DisallowGarbageCollection in place
-// whenever ByteData holds a raw pointer into the heap.
+/// Reading from the ByteData is only allowed when a ReadingScope is on the
+/// stack. This ensures that we have a DisallowGarbageCollection in place
+/// whenever ByteData holds a raw pointer into the heap.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BaseConsumedPreparseData_ByteData_ReadingScope<Data> {
@@ -354,7 +361,7 @@ impl BaseConsumedPreparseData_ByteData_ReadingScope<ZoneVectorWrapper> {
     }
 }
 
-// Implementation of ConsumedPreparseData for on-heap data.
+/// Implementation of ConsumedPreparseData for on-heap data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnHeapConsumedPreparseData {
@@ -416,7 +423,7 @@ impl OnHeapConsumedPreparseData {
     }
 }
 
-// A serialized PreparseData in zone memory (as apposed to being on-heap).
+/// A serialized PreparseData in zone memory (as apposed to being on-heap).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZonePreparseData {
@@ -451,8 +458,8 @@ impl PreparseDataBuilder_ByteData {
     }
 }
 
-// Implementation of ConsumedPreparseData for PreparseData
-// serialized into zone memory.
+/// Implementation of ConsumedPreparseData for PreparseData
+/// serialized into zone memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneConsumedPreparseData {

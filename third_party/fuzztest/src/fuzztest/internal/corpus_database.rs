@@ -70,6 +70,13 @@ pub unsafe fn GetInputs(
 }
 
 impl CorpusDatabase {
+    /// Constructs a corpus database for `binary_identifier` located at
+    /// `database_path`. `database_path` can be absolute or relative to the path
+    /// given by the environment variable TEST_SRCDIR, and `binary_identifier` is
+    /// the test binary's relative path within `database_path`.
+    ///
+    /// The parameter `use_crashing_inputs` controls whether the database gives
+    /// access to or ignores the crashing inputs.
     pub unsafe fn ctor_string_view(
         this: *mut Self,
         database_path: basic_string_view<i8, char_traits_i8>,
@@ -108,6 +115,7 @@ impl CorpusDatabase_ctor_Lambda {
 }
 
 impl CorpusDatabase {
+    /// Constructs a corpus database directly from `configuration`.
     pub unsafe fn ctor(this: *mut Self, configuration: *const Configuration) {
         Self::ctor_string_view(
             this,
@@ -117,6 +125,8 @@ impl CorpusDatabase {
         );
     }
 
+    /// Returns set of all regression inputs from `corpus_database` for a fuzz
+    /// test.
     pub unsafe fn GetRegressionInputs(
         ret: *mut vector_string,
         this: *const Self,
@@ -134,6 +144,8 @@ impl CorpusDatabase {
         );
     }
 
+    /// Returns set of all crashing inputs from `corpus_database` for a fuzz test.
+    /// Returns an empty set when `use_crashing_inputs_` is false.
     pub unsafe fn GetCrashingInputsIfAny(
         ret: *mut vector_string,
         this: *const Self,
@@ -155,6 +167,7 @@ impl CorpusDatabase {
         );
     }
 
+    /// Returns set of all corpus inputs from `corpus_database` for a fuzz test.
     pub unsafe fn GetCoverageInputsIfAny(
         ret: *mut vector_string,
         this: *const Self,
@@ -173,8 +186,8 @@ impl CorpusDatabase {
     }
 }
 
-// Encapsulates a file-system-based corpus database that contains the coverage,
-// regression, and crashing inputs for each fuzz test in a test binary.
+/// Encapsulates a file-system-based corpus database that contains the coverage,
+/// regression, and crashing inputs for each fuzz test in a test binary.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CorpusDatabase {

@@ -111,6 +111,7 @@ impl AstNode {
 }
 
 impl Expression {
+    /// True iff the expression is a literal represented as a smi.
     pub unsafe fn IsSmiLiteral(this: *const Self) -> bool {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kSmi
     }
@@ -119,18 +120,24 @@ impl Expression {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).IsNumber()
     }
 
+    /// True iff the expression is a string literal.
     pub unsafe fn IsStringLiteral(this: *const Self) -> bool {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kString
     }
 
+    /// True iff the expression is a cons string literal.
     pub unsafe fn IsConsStringLiteral(this: *const Self) -> bool {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kConsString
     }
 
+    /// Symbols that cannot be parsed as array indices are considered property
+    /// names.  We do not treat symbols that can be array indexes as property
+    /// names because [] for string objects is handled only by keyed ICs.
     pub unsafe fn IsPropertyName(this: *const Self) -> bool {
         (*this).base.IsLiteral() && Literal::IsPropertyName(AstNode::AsLiteral_const(this as *const AstNode))
     }
 
+    /// True iff the expression is the null literal.
     pub unsafe fn IsNullLiteral(this: *const Self) -> bool {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kNull
     }
@@ -139,6 +146,7 @@ impl Expression {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kBoolean
     }
 
+    /// True iff the expression is the hole literal.
     pub unsafe fn IsTheHoleLiteral(this: *const Self) -> bool {
         (*this).base.IsLiteral() && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kTheHole
     }
@@ -154,6 +162,8 @@ impl Expression {
         MaterializedLiteral::IsSimple(literal)
     }
 
+    /// True if we can prove that the expression is the undefined literal. Note
+    /// that this also checks for loads of the global "undefined" variable.
     pub unsafe fn IsUndefinedLiteral(this: *const Self) -> bool {
         if (*this).base.IsLiteral()
             && (*AstNode::AsLiteral_const(this as *const AstNode)).type_() == Literal::kUndefined
@@ -172,10 +182,12 @@ impl Expression {
             && AstRawString::IsOneByteEqualTo(VariableProxy::raw_name(var_proxy), c"undefined".as_ptr())
     }
 
+    /// True if a literal and not null or undefined.
     pub unsafe fn IsLiteralButNotNullOrUndefined(this: *const Self) -> bool {
         (*this).base.IsLiteral() && !Self::IsNullOrUndefinedLiteral(this)
     }
 
+    /// Helpers for ToBoolean conversion.
     pub unsafe fn ToBooleanIsTrue(this: *const Self) -> bool {
         (*this).base.IsLiteral() && Literal::ToBooleanIsTrue(AstNode::AsLiteral_const(this as *const AstNode))
     }
@@ -184,17 +196,21 @@ impl Expression {
         (*this).base.IsLiteral() && Literal::ToBooleanIsFalse(AstNode::AsLiteral_const(this as *const AstNode))
     }
 
+    /// True iff the expression is a private name.
     pub unsafe fn IsPrivateName(this: *const Self) -> bool {
         (*this).base.IsVariableProxy()
             && VariableProxy::IsPrivateName(AstNode::AsVariableProxy_const(this as *const AstNode))
     }
 
+    /// True iff the expression is a valid reference expression.
     pub unsafe fn IsValidReferenceExpression(this: *const Self) -> bool {
         (*this).base.IsProperty()
             || ((*this).base.IsVariableProxy()
                 && VariableProxy::IsValidReferenceExpression(AstNode::AsVariableProxy_const(this as *const AstNode)))
     }
 
+    /// True iff the expression is a class or function expression without
+    /// a syntactic name.
     pub unsafe fn IsAnonymousFunctionDefinition(this: *const Self) -> bool {
         ((*this).base.IsFunctionLiteral()
             && FunctionLiteral::IsAnonymousFunctionDefinition(AstNode::AsFunctionLiteral_const(this as *const AstNode)))
@@ -202,11 +218,13 @@ impl Expression {
                 && ClassLiteral::IsAnonymousFunctionDefinition(AstNode::AsClassLiteral_const(this as *const AstNode)))
     }
 
+    /// True iff the expression is a concise method definition.
     pub unsafe fn IsConciseMethodDefinition(this: *const Self) -> bool {
         (*this).base.IsFunctionLiteral()
             && IsConciseMethod(FunctionLiteral::kind(AstNode::AsFunctionLiteral_const(this as *const AstNode)))
     }
 
+    /// True iff the expression is an accessor function definition.
     pub unsafe fn IsAccessorFunctionDefinition(this: *const Self) -> bool {
         (*this).base.IsFunctionLiteral()
             && IsAccessorFunction(FunctionLiteral::kind(AstNode::AsFunctionLiteral_const(this as *const AstNode)))
@@ -231,6 +249,7 @@ impl VariableProxy {
         (*this).raw_name_ = (*copy_from).raw_name_;
     }
 
+    /// Bind this proxy to the variable var.
     pub unsafe fn BindTo(this: *mut Self, var: *mut Variable, mode: VariableProxy_BindingMode) {
         Self::set_var(this, var);
         Self::set_is_resolved(this);
@@ -260,6 +279,7 @@ impl Assignment {
 }
 
 impl FunctionLiteral {
+    /// This should only be called if we don't have a shared function info yet.
     pub unsafe fn set_raw_inferred_name(this: *mut Self, raw_inferred_name: *mut AstConsString) {
         (*this).raw_inferred_name_ = raw_inferred_name;
         DeclarationScope::set_has_inferred_function_name(Self::scope(this), true);
@@ -313,6 +333,7 @@ impl FunctionLiteral {
 
     pub unsafe fn kind(this: *const Self) -> FunctionKind { DeclarationScope::function_kind(Self::scope(this)) }
 
+    /// Returns either name or inferred name as a cstring.
     pub unsafe fn GetDebugName(this: *const Self) -> unique_ptr_i8_array {
         let cons_string: *const AstConsString =
             if !(*this).raw_name_.is_null() && !AstConsString::IsEmpty((*this).raw_name_) {
@@ -356,8 +377,10 @@ impl FunctionLiteral {
             }
             __forward_list_iterator::<*mut __forward_list_node<*const AstRawString>>::op_inc(&raw mut begin_1);
         }
-        let n_2 = vector_i8::size(&raw const result_vec).wrapping_add(1);
-        let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(n_2, 0)) as *mut i8);
+        let mut result = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
+            vector_i8::size(&raw const result_vec).wrapping_add(1),
+            0,
+        )) as *mut i8);
         let _result = rt::guard(&raw mut result);
         if vector_i8::size(&raw const result_vec) != 0 {
             rt::memcpy(
@@ -483,6 +506,9 @@ impl ObjectLiteralProperty {
 }
 
 impl ObjectLiteral {
+    /// Mark all computed expressions that are bound to a key that
+    /// is shadowed by a later occurrence of the same key. For the
+    /// marked expressions, no store code is emitted.
     pub unsafe fn CalculateEmitStore(this: *mut Self, zone: *mut Zone) {
         let GETTER = ObjectLiteralProperty::GETTER;
         let SETTER = ObjectLiteralProperty::SETTER;
@@ -521,6 +547,22 @@ impl ObjectLiteral {
                     let previous_index = (*entry).value;
                     let previous_prop =
                         *ZoneList::<*mut ObjectLiteralProperty>::at(Self::properties(this), previous_index);
+                    // Properties are deduplicated preserving source order. For a given key,
+                    // we only keep the last-occurring instance in the boilerplate. Earlier
+                    // instances must have their stores eliminated, unless they are a
+                    // complementary accessor to the last-occurring instance.
+                    //
+                    // Examples:
+                    // { a: 1, a: 2 }             -> [a: 1] disabled, [a: 2] kept.
+                    // { get a(){}, a: 1 }        -> [get a] disabled, [a: 1] kept.
+                    // { get a(){}, set a(){} }   -> [get a] kept, [set a] kept.
+                    // { get a(){}_1, get a(){}_2, set a(){} }
+                    //                            -> [get a]_1 disabled (redundant),
+                    //                               [get a]_2 kept, [set a] kept.
+                    // { get a(){}, a: 1, set a(){} }
+                    //                            -> [get a] disabled (shielded by a: 1),
+                    //                               [a: 1] disabled, [set a] kept.
+
                     let last_index = ObjectLiteralProperty::last_instance_index(previous_prop);
                     let is_candidate: bool = if last_index == previous_index {
                         // This is the first duplicate we've found for this key. previous_prop
@@ -536,7 +578,11 @@ impl ObjectLiteral {
                         let complementary_accessors = (ObjectLiteralProperty::kind(property) == GETTER
                             && last_kind == SETTER)
                             || (ObjectLiteralProperty::kind(property) == SETTER && last_kind == GETTER);
-                        if !complementary_accessors {
+                        if complementary_accessors {
+                            // The current property is a complementary accessor to the last one.
+                            // It stays emit_store = true. We don't propagate the candidate bit
+                            // so that any further accessors of the same kind are disabled.
+                        } else {
                             ObjectLiteralProperty::set_emit_store(property, false);
                             // If this duplicate is the same kind of accessor as the last one,
                             // it doesn't shield earlier properties, so we propagate the bit.
@@ -561,6 +607,10 @@ impl ObjectLiteral {
                     }
                     // Transition the previous instance. It's no longer the first instance.
                     ObjectLiteralProperty::set_is_first_instance_of_key(previous_prop, false);
+                    // The current property (at index i) is now the earliest instance of this
+                    // key we've seen so far. We mark it as the "first instance" to preserve
+                    // insertion order in the boilerplate, and link it to the absolute last
+                    // instance (which provides the final value for this key).
                     ObjectLiteralProperty::set_last_instance_index(property, last_index);
                     (*entry).value = i;
                 }
@@ -582,6 +632,7 @@ impl ObjectLiteral_CalculateEmitStore_Lambda {
 }
 
 impl ObjectLiteralBoilerplateBuilder {
+    /// Assemble bitfield of flags for the CreateObjectLiteral helper.
     pub unsafe fn ComputeFlags(this: *const Self) -> i32 {
         let mut flags = (*this).base.ComputeFlags();
         if Self::fast_elements(this) {
@@ -618,6 +669,7 @@ impl ObjectLiteralBoilerplateBuilder {
         flags
     }
 
+    /// Populate the depth field and flags, returns the depth.
     pub unsafe fn InitDepthAndFlags(this: *mut Self) {
         if (*this).base.is_initialized() {
             return;
@@ -684,6 +736,7 @@ impl ObjectLiteralBoilerplateBuilder {
         Self::set_fast_elements(this, max_element_index <= 32 || 2u32.wrapping_mul(elements) >= max_element_index);
     }
 
+    /// Populate the boilerplate description.
     pub unsafe fn BuildBoilerplateDescription_Isolate(this: *mut Self, isolate: *mut Isolate) {
         if !(*this).boilerplate_description_.base.is_null() {
             return;
@@ -900,6 +953,7 @@ impl ObjectLiteralBoilerplateBuilder {
         (*this).boilerplate_description_ = boilerplate_description;
     }
 
+    /// Determines whether the {CreateShallowArrayLiteral} builtin can be used.
     pub unsafe fn IsFastCloningSupported(this: *const Self) -> bool {
         // The CreateShallowObjectLiteratal builtin doesn't copy elements, and object
         // literals don't support copy-on-write (COW) elements for now.
@@ -911,7 +965,11 @@ impl ObjectLiteralBoilerplateBuilder {
 }
 
 impl LiteralBoilerplateBuilder {
-    // static
+    /// If the expression is a literal, return the literal value;
+    /// if the expression is a materialized literal and is_simple
+    /// then return an Array or Object Boilerplate Description
+    /// Otherwise, return undefined literal as the placeholder
+    /// in the object literal boilerplate.
     pub unsafe fn GetBoilerplateValue_Isolate(
         expression: *mut Expression,
         isolate: *mut Isolate,
@@ -968,6 +1026,7 @@ impl LiteralBoilerplateBuilder {
 }
 
 impl ArrayLiteralBoilerplateBuilder {
+    /// Populate the depth field and flags
     pub unsafe fn InitDepthAndFlags(this: *mut Self) {
         if (*this).base.is_initialized() {
             return;
@@ -992,9 +1051,17 @@ impl ArrayLiteralBoilerplateBuilder {
             }
             if !Expression::IsCompileTimeValue(element) {
                 is_simple = false;
+                // Don't change kind here: non-compile time values resolve to an unknown
+                // elements kind, so we allow them to be considered as any one of them.
+
+                // TODO(leszeks): It would be nice to DCHECK here that GetBoilerplateValue
+                // will return IsUninitialized, but that would require being on the main
+                // thread which we may not be.
             } else {
                 let literal = AstNode::AsLiteral(element as *mut AstNode);
                 if literal.is_null() {
+                    // Only arrays and objects are compile-time values but not (primitive)
+                    // literals.
                     kind = PACKED_ELEMENTS;
                 } else {
                     match (*literal).type_() {
@@ -1032,6 +1099,7 @@ impl ArrayLiteralBoilerplateBuilder {
         LiteralBoilerplateBuilder::set_needs_initial_allocation_site(this as *mut LiteralBoilerplateBuilder, true);
     }
 
+    /// Populate the boilerplate description.
     pub unsafe fn BuildBoilerplateDescription_Isolate(this: *mut Self, isolate: *mut Isolate) {
         if !(*this).boilerplate_description_.base.is_null() {
             return;
@@ -1131,7 +1199,7 @@ impl ArrayLiteralBoilerplateBuilder {
                 }
             }
             array_index = array_index.wrapping_add(1);
-        }
+        } // namespace internal
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
         if (*this).base.is_simple()
@@ -1252,7 +1320,7 @@ impl ArrayLiteralBoilerplateBuilder {
                 }
             }
             array_index = array_index.wrapping_add(1);
-        }
+        } // namespace internal
         // Simple and shallow arrays can be lazily copied, we transform the
         // elements array to a copy-on-write array.
         if (*this).base.is_simple()
@@ -1272,6 +1340,7 @@ impl ArrayLiteralBoilerplateBuilder {
         (*this).boilerplate_description_ = FactoryBase::<LocalFactory>::internal_NewArrayBoilerplateDescription_ElementsKind_DirectHandle_FixedArrayBase_ab186(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, kind, elements);
     }
 
+    /// Determines whether the {CreateShallowArrayLiteral} builtin can be used.
     pub unsafe fn IsFastCloningSupported(this: *const Self) -> bool {
         (*this).base.depth() as i32 <= LiteralBoilerplateBuilder::kShallow as i32
             && ZoneList::<*mut Expression>::length((*this).values_)
@@ -1280,6 +1349,8 @@ impl ArrayLiteralBoilerplateBuilder {
 }
 
 impl MaterializedLiteral {
+    /// A Materializedliteral is simple if the values consist of only
+    /// constants and simple object and array literals.
     pub unsafe fn IsSimple(this: *const Self) -> bool {
         if (*this).base.base.IsArrayLiteral() {
             return (*ArrayLiteral::builder_const(AstNode::AsArrayLiteral_const(&raw const (*this).base.base)))
@@ -1296,7 +1367,7 @@ impl MaterializedLiteral {
 }
 
 impl LiteralBoilerplateBuilder {
-    // static
+    /// Populate the depth field and any flags the literal builder has
     pub unsafe fn InitDepthAndFlags(expr: *mut MaterializedLiteral) {
         if (*expr).base.base.IsArrayLiteral() {
             ArrayLiteralBoilerplateBuilder::InitDepthAndFlags(ArrayLiteral::builder(AstNode::AsArrayLiteral(
@@ -1329,6 +1400,7 @@ impl MaterializedLiteral {
 }
 
 impl LiteralBoilerplateBuilder {
+    /// Populate the constant properties/elements fixed array.
     pub unsafe fn BuildConstants_Isolate(this: *mut Self, isolate: *mut Isolate, expr: *mut MaterializedLiteral) {
         if (*expr).base.base.IsArrayLiteral() {
             ArrayLiteralBoilerplateBuilder::BuildBoilerplateDescription_Isolate(
@@ -1388,6 +1460,9 @@ impl GetTemplateObject {
             if *ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32)
                 != *ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)
             {
+                // If the AstRawStrings don't match, then neither should the allocated
+                // Strings, since the AstValueFactory should have deduplicated them
+                // already.
                 raw_and_cooked_match = false;
             }
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -1467,6 +1542,9 @@ impl GetTemplateObject {
             if *ZoneList::<*const AstRawString>::at(Self::raw_strings(this), i as i32)
                 != *ZoneList::<*const AstRawString>::at(Self::cooked_strings(this), i as i32)
             {
+                // If the AstRawStrings don't match, then neither should the allocated
+                // Strings, since the AstValueFactory should have deduplicated them
+                // already.
                 raw_and_cooked_match = false;
             }
             TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
@@ -1531,7 +1609,7 @@ pub unsafe fn IsCommutativeOperationWithSmiLiteral(op: Token_Value) -> bool {
     op == Token::kMul || op == Token::kBitAnd || op == Token::kBitOr || op == Token::kBitXor
 }
 
-// Check for the pattern: x + 1.
+/// Check for the pattern: x + 1.
 pub unsafe fn MatchSmiLiteralOperation(
     left: *mut Expression,
     right: *mut Expression,
@@ -1547,6 +1625,8 @@ pub unsafe fn MatchSmiLiteralOperation(
 }
 
 impl BinaryOperation {
+    /// Returns true if one side is a Smi literal, returning the other side's
+    /// sub-expression in |subexpr| and the literal Smi in |literal|.
     pub unsafe fn IsSmiLiteralOperation(
         this: *mut Self,
         subexpr: *mut *mut Expression,
@@ -1579,6 +1659,7 @@ pub unsafe fn MatchLiteralStrictCompareBoolean(
 }
 
 impl CompareOperation {
+    /// Match special cases.
     pub unsafe fn IsLiteralStrictCompareBoolean(
         this: *mut Self,
         expr: *mut *mut Expression,
@@ -1589,8 +1670,8 @@ impl CompareOperation {
     }
 }
 
-// Check for the pattern: void <literal> equals <expression> or
-// undefined equals <expression>
+/// Check for the pattern: void <literal> equals <expression> or
+/// undefined equals <expression>
 pub unsafe fn MatchLiteralCompareUndefined(
     left: *mut Expression,
     op: Token_Value,
@@ -1615,7 +1696,7 @@ impl CompareOperation {
     }
 }
 
-// Check for the pattern: null equals <expression>
+/// Check for the pattern: null equals <expression>
 pub unsafe fn MatchLiteralCompareNull(
     left: *mut Expression,
     op: Token_Value,
@@ -1666,6 +1747,7 @@ impl CompareOperation {
 }
 
 impl CallBase {
+    /// Only valid to be called if there is a spread in arguments_.
     pub unsafe fn ComputeSpreadPosition(this: *mut Self) {
         let arguments_length = ZoneList::<*mut Expression>::length(&raw const (*this).arguments_);
         let mut first_spread_index: i32 = 0;
@@ -1686,6 +1768,7 @@ impl CallBase {
 }
 
 impl Call {
+    /// Helpers to determine how to handle the call.
     pub unsafe fn GetCallType(this: *const Self) -> Call_CallType {
         let proxy = AstNode::AsVariableProxy(CallBase::expression(this as *const CallBase) as *mut AstNode);
         if !proxy.is_null() {
@@ -1721,6 +1804,8 @@ impl Call {
                 return Self::PRIVATE_CALL;
             }
             let is_super = Property::IsSuperAccess(property);
+            // `super?.` is not syntactically valid, so a property load cannot be both
+            // super and an optional chain.
             if Expression::IsPropertyName(Property::key(property)) {
                 if is_super {
                     return Self::NAMED_SUPER_PROPERTY_CALL;
@@ -1759,6 +1844,8 @@ impl CaseClause {
 }
 
 impl Literal {
+    /// Returns true if literal represents a property name (i.e. cannot be parsed
+    /// as array indices).
     pub unsafe fn IsPropertyName(this: *const Self) -> bool {
         if (*this).type_() != Self::kString {
             return false;
@@ -1782,10 +1869,17 @@ impl Literal {
         }
     }
 
+    /// Returns true if literal represents an array index.
+    /// Note, that in general the following statement is not true:
+    ///   key->IsPropertyName() != key->AsArrayIndex(...)
+    /// but for non-computed LiteralProperty properties the following is true:
+    ///   property->key()->IsPropertyName() != property->key()->AsArrayIndex(...)
     pub unsafe fn AsArrayIndex(this: *const Self, value: *mut u32) -> bool {
         Self::ToUint32(this, value) && *value != kMaxUInt32
     }
 
+    /// Returns an appropriate Object representing this Literal, allocating
+    /// a heap object if needed.
     pub unsafe fn BuildValue_Isolate(this: *const Self, isolate: *mut Isolate) -> DirectHandle<Object> {
         match (*this).type_() {
             Self::kSmi => {
@@ -1951,6 +2045,8 @@ impl Literal {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Support for using Literal as a HashMap key. NOTE: Currently, this works
+    /// only for string and number literals!
     pub unsafe fn Hash(this: *mut Self) -> u32 {
         let mut index: u32 = 0;
         if Self::AsArrayIndex(this, &raw mut index) {
@@ -1965,7 +2061,6 @@ impl Literal {
         }
     }
 
-    // static
     pub unsafe fn Match(a: *mut rt::c_void, b: *mut rt::c_void) -> bool {
         let x = a as *mut Self;
         let y = b as *mut Self;
@@ -1998,64 +2093,123 @@ pub struct AstNode {
 
 pub type AstNode_NodeType = u8;
 impl AstNode {
+    /// ,
     pub const kVariableDeclaration: AstNode_NodeType = 0;
+    /// ,
     pub const kFunctionDeclaration: AstNode_NodeType = 1;
+    /// ,
     pub const kDoWhileStatement: AstNode_NodeType = 2;
+    /// ,
     pub const kWhileStatement: AstNode_NodeType = 3;
+    /// ,
     pub const kForStatement: AstNode_NodeType = 4;
+    /// ,
     pub const kForInStatement: AstNode_NodeType = 5;
+    /// ,
     pub const kForOfStatement: AstNode_NodeType = 6;
+    /// ,
     pub const kBlock: AstNode_NodeType = 7;
+    /// ,
     pub const kSwitchStatement: AstNode_NodeType = 8;
+    /// ,
     pub const kExpressionStatement: AstNode_NodeType = 9;
+    /// ,
     pub const kEmptyStatement: AstNode_NodeType = 10;
+    /// ,
     pub const kSloppyBlockFunctionStatement: AstNode_NodeType = 11;
+    /// ,
     pub const kIfStatement: AstNode_NodeType = 12;
+    /// ,
     pub const kContinueStatement: AstNode_NodeType = 13;
+    /// ,
     pub const kBreakStatement: AstNode_NodeType = 14;
+    /// ,
     pub const kReturnStatement: AstNode_NodeType = 15;
+    /// ,
     pub const kWithStatement: AstNode_NodeType = 16;
+    /// ,
     pub const kTryCatchStatement: AstNode_NodeType = 17;
+    /// ,
     pub const kTryFinallyStatement: AstNode_NodeType = 18;
+    /// ,
     pub const kDebuggerStatement: AstNode_NodeType = 19;
+    /// ,
     pub const kInitializeClassMembersStatement: AstNode_NodeType = 20;
+    /// ,
     pub const kInitializeClassStaticElementsStatement: AstNode_NodeType = 21;
+    /// ,
     pub const kAutoAccessorGetterBody: AstNode_NodeType = 22;
+    /// ,
     pub const kAutoAccessorSetterBody: AstNode_NodeType = 23;
+    /// ,
     pub const kRegExpLiteral: AstNode_NodeType = 24;
+    /// ,
     pub const kObjectLiteral: AstNode_NodeType = 25;
+    /// ,
     pub const kArrayLiteral: AstNode_NodeType = 26;
+    /// ,
     pub const kAssignment: AstNode_NodeType = 27;
+    /// ,
     pub const kAwait: AstNode_NodeType = 28;
+    /// ,
     pub const kBinaryOperation: AstNode_NodeType = 29;
+    /// ,
     pub const kNaryOperation: AstNode_NodeType = 30;
+    /// ,
     pub const kCall: AstNode_NodeType = 31;
+    /// ,
     pub const kSuperCallForwardArgs: AstNode_NodeType = 32;
+    /// ,
     pub const kCallNew: AstNode_NodeType = 33;
+    /// ,
     pub const kCallRuntime: AstNode_NodeType = 34;
+    /// ,
     pub const kClassLiteral: AstNode_NodeType = 35;
+    /// ,
     pub const kCompareOperation: AstNode_NodeType = 36;
+    /// ,
     pub const kCompoundAssignment: AstNode_NodeType = 37;
+    /// ,
     pub const kConditionalChain: AstNode_NodeType = 38;
+    /// ,
     pub const kConditional: AstNode_NodeType = 39;
+    /// ,
     pub const kCountOperation: AstNode_NodeType = 40;
+    /// ,
     pub const kEmptyParentheses: AstNode_NodeType = 41;
+    /// ,
     pub const kFunctionLiteral: AstNode_NodeType = 42;
+    /// ,
     pub const kGetTemplateObject: AstNode_NodeType = 43;
+    /// ,
     pub const kImportCallExpression: AstNode_NodeType = 44;
+    /// ,
     pub const kLiteral: AstNode_NodeType = 45;
+    /// ,
     pub const kNativeFunctionLiteral: AstNode_NodeType = 46;
+    /// ,
     pub const kOptionalChain: AstNode_NodeType = 47;
+    /// ,
     pub const kProperty: AstNode_NodeType = 48;
+    /// ,
     pub const kSpread: AstNode_NodeType = 49;
+    /// ,
     pub const kSuperCallReference: AstNode_NodeType = 50;
+    /// ,
     pub const kSuperPropertyReference: AstNode_NodeType = 51;
+    /// ,
     pub const kTemplateLiteral: AstNode_NodeType = 52;
+    /// ,
     pub const kThisExpression: AstNode_NodeType = 53;
+    /// ,
     pub const kThrow: AstNode_NodeType = 54;
+    /// ,
     pub const kUnaryOperation: AstNode_NodeType = 55;
+    /// ,
     pub const kVariableProxy: AstNode_NodeType = 56;
+    /// ,
     pub const kYield: AstNode_NodeType = 57;
+    /// ,
     pub const kYieldStar: AstNode_NodeType = 58;
     pub const kFailureExpression: AstNode_NodeType = 59;
 
@@ -2096,7 +2250,7 @@ pub struct Expression {
 }
 
 impl Expression {
-    // True if either null literal or undefined literal.
+    /// True if either null literal or undefined literal.
     #[inline]
     pub unsafe fn IsNullOrUndefinedLiteral(this: *const Self) -> bool {
         Self::IsNullLiteral(this) || Self::IsUndefinedLiteral(this)
@@ -2143,19 +2297,19 @@ impl FailureExpression {
     pub unsafe fn new() -> Self { Self { base: Expression::new(kNoSourcePosition, AstNode::kFailureExpression) } }
 }
 
-// V8's notion of BreakableStatement does not correspond to the notion of
-// BreakableStatement in ECMAScript. In V8, the idea is that a
-// BreakableStatement is a statement that can be the target of a break
-// statement.
-//
-// Since we don't want to track a list of labels for all kinds of statements, we
-// only declare switches, loops, and blocks as BreakableStatements.  This means
-// that we implement breaks targeting other statement forms as breaks targeting
-// a substatement thereof. For instance, in "foo: if (b) { f(); break foo; }" we
-// pretend that foo is the label of the inner block. That's okay because one
-// can't observe the difference.
-// TODO(verwaest): Reconsider this optimization now that the tracking of labels
-// is done at runtime.
+/// V8's notion of BreakableStatement does not correspond to the notion of
+/// BreakableStatement in ECMAScript. In V8, the idea is that a
+/// BreakableStatement is a statement that can be the target of a break
+/// statement.
+///
+/// Since we don't want to track a list of labels for all kinds of statements, we
+/// only declare switches, loops, and blocks as BreakableStatements.  This means
+/// that we implement breaks targeting other statement forms as breaks targeting
+/// a substatement thereof. For instance, in "foo: if (b) { f(); break foo; }" we
+/// pretend that foo is the label of the inner block. That's okay because one
+/// can't observe the difference.
+/// TODO(verwaest): Reconsider this optimization now that the tracking of labels
+/// is done at runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BreakableStatement {
@@ -2283,7 +2437,7 @@ impl Declaration {
         }
     }
 
-    // Declarations list threaded through the declarations.
+    /// Declarations list threaded through the declarations.
     #[inline]
     pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next_ }
 }
@@ -2306,14 +2460,14 @@ impl VariableDeclaration {
     }
 }
 
-// For var declarations that appear in a block scope.
-// Only distinguished from VariableDeclaration during Scope analysis,
-// so it doesn't get its own NodeType.
+/// For var declarations that appear in a block scope.
+/// Only distinguished from VariableDeclaration during Scope analysis,
+/// so it doesn't get its own NodeType.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NestedVariableDeclaration {
     pub base: VariableDeclaration,
-    // Nested scope from which the declaration originated.
+    /// Nested scope from which the declaration originated.
     pub scope_: *mut Scope,
 }
 
@@ -2473,7 +2627,7 @@ impl ForStatement {
     }
 }
 
-// Shared class for for-in and for-of statements.
+/// Shared class for for-in and for-of statements.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachStatement {
@@ -2485,7 +2639,9 @@ pub struct ForEachStatement {
 
 pub type ForEachStatement_VisitMode = u32;
 impl ForEachStatement {
+    /// for (each in subject) body;
     pub const ENUMERATE: ForEachStatement_VisitMode = 0;
+    /// for (each of subject) body;
     pub const ITERATE: ForEachStatement_VisitMode = 1;
 
     #[inline]
@@ -2517,9 +2673,9 @@ impl ForEachStatement {
     #[inline]
     pub unsafe fn subject(this: *const Self) -> *mut Expression { (*this).subject_ }
 
-    // The parser wraps the `subject` expression into a hidden block scope
-    // in some cases. Otherwise the debugger gets confused when pausing in the
-    // `subject` expression.
+    /// The parser wraps the `subject` expression into a hidden block scope
+    /// in some cases. Otherwise the debugger gets confused when pausing in the
+    /// `subject` expression.
     #[inline]
     pub unsafe fn subject_scope(this: *const Self) -> *mut Scope { (*this).subject_scope_ }
 
@@ -2665,8 +2821,8 @@ impl ReturnStatement {
         Self::type_(this) == Self::kSyntheticAsyncReturn
     }
 
-    // This constant is used to indicate that the return position
-    // from the FunctionLiteral should be used when emitting code.
+    /// This constant is used to indicate that the return position
+    /// from the FunctionLiteral should be used when emitting code.
     pub const kFunctionLiteralReturnPosition: i32 = -2;
 
     #[inline]
@@ -2763,11 +2919,11 @@ impl SwitchStatement {
     }
 }
 
-// If-statements always have non-null references to their then- and
-// else-parts. When parsing if-statements with no explicit else-part,
-// the parser implicitly creates an empty statement. Use the
-// HasThenStatement() and HasElseStatement() functions to check if a
-// given if-statement has a then- or an else-part containing code.
+/// If-statements always have non-null references to their then- and
+/// else-parts. When parsing if-statements with no explicit else-part,
+/// the parser implicitly creates an empty statement. Use the
+/// HasThenStatement() and HasElseStatement() functions to check if a
+/// given if-statement has a then- or an else-part containing code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfStatement {
@@ -2851,22 +3007,22 @@ impl TryCatchStatement {
     #[inline]
     pub unsafe fn set_catch_block(this: *mut Self, b: *mut Block) { (*this).catch_block_ = b; }
 
-    // Prediction of whether exceptions thrown into the handler for this try block
-    // will be caught.
-    //
-    // BytecodeGenerator tracks the state of catch prediction, which can change
-    // with each TryCatchStatement encountered. The tracked catch prediction is
-    // later compiled into the code's handler table. The runtime uses this
-    // information to implement a feature that notifies the debugger when an
-    // uncaught exception is thrown, _before_ the exception propagates to the top.
-    //
-    // If this try/catch statement is meant to rethrow (HandlerTable::UNCAUGHT),
-    // the catch prediction value is set to the same value as the surrounding
-    // catch prediction.
-    //
-    // Since it's generally undecidable whether an exception will be caught, our
-    // prediction is only an approximation.
-    // ---------------------------------------------------------------------------
+    /// Prediction of whether exceptions thrown into the handler for this try block
+    /// will be caught.
+    ///
+    /// BytecodeGenerator tracks the state of catch prediction, which can change
+    /// with each TryCatchStatement encountered. The tracked catch prediction is
+    /// later compiled into the code's handler table. The runtime uses this
+    /// information to implement a feature that notifies the debugger when an
+    /// uncaught exception is thrown, _before_ the exception propagates to the top.
+    ///
+    /// If this try/catch statement is meant to rethrow (HandlerTable::UNCAUGHT),
+    /// the catch prediction value is set to the same value as the surrounding
+    /// catch prediction.
+    ///
+    /// Since it's generally undecidable whether an exception will be caught, our
+    /// prediction is only an approximation.
+    /// ---------------------------------------------------------------------------
     #[inline]
     pub unsafe fn GetCatchPrediction(
         this: *const Self,
@@ -2878,28 +3034,28 @@ impl TryCatchStatement {
         (*this).catch_prediction_
     }
 
-    // Indicates whether or not code should be generated to clear the pending
-    // exception. The exception is cleared for cases where the exception
-    // is not guaranteed to be rethrown, indicated by the value
-    // HandlerTable::UNCAUGHT. If both the current and surrounding catch handler's
-    // are predicted uncaught, the exception is not cleared.
-    //
-    // If this handler is not going to simply rethrow the exception, this method
-    // indicates that the isolate's exception message should be cleared
-    // before executing the catch_block.
-    // In the normal use case, this flag is always on because the message object
-    // is not needed anymore when entering the catch block and should not be
-    // kept alive.
-    // The use case where the flag is off is when the catch block is guaranteed
-    // to rethrow the caught exception (using %ReThrow), which reuses the
-    // pending message instead of generating a new one.
-    // (When the catch block doesn't rethrow but is guaranteed to perform an
-    // ordinary throw, not clearing the old message is safe but not very
-    // useful.)
-    //
-    // For scripts in repl mode there is exactly one catch block with
-    // UNCAUGHT_ASYNC_AWAIT prediction. This catch block needs to preserve
-    // the exception so it can be reused later by the inspector.
+    /// Indicates whether or not code should be generated to clear the pending
+    /// exception. The exception is cleared for cases where the exception
+    /// is not guaranteed to be rethrown, indicated by the value
+    /// HandlerTable::UNCAUGHT. If both the current and surrounding catch handler's
+    /// are predicted uncaught, the exception is not cleared.
+    ///
+    /// If this handler is not going to simply rethrow the exception, this method
+    /// indicates that the isolate's exception message should be cleared
+    /// before executing the catch_block.
+    /// In the normal use case, this flag is always on because the message object
+    /// is not needed anymore when entering the catch block and should not be
+    /// kept alive.
+    /// The use case where the flag is off is when the catch block is guaranteed
+    /// to rethrow the caught exception (using %ReThrow), which reuses the
+    /// pending message instead of generating a new one.
+    /// (When the catch block doesn't rethrow but is guaranteed to perform an
+    /// ordinary throw, not clearing the old message is safe but not very
+    /// useful.)
+    ///
+    /// For scripts in repl mode there is exactly one catch block with
+    /// UNCAUGHT_ASYNC_AWAIT prediction. This catch block needs to preserve
+    /// the exception so it can be reused later by the inspector.
     #[inline]
     pub unsafe fn ShouldClearException(
         this: *const Self,
@@ -2975,10 +3131,10 @@ impl EmptyStatement {
     pub unsafe fn new() -> Self { Self { base: Statement::new(kNoSourcePosition, AstNode::kEmptyStatement) } }
 }
 
-// Delegates to another statement, which may be overwritten.
-// This was introduced to implement ES2015 Annex B3.3 for conditionally making
-// sloppy-mode block-scoped functions have a var binding, which is changed
-// from one statement to another during parsing.
+/// Delegates to another statement, which may be overwritten.
+/// This was introduced to implement ES2015 Annex B3.3 for conditionally making
+/// sloppy-mode block-scoped functions have a var binding, which is changed
+/// from one statement to another during parsing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyBlockFunctionStatement {
@@ -3084,7 +3240,7 @@ impl Literal {
     #[inline]
     pub unsafe fn AsBooleanLiteral(mut self) -> bool { *self.boolean_() }
 
-    // Returns true if literal represents a Number.
+    /// Returns true if literal represents a Number.
     #[inline]
     pub unsafe fn IsNumber(self) -> bool { self.type_() == Self::kHeapNumber || self.type_() == Self::kSmi }
 
@@ -3194,7 +3350,7 @@ impl Literal {
     }
 }
 
-// Base class for literals that need space in the type feedback vector.
+/// Base class for literals that need space in the type feedback vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaterializedLiteral {
@@ -3206,7 +3362,7 @@ impl MaterializedLiteral {
     pub unsafe fn new(pos: i32, type_: AstNode_NodeType) -> Self { Self { base: Expression::new(pos, type_) } }
 }
 
-// Node for capturing a regexp literal.
+/// Node for capturing a regexp literal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpLiteral {
@@ -3233,7 +3389,7 @@ impl RegExpLiteral {
     }
 }
 
-// Base class for Array and Object literals
+/// Base class for Array and Object literals
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AggregateLiteral {
@@ -3251,8 +3407,8 @@ impl AggregateLiteral {
     pub unsafe fn new(pos: i32, type_: AstNode_NodeType) -> Self { Self { base: MaterializedLiteral::new(pos, type_) } }
 }
 
-// Base class for build literal boilerplate, providing common code for handling
-// nested subliterals.
+/// Base class for build literal boilerplate, providing common code for handling
+/// nested subliterals.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiteralBoilerplateBuilder {
@@ -3302,8 +3458,8 @@ impl LiteralBoilerplateBuilder {
         flags
     }
 
-    // An AggregateLiteral is simple if the values consist of only
-    // constants and simple object and array literals.
+    /// An AggregateLiteral is simple if the values consist of only
+    /// constants and simple object and array literals.
     #[inline]
     pub unsafe fn is_simple(self) -> bool {
         BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>(self.bit_field_)
@@ -3360,7 +3516,7 @@ impl LiteralBoilerplateBuilder {
     }
 }
 
-// Common supertype for ObjectLiteralProperty and ClassLiteralProperty
+/// Common supertype for ObjectLiteralProperty and ClassLiteralProperty
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiteralProperty {
@@ -3413,10 +3569,10 @@ impl ObjectLiteralProperty {
     #[inline]
     pub unsafe fn kind(this: *const Self) -> ObjectLiteralProperty_Kind { (*this).kind_ }
 
-    // For the first instance of a property name in an object literal (by
-    // insertion order), this is the index of the last instance. The last
-    // instance is the one that provides the value actually serialized into the
-    // boilerplate.
+    /// For the first instance of a property name in an object literal (by
+    /// insertion order), this is the index of the last instance. The last
+    /// instance is the one that provides the value actually serialized into the
+    /// boilerplate.
     #[inline]
     pub unsafe fn set_last_instance_index(this: *mut Self, index: i32) { (*this).value_index_ = index; }
 
@@ -3431,10 +3587,10 @@ impl ObjectLiteralProperty {
     #[inline]
     pub unsafe fn is_first_instance_of_key(this: *const Self) -> bool { (*this).is_first_instance_of_key_ }
 
-    // For an instance of a property name in an object literal, this indicates
-    // whether the last instance of this property name is an accessor that can
-    // still be paired with a complementary accessor earlier in the object
-    // literal.
+    /// For an instance of a property name in an object literal, this indicates
+    /// whether the last instance of this property name is an accessor that can
+    /// still be paired with a complementary accessor earlier in the object
+    /// literal.
     #[inline]
     pub unsafe fn set_is_complementary_accessor_candidate(this: *mut Self, is_candidate: bool) {
         (*this).is_complementary_accessor_candidate_ = is_candidate;
@@ -3454,7 +3610,7 @@ impl ObjectLiteralProperty {
     pub unsafe fn IsPrototype(this: *const Self) -> bool { Self::kind(this) == Self::PROTOTYPE }
 }
 
-// class for build object boilerplate
+/// class for build object boilerplate
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectLiteralBoilerplateBuilder {
@@ -3515,7 +3671,7 @@ impl ObjectLiteralBoilerplateBuilder {
         BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>((*this).base.bit_field_)
     }
 
-    // Get the boilerplate description, populating it if necessary.
+    /// Get the boilerplate description, populating it if necessary.
     #[inline]
     pub unsafe fn GetOrBuildBoilerplateDescription_Isolate(
         this: *mut Self,
@@ -3575,8 +3731,8 @@ impl ObjectLiteralBoilerplateBuilder {
     }
 }
 
-// An object literal has a boilerplate object that is used
-// for minimizing the work when constructing it at runtime.
+/// An object literal has a boilerplate object that is used
+/// for minimizing the work when constructing it at runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectLiteral {
@@ -3631,8 +3787,8 @@ impl ObjectLiteral {
     }
 }
 
-// class for build boilerplate for array literal, including
-// array_literal, spread call elements
+/// class for build boilerplate for array literal, including
+/// array_literal, spread call elements
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayLiteralBoilerplateBuilder {
@@ -3658,14 +3814,14 @@ impl ArrayLiteralBoilerplateBuilder {
         DirectHandle::<ArrayBoilerplateDescription>::internal_new_T_674_f08ef((*this).boilerplate_description_)
     }
 
-    // Assemble bitfield of flags for the CreateArrayLiteral helper.
+    /// Assemble bitfield of flags for the CreateArrayLiteral helper.
     #[inline]
     pub unsafe fn ComputeFlags(this: *const Self) -> i32 { (*this).base.ComputeFlags() }
 
     #[inline]
     pub unsafe fn first_spread_index(this: *const Self) -> i32 { (*this).first_spread_index_ }
 
-    // Get the boilerplate description, populating it if necessary.
+    /// Get the boilerplate description, populating it if necessary.
     #[inline]
     pub unsafe fn GetOrBuildBoilerplateDescription_Isolate(
         this: *mut Self,
@@ -3689,8 +3845,8 @@ impl ArrayLiteralBoilerplateBuilder {
     }
 }
 
-// An array literal has a literals object that is used
-// for minimizing the work when constructing it at runtime.
+/// An array literal has a literals object that is used
+/// for minimizing the work when constructing it at runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayLiteral {
@@ -3749,11 +3905,13 @@ impl ThisExpression {
 #[derive(Clone, Copy)]
 pub struct VariableProxy {
     pub base: Expression,
+    /// if !is_resolved_
     pub raw_name_: *const AstRawString,
     pub next_unresolved_: *mut VariableProxy,
 }
 
 impl VariableProxy {
+    /// if is_resolved_
     #[inline(always)]
     pub unsafe fn var_(&self) -> *mut *mut Variable { (&raw const *self as *mut u8).add(8) as *mut *mut Variable }
 }
@@ -3912,7 +4070,7 @@ impl VariableProxy {
     }
 }
 
-// Provides filtered access to the unresolved variable proxy threaded list.
+/// Provides filtered access to the unresolved variable proxy threaded list.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableProxy_UnresolvedNext {
@@ -3957,7 +4115,7 @@ impl VariableProxy {
     pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next_unresolved_ }
 }
 
-// Wraps an optional chain to provide a wrapper for jump labels.
+/// Wraps an optional chain to provide a wrapper for jump labels.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionalChain {
@@ -3975,19 +4133,30 @@ impl OptionalChain {
     }
 }
 
-// Assignments to a property will use one of several types of property access.
-// Otherwise, the assignment is to a non-property (a global, a local slot, a
-// parameter slot, or a destructuring pattern).
+/// Assignments to a property will use one of several types of property access.
+/// Otherwise, the assignment is to a non-property (a global, a local slot, a
+/// parameter slot, or a destructuring pattern).
 pub type AssignType = u32;
+/// destructuring
 pub const NON_PROPERTY: AssignType = 0;
+/// obj.key
 pub const NAMED_PROPERTY: AssignType = 1;
+/// obj[key] and obj.#key when #key is a private field
 pub const KEYED_PROPERTY: AssignType = 2;
+/// super.key
 pub const NAMED_SUPER_PROPERTY: AssignType = 3;
+/// super[key]
 pub const KEYED_SUPER_PROPERTY: AssignType = 4;
+/// obj.#key: #key is a private method
 pub const PRIVATE_METHOD: AssignType = 5;
+/// obj.#key: #key only has a getter defined
 pub const PRIVATE_GETTER_ONLY: AssignType = 6;
+/// obj.#key: #key only has a setter defined
 pub const PRIVATE_SETTER_ONLY: AssignType = 7;
+/// obj.#key: #key has both accessors defined
 pub const PRIVATE_GETTER_AND_SETTER: AssignType = 8;
+/// obj.#key: #key is private that requires dynamic
+/// lookup in debug-evaluate.
 pub const PRIVATE_DEBUG_DYNAMIC: AssignType = 9;
 
 #[repr(C)]
@@ -4018,7 +4187,7 @@ impl Property {
     #[inline]
     pub unsafe fn IsPrivateReference(this: *const Self) -> bool { Expression::IsPrivateName(Self::key(this)) }
 
-    // Returns the properties assign type.
+    /// Returns the properties assign type.
     #[inline]
     pub unsafe fn GetAssignType(property: *mut Self) -> AssignType {
         if property.is_null() {
@@ -4029,7 +4198,10 @@ impl Property {
             let var = VariableProxy::var(proxy);
             match Variable::mode(var) {
                 variable_mode::kPrivateMethod => return PRIVATE_METHOD,
-                variable_mode::kConst => return KEYED_PROPERTY,
+                variable_mode::kConst => {
+                    // Use KEYED_PROPERTY for private fields.
+                    return KEYED_PROPERTY;
+                }
                 variable_mode::kPrivateGetterOnly => return PRIVATE_GETTER_ONLY,
                 variable_mode::kPrivateSetterOnly => return PRIVATE_SETTER_ONLY,
                 variable_mode::kPrivateGetterAndSetter => return PRIVATE_GETTER_AND_SETTER,
@@ -4242,10 +4414,10 @@ impl CallNew {
     }
 }
 
-// SuperCallForwardArgs is not utterable in JavaScript. It is used to
-// implement the default derived constructor, which forwards all arguments to
-// the super constructor without going through the user-visible spread
-// machinery.
+/// SuperCallForwardArgs is not utterable in JavaScript. It is used to
+/// implement the default derived constructor, which forwards all arguments to
+/// the super constructor without going through the user-visible spread
+/// machinery.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SuperCallForwardArgs {
@@ -4263,9 +4435,9 @@ impl SuperCallForwardArgs {
     }
 }
 
-// The CallRuntime class does not represent any official JavaScript
-// language construct. Instead it is used to call a runtime function
-// with a set of arguments.
+/// The CallRuntime class does not represent any official JavaScript
+/// language construct. Instead it is used to call a runtime function
+/// with a set of arguments.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallRuntime {
@@ -4359,6 +4531,20 @@ impl BinaryOperation {
 #[derive(Clone, Copy)]
 pub struct NaryOperation {
     pub base: Expression,
+    // Nary operations store the first (lhs) child expression inline, and the
+    // child expressions (rhs of each op) are stored out-of-line, along with
+    // their operation's position. Note that the Nary operation expression's
+    // position has no meaning.
+    //
+    // So an nary add:
+    //
+    //    expr + expr + expr + ...
+    //
+    // is stored as:
+    //
+    //    (expr) [(+ expr), (+ expr), ...]
+    //    '-.--' '-----------.-----------'
+    //    first    subsequent entry list
     pub first_: *mut Expression,
     pub subsequent_: ZoneVector<NaryOperation_NaryOperationEntry>,
 }
@@ -4597,6 +4783,34 @@ impl ConditionalChain {
     }
 }
 
+// Conditional Chain Expression stores the conditional chain entries out of
+// line, along with their operation's position. The else expression is stored
+// inline. This Expression is reserved for ternary operations that have more
+// than one conditional chain entry. For ternary operations with only one
+// conditional chain entry, the Conditional Expression is used instead.
+//
+// So an conditional chain:
+//
+//    cond ? then : cond ? then : cond ? then : else
+//
+// is stored as:
+//
+//    [(cond, then), (cond, then),...] else
+//    '-----------------------------' '----'
+//    conditional chain entries       else
+//
+// Example:
+//
+//    Expression: v1 == 1 ? "a" : v2 == 2 ? "b" : "c"
+//
+// conditionat_chain_entries_: [(v1 == 1, "a", 0), (v2 == 2, "b", 14)]
+// else_expression_: "c"
+//
+// Example of a _not_ expected expression (only one chain entry):
+//
+//    Expression: v1 == 1 ? "a" : "b"
+//
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConditionalChain_ConditionalChainEntry {
@@ -4669,9 +4883,9 @@ impl Assignment {
     #[inline]
     pub unsafe fn value(this: *const Self) -> *mut Expression { (*this).value_ }
 
-    // The assignment was generated as part of block-scoped sloppy-mode
-    // function hoisting, see
-    // https://tc39.es/ecma262/#sec-block-level-function-declarations-web-legacy-compatibility-semantics
+    /// The assignment was generated as part of block-scoped sloppy-mode
+    /// function hoisting, see
+    /// https://tc39.es/ecma262/#sec-block-level-function-declarations-web-legacy-compatibility-semantics
     #[inline]
     pub unsafe fn lookup_hoisting_mode(this: *const Self) -> LookupHoistingMode {
         BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>(
@@ -4713,15 +4927,15 @@ impl CompoundAssignment {
     }
 }
 
-// There are several types of Suspend node:
-//
-// Yield
-// YieldStar
-// Await
-//
-// Our Yield is different from the JS yield in that it "returns" its argument as
-// is, without wrapping it in an iterator result object.  Such wrapping, if
-// desired, must be done beforehand (see the parser).
+/// There are several types of Suspend node:
+///
+/// Yield
+/// YieldStar
+/// Await
+///
+/// Our Yield is different from the JS yield in that it "returns" its argument as
+/// is, without wrapping it in an iterator result object.  Such wrapping, if
+/// desired, must be done beforehand (see the parser).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Suspend {
@@ -4729,11 +4943,11 @@ pub struct Suspend {
     pub expression_: *mut Expression,
 }
 
-// With {kNoControl}, the {Suspend} behaves like yield, except that it never
-// throws and never causes the current generator to return. This is used to
-// desugar yield*.
-// TODO(caitp): remove once yield* desugaring for async generators is handled
-// in BytecodeGenerator.
+/// With {kNoControl}, the {Suspend} behaves like yield, except that it never
+/// throws and never causes the current generator to return. This is used to
+/// desugar yield*.
+/// TODO(caitp): remove once yield* desugaring for async generators is handled
+/// in BytecodeGenerator.
 pub type Suspend_OnAbruptResume = u32;
 impl Suspend {
     pub const kOnExceptionThrow: Suspend_OnAbruptResume = 0;
@@ -4822,8 +5036,8 @@ impl Throw {
 #[derive(Clone, Copy)]
 pub struct FunctionLiteral {
     pub base: Expression,
-    // expected_property_count_ is the sum of instance fields and properties.
-    // It can vary depending on whether a function is lazily or eagerly parsed.
+    /// expected_property_count_ is the sum of instance fields and properties.
+    /// It can vary depending on whether a function is lazily or eagerly parsed.
     pub expected_property_count_: i32,
     pub parameter_count_: i32,
     pub function_length_: i32,
@@ -4849,8 +5063,8 @@ impl FunctionLiteral {
     pub const kShouldEagerCompile: FunctionLiteral_EagerCompileHint = 0;
     pub const kShouldLazyCompile: FunctionLiteral_EagerCompileHint = 1;
 
-    // Empty handle means that the function does not have a shared name (i.e.
-    // the name will be set dynamically after creation of the function closure).
+    /// Empty handle means that the function does not have a shared name (i.e.
+    /// the name will be set dynamically after creation of the function closure).
     #[inline]
     pub unsafe fn GetName_Isolate(this: *const Self, isolate: *mut Isolate) -> MaybeHandle<String_> {
         if !(*this).raw_name_.is_null() {
@@ -4931,6 +5145,7 @@ impl FunctionLiteral {
 
     #[inline]
     pub unsafe fn has_duplicate_parameters(this: *const Self) -> bool {
+        // Not valid for lazy functions.
         BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>(
             (*this).base.base.bit_field_,
         )
@@ -5076,11 +5291,11 @@ impl FunctionLiteral {
 pub struct AutoAccessorInfo {
     pub generated_getter_: *mut FunctionLiteral,
     pub generated_setter_: *mut FunctionLiteral,
-    // `accessor_storage_name_proxy_` is used to store the internal name of the
-    // backing storage property associated with the generated getter/setters.
+    /// `accessor_storage_name_proxy_` is used to store the internal name of the
+    /// backing storage property associated with the generated getter/setters.
     pub accessor_storage_name_proxy_: *mut VariableProxy,
-    // `property_private_name_proxy_` only has a value if the accessor keyword
-    // was applied to a private field.
+    /// `property_private_name_proxy_` only has a value if the accessor keyword
+    /// was applied to a private field.
     pub property_private_name_proxy_: *mut VariableProxy,
 }
 
@@ -5121,8 +5336,8 @@ impl AutoAccessorInfo {
     }
 }
 
-// Property is used for passing information
-// about a class literal's properties from the parser to the code generator.
+/// Property is used for passing information
+/// about a class literal's properties from the parser to the code generator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassLiteralProperty {
@@ -5450,7 +5665,7 @@ impl SuperCallReference {
     #[inline]
     pub unsafe fn this_function_var(this: *const Self) -> *mut VariableProxy { (*this).this_function_var_ }
 
-    // We take in ThisExpression* only as a proof that it was accessed.
+    /// We take in ThisExpression* only as a proof that it was accessed.
     #[inline]
     pub unsafe fn new(new_target_var: *mut VariableProxy, this_function_var: *mut VariableProxy, pos: i32) -> Self {
         Self {
@@ -5461,8 +5676,8 @@ impl SuperCallReference {
     }
 }
 
-// This AST Node is used to represent a dynamic import call --
-// import(argument).
+/// This AST Node is used to represent a dynamic import call --
+/// import(argument).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImportCallExpression {
@@ -5508,8 +5723,8 @@ impl ImportCallExpression {
     }
 }
 
-// This class is produced when parsing the () in arrow functions without any
-// arguments and is not actually a valid expression.
+/// This class is produced when parsing the () in arrow functions without any
+/// arguments and is not actually a valid expression.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmptyParentheses {
@@ -5525,8 +5740,8 @@ impl EmptyParentheses {
     }
 }
 
-// Represents the spec operation `GetTemplateObject(templateLiteral)`
-// (defined at https://tc39.es/ecma262/#sec-gettemplateobject).
+/// Represents the spec operation `GetTemplateObject(templateLiteral)`
+/// (defined at https://tc39.es/ecma262/#sec-gettemplateobject).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetTemplateObject {
@@ -5585,6 +5800,11 @@ impl TemplateLiteral {
     }
 }
 
+// ----------------------------------------------------------------------------
+// Basic visitor
+// Sub-class should parametrize AstVisitor with itself, e.g.:
+//   class SpecificVisitor : public AstVisitor<SpecificVisitor> { ... }
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstVisitor<Subclass> {
@@ -5597,13 +5817,16 @@ impl<Subclass: Copy> AstVisitor<Subclass> {
     pub unsafe fn impl_(this: *mut Self) -> *mut Subclass { this as *mut Subclass }
 }
 
+// ----------------------------------------------------------------------------
+// AstNode factory
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AstNodeFactory {
-    // This zone may be deallocated upon returning from parsing a function body
-    // which we can guarantee is not going to be compiled or have its AST
-    // inspected.
-    // See ParseFunctionLiteral in parser.cc for preconditions.
+    /// This zone may be deallocated upon returning from parsing a function body
+    /// which we can guarantee is not going to be compiled or have its AST
+    /// inspected.
+    /// See ParseFunctionLiteral in parser.cc for preconditions.
     pub zone_: *mut Zone,
     pub ast_value_factory_: *mut AstValueFactory,
     pub empty_statement_: *mut EmptyStatement,
@@ -5687,7 +5910,13 @@ impl AstNodeFactory {
         this: *mut Self,
         statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
     ) -> *mut Block {
-        let result = Zone::internal_New_T_102_41a51::<Block>((*this).zone_, Block::new(true, false, true));
+        let result = Zone::internal_New_T_102_41a51::<Block>(
+            (*this).zone_,
+            Block::new(
+                /* ignore_completion_value */ true, /* is_breakable */ false,
+                /* is_initialization_block_for_parameters */ true,
+            ),
+        );
         Block::InitializeStatements(result, statements, (*this).zone_);
         result
     }
@@ -6021,7 +6250,7 @@ impl AstNodeFactory {
         )
     }
 
-    // Recreates the VariableProxy in this Zone.
+    /// Recreates the VariableProxy in this Zone.
     #[inline]
     pub unsafe fn CopyVariableProxy(this: *mut Self, proxy: *mut VariableProxy) -> *mut VariableProxy {
         Zone::New_VariableProxy((*this).zone_, proxy)
@@ -6224,9 +6453,14 @@ impl AstNodeFactory {
         if op == Token::kAssign || op == Token::kInit {
             Zone::New_Assignment((*this).zone_, AstNode::kAssignment, op, target, value, pos)
         } else {
-            let a_1 =
-                Self::NewBinaryOperation(this, Token::BinaryOpForAssignment(op), target, value, pos.wrapping_add(1));
-            Zone::New_CompoundAssignment((*this).zone_, op, target, value, pos, a_1) as *mut Assignment
+            Zone::New_CompoundAssignment(
+                (*this).zone_,
+                op,
+                target,
+                value,
+                pos,
+                Self::NewBinaryOperation(this, Token::BinaryOpForAssignment(op), target, value, pos.wrapping_add(1)),
+            ) as *mut Assignment
         }
     }
 
@@ -6304,9 +6538,9 @@ impl AstNodeFactory {
         )
     }
 
-    // Creates a FunctionLiteral representing a top-level script, the
-    // result of an eval (top-level or otherwise), or the result of calling
-    // the Function constructor.
+    /// Creates a FunctionLiteral representing a top-level script, the
+    /// result of an eval (top-level or otherwise), or the result of calling
+    /// the Function constructor.
     #[inline]
     pub unsafe fn NewScriptOrEvalFunctionLiteral(
         this: *mut Self,
@@ -6315,6 +6549,7 @@ impl AstNodeFactory {
         expected_property_count: i32,
         parameter_count: i32,
     ) -> *mut FunctionLiteral {
+        // has_braces
         Zone::New_FunctionLiteral(
             (*this).zone_,
             (*this).zone_,

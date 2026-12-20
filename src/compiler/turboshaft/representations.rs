@@ -58,7 +58,7 @@ pub unsafe fn op_shl(os: *mut ostream, rep: MemoryRepresentation) -> *mut ostrea
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// Optional register representation.
+/// Optional register representation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaybeRegisterRepresentation {
@@ -75,6 +75,7 @@ pub mod maybe_register_representation_enum {
     pub const kCompressed: u8 = 5;
     pub const kSimd128: u8 = 6;
     pub const kSimd256: u8 = 7;
+    /// No register representation.
     pub const kNone: u8 = 8;
 }
 
@@ -248,8 +249,8 @@ impl RegisterRepresentation {
     #[inline]
     pub unsafe fn Word64() -> Self { Self::new_Enum(register_representation_enum::kWord64) }
 
-    // The equivalent of intptr_t/uintptr_t: An integral type with the same size
-    // as machine pointers.
+    /// The equivalent of intptr_t/uintptr_t: An integral type with the same size
+    /// as machine pointers.
     #[inline]
     pub unsafe fn WordPtr() -> Self { Self::new_MaybeRegisterRepresentation(MaybeRegisterRepresentation::WordPtr()) }
 
@@ -259,13 +260,13 @@ impl RegisterRepresentation {
     #[inline]
     pub unsafe fn Float64() -> Self { Self::new_Enum(register_representation_enum::kFloat64) }
 
-    // A tagged pointer stored in a register, in the case of pointer compression
-    // it is an uncompressed pointer or a Smi.
+    /// A tagged pointer stored in a register, in the case of pointer compression
+    /// it is an uncompressed pointer or a Smi.
     #[inline]
     pub unsafe fn Tagged() -> Self { Self::new_Enum(register_representation_enum::kTagged) }
 
-    // A compressed tagged pointer stored in a register, the upper 32bit are
-    // unspecified.
+    /// A compressed tagged pointer stored in a register, the upper 32bit are
+    /// unspecified.
     #[inline]
     pub unsafe fn Compressed() -> Self { Self::new_Enum(register_representation_enum::kCompressed) }
 
@@ -294,7 +295,10 @@ impl RegisterRepresentation {
             machine_representation::kFloat64 => return Self::Float64(),
             machine_representation::kSimd128 => return Self::Simd128(),
             machine_representation::kSimd256 => return Self::Simd256(),
-            machine_representation::kMapWord => return Self::Tagged(),
+            machine_representation::kMapWord => {
+                // Turboshaft does not support map packing.
+                return Self::Tagged();
+            }
             machine_representation::kTrustedPointer | machine_representation::kSandboxedPointer => {
                 // TODO(saelo/jkummerow): This is suspicious: after resolving the
                 // indirection, we have a Tagged pointer.
@@ -612,10 +616,10 @@ impl MemoryRepresentation {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // This predicate is used in particular to decide which load/store ops
-    // have to deal with pointer compression. Sandbox/trusted pointers,
-    // while they resolve to tagged pointers, return {false} because they
-    // use incompatible compression schemes.
+    /// This predicate is used in particular to decide which load/store ops
+    /// have to deal with pointer compression. Sandbox/trusted pointers,
+    /// while they resolve to tagged pointers, return {false} because they
+    /// use incompatible compression schemes.
     #[inline]
     pub unsafe fn IsCompressibleTagged(self) -> bool {
         match self.to_Enum() {
@@ -660,9 +664,9 @@ impl MemoryRepresentation {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // The required register representation for storing a value. When pointer
-    // compression is enabled, we only store the lower 32bit of a tagged value,
-    // which we indicate as `RegisterRepresentation::Compressed()` here.
+    /// The required register representation for storing a value. When pointer
+    /// compression is enabled, we only store the lower 32bit of a tagged value,
+    /// which we indicate as `RegisterRepresentation::Compressed()` here.
     #[inline]
     pub unsafe fn ToRegisterRepresentationForStore(self) -> RegisterRepresentation {
         let mut result = self.ToRegisterRepresentation();
@@ -711,7 +715,10 @@ impl MemoryRepresentation {
             machine_representation::kWord64 => return if type_.IsSigned() { Self::Int64() } else { Self::Uint64() },
             machine_representation::kTaggedSigned => return Self::TaggedSigned(),
             machine_representation::kTaggedPointer => return Self::TaggedPointer(),
-            machine_representation::kMapWord => return Self::TaggedPointer(),
+            machine_representation::kMapWord => {
+                // Turboshaft does not support map packing.
+                return Self::TaggedPointer();
+            }
             machine_representation::kProtectedPointer => return Self::ProtectedPointer(),
             machine_representation::kTrustedPointer => return Self::TrustedPointer(),
             machine_representation::kTagged => return Self::AnyTagged(),

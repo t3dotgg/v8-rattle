@@ -50,12 +50,12 @@ impl IncumbentTestExpectations {
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kIncumbentTestExpectationsTag: u16 = 13;
 
-// This callback checks that the incumbent context equals to the expected one
-// and returns the function's context ID (i.e. "globalThis.id").
+/// This callback checks that the incumbent context equals to the expected one
+/// and returns the function's context ID (i.e. "globalThis.id").
 pub unsafe fn FunctionWithIncumbentCheck(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
     ApiTestFuzzer::Fuzz();
@@ -117,26 +117,26 @@ pub unsafe fn FunctionWithIncumbentCheck(info: *const FunctionCallbackInfo<Value
     }
 }
 
-// Creates test contexts in the folloing way:
-// 1) Each context can access other contexts,
-// 2) Each context is equipped with various user-level function that call
-//    other functions provided as an argument,
-// 3) The helper functions in i-th context are optimized to i-th level:
-//    Ignition, Sparkplug, Maglev, TurboFan.
-// 4) Each callee function is supposed to be monomorphic in each testing
-//    scenario so that the optimizing compiler could inling the callee.
-// 5) Each context gets an Api function "f" which checks current context
-//    and incumbent context against expected ones. The function can be called
-//    as a constructor.
-// 6) The tests should setup a call chain in such a way that function "f" is
-//    called from each context, thus we can test that GetIncumbentContext
-//    works correctly for each compiler.
+/// Creates test contexts in the folloing way:
+/// 1) Each context can access other contexts,
+/// 2) Each context is equipped with various user-level function that call
+///    other functions provided as an argument,
+/// 3) The helper functions in i-th context are optimized to i-th level:
+///    Ignition, Sparkplug, Maglev, TurboFan.
+/// 4) Each callee function is supposed to be monomorphic in each testing
+///    scenario so that the optimizing compiler could inling the callee.
+/// 5) Each context gets an Api function "f" which checks current context
+///    and incumbent context against expected ones. The function can be called
+///    as a constructor.
+/// 6) The tests should setup a call chain in such a way that function "f" is
+///    called from each context, thus we can test that GetIncumbentContext
+///    works correctly for each compiler.
 pub unsafe fn SetupCrossContextTest(
     ret: *mut LocalVector<Context>,
     isolate: *mut Isolate,
     expected: *mut IncumbentTestExpectations,
 ) {
-    let n: i32 = 4;
+    let n: i32 = 4; // Ignition, Sparkplug, Maglev, TurboFan.
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).baseline_batch_compilation, false);
     *ret = LocalVector::<Context>::new(isolate);

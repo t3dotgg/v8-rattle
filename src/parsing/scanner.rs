@@ -51,7 +51,7 @@ pub unsafe fn KeywordOrIdentifierToken(input: *const u8, input_length: i32) -> T
     PerfectKeywordHash::GetToken(input as *const i8, input_length)
 }
 
-// Table of one-character tokens, by character (0x00..0x7F only).
+/// Table of one-character tokens, by character (0x00..0x7F only).
 pub static one_char_tokens: rt::Const<[Token_Value; 128]> = rt::Const::new([
     Token::kIllegal,
     Token::kIllegal,
@@ -191,10 +191,12 @@ impl Scanner {
     }
 }
 
-// Character flags for the fast path of scanning a keyword or identifier token.
+/// Character flags for the fast path of scanning a keyword or identifier token.
 pub type ScanFlags = u8;
 pub mod scan_flags {
     pub const kTerminatesLiteral: u8 = 1 << 0;
+    /// "Cannot" rather than "can" so that this flag can be ORed together across
+    /// multiple characters.
     pub const kCannotBeKeyword: u8 = 1 << 1;
     pub const kCannotBeKeywordStart: u8 = 1 << 2;
     pub const kStringTerminator: u8 = 1 << 3;
@@ -221,8 +223,8 @@ pub unsafe fn MultilineCommentCharacterNeedsSlowPath(scan_flags: u8) -> bool {
 #[inline]
 pub unsafe fn MayTerminateString(scan_flags: u8) -> bool { (scan_flags & scan_flags::kStringTerminator) != 0 }
 
-// Table of precomputed scan flags for the 128 ASCII characters, for branchless
-// flag calculation during the scan.
+/// Table of precomputed scan flags for the 128 ASCII characters, for branchless
+/// flag calculation during the scan.
 pub static character_scan_flags: rt::Const<[u8; 128]> = rt::Const::new([
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 45, 5, 5, 45, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 13, 5, 6,
     5, 5, 13, 5, 5, 37, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
@@ -232,7 +234,8 @@ pub static character_scan_flags: rt::Const<[u8; 128]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn CharCanBeKeyword(c: u32) -> bool {
-    (c as usize) < size_of::<[i8; 128]>() && CanBeKeyword(*(character_scan_flags.p() as *const u8).offset(c as isize))
+    (c as usize) < rt::len(character_scan_flags.p())
+        && CanBeKeyword(*(character_scan_flags.p() as *const u8).offset(c as isize))
 }
 
 impl Scanner {
@@ -244,6 +247,8 @@ impl Scanner {
             if (*this).c0_ != 92 {
                 let mut scan_flags = *(character_scan_flags.p() as *const u8).offset((*this).c0_ as isize);
                 scan_flags >>= 1;
+                // Make sure the shifting above doesn't set IdentifierNeedsSlowPath.
+                // Otherwise we'll fall into the slow path after scanning the identifier.
                 Self::AddLiteralChar(this, (*this).c0_ as i8);
                 // Characters consumed by the scan are bulk-appended to the literal
                 // buffer via the range callback, which is considerably faster than
@@ -357,6 +362,7 @@ impl Scanner_SkipWhiteSpace_Lambda {
 }
 
 impl Scanner {
+    /// Scans a single JavaScript token.
     #[inline(always)]
     pub unsafe fn ScanSingleToken(this: *mut Self) -> Token_Value {
         let old_saw_non_comment = (*this).saw_non_comment_;
@@ -597,6 +603,7 @@ impl Scanner {
                     };
                 }
                 token = Self::SkipWhiteSpace(this);
+                // Continue scanning for tokens as long as we're just skipping whitespace.
             }
             if token != Token::kWhitespace {
                 break;
@@ -605,6 +612,10 @@ impl Scanner {
         token
     }
 
+    /// Performance hack: pass through a pre-calculated "next()" value to avoid
+    /// having to re-calculate it in Scan. You'd think the compiler would be able
+    /// to hoist the next() calculation out of the inlined Scan method, but seems
+    /// that pointer aliasing analysis fails show that this is safe.
     #[inline(always)]
     pub unsafe fn Scan_TokenDesc_ptr(this: *mut Self, next_desc: *mut Scanner_TokenDesc) {
         (*next_desc).token = Self::ScanSingleToken(this);
@@ -614,6 +625,8 @@ impl Scanner {
     #[inline(always)]
     pub unsafe fn Scan(this: *mut Self) { Self::Scan_TokenDesc_ptr(this, (*this).next_); }
 }
+
+// Features shared by parsing and pre-parsing scanners.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -663,6 +676,9 @@ impl Scanner_ErrorState {
     }
 }
 
+// ----------------------------------------------------------------------------
+// Scanner::BookmarkScope
+
 pub static Scanner_BookmarkScope_kNoBookmark: rt::Const<usize> = rt::Const::new(usize::MAX - 1);
 
 pub static Scanner_BookmarkScope_kBookmarkWasApplied: rt::Const<usize> = rt::Const::new(usize::MAX);
@@ -691,12 +707,17 @@ impl Scanner_BookmarkScope {
 }
 
 impl Scanner {
+    // ----------------------------------------------------------------------------
+    // Scanner
+
     pub unsafe fn ctor(this: *mut Self, source: *mut Utf16CharacterStream, flags: UnoptimizedCompileFlags) {
         (*this).flags_ = flags;
         (*this).source_ = source;
-        rt::construct_array(&raw mut (*this).token_storage_ as *mut Scanner_TokenDesc, 4usize, |e_1| {
-            *e_1 = Scanner_TokenDesc::new()
-        });
+        rt::construct_array(
+            &raw mut (*this).token_storage_ as *mut Scanner_TokenDesc,
+            rt::len(&raw const (*this).token_storage_),
+            |e_1| *e_1 = Scanner_TokenDesc::new(),
+        );
         (*this).found_html_comment_ = false;
         (*this).debug_magic_comment_locations_ = Scanner_DebugMagicCommentLocations::new();
         (*this).saw_source_mapping_url_magic_comment_at_sign_ = false;
@@ -717,7 +738,6 @@ impl Scanner {
         Self::Scan(this);
     }
 
-    // static
     pub unsafe fn IsInvalid(c: u32) -> bool { c == Self::Invalid() }
 
     pub unsafe fn internal_ScanHexNumber_i32_121_f58a5<const N: i32>(this: *mut Self, expected_length: i32) -> u32 {
@@ -758,6 +778,9 @@ impl Scanner {
         x
     }
 
+    /// Scan a number of any length but not bigger than max_value. For example, the
+    /// number can be 000000001, so it's very long in characters but its value is
+    /// small.
     pub unsafe fn ScanUnlimitedLengthHexNumber_0(this: *mut Self, max_value: u32, beg_pos: i32) -> u32 {
         let mut x: u32 = 0;
         let mut d = HexValue((*this).c0_);
@@ -802,6 +825,7 @@ impl Scanner {
         x
     }
 
+    /// Returns the next token and advances input.
     #[inline(never)]
     pub unsafe fn Next(this: *mut Self) -> Token_Value {
         // Rotate through tokens.
@@ -830,6 +854,7 @@ impl Scanner {
         (*Self::current(this)).token
     }
 
+    /// Returns the token following peek()
     pub unsafe fn PeekAhead(this: *mut Self) -> Token_Value {
         if (*Self::next_next(this)).token != Token::kUninitialized {
             return (*Self::next_next(this)).token;
@@ -843,10 +868,12 @@ impl Scanner {
         (*Self::next_next(this)).token
     }
 
+    /// Returns the token following PeekAhead()
     pub unsafe fn PeekAheadAhead(this: *mut Self) -> Token_Value {
         if (*Self::next_next_next(this)).token != Token::kUninitialized {
             return (*Self::next_next_next(this)).token;
         }
+        // PeekAhead() must be called first in order to call PeekAheadAhead().
         let temp = (*this).next_;
         let temp_next = (*this).next_next_;
         (*this).next_ = (*this).next_next_next_;
@@ -923,6 +950,10 @@ pub unsafe fn ProcessPerFunctionCompileHints(
 }
 
 impl Scanner {
+    /// Scans the value of a magic comment, starting at the '=', calling on_char
+    /// for each value character. Returns the value's location, or
+    /// Location::invalid() if anything but whitespace follows the value on the
+    /// line.
     pub unsafe fn internal_ScanMagicCommentValue_Lambda_Lambda_281_39609(
         this: *mut Self,
         on_char: Scanner_TryToParseMagicComment_Lambda_347,
@@ -971,6 +1002,8 @@ impl Scanner {
     }
 
     pub unsafe fn TryToParseMagicComment(this: *mut Self, hash_or_at_sign: u32) {
+        // Magic comments are of the form: //[#@]\s<name>=\s*<value>\s*.* and this
+        // function will just return if it cannot parse a magic comment.
         if !IsWhiteSpace((*this).c0_) {
             return;
         }
@@ -1166,10 +1199,12 @@ impl Scanner_SkipMultiLineComment_Lambda_417 {
 }
 
 impl Scanner {
+    /// Scans a possible HTML comment -- begins with '<!'.
     pub unsafe fn ScanHtmlComment(this: *mut Self) -> Token_Value {
+        // Check for <!-- comments.
         Self::Advance_0(this);
         if (*this).c0_ != b'-' as u32 || Self::Peek(this) != b'-' as u32 {
-            Self::PushBack(this, b'!' as u32);
+            Self::PushBack(this, b'!' as u32); // undo Advance()
             return Token::kLessThan;
         }
         Self::Advance_0(this);
@@ -1177,6 +1212,10 @@ impl Scanner {
         Self::SkipSingleHTMLComment(this)
     }
 
+    /// Seek forward to the given position.  This operation does not
+    /// work in general, for instance when there are pushed back
+    /// characters, but works for seeking forward until simple delimiter
+    /// tokens, which is what it is used for.
     pub unsafe fn SeekForward(this: *mut Self, pos: i32) {
         // After this call, we will have the token at the given position as
         // the "next" token. The "current" token will be invalid.
@@ -1184,6 +1223,7 @@ impl Scanner {
             return;
         }
         let current_pos = Self::source_pos(this);
+        // Positions inside the lookahead token aren't supported.
         let _cmp = CmpGEImpl_i32_i32(pos, current_pos);
         rt::check!(_cmp, V8_Fatal, c"pos >= current_pos");
         if pos != current_pos {
@@ -1197,9 +1237,13 @@ impl Scanner {
         Self::Scan(this);
     }
 
+    /// Scans an escape-sequence which is part of a string and adds the
+    /// decoded character to the current literal. Returns true if a pattern
+    /// is scanned.
     pub unsafe fn ScanEscape_0(this: *mut Self) -> bool {
         let mut c = (*this).c0_;
         Self::Advance_0(this);
+        // Skip escaped newlines.
         if IsLineTerminator(c) {
             // Allow escaped CR+LF newlines in multiline string literals.
             if IsCarriageReturn(c) && IsLineFeed((*this).c0_) {
@@ -1257,6 +1301,7 @@ impl Scanner {
     pub unsafe fn ScanEscape_1(this: *mut Self) -> bool {
         let mut c = (*this).c0_;
         Self::Advance_1(this);
+        // Skip escaped newlines.
         match c {
             98 /* 'b' */ => {
                 c = 8;
@@ -1304,6 +1349,7 @@ impl Scanner {
         true
     }
 
+    /// Scans octal escape sequence. Also accepts "\0" decimal escape sequence.
     pub unsafe fn ScanOctalEscape_0(this: *mut Self, c: u32, length: i32) -> u32 {
         let mut x = c.wrapping_sub(b'0' as u32);
         let mut i: i32 = 0;
@@ -1442,6 +1488,19 @@ impl Scanner {
     }
 
     pub unsafe fn ScanTemplateSpan(this: *mut Self) -> Token_Value {
+        // When scanning a TemplateSpan, we are looking for the following construct:
+        // kTemplateSpan ::
+        //     ` LiteralChars* ${
+        //   | } LiteralChars* ${
+        //
+        // kTemplateTail ::
+        //     ` LiteralChars* `
+        //   | } LiteralChar* `
+        //
+        // A kTemplateSpan should always be followed by an Expression, while a
+        // kTemplateTail terminates a TemplateLiteral and does not need to be
+        // followed by an Expression.
+
         // These scoped helpers save and restore the original error state, so that we
         // can specially treat invalid escape sequences in templates (which are
         // handled by the parser).
@@ -1458,15 +1517,15 @@ impl Scanner {
         loop {
             let mut c = (*this).c0_;
             if c == b'`' as u32 {
-                Self::Advance_0(this);
+                Self::Advance_0(this); // Consume '`'
                 result = Token::kTemplateTail;
                 break;
             } else if c == b'$' as u32 && Self::Peek(this) == b'{' as u32 {
-                Self::Advance_0(this);
-                Self::Advance_0(this);
+                Self::Advance_0(this); // Consume '$'
+                Self::Advance_0(this); // Consume '{'
                 break;
             } else if c == 92 {
-                Self::Advance_0(this);
+                Self::Advance_0(this); // Consume '\\'
                 if capture_raw {
                     Self::AddRawLiteralChar(this, 92);
                 }
@@ -1496,13 +1555,13 @@ impl Scanner {
                 // Unterminated template literal
                 break;
             } else {
-                Self::Advance_0(this);
+                Self::Advance_0(this); // Consume c.
                 // The TRV of LineTerminatorSequence :: <CR> is the CV 0x000A.
                 // The TRV of LineTerminatorSequence :: <CR><LF> is the sequence
                 // consisting of the CV 0x000A.
                 if c == 13 {
                     if (*this).c0_ == b'\n' as u32 {
-                        Self::Advance_0(this);
+                        Self::Advance_0(this); // Consume '\n'
                     }
                     c = b'\n' as u32;
                 }
@@ -1606,6 +1665,7 @@ impl Scanner {
         true
     }
 
+    /// Optimized function to scan decimal number as Smi.
     pub unsafe fn ScanDecimalAsSmi(this: *mut Self, value: *mut usize, allow_numeric_separator: bool) -> bool {
         if allow_numeric_separator {
             return Self::ScanDecimalAsSmiWithNumericSeparators(this, value);
@@ -1663,7 +1723,7 @@ impl Scanner {
         let mut kind = Self::DECIMAL;
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
         let mut at_start = !seen_period;
-        let start_pos = Self::source_pos(this);
+        let start_pos = Self::source_pos(this); // For reporting octal positions.
         if seen_period {
             // we have already seen a decimal point of the float
             Self::AddLiteralChar(this, b'.' as i8);
@@ -1773,6 +1833,7 @@ impl Scanner {
             is_bigint = true;
             Self::Advance_0(this);
         } else if AsciiAlphaToLower((*this).c0_) == b'e' as i32 {
+            // scan exponent, if any
             if !Self::IsDecimalNumberKind(this, kind) {
                 return Token::kIllegal;
             }
@@ -1798,12 +1859,14 @@ impl Scanner {
     }
 }
 
-// Check that the literal is within our limits for BigInt length.
-// For simplicity, use 4 bits per character to calculate the maximum
-// allowed literal length.
+/// Check that the literal is within our limits for BigInt length.
+/// For simplicity, use 4 bits per character to calculate the maximum
+/// allowed literal length.
 pub const Scanner_ScanNumber_kMaxBigIntCharacters: i32 = (BigIntBase::kMaxBits / 4) as i32;
 
 impl Scanner {
+    /// Decodes a Unicode escape-sequence which is part of an identifier.
+    /// If the escape sequence cannot be decoded the result is kBadChar.
     pub unsafe fn ScanIdentifierUnicodeEscape(this: *mut Self) -> u32 {
         Self::Advance_0(this);
         if (*this).c0_ != b'u' as u32 {
@@ -1813,6 +1876,7 @@ impl Scanner {
         Self::ScanUnicodeEscape_0(this)
     }
 
+    /// Helper for the above functions.
     pub unsafe fn ScanUnicodeEscape_0(this: *mut Self) -> u32 {
         // Accept both \uxxxx and \u{xxxxxx}. In the latter case, the number of
         // hex digits between { } is arbitrary. \ and u have already been read.
@@ -1856,6 +1920,9 @@ impl Scanner {
             if (*this).c0_ == 92 {
                 escaped = true;
                 let c = Self::ScanIdentifierUnicodeEscape(this);
+                // Only allow legal identifier part characters.
+                // TODO(verwaest): Make this true.
+                // DCHECK(!IsIdentifierPart('\'));
                 if c == 92 || !IsIdentifierPart(c) {
                     return Token::kIllegal;
                 }
@@ -1890,6 +1957,8 @@ impl Scanner {
         Token::kIdentifier
     }
 
+    /// Scans the input as a regular expression pattern, next token must be /(=).
+    /// Returns true if a pattern is scanned.
     pub unsafe fn ScanRegExpPattern(this: *mut Self) -> bool {
         // Scan: ('/' | '/=') RegularExpressionBody '/' RegularExpressionFlags
         let mut in_character_class = false;
@@ -1905,12 +1974,21 @@ impl Scanner {
                 return false;
             }
             if (*this).c0_ == 92 {
+                // Escape sequence.
                 Self::AddLiteralCharAdvance(this);
                 if (*this).c0_ == Self::kEndOfInput || IsLineTerminator((*this).c0_) {
                     return false;
                 }
                 Self::AddLiteralCharAdvance(this);
+                // If the escape allows more characters, i.e., \x??, \u????, or \c?,
+                // only "safe" characters are allowed (letters, digits, underscore),
+                // otherwise the escape isn't valid and the invalid character has
+                // its normal meaning. I.e., we can just continue scanning without
+                // worrying whether the following characters are part of the escape
+                // or not, since any '/', '\\' or '[' is guaranteed to not be part
+                // of the escape sequence.
             } else {
+                // Unescaped character.
                 if (*this).c0_ == b'[' as u32 {
                     in_character_class = true;
                 }
@@ -1920,11 +1998,12 @@ impl Scanner {
                 Self::AddLiteralCharAdvance(this);
             }
         }
-        Self::Advance_0(this);
+        Self::Advance_0(this); // consume '/'
         (*Self::next(this)).token = Token::kRegExpLiteral;
         true
     }
 
+    /// Scans the input as regular expression flags. Returns the flags on success.
     pub unsafe fn ScanRegExpFlags(this: *mut Self) -> optional_Flags {
         let mut flags = Flags::<i32, i32>::base_new_c6769();
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
@@ -1997,7 +2076,11 @@ impl Scanner {
         buffer
     }
 
+    /// Seek to the next_ token at the given position.
     pub unsafe fn SeekNext(this: *mut Self, position: usize) {
+        // Use with care: This cleanly resets most, but not all scanner state.
+        // TODO(vogelheim): Fix this, or at least DCHECK the relevant conditions.
+
         // To re-scan from a given character position, we need to:
         // 1, Reset the current_, next_ and next_next_ tokens
         //    (next_ + next_next_ will be overwrittem by Next(),
@@ -2015,10 +2098,10 @@ impl Scanner {
     }
 }
 
-// ---------------------------------------------------------------------
-// Buffered stream of UTF-16 code units, using an internal UTF-16 buffer.
-// A code unit is a 16 bit value representing either a 16 bit code point
-// or one part of a surrogate pair that make a single 21 bit code point.
+/// ---------------------------------------------------------------------
+/// Buffered stream of UTF-16 code units, using an internal UTF-16 buffer.
+/// A code unit is a 16 bit value representing either a 16 bit code point
+/// or one part of a surrogate pair that make a single 21 bit code point.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf16CharacterStream_vtable {
@@ -2034,19 +2117,19 @@ pub struct Utf16CharacterStream_vtable {
 #[derive(Clone, Copy)]
 pub struct Utf16CharacterStream {
     pub vptr: *const rt::Table,
-    // Fields describing the location of the current buffer physically in memory,
-    // and semantically within the source string.
-    //
-    //                  0              buffer_pos_   pos()
-    //                  |                        |   |
-    //                  v________________________v___v_____________
-    //                  |                        |        |        |
-    //   Source string: |                        | Buffer |        |
-    //                  |________________________|________|________|
-    //                                           ^   ^    ^
-    //                                           |   |    |
-    //                   Pointers:   buffer_start_   |    buffer_end_
-    //                                         buffer_cursor_
+    /// Fields describing the location of the current buffer physically in memory,
+    /// and semantically within the source string.
+    ///
+    ///                  0              buffer_pos_   pos()
+    ///                  |                        |   |
+    ///                  v________________________v___v_____________
+    ///                  |                        |        |        |
+    ///   Source string: |                        | Buffer |        |
+    ///                  |________________________|________|________|
+    ///                                           ^   ^    ^
+    ///                                           |   |    |
+    ///                   Pointers:   buffer_start_   |    buffer_end_
+    ///                                         buffer_cursor_
     pub buffer_start_: *const u16,
     pub buffer_cursor_: *const u16,
     pub buffer_end_: *const u16,
@@ -2103,8 +2186,8 @@ impl Utf16CharacterStream {
         }
     }
 
-    // Returns and advances past the next UTF-16 code unit in the input
-    // stream. If there are no more code units it returns kEndOfInput.
+    /// Returns and advances past the next UTF-16 code unit in the input
+    /// stream. If there are no more code units it returns kEndOfInput.
     #[inline]
     pub unsafe fn Advance(this: *mut Self) -> u32 {
         let result = Self::Peek(this);
@@ -2112,9 +2195,9 @@ impl Utf16CharacterStream {
         result
     }
 
-    // Returns and advances past the next UTF-16 code unit in the input stream
-    // that meets the checks requirement. If there are no more code units it
-    // returns kEndOfInput.
+    /// Returns and advances past the next UTF-16 code unit in the input stream
+    /// that meets the checks requirement. If there are no more code units it
+    /// returns kEndOfInput.
     #[inline(always)]
     pub unsafe fn internal_AdvanceUntil_Lambda_Lambda_77_f2077(
         this: *mut Self,
@@ -2257,12 +2340,12 @@ impl Utf16CharacterStream_AdvanceUntil_Lambda<Scanner_SkipMultiLineComment_Lambd
 }
 
 impl Utf16CharacterStream {
-    // Like AdvanceUntil, but additionally reports each contiguous range of
-    // skipped-over (i.e. {check} returned false) code units via
-    // {on_range}(start, end) before the underlying buffer is refilled and
-    // before returning. The code unit that terminated the scan is not part of
-    // the range. This lets callers bulk-process consumed characters instead of
-    // handling them one by one inside {check}.
+    /// Like AdvanceUntil, but additionally reports each contiguous range of
+    /// skipped-over (i.e. {check} returned false) code units via
+    /// {on_range}(start, end) before the underlying buffer is refilled and
+    /// before returning. The code unit that terminated the scan is not part of
+    /// the range. This lets callers bulk-process consumed characters instead of
+    /// handling them one by one inside {check}.
     #[inline(always)]
     pub unsafe fn internal_AdvanceUntilRange_Lambda_Lambda_Lambda_Lambda_105_47a92(
         this: *mut Self,
@@ -2367,8 +2450,8 @@ impl Utf16CharacterStream_AdvanceUntilRange_Lambda<Scanner_ScanString_Lambda_576
 }
 
 impl Utf16CharacterStream {
-    // Go back one by one character in the input stream.
-    // This undoes the most recent Advance().
+    /// Go back one by one character in the input stream.
+    /// This undoes the most recent Advance().
     #[inline]
     pub unsafe fn Back(this: *mut Self) {
         // The common case - if the previous character is within
@@ -2397,7 +2480,7 @@ impl Utf16CharacterStream {
         }
     }
 
-    // Returns true if the stream could access the V8 heap after construction.
+    /// Returns true if the stream could access the V8 heap after construction.
     #[inline]
     pub unsafe fn can_be_cloned_for_parallel_access(this: *const Self) -> bool {
         ((**(this as *const *const Utf16CharacterStream_vtable)).can_be_cloned)(this)
@@ -2437,26 +2520,41 @@ impl Utf16CharacterStream {
 
     #[inline]
     pub unsafe fn ReadBlockChecked(this: *mut Self, position: usize) -> bool {
+        // The callers of this method (Back/Back2/Seek) should handle the easy
+        // case (seeking within the current buffer), and we should only get here
+        // if we actually require new data.
+        // (This is really an efficiency check, not a correctness invariant.)
         let success = !Self::has_parser_error(this)
             && ((**(this as *const *const Utf16CharacterStream_vtable)).ReadBlock)(this, position);
+        // Post-conditions: 1, We should always be at the right position.
+        //                  2, Cursor should be inside the buffer.
+        //                  3, We should have more characters available iff success.
         success
     }
 }
+
+// ----------------------------------------------------------------------------
+// JavaScript Scanner.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scanner {
     pub flags_: UnoptimizedCompileFlags,
+    /// desc for current token (as returned by Next())
     pub current_: *mut Scanner_TokenDesc,
+    /// desc for next token (one token look-ahead)
     pub next_: *mut Scanner_TokenDesc,
+    /// desc for the token after next (after peek())
     pub next_next_: *mut Scanner_TokenDesc,
+    /// desc for the token after next of next (after
+    /// PeekAhead())
     pub next_next_next_: *mut Scanner_TokenDesc,
-    // Input stream. Must be initialized to an Utf16CharacterStream.
+    /// Input stream. Must be initialized to an Utf16CharacterStream.
     pub source_: *mut Utf16CharacterStream,
-    // One Unicode character look-ahead; c0_ < 0 at the end of the input.
+    /// One Unicode character look-ahead; c0_ < 0 at the end of the input.
     pub c0_: u32,
     pub token_storage_: [Scanner_TokenDesc; 4],
-    // Whether this scanner encountered an HTML comment.
+    /// Whether this scanner encountered an HTML comment.
     pub found_html_comment_: bool,
     pub debug_magic_comment_locations_: Scanner_DebugMagicCommentLocations,
     pub saw_source_mapping_url_magic_comment_at_sign_: bool,
@@ -2464,7 +2562,7 @@ pub struct Scanner {
     pub saw_non_comment_: bool,
     pub per_function_compile_hint_positions_: vector_i32,
     pub per_function_compile_hint_positions_idx_: usize,
-    // Last-seen positions of potentially problematic tokens.
+    /// Last-seen positions of potentially problematic tokens.
     pub octal_pos_: Scanner_Location,
     pub octal_message_: MessageTemplate,
     pub scanner_error_: MessageTemplate,
@@ -2480,11 +2578,14 @@ impl Scanner {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_i32::__Cr_dtor_6810b(&raw mut (*this).per_function_compile_hint_positions_);
-        rt::destroy_array(&raw mut (*this).token_storage_ as *mut Scanner_TokenDesc, 4usize);
+        rt::destroy_array(
+            &raw mut (*this).token_storage_ as *mut Scanner_TokenDesc,
+            rt::len(&raw const (*this).token_storage_),
+        );
     }
 }
 
-// Scoped helper for a re-settable bookmark.
+/// Scoped helper for a re-settable bookmark.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scanner_BookmarkScope {
@@ -2505,6 +2606,8 @@ impl Scanner_BookmarkScope {
 }
 
 impl Scanner {
+    /// Sets the Scanner into an error state to stop further scanning and terminate
+    /// the parsing by only returning kIllegal tokens after that.
     #[inline(always)]
     pub unsafe fn set_parser_error(this: *mut Self) {
         if !Self::has_parser_error(this) {
@@ -2529,7 +2632,7 @@ impl Scanner {
     }
 }
 
-// Representation of an interval of source positions.
+/// Representation of an interval of source positions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scanner_Location {
@@ -2555,7 +2658,7 @@ impl Scanner_Location {
 }
 
 impl Scanner {
-    // -1 is outside of the range of any real source code.
+    /// -1 is outside of the range of any real source code.
     pub const kEndOfInput: u32 = Utf16CharacterStream::kEndOfInput;
 
     pub const kInvalidSequence: u32 = u32::MAX;
@@ -2563,23 +2666,23 @@ impl Scanner {
     #[inline]
     pub unsafe fn Invalid() -> u32 { Self::kInvalidSequence }
 
-    // Checks the character after peek(); declines if lookahead is buffered.
+    /// Checks the character after peek(); declines if lookahead is buffered.
     #[inline]
     pub unsafe fn HasImmediateCommaOrRightBracket(this: *const Self) -> bool {
         (*Self::next_next(this)).token == Token::kUninitialized
             && ((*this).c0_ == b',' as u32 || (*this).c0_ == b']' as u32)
     }
 
-    // Returns the current token again.
+    /// Returns the current token again.
     #[inline]
     pub unsafe fn current_token(this: *const Self) -> Token_Value { (*Self::current(this)).token }
 
-    // Returns the location information for the current token
-    // (the token last returned by Next()).
+    /// Returns the location information for the current token
+    /// (the token last returned by Next()).
     #[inline]
     pub unsafe fn location(this: *const Self) -> *const Scanner_Location { &raw const (*Self::current(this)).location }
 
-    // This error is specifically an invalid hex or unicode escape sequence.
+    /// This error is specifically an invalid hex or unicode escape sequence.
     #[inline]
     pub unsafe fn has_error(this: *const Self) -> bool { (*this).scanner_error_ != message_template::kNone }
 
@@ -2611,7 +2714,9 @@ impl Scanner {
         (*Self::current(this)).invalid_template_escape_location
     }
 
-    // One token look-ahead (past the token returned by Next()).
+    // Similar functions for the upcoming token.
+
+    /// One token look-ahead (past the token returned by Next()).
     #[inline]
     pub unsafe fn peek(this: *const Self) -> Token_Value { (*Self::next_const(this)).token }
 
@@ -2659,7 +2764,7 @@ impl Scanner {
         current.length() as usize == 10 - 1 && strncmp(s as *const i8, chars, 10 - 1) == 0
     }
 
-    // Returns the location of the last seen octal literal.
+    /// Returns the location of the last seen octal literal.
     #[inline]
     pub unsafe fn octal_position(this: *const Self) -> Scanner_Location { (*this).octal_pos_ }
 
@@ -2672,12 +2777,12 @@ impl Scanner {
     #[inline]
     pub unsafe fn octal_message(this: *const Self) -> MessageTemplate { (*this).octal_message_ }
 
-    // Returns the value of the last smi that was scanned.
+    /// Returns the value of the last smi that was scanned.
     #[inline]
     pub unsafe fn smi_value(this: *const Self) -> u32 { (*Self::current(this)).smi_value }
 
-    // Returns true if there was a line terminator before the peek'ed token,
-    // possibly inside a multi-line comment.
+    /// Returns true if there was a line terminator before the peek'ed token,
+    /// possibly inside a multi-line comment.
     #[inline]
     pub unsafe fn HasLineTerminatorBeforeNext(this: *const Self) -> bool {
         (*Self::next_const(this)).after_line_terminator
@@ -2695,15 +2800,15 @@ impl Scanner {
         (*Self::next_next_next(this)).after_line_terminator
     }
 
-    // Scans the input as a template literal
+    /// Scans the input as a template literal
     #[inline]
     pub unsafe fn ScanTemplateContinuation(this: *mut Self) -> Token_Value { Self::ScanTemplateSpan(this) }
 }
 
-// Source locations of the values of the debug magic comments. A location is
-// invalid if there was no such comment, or if the last one was malformed; it
-// is empty if the last one had an empty value. In both cases there is no
-// value.
+/// Source locations of the values of the debug magic comments. A location is
+/// invalid if there was no such comment, or if the last one was malformed; it
+/// is empty if the last one had an empty value. In both cases there is no
+/// value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scanner_DebugMagicCommentLocations {
@@ -2756,7 +2861,7 @@ impl Scanner {
     pub const DECIMAL_WITH_LEADING_ZERO: Scanner_NumberKind = 5;
 }
 
-// The current and look-ahead tokens.
+/// The current and look-ahead tokens.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scanner_TokenDesc {
@@ -2814,7 +2919,7 @@ impl Scanner {
 
     pub const kMaxAscii: i32 = 127;
 
-    // Call this after setting source_ to the input.
+    /// Call this after setting source_ to the input.
     #[inline]
     pub unsafe fn Init(this: *mut Self) {
         // Set c0_ (one character ahead)
@@ -2870,7 +2975,7 @@ impl Scanner {
         Self::Advance_0(this);
     }
 
-    // Low-level scanning support.
+    /// Low-level scanning support.
     #[inline]
     pub unsafe fn Advance_0(this: *mut Self) { (*this).c0_ = Utf16CharacterStream::Advance((*this).source_); }
 
@@ -2974,19 +3079,19 @@ impl Scanner {
         }
     }
 
-    // Returns the literal string, if any, for the current token (the
-    // token last returned by Next()). The string is 0-terminated.
-    // Literal strings are collected for identifiers, strings, numbers as well
-    // as for template literals. For template literals we also collect the raw
-    // form.
-    // These functions only give the correct result if the literal was scanned
-    // when a LiteralScope object is alive.
-    //
-    // Current usage of these functions is unfortunately a little undisciplined,
-    // and is_literal_one_byte() + is_literal_one_byte_string() is also
-    // requested for tokens that do not have a literal. Hence, we treat any
-    // token as a one-byte literal. E.g. Token::kFunction pretends to have a
-    // literal "function".
+    /// Returns the literal string, if any, for the current token (the
+    /// token last returned by Next()). The string is 0-terminated.
+    /// Literal strings are collected for identifiers, strings, numbers as well
+    /// as for template literals. For template literals we also collect the raw
+    /// form.
+    /// These functions only give the correct result if the literal was scanned
+    /// when a LiteralScope object is alive.
+    ///
+    /// Current usage of these functions is unfortunately a little undisciplined,
+    /// and is_literal_one_byte() + is_literal_one_byte_string() is also
+    /// requested for tokens that do not have a literal. Hence, we treat any
+    /// token as a one-byte literal. E.g. Token::kFunction pretends to have a
+    /// literal "function".
     #[inline]
     pub unsafe fn literal_one_byte_string(this: *const Self) -> base_Vector_d161b<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::current(this)).literal_chars)
@@ -3002,8 +3107,8 @@ impl Scanner {
         LiteralBuffer::is_one_byte(&raw const (*Self::current(this)).literal_chars)
     }
 
-    // Returns the literal string for the next token (the token that
-    // would be returned if Next() were called).
+    /// Returns the literal string for the next token (the token that
+    /// would be returned if Next() were called).
     #[inline]
     pub unsafe fn next_literal_one_byte_string(this: *const Self) -> base_Vector_d161b<u8> {
         LiteralBuffer::one_byte_literal(&raw const (*Self::next_const(this)).literal_chars)
@@ -3034,7 +3139,7 @@ impl Scanner {
         LiteralBuffer::is_one_byte(&raw const (*Self::current(this)).raw_literal_chars)
     }
 
-    // Return the current source position.
+    /// Return the current source position.
     #[inline]
     pub unsafe fn source_pos(this: *mut Self) -> i32 {
         (Utf16CharacterStream::pos((*this).source_) as i32).wrapping_sub(Self::kCharacterLookaheadBufferSize)

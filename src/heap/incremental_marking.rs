@@ -171,10 +171,13 @@ impl IncrementalMarking {
         *p_1 = (*p_1).wrapping_add(object_size as isize);
     }
 
+    /// Checks whether incremental marking is safe to be started and whether it
+    /// should be started.
     pub unsafe fn CanAndShouldBeStarted(this: *const Self) -> bool {
         Self::CanBeStarted(this) && Heap::ShouldUseIncrementalMarking((*this).heap_)
     }
 
+    /// Checks whether incremental marking is safe to be started.
     pub unsafe fn CanBeStarted(this: *const Self) -> bool {
         // Only start incremental marking in a safe state:
         //   1) when incremental marking is turned on
@@ -210,7 +213,12 @@ impl IncrementalMarking {
             V8_Fatal,
             c"garbage_collector == GarbageCollector::MINOR_MARK_SWEEPER implies !heap_->minor_sweeping_in_progress()"
         );
+        // Do not invoke CanAndShouldBeStarted() here again because its return value
+        // might change across multiple invocations (its internal state could be
+        // updated concurrently from another thread between invocations).
         rt::check!(Self::CanBeStarted(this), V8_Fatal, c"CanBeStarted()");
+        // The "current isolate" must be set correctly so we can access pointer
+        // tables.
         if (*v8_flags.p()).trace_incremental_marking.to_bool() {
             let old_generation_size_mb = Heap::OldGenerationSizeOfObjects(Self::heap(this)) / MB as usize;
             let old_generation_waste_mb = Heap::OldGenerationWastedBytes(Self::heap(this)) / MB as usize;
@@ -379,6 +387,8 @@ impl IncrementalMarking {
             Isolate::PrintWithTimestamp(Self::isolate(this), c"[IncrementalMarking] Running\n".as_ptr(), rt::va!());
         }
         {
+            // `StartMarking()` may call back into V8 in corner cases, requiring that
+            // marking (including write barriers) is fully set up.
             let _gc_tracer_scope2 = rt::scoped(GCTracer_Scope::new(
                 Heap::tracer(Self::heap(this)),
                 GCTracer_Scope::MC_MARK_EMBEDDER_PROLOGUE,
@@ -398,6 +408,8 @@ impl IncrementalMarking {
     }
 
     pub unsafe fn StartMarkingMinor(this: *mut Self) {
+        // Removed serializer_enabled() check because we don't do black allocation.
+
         if (*v8_flags.p()).trace_incremental_marking.to_bool() {
             Isolate::PrintWithTimestamp(
                 Self::isolate(this),
@@ -443,6 +455,8 @@ impl IncrementalMarking {
                 rt::va!(),
             );
         }
+        // Allocation observers are not currently used by MinorMS because we don't
+        // do incremental marking.
     }
 
     pub unsafe fn StartBlackAllocation(this: *mut Self) {
@@ -595,6 +609,7 @@ impl IncrementalMarking {
         }
     }
 
+    /// Returns the actual used time and actually marked bytes.
     pub unsafe fn CppHeapStep(
         this: *mut Self,
         max_duration: TimeDelta,
@@ -627,6 +642,7 @@ impl IncrementalMarking {
         )
     }
 
+    /// Returns true if incremental marking was running and false otherwise.
     pub unsafe fn Stop(this: *mut Self) -> bool {
         if Self::IsStopped(this) {
             return false;
@@ -827,6 +843,7 @@ impl IncrementalMarking {
         marked_bytes_limit
     }
 
+    /// Performs incremental marking step and finalizes marking if complete.
     pub unsafe fn AdvanceAndFinalizeIfComplete(this: *mut Self) {
         let max_bytes_to_process = Self::GetScheduledBytes(this, step_origin::kTask);
         Self::Step(this, GetMaxDuration(step_origin::kTask), max_bytes_to_process, step_origin::kTask);
@@ -838,6 +855,9 @@ impl IncrementalMarking {
         }
     }
 
+    /// Performs incremental marking step and finalizes marking if the stack guard
+    /// was already armed. If marking is complete but the stack guard wasn't armed
+    /// yet, a finalization task is scheduled.
     pub unsafe fn AdvanceAndFinalizeIfNecessary(this: *mut Self) {
         if !Self::IsMajorMarking(this) {
             return;
@@ -851,10 +871,13 @@ impl IncrementalMarking {
         }
     }
 
+    /// Performs incremental marking step for unit tests.
     pub unsafe fn AdvanceForTesting(this: *mut Self, max_duration: TimeDelta, max_bytes_to_mark: usize) {
         Self::Step(this, max_duration, max_bytes_to_mark, step_origin::kV8);
     }
 
+    /// Performs incremental marking step and schedules job for finalization if
+    /// marking completes.
     pub unsafe fn AdvanceOnAllocation(this: *mut Self) {
         let max_bytes_to_process = Self::GetScheduledBytes(this, step_origin::kV8);
         Self::Step(this, GetMaxDuration(step_origin::kV8), max_bytes_to_process, step_origin::kV8);
@@ -879,6 +902,7 @@ impl IncrementalMarking {
         ))) && CppHeap::ShouldFinalizeIncrementalMarking(cpp_heap)
     }
 
+    /// Fetches marked byte counters from the concurrent marker.
     pub unsafe fn FetchBytesMarkedConcurrently(this: *mut Self) {
         if !(*v8_flags.p()).concurrent_marking.to_bool() {
             return;
@@ -930,6 +954,22 @@ impl IncrementalMarking {
             // last object was allocated before invoking the step.
             Heap::PublishMainThreadPendingAllocations(Self::heap(this));
         }
+        // Perform a single V8 and a single embedder step. In case both have been
+        // observed as empty back to back, we can finalize.
+        //
+        // This ignores that case where the embedder finds new V8-side objects. The
+        // assumption is that large graphs are well connected and can mostly be
+        // processed on their own. For small graphs, helping is not necessary.
+        //
+        // The idea of a unified incremental marking step is the following:
+        // - We use a single schedule for both V8 and CppHeap.
+        // - Process CppHeap first in here as there's some objects in there that can
+        //   only be processed on the main thread.
+        // - Use the left over time and bytes for a V8 step.
+        // - We ignore the case where both individual steps discover new references to
+        //   each other and assume that graphs are generally well connected.
+        // - Always flush objects to enable concurrent marking to make progress.
+
         // Start with a CppHeap step as there's objects on CppHeap that must be marked
         // on the main thread.
         let mut cpp_heap_duration = TimeDelta::new();
@@ -1007,12 +1047,17 @@ impl IncrementalMarking {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { Heap::isolate((*this).heap_) }
 }
 
-// Describes in which context IncrementalMarking::Step() is used in. This
-// information is used when marking finishes and for marking progress
-// heuristics.
+/// Describes in which context IncrementalMarking::Step() is used in. This
+/// information is used when marking finishes and for marking progress
+/// heuristics.
 pub type StepOrigin = i32;
 pub mod step_origin {
+    /// The caller of Step() is not allowed to complete marking right away. A task
+    /// is scheduled to complete the GC. When the task isn't
+    /// run soon enough, the stack guard mechanism will be used.
     pub const kV8: i32 = 0;
+    /// The caller of Step() will complete marking by running the GC right
+    /// afterwards.
     pub const kTask: i32 = 1;
 }
 
@@ -1037,8 +1082,8 @@ pub struct IncrementalMarking {
     pub marking_state_: *mut MarkingState,
     pub start_time_: TimeTicks,
     pub main_thread_marked_bytes_: usize,
-    // A sample of concurrent_marking()->TotalMarkedBytes() at the last
-    // incremental marking step.
+    /// A sample of concurrent_marking()->TotalMarkedBytes() at the last
+    /// incremental marking step.
     pub bytes_marked_concurrently_: usize,
     pub marking_mode_: MarkingMode,
     pub is_compacting_: bool,

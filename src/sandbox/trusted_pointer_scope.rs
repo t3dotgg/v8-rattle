@@ -15,6 +15,7 @@ impl TrustedPointerPublishingScope {
         (*this).storage_ = trusted_pointer_publishing_scope_storage::kEmpty;
         (*this).singleton_ = std::ptr::null_mut::<TrustedPointerTableEntry>();
         (*this).isolate_ = isolate;
+        // Nesting TrustedPointerPublishingScopes is not supported for now.
         Isolate::set_trusted_pointer_publishing_scope(isolate, this);
     }
 
@@ -30,6 +31,8 @@ impl TrustedPointerPublishingScope {
                     TrustedPointerTableEntry::Unpublish(entry);
                 }
             }
+        } else {
+            // If this DCHECK fails, you probably forgot to call {MarkSuccess()}.
         }
         if (*this).storage_ == trusted_pointer_publishing_scope_storage::kVector {
             let p_1 = *(*this).vector_();
@@ -82,11 +85,11 @@ impl DisableTrustedPointerPublishingScope {
     }
 }
 
-// A TrustedPointerPublishingScope is an optional facility for tracking
-// (multiple) newly created TrustedPointerTable entries, and having the
-// ability to neuter them afterwards, e.g. if their initialization as a
-// group failed in such a way that they should not be made accessible to
-// untrusted code (not even via existing in-sandbox corruption).
+/// A TrustedPointerPublishingScope is an optional facility for tracking
+/// (multiple) newly created TrustedPointerTable entries, and having the
+/// ability to neuter them afterwards, e.g. if their initialization as a
+/// group failed in such a way that they should not be made accessible to
+/// untrusted code (not even via existing in-sandbox corruption).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerPublishingScope {
@@ -109,7 +112,7 @@ impl rt::Destroy for TrustedPointerPublishingScope {
 }
 
 impl TrustedPointerPublishingScope {
-    // Decide whether the tracked pointers should be published or discarded.
+    /// Decide whether the tracked pointers should be published or discarded.
     #[inline]
     pub unsafe fn MarkSuccess(this: *mut Self) { (*this).state_ = trusted_pointer_publishing_scope_state::kSuccess; }
 
@@ -131,7 +134,7 @@ pub mod trusted_pointer_publishing_scope_storage {
     pub const kVector: u8 = 2;
 }
 
-// Temporarily disables a TrustedPointerPublishingScope.
+/// Temporarily disables a TrustedPointerPublishingScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisableTrustedPointerPublishingScope {

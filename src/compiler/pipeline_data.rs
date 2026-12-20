@@ -84,13 +84,13 @@ pub unsafe fn GetModuleOrScriptContext(
 #[derive(Clone, Copy)]
 pub struct TFPipelineData {
     pub isolate_: *mut Isolate,
-    // The wasm module to be used for inlining wasm functions into JS.
-    // The first module wins and inlining of different modules into the same
-    // JS function is not supported. This is necessary because the wasm
-    // instructions use module-specific (non-canonicalized) type indices.
-    // TODO(353475584): Long-term we might want to lift this restriction, i.e.,
-    // support inlining Wasm functions from different Wasm modules in the
-    // Turboshaft implementation to avoid a surprising performance cliff.
+    /// The wasm module to be used for inlining wasm functions into JS.
+    /// The first module wins and inlining of different modules into the same
+    /// JS function is not supported. This is necessary because the wasm
+    /// instructions use module-specific (non-canonicalized) type indices.
+    /// TODO(353475584): Long-term we might want to lift this restriction, i.e.,
+    /// support inlining Wasm functions from different Wasm modules in the
+    /// Turboshaft implementation to avoid a surprising performance cliff.
     pub wasm_native_module_for_inlining_: *const NativeModule,
     pub allocator_: *mut AccountingAllocator,
     pub info_: *mut OptimizedCompilationInfo,
@@ -105,8 +105,8 @@ pub struct TFPipelineData {
     pub code_generator_: *mut CodeGenerator,
     pub typer_: *mut Typer,
     pub typer_flags_: Flags<u8, u8>,
-    // All objects in the following group of fields are allocated in graph_zone_.
-    // They are all set to nullptr when the graph_zone_ is destroyed.
+    /// All objects in the following group of fields are allocated in graph_zone_.
+    /// They are all set to nullptr when the graph_zone_ is destroyed.
     pub graph_zone_: ZoneWithName,
     pub graph_: *mut TFGraph,
     pub source_positions_: *mut SourcePositionTable,
@@ -120,34 +120,34 @@ pub struct TFPipelineData {
     pub schedule_: *mut Schedule,
     pub observe_node_manager_: *mut ObserveNodeManager,
     pub ts_data_: unique_ptr_PipelineData,
-    // All objects in the following group of fields are allocated in
-    // instruction_zone_. They are all set to nullptr when the instruction_zone_
-    // is destroyed.
+    /// All objects in the following group of fields are allocated in
+    /// instruction_zone_. They are all set to nullptr when the instruction_zone_
+    /// is destroyed.
     pub instruction_zone_scope_: ZoneStats_Scope,
     pub instruction_zone_: *mut Zone,
     pub sequence_: *mut InstructionSequence,
-    // All objects in the following group of fields are allocated in
-    // codegen_zone_. They are all set to nullptr when the codegen_zone_
-    // is destroyed.
+    /// All objects in the following group of fields are allocated in
+    /// codegen_zone_. They are all set to nullptr when the codegen_zone_
+    /// is destroyed.
     pub codegen_zone_scope_: ZoneStats_Scope,
     pub codegen_zone_: *mut Zone,
     pub dependencies_: *mut CompilationDependencies,
     pub broker_: shared_ptr<JSHeapBroker, *mut JSHeapBroker>,
     pub frame_: *mut Frame,
-    // All objects in the following group of fields are allocated in
-    // register_allocation_zone_. They are all set to nullptr when the zone is
-    // destroyed.
+    /// All objects in the following group of fields are allocated in
+    /// register_allocation_zone_. They are all set to nullptr when the zone is
+    /// destroyed.
     pub register_allocation_zone_scope_: ZoneStats_Scope,
     pub register_allocation_zone_: *mut Zone,
     pub register_allocation_data_: *mut RegisterAllocationData,
-    // Source position output for --trace-turbo.
+    /// Source position output for --trace-turbo.
     pub source_position_output_: string,
     pub jump_optimization_info_: *mut JumpOptimizationInfo,
     pub assembler_options_: AssemblerOptions,
     pub specialization_context_: Maybe<OuterContext>,
-    // The maximal combined height of all inlined frames in their unoptimized
-    // state, and the maximal number of arguments pushed during function calls.
-    // Calculated during instruction selection, applied during code generation.
+    /// The maximal combined height of all inlined frames in their unoptimized
+    /// state, and the maximal number of arguments pushed during function calls.
+    /// Calculated during instruction selection, applied during code generation.
     pub max_unoptimized_frame_height_: usize,
     pub max_pushed_argument_count_: usize,
     pub runtime_call_stats_: *mut RuntimeCallStats,
@@ -160,7 +160,7 @@ impl rt::Destroy for TFPipelineData {
 }
 
 impl TFPipelineData {
-    // For main entry point.
+    /// For main entry point.
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
@@ -244,15 +244,14 @@ impl TFPipelineData {
             ZoneWithName::to_Zone_ptr(&raw mut (*this).graph_zone_),
         );
         let this_2 = ZoneWithName::op_arrow(&raw mut (*this).graph_zone_);
-        let a_3 = MachineType::PointerRepresentation();
-        let a_4 = InstructionSelector::SupportedMachineOperatorFlags();
-        let a_5 = InstructionSelector::AlignmentRequirements();
+        let a_3 = InstructionSelector::SupportedMachineOperatorFlags();
+        let a_4 = InstructionSelector::AlignmentRequirements();
         (*this).machine_ = Zone::New_MachineOperatorBuilder(
             this_2,
             ZoneWithName::to_Zone_ptr(&raw mut (*this).graph_zone_),
+            MachineType::PointerRepresentation(),
             a_3,
             a_4,
-            a_5,
         );
         (*this).common_ = Zone::New_CommonOperatorBuilder(
             ZoneWithName::op_arrow(&raw mut (*this).graph_zone_),
@@ -286,7 +285,7 @@ impl TFPipelineData {
         );
     }
 
-    // For WebAssembly compile entry point.
+    /// For WebAssembly compile entry point.
     #[inline]
     pub unsafe fn ctor_WasmEngine_ptr(
         this: *mut Self,
@@ -368,7 +367,7 @@ impl TFPipelineData {
         );
     }
 
-    // For CodeStubAssembler and machine graph testing entry point.
+    /// For CodeStubAssembler and machine graph testing entry point.
     #[inline]
     pub unsafe fn ctor_OptimizedCompilationInfo_ptr(
         this: *mut Self,
@@ -447,15 +446,14 @@ impl TFPipelineData {
                 ZoneWithName::to_Zone_ptr(&raw mut (*this).graph_zone_),
             );
             let this_1 = ZoneWithName::op_arrow(&raw mut (*this).graph_zone_);
-            let a_2 = MachineType::PointerRepresentation();
-            let a_3 = InstructionSelector::SupportedMachineOperatorFlags();
-            let a_4 = InstructionSelector::AlignmentRequirements();
+            let a_2 = InstructionSelector::SupportedMachineOperatorFlags();
+            let a_3 = InstructionSelector::AlignmentRequirements();
             (*this).machine_ = Zone::New_MachineOperatorBuilder(
                 this_1,
                 ZoneWithName::to_Zone_ptr(&raw mut (*this).graph_zone_),
+                MachineType::PointerRepresentation(),
                 a_2,
                 a_3,
-                a_4,
             );
             (*this).common_ = Zone::New_CommonOperatorBuilder(
                 ZoneWithName::op_arrow(&raw mut (*this).graph_zone_),
@@ -779,6 +777,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn set_wasm_native_module_for_inlining(this: *mut Self, native_module: *const NativeModule) {
+        // We may only inline Wasm functions from at most one module, see below.
         (*this).wasm_native_module_for_inlining_ = native_module;
     }
 }

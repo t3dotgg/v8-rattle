@@ -76,6 +76,10 @@ use crate::src::objects::tagged_field::{
 };
 
 impl JSCollator {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn icu_collator(this: *const Self) -> Tagged_Managed_Collator {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<Collator>>(
@@ -144,7 +148,7 @@ pub mod sensitivity {
     pub const kUndefined: i32 = 4;
 }
 
-// enum for "caseFirst" option.
+/// enum for "caseFirst" option.
 pub type CaseFirst = i32;
 pub mod case_first {
     pub const kUndefined: i32 = 0;
@@ -191,7 +195,7 @@ pub unsafe fn GetCaseFirst(
     )
 }
 
-// TODO(gsathya): Consider internalizing the value strings.
+/// TODO(gsathya): Consider internalizing the value strings.
 pub unsafe fn CreateDataPropertyForOptions_i8_ptr(
     isolate: *mut Isolate,
     options: DirectHandle<JSObject>,
@@ -240,7 +244,7 @@ pub unsafe fn CreateDataPropertyForOptions(
 }
 
 impl JSCollator {
-    // static
+    /// https://tc39.es/ecma402/#sec-intl.collator.prototype.resolvedoptions
     pub unsafe fn ResolvedOptions(isolate: *mut Isolate, collator: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let options = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             Isolate::factory(isolate),
@@ -420,6 +424,18 @@ impl JSCollator {
                 string::__Cr_op_assign_string_ref_7549b(locale, t_14.live());
             }
         }
+        // 5. For each row of Table 2, except the header row, in table order, do
+        //    ...
+        // Table 2: Resolved Options of Collator Instances
+        //  Internal Slot            Property               Extension Key
+        //    [[Locale]                "locale"
+        //    [[Usage]                 "usage"
+        //    [[Sensitivity]]          "sensitivity"
+        //    [[IgnorePunctuation]]    "ignorePunctuation"
+        //    [[Collation]]            "collation"
+        //    [[Numeric]]              "numeric"              kn
+        //    [[CaseFirst]]            "caseFirst"            kf
+
         // If the collator return the locale differ from what got requested, we stored
         // it in the collator->locale. Otherwise, we just use the one from the
         // collator.
@@ -564,7 +580,6 @@ pub unsafe fn SetCaseFirstOption(icu_collator: *mut Collator, case_first: CaseFi
 }
 
 impl JSCollator {
-    // static
     pub unsafe fn New(
         isolate: *mut Isolate,
         map: DirectHandle<Map>,
@@ -658,12 +673,12 @@ impl JSCollator {
             // 1. If _collation_ does not match the Unicode Locale Identifier `type`
             // nonterminal, throw a *RangeError* exception.
             if !JSLocale::Is38AlphaNumList(string::to_string_view(collation_stdstr)) {
-                let isolate__ = isolate;
+                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate__,
+                    isolate_2,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate__),
+                            Isolate::factory(isolate_2),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_collation_string_98683(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -680,6 +695,8 @@ impl JSCollator {
                 return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
             }
         }
+        // x. Set _opt_.[[co]] to _collation_.
+
         // 11. Let numeric be ? GetOption(options, "numeric", "boolean",
         // undefined, undefined).
         // 12. If numeric is not undefined, then
@@ -712,6 +729,11 @@ impl JSCollator {
             return MaybeHandle::<Self>::new();
         }
         let case_first = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_case_first);
+        // The relevant unicode extensions accepted by Collator as specified here:
+        // https://tc39.es/ecma402/#sec-intl-collator-internal-slots
+        //
+        // 16. Let relevantExtensionKeys be %Collator%.[[RelevantExtensionKeys]].
+
         // 17. Let r be ResolveLocale(%Collator%.[[AvailableLocales]],
         // requestedLocales, opt, %Collator%.[[RelevantExtensionKeys]],
         // localeData).
@@ -748,11 +770,11 @@ impl JSCollator {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate___2 = isolate;
+            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate___2,
+                isolate_3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -858,6 +880,13 @@ impl JSCollator {
                 );
             }
         }
+        // 20. If collation is null, let collation be "default".
+        // 21. Set collator.[[Collation]] to collation.
+        //
+        // We don't store the collation value as per the above two steps
+        // here. The collation value can be looked up from icu::Collator on
+        // demand, as part of Intl.Collator.prototype.resolvedOptions.
+
         let mut icu_collator = unique_ptr_Collator::new_165(icu_78_createInstance_Locale_ref_UErrorCode_ref_d99af(
             data_locale,
             &raw mut status,
@@ -887,11 +916,11 @@ impl JSCollator {
                     std::ptr::null_mut::<rt::c_void>(),
                 )
             {
-                let isolate___3 = isolate;
+                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate___3,
+                    isolate_4,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate___3), message_template::kIcuError)
+                        Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kIcuError)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -1112,6 +1141,8 @@ impl JSCollator {
         if found_ignore_punctuation.v8_IsEmpty_const_ccf13() {
             return MaybeHandle::<Self>::new();
         }
+        // 28. Set collator.[[IgnorePunctuation]] to ignorePunctuation.
+
         // Note: The following implementation does not strictly follow the spec text
         // due to https://github.com/tc39/ecma402/issues/832
         // If the ignorePunctuation is not defined, instead of fall back

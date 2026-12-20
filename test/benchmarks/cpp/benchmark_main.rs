@@ -11,7 +11,7 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark::{
     Initialize, PrintDefaultHelp, ReportUnrecognizedArguments, RunSpecifiedBenchmarks, Shutdown,
 };
 
-// Expanded macro BENCHMARK_MAIN() to allow per-process setup.
+/// Expanded macro BENCHMARK_MAIN() to allow per-process setup.
 pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     rt::check!(
         V8::InitializeICUDefaultLocation(*argv.add(0), std::ptr::null::<i8>()),

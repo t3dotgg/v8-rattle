@@ -177,8 +177,7 @@ pub unsafe fn GetExtraCode(filename: *mut i8, description: *const i8) -> unique_
     fseek(file, 0, 2);
     let size = ftell(file) as usize;
     rewind(file);
-    let n_1 = size.wrapping_add(1);
-    let chars = rt::operator_new(rt::array_size::<i8>(n_1, 0)) as *mut i8;
+    let chars = rt::operator_new(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
     *chars.add(size) = 0;
     let mut i: usize = 0;
     while i < size {

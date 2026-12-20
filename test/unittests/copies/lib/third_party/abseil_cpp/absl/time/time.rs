@@ -70,13 +70,13 @@ use crate::lib::third_party::abseil_cpp::absl::time::time::{
 };
 
 impl Duration {
-    // Overloads that forward to either the int64_t or double overloads above.
-    // Integer operands must be representable as int64_t. Integer division is
-    // truncating, so values less than the resolution will be returned as zero.
-    // Floating-point multiplication and division is rounding (halfway cases
-    // rounding away from zero), so values less than the resolution may be
-    // returned as either the resolution or zero.  In particular, `d / 2.0`
-    // can produce `d` when it is the resolution and "even".
+    /// Overloads that forward to either the int64_t or double overloads above.
+    /// Integer operands must be representable as int64_t. Integer division is
+    /// truncating, so values less than the resolution will be returned as zero.
+    /// Floating-point multiplication and division is rounding (halfway cases
+    /// rounding away from zero), so values less than the resolution may be
+    /// returned as either the resolution or zero.  In particular, `d / 2.0`
+    /// can produce `d` when it is the resolution and "even".
     #[inline]
     pub unsafe fn op_mul_assign_i32_0(this: *mut Self, r: i32) -> *mut Self {
         let x = r as isize;
@@ -96,8 +96,8 @@ impl Duration {
     }
 }
 
-// Multiplicative Operators
-// Integer operands must be representable as int64_t.
+/// Multiplicative Operators
+/// Integer operands must be representable as int64_t.
 pub unsafe fn op_mul_i32(mut lhs: Duration, rhs: i32) -> Duration { *Duration::op_mul_assign_i32_0(&raw mut lhs, rhs) }
 
 pub unsafe fn op_mul_f32(lhs: f32, mut rhs: Duration) -> Duration { *Duration::op_mul_assign_f32_0(&raw mut rhs, lhs) }
@@ -115,7 +115,7 @@ pub unsafe fn Seconds_isize_0(n: isize) -> Duration { FromInt64_1(n, ratio::<1, 
 #[inline]
 pub unsafe fn Minutes_i32_0(n: i32) -> Duration { FromInt64(n as isize, ratio::<60, 1> { _empty: 0 }) }
 
-// Support for StrFormat(), StrCat() etc.
+/// Support for StrFormat(), StrCat() etc.
 pub unsafe fn absl_AbslStringify_StringifySink_StringifySink_ref_Duration_714_ff222(
     sink: *mut StringifySink,
     d: Duration,

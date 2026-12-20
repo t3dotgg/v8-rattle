@@ -69,6 +69,9 @@ impl UnaryOpAssemblerImpl {
         value: TNode<Object>,
         feedback_updater: *const __Cr_function_fn_964f8,
     ) -> TNode<Object> {
+        // TODO(jgruber): Make this implementation more consistent with other unary
+        // ops (i.e. have them all use UnaryOpWithFeedback or some other common
+        // mechanism).
         rt::local!(var_word32, TypedCodeAssemblerVariable<Word32T>);
         TypedCodeAssemblerVariable::<Word32T>::ctor::<{ PhiMachineRepresentationOf }>(
             var_word32,
@@ -120,6 +123,7 @@ impl UnaryOpAssemblerImpl {
             var_bigint,
             &raw const feedback,
         );
+        // Number case.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_number);
         TypedCodeAssemblerVariable::<Object>::op_assign(
             var_result,
@@ -152,6 +156,7 @@ impl UnaryOpAssemblerImpl {
             ),
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, out);
+        // BigInt case.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_bigint);
         __Cr_function_fn_964f8::__Cr_call_T_const_031c3(
             feedback_updater,
@@ -447,6 +452,7 @@ impl UnaryOpAssemblerImpl {
         CodeAssemblerLabel::ctor(if_exception, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
         let _if_exception = rt::guard(if_exception);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
+        // We might have to try again after ToNumeric conversion.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, start);
         {
             rt::local!(if_smi, CodeAssemblerLabel);
@@ -568,6 +574,9 @@ impl UnaryOpAssemblerImpl {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, end);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_oddball);
+            // We do not require an Or with earlier feedback here because once we
+            // convert the value to a number, we cannot reach this path. We can
+            // only reach this path on the first pass when the feedback is kNone.
             CodeStubAssembler::OverwriteFeedback(
                 this as *mut CodeStubAssembler,
                 var_feedback,
@@ -590,6 +599,9 @@ impl UnaryOpAssemblerImpl {
             );
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, start);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_other);
+            // We do not require an Or with earlier feedback here because once we
+            // convert the value to a number, we cannot reach this path. We can
+            // only reach this path on the first pass when the feedback is kNone.
             CodeStubAssembler::OverwriteFeedback(
                 this as *mut CodeStubAssembler,
                 var_feedback,

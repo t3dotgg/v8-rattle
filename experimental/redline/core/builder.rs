@@ -133,19 +133,23 @@ impl Builder {
         unique_ptr_ScopeAnalysis::__Cr_dtor_e7687(&raw mut (*this).scopes_);
     }
 
+    /// Must be called after every structural edit done outside the Builder's
+    /// own primitives.
     pub unsafe fn Invalidate(this: *mut Self) {
         unique_ptr_ScopeAnalysis::reset_ScopeAnalysis_ptr(
             &raw mut (*this).scopes_,
             std::ptr::null_mut::<ScopeAnalysis>(),
         );
         (*this).parents_valid_ = false;
+        // used_names_ only grows; names of removed code stay reserved, which is
+        // harmless.
     }
 }
 
-// Assigns pre-order positions: start on entry, end on exit, each unique.
-// Scope analysis orders declarations and references by these positions
-// (TDZ approximation), so after edits they must reflect tree order rather
-// than the original source offsets, and synthesized nodes must have them.
+/// Assigns pre-order positions: start on entry, end on exit, each unique.
+/// Scope analysis orders declarations and references by these positions
+/// (TDZ approximation), so after edits they must reflect tree order rather
+/// than the original source offsets, and synthesized nodes must have them.
 #[cfg(feature = "redline")]
 pub unsafe fn Renumber(node: *mut Node, mut counter: *mut i32) {
     let v_1 = *counter;
@@ -186,6 +190,7 @@ impl Builder {
         );
     }
 
+    /// Scope analysis and parent map, (re)computed on demand.
     pub unsafe fn scopes(this: *mut Self) -> *mut ScopeAnalysis {
         Self::EnsureAnalysis(this);
         (*this).scopes_.op_deref()
@@ -260,7 +265,8 @@ impl Builder {
         }
     }
 
-    // static
+    // --- statement lists ---------------------------------------------------------
+
     pub unsafe fn LeadingDirectives(list: *const __Cr_vector_Statement_ptr_35b77) -> i32 {
         let mut n: i32 = 0;
         for s in rt::values(
@@ -285,6 +291,7 @@ pub struct Builder_ForEachStatementList_Lambda<F> {
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// Every insertion point (after directive prologues).
     pub unsafe fn InsertionSlots(ret: *mut __Cr_vector_Slot_60d2d, this: *mut Self) {
         *ret = __Cr_vector_Slot_60d2d::new();
         let _slots = rt::guard(ret);
@@ -318,6 +325,7 @@ impl Builder_InsertionSlots_Lambda {
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// Every existing statement position.
     pub unsafe fn StatementSlots(ret: *mut __Cr_vector_Slot_60d2d, this: *mut Self) {
         *ret = __Cr_vector_Slot_60d2d::new();
         let _slots = rt::guard(ret);
@@ -379,6 +387,7 @@ impl Builder {
         *Random::Pick_83::<Builder_Slot>((*this).rng_, slots)
     }
 
+    /// The slot holding `statement`, if it sits in a statement list.
     pub unsafe fn SlotOf(this: *mut Self, mut statement: *mut Statement) -> Builder_Slot {
         let mut result = Builder_Slot::new();
         Self::redline_ForEachStatementList_Lambda_Lambda_ref_171_3015b(
@@ -434,6 +443,8 @@ impl Builder {
         anchor
     }
 
+    /// Inserts `statement` at `slot` (anchoring its source positions so that
+    /// scope analysis orders it correctly) and invalidates analyses.
     pub unsafe fn Insert(this: *mut Self, slot: *const Builder_Slot, statement: *mut Statement) {
         let mut position: i32 = 0;
         Self::AnchorNodeFor(this, slot, &raw mut position);
@@ -480,6 +491,8 @@ impl Builder {
         removed
     }
 
+    /// Replaces `old_node` with `new_node` wherever it is referenced from its
+    /// parent. Returns false if `old_node` has no parent.
     pub unsafe fn Replace(this: *mut Self, mut old_node: *mut Node, mut new_node: *mut Node) -> bool {
         let parent = Self::ParentOf(this, old_node);
         if parent.is_null() {
@@ -526,6 +539,9 @@ impl Builder_Replace_Lambda {
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// Replaces a single-statement body (if/loop body) by a block so that more
+    /// statements can be inserted next to it. Returns the slot of the original
+    /// statement inside the new block.
     pub unsafe fn Blockify(this: *mut Self, statement: *mut Statement) -> Builder_Slot {
         let block = Node::As::<BlockStatement, { BlockStatement::kKind }>(statement as *mut Node);
         if !block.is_null() {
@@ -564,6 +580,9 @@ impl Builder {
         Builder_Slot { list: &raw mut (*block).body, index: 0, owner: &raw mut (*block).base.base }
     }
 
+    // --- member lists ------------------------------------------------------------
+
+    /// Every position in class bodies and object literals.
     pub unsafe fn MemberSlots(ret: *mut vector_MemberSlot, this: *mut Self) {
         *ret = vector_MemberSlot::new();
         let _slots = rt::guard(ret);
@@ -608,6 +627,8 @@ impl Builder_MemberSlots_Lambda {
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// Inserts `member` (a class element, or a property of an object literal)
+    /// at `slot` and invalidates analyses.
     pub unsafe fn InsertMember(this: *mut Self, slot: *const Builder_MemberSlot, member: *mut Node) {
         let list: *mut __Cr_vector_Node_ptr_bfb49 = if (*(*slot).owner).Is::<{ ClassBody::kKind }>() {
             &raw mut (*Node::Cast::<ClassBody>((*slot).owner)).members
@@ -630,6 +651,10 @@ impl Builder {
         );
         Self::Invalidate(this);
     }
+
+    // --- node queries ---------------------------------------------------------
+
+    // --- node queries ------------------------------------------------------------
 
     pub unsafe fn Collect(
         ret: *mut __Cr_vector_Node_ptr_bfb49,
@@ -774,6 +799,7 @@ impl Builder {
                     return expression_role::kNotReplaceable;
                 }
                 if (*parent).kind == node_kind::kMethodDefinition && key as *mut Node != node {
+                    // the method function
                     return expression_role::kNotReplaceable;
                 }
                 expression_role::kValue
@@ -797,14 +823,17 @@ impl Builder {
                         return expression_role::kNotReplaceable;
                     }
                 }
+                // concise arrow body
                 expression_role::kValue
             }
             node_kind::kClassDeclaration | node_kind::kClassExpression => {
                 if &raw mut (*(*fast_AsClassData_Node_ptr_755c8(parent)).name).base.base == node {
                     return expression_role::kNotReplaceable;
                 }
+                // heritage
                 expression_role::kValue
             }
+            // the parameter
             node_kind::kLabeledStatement
             | node_kind::kBreakStatement
             | node_kind::kContinueStatement
@@ -833,10 +862,12 @@ impl Builder {
                 }
                 expression_role::kValue
             }
+            // `#x in obj` has a PrivateIdentifier on the left (handled above).
             _ => expression_role::kValue,
         }
     }
 
+    /// Expression nodes in value position (see ExpressionRole).
     pub unsafe fn ValueExpressions(ret: *mut __Cr_vector_Expression_ptr_1a37f, this: *mut Self) {
         *ret = __Cr_vector_Expression_ptr_1a37f::new();
         let _result = rt::guard(ret);
@@ -869,6 +900,7 @@ impl Builder_ValueExpressions_Lambda {
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// The nearest enclosing statement of `node`.
     pub unsafe fn EnclosingStatement(this: *mut Self, node: *mut Node) -> *mut Statement {
         let mut n = node;
         while !n.is_null() {
@@ -880,6 +912,7 @@ impl Builder {
         std::ptr::null_mut::<Statement>()
     }
 
+    /// The nearest enclosing function-like node, or nullptr at the top level.
     pub unsafe fn EnclosingFunction(this: *mut Self, node: *mut Node) -> *mut Node {
         let mut n = Self::ParentOf(this, node);
         while !n.is_null() {
@@ -892,6 +925,8 @@ impl Builder {
     }
 }
 
+// --- context -----------------------------------------------------------------
+
 #[cfg(feature = "redline")]
 pub unsafe fn IsLoopKind(kind: NodeKind) -> bool {
     kind == node_kind::kForStatement
@@ -901,10 +936,10 @@ pub unsafe fn IsLoopKind(kind: NodeKind) -> bool {
         || kind == node_kind::kForOfStatement
 }
 
-// Adds the private names that `body` declares to `names`, unless an inner
-// class declares the same name. A getter and a setter of one name make one
-// entry that code can read and write. `outer` marks the names of a class
-// that is not the innermost one.
+/// Adds the private names that `body` declares to `names`, unless an inner
+/// class declares the same name. A getter and a setter of one name make one
+/// entry that code can read and write. `outer` marks the names of a class
+/// that is not the innermost one.
 #[cfg(feature = "redline")]
 pub unsafe fn AddPrivateNames(body: *const ClassBody, outer: bool, names: *mut vector_PrivateName) {
     let inner = vector_PrivateName::size(names);
@@ -1055,7 +1090,7 @@ impl Builder {
                                     if (*p).value as *mut Node == n
                                         && ((*p).method || (*p).property_kind != property_kind::kInit)
                                     {
-                                        (*ret).in_method = true;
+                                        (*ret).in_method = true; // object literal methods have super too
                                         class_resolved = true;
                                     }
                                 }
@@ -1069,7 +1104,7 @@ impl Builder {
                 node_kind::kPropertyDefinition => {
                     if !code_boundary && child == (*Node::Cast::<PropertyDefinition>(n)).value as *mut Node {
                         (*ret).in_class_field = true;
-                        (*ret).in_method = true;
+                        (*ret).in_method = true; // super.x is allowed in field initializers
                         (*ret).strict = true;
                         (*ret).in_function = false;
                         (*ret).static_member = (*Node::Cast::<PropertyDefinition>(n)).is_static;
@@ -1090,7 +1125,7 @@ impl Builder {
                     }
                 }
                 node_kind::kClassBody => {
-                    (*ret).strict = true;
+                    (*ret).strict = true; // class bodies are strict, nested functions too
                     AddPrivateNames(Node::Cast::<ClassBody>(n), inner_class_seen, &raw mut (*ret).private_names);
                     inner_class_seen = true;
                 }
@@ -1139,8 +1174,10 @@ impl Builder {
     }
 }
 
-// The type of the instances of a constructor of the typed model that is a
-// property of a namespace (`Temporal.PlainDate`, `Intl.Locale`), or kUnknown.
+// --- variables ---------------------------------------------------------------
+
+/// The type of the instances of a constructor of the typed model that is a
+/// property of a namespace (`Temporal.PlainDate`, `Intl.Locale`), or kUnknown.
 pub unsafe fn NamespacedConstructorType(
     ns: basic_string_view<i8, char_traits_i8>,
     name: basic_string_view<i8, char_traits_i8>,
@@ -1258,7 +1295,7 @@ pub static NamespacedConstructorType_kTemporal: rt::Const<[NamespacedConstructor
     },
 ]);
 
-// `Ns.Name` as two identifiers, or false.
+/// `Ns.Name` as two identifiers, or false.
 #[cfg(feature = "redline")]
 pub unsafe fn NamespacePath(
     e: *const Expression,
@@ -1281,7 +1318,6 @@ pub unsafe fn NamespacePath(
 
 #[cfg(feature = "redline")]
 impl Builder {
-    // static
     pub unsafe fn GuessType_Expression_ptr(e: *const Expression) -> JsType {
         if e.is_null() {
             return js_type::kUnknown;
@@ -1596,6 +1632,7 @@ impl Builder {
                     return js_type::kObject;
                 }
                 if name.size() > 5 && name.ends_with(c"Array".as_ptr()) {
+                    // Uint8Array, Float64Array, ...
                     return js_type::kTypedArray;
                 }
                 if name.size() > 5 && name.ends_with(c"Error".as_ptr()) {
@@ -1942,6 +1979,7 @@ impl Builder {
                             _of: std::marker::PhantomData,
                         },
                     ) {
+                        // Iterator.from, concat, zip, zipKeyed
                         return js_type::kIterator;
                     }
                     if op_eq_i8_char_traits_i8_1(
@@ -1989,7 +2027,10 @@ impl Builder {
             binding_kind::kFunction | binding_kind::kFunctionName => return js_type::kFunction,
             binding_kind::kClass | binding_kind::kClassName => return js_type::kClass,
             binding_kind::kCatchParameter => return js_type::kError,
-            binding_kind::kImplicit => return js_type::kObject,
+            binding_kind::kImplicit => {
+                // arguments
+                return js_type::kObject;
+            }
             binding_kind::kParameter => return js_type::kUnknown,
             _ => {}
         }
@@ -2015,13 +2056,16 @@ impl Builder {
         v
     }
 
+    // --- variables ------------------------------------------------------------
+
+    /// Bindings visible at `node`, innermost first, with type guesses.
     pub unsafe fn VisibleAt(ret: *mut vector_Variable, this: *mut Self, node: *mut Node) {
         *ret = vector_Variable::new();
         let _result = rt::guard(ret);
         {
             rt::local!(range_1, vector_Binding_ptr);
-            ScopeAnalysis::VisibleAt(range_1, Self::scopes(this), node, true);
-            let ___range1 = rt::guard(range_1);
+            ScopeAnalysis::VisibleAt(range_1, Self::scopes(this), node, /* initialized_only= */ true);
+            let _range_1 = rt::guard(range_1);
             for binding in rt::values(vector_Binding_ptr::begin(range_1).__i_, vector_Binding_ptr::end(range_1).__i_) {
                 vector_Variable::__Cr_push_back_T_6da8b(ret, &mut Self::ToVariable(this, binding));
             }
@@ -2038,8 +2082,8 @@ impl Builder {
         let _result = rt::guard(ret);
         {
             rt::local!(range_1, vector_Binding_ptr);
-            ScopeAnalysis::VisibleIn(range_1, analysis, (*slot).owner, position, true);
-            let ___range1 = rt::guard(range_1);
+            ScopeAnalysis::VisibleIn(range_1, analysis, (*slot).owner, position, /* initialized_only= */ true);
+            let _range_1 = rt::guard(range_1);
             for binding in rt::values(vector_Binding_ptr::begin(range_1).__i_, vector_Binding_ptr::end(range_1).__i_) {
                 vector_Variable::__Cr_push_back_T_6da8b(ret, &mut Self::ToVariable(this, binding));
             }
@@ -2047,13 +2091,18 @@ impl Builder {
         core::mem::forget(_result);
     }
 
+    /// Bindings that are declared (only) inside `nodes` and referenced outside
+    /// them: removing the nodes, or moving them into a block, would turn those
+    /// references into ReferenceErrors. With `block_scoped_only`, `var`
+    /// bindings are ignored (they stay visible when hoisted out of a block
+    /// that is not a function).
     pub unsafe fn EscapingBindings(
         ret: *mut vector_Binding_ptr,
         this: *mut Self,
         nodes: *const __Cr_vector_Node_ptr_bfb49,
         mut block_scoped_only: bool,
     ) {
-        let analysis = Self::scopes(this);
+        let analysis = Self::scopes(this); // renumbers positions first
         let mut inside = Builder_EscapingBindings_Lambda_1162 { nodes };
         *ret = vector_Binding_ptr::new();
         let _result = rt::guard(ret);
@@ -2158,7 +2207,7 @@ impl Builder_EscapingBindings_Lambda_1173 {
 
 #[cfg(feature = "redline")]
 impl Builder {
-    // static
+    /// Variables of (roughly) the given type among `candidates`.
     pub unsafe fn OfType(ret: *mut vector_Variable, candidates: *const vector_Variable, type_: JsType) {
         *ret = vector_Variable::new();
         let _result = rt::guard(ret);
@@ -2171,8 +2220,10 @@ impl Builder {
     }
 }
 
-// The parameters of the function or class constructor that `binding`
-// declares, or nullptr if `binding` does not declare one.
+// --- facts about variables ---------------------------------------------------
+
+/// The parameters of the function or class constructor that `binding`
+/// declares, or nullptr if `binding` does not declare one.
 #[cfg(feature = "redline")]
 pub unsafe fn DeclaredParameters(binding: *const Binding) -> *const __Cr_vector_Expression_ptr_1a37f {
     let mut declaration = (*binding).declaration as *const Node;
@@ -2221,16 +2272,17 @@ pub unsafe fn DeclaredParameters(binding: *const Binding) -> *const __Cr_vector_
         }
         __wrap_iter::<*const *mut Node>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
+    // the implicit constructor
     DeclaredParameters_kNone.p()
 }
 
 #[cfg(feature = "redline")]
 pub static DeclaredParameters_kNone: rt::Const<__Cr_vector_Expression_ptr_1a37f> = rt::Const::new(rt::zeroed());
 
-// Adds to `info` the parameter types of the function or class that
-// `binding` names. These are the types of the arguments of its first call
-// or `new` in the tree. Generated code calls a function with arguments of
-// its parameter types, and the call stays in the program.
+/// Adds to `info` the parameter types of the function or class that
+/// `binding` names. These are the types of the arguments of its first call
+/// or `new` in the tree. Generated code calls a function with arguments of
+/// its parameter types, and the call stays in the program.
 #[cfg(feature = "redline")]
 pub unsafe fn DeriveParameters(builder: *mut Builder, binding: *const Binding, info: *mut BindingInfo) {
     let params = DeclaredParameters(binding);
@@ -2283,7 +2335,10 @@ pub unsafe fn DeriveParameters(builder: *mut Builder, binding: *const Binding, i
     }
 }
 
-// Adds to `info` the property keys of the value of `binding`.
+// The derivations of the different fields are separate functions, so that
+// changes of one field do not touch the code of the other fields.
+
+/// Adds to `info` the property keys of the value of `binding`.
 #[cfg(feature = "redline")]
 pub unsafe fn DeriveKeys(builder: *mut Builder, binding: *const Binding, info: *mut BindingInfo) {
     DeriveKnownKeys(builder, binding, &raw mut (*info).keys);
@@ -2291,6 +2346,7 @@ pub unsafe fn DeriveKeys(builder: *mut Builder, binding: *const Binding, info: *
 
 #[cfg(feature = "redline")]
 impl Builder {
+    /// The entry of `name` in binding_info_, derived from the tree if new.
     pub unsafe fn InfoEntry(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> *mut BindingInfo {
         let it = unordered_map_string_view_BindingInfo::find_string_view_ref(
             &raw mut (*this).binding_info_,
@@ -2327,10 +2383,19 @@ impl Builder {
         .second
     }
 
+    // --- facts about variables
+    // --------------------------------------------------
+
+    /// The facts about the variable `name`. A generator records here what it
+    /// knows about a variable that it declares. If nothing is recorded for
+    /// `name` yet, the facts derived from the tree come first (see InfoOf).
     pub unsafe fn RecordInfo(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> *mut BindingInfo {
         Self::InfoEntry(this, name)
     }
 
+    /// The facts about the variable `name`, or nullptr if nothing is known. If
+    /// no generator recorded facts for `name`, this function derives them
+    /// from the tree once, for the first binding with this name.
     pub unsafe fn InfoOf(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) -> *const BindingInfo {
         let info = Self::InfoEntry(this, name) as *const BindingInfo;
         if vector_JsType::empty(&raw const (*info).parameters) && vector_KnownKey::empty(&raw const (*info).keys) {
@@ -2338,6 +2403,8 @@ impl Builder {
         }
         info
     }
+
+    // --- names -------------------------------------------------------------------
 
     pub unsafe fn EnsureUsedNames(this: *mut Self) {
         if (*this).used_names_valid_ {
@@ -2358,6 +2425,9 @@ impl Builder {
         (*this).used_names_valid_ = true;
     }
 
+    // --- names ----------------------------------------------------------------
+
+    /// A name of the form <prefix><n> unused anywhere in the program.
     pub unsafe fn FreshName(
         this: *mut Self,
         prefix: basic_string_view<i8, char_traits_i8>,
@@ -2387,6 +2457,8 @@ impl Builder {
         }
     }
 
+    /// Marks `names` as taken for FreshName() (e.g. the names of a splice
+    /// donor). The views may point anywhere; they are copied into the tree.
     pub unsafe fn ReserveNames(this: *mut Self, names: *const flat_hash_set_string_view_8258) {
         Self::EnsureUsedNames(this);
         let mut begin_1 =
@@ -2413,8 +2485,8 @@ impl Builder {
     }
 }
 
-// Coarse value types used to pick plausible operands and methods. This is
-// not a type system; it is a guess derived from declarations.
+/// Coarse value types used to pick plausible operands and methods. This is
+/// not a type system; it is a guess derived from declarations.
 pub type JsType = u8;
 pub mod js_type {
     pub const kUnknown: u8 = 0;
@@ -2436,12 +2508,14 @@ pub mod js_type {
     pub const kArrayBuffer: u8 = 16;
     pub const kDate: u8 = 17;
     pub const kError: u8 = 18;
+    /// Builtin object types of the typed model (core/environment_typed.cc).
     pub const kDataView: u8 = 19;
     pub const kSharedArrayBuffer: u8 = 20;
     pub const kWeakMap: u8 = 21;
     pub const kWeakSet: u8 = 22;
     pub const kWeakRef: u8 = 23;
     pub const kFinalizationRegistry: u8 = 24;
+    /// iterator helpers: map, filter, take, toArray, ...
     pub const kIterator: u8 = 25;
     pub const kDisposableStack: u8 = 26;
     pub const kAsyncDisposableStack: u8 = 27;
@@ -2462,6 +2536,7 @@ pub mod js_type {
 pub struct Variable {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub type_: JsType,
+    /// nullptr for globals/builtins
     pub binding: *mut Binding,
     pub is_constant: bool,
 }
@@ -2488,30 +2563,30 @@ impl Variable {
     }
 }
 
-// A property key that a value has, with what is known about its value.
+/// A property key that a value has, with what is known about its value.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnownKey {
     pub name: basic_string_view<i8, char_traits_i8>,
     pub type_: JsType,
-    // The number of parameters of a method, or -1 for a data property.
+    /// The number of parameters of a method, or -1 for a data property.
     pub arity: i32,
-    // For a class: true for a key of its instances, false for a static key.
+    /// For a class: true for a key of its instances, false for a static key.
     pub on_instance: bool,
 }
 
-// Facts about the value of a variable that its JsType guess does not give.
-// Generators record them for the variables that they declare. For older
-// variables, Builder::InfoOf() derives them from the tree. Missing data is
-// normal: each field can be empty.
+/// Facts about the value of a variable that its JsType guess does not give.
+/// Generators record them for the variables that they declare. For older
+/// variables, Builder::InfoOf() derives them from the tree. Missing data is
+/// normal: each field can be empty.
 #[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingInfo {
-    // The types of the parameters of a function or of a class constructor,
-    // in order.
+    /// The types of the parameters of a function or of a class constructor,
+    /// in order.
     pub parameters: vector_JsType,
-    // Property keys that the value has.
+    /// Property keys that the value has.
     pub keys: vector_KnownKey,
 }
 
@@ -2541,26 +2616,33 @@ impl BindingInfo {
     }
 }
 
-// What a mutator may do at a node.
+/// What a mutator may do at a node.
 pub type ExpressionRole = i32;
 pub mod expression_role {
+    /// an ordinary expression: may be replaced by any expression
     pub const kValue: i32 = 0;
+    /// assignment target: may only be replaced by another target
     pub const kTarget: i32 = 1;
+    /// declaration name, property key, label, pattern part, ...
     pub const kNotReplaceable: i32 = 2;
 }
 
-// A private name `#name` that an enclosing class declares, and what code can
-// do with it without an error.
+/// A private name `#name` that an enclosing class declares, and what code can
+/// do with it without an error.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrivateName {
+    /// without the '#'
     pub name: basic_string_view<i8, char_traits_i8>,
     pub is_static: bool,
+    /// a field, a method or a getter
     pub readable: bool,
+    /// a field or a setter
     pub writable: bool,
+    /// a method
     pub callable: bool,
-    // Declared by a class around the innermost class: `this` is never an
-    // instance of that class.
+    /// Declared by a class around the innermost class: `this` is never an
+    /// instance of that class.
     pub outer: bool,
 }
 
@@ -2589,9 +2671,9 @@ impl PrivateName {
     }
 }
 
-// A mutable program under construction: a FAST tree plus the analyses and
-// editing primitives mutators and generators need. Analyses are recomputed
-// lazily after structural edits (Invalidate()).
+/// A mutable program under construction: a FAST tree plus the analyses and
+/// editing primitives mutators and generators need. Analyses are recomputed
+/// lazily after structural edits (Invalidate()).
 #[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2599,17 +2681,17 @@ pub struct Builder {
     pub tree_: *mut Tree,
     pub rng_: *mut Random,
     pub scopes_: unique_ptr_ScopeAnalysis,
-    // Parent of each node, indexed by Node::id (nullptr for the root and for
-    // nodes created after the map was built).
+    /// Parent of each node, indexed by Node::id (nullptr for the root and for
+    /// nodes created after the map was built).
     pub parents_: __Cr_vector_Node_ptr_bfb49,
     pub parents_valid_: bool,
-    // Names FreshName() must avoid; all views are interned in tree_.
+    /// Names FreshName() must avoid; all views are interned in tree_.
     pub used_names_: flat_hash_set_string_view_8258,
     pub used_names_valid_: bool,
     pub name_counters_: unordered_map_string_i32,
-    // Facts about variables (RecordInfo, InfoOf). The keys are interned in
-    // tree_. A node map keeps the values at their addresses when the map
-    // grows.
+    /// Facts about variables (RecordInfo, InfoOf). The keys are interned in
+    /// tree_. A node map keeps the values at their addresses when the map
+    /// grows.
     pub binding_info_: unordered_map_string_view_BindingInfo,
 }
 
@@ -2631,14 +2713,17 @@ impl Builder {
     pub unsafe fn root(this: *mut Self) -> *mut Program { Tree::root((*this).tree_) }
 }
 
-// A position in a statement list: `index` may equal list->size() for an
-// insertion at the end.
+// --- statement lists ------------------------------------------------------
+
+/// A position in a statement list: `index` may equal list->size() for an
+/// insertion at the end.
 #[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_Slot {
     pub list: *mut __Cr_vector_Statement_ptr_35b77,
     pub index: usize,
+    /// Program, BlockStatement, SwitchCase, StaticBlock
     pub owner: *mut Node,
 }
 
@@ -2666,44 +2751,59 @@ impl Builder_Slot {
     }
 }
 
-// A position in the member list of a class body or in the property list
-// of an object literal. `index` may equal the list size for an insertion
-// at the end.
+// --- member lists ---------------------------------------------------------
+
+/// A position in the member list of a class body or in the property list
+/// of an object literal. `index` may equal the list size for an insertion
+/// at the end.
 #[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_MemberSlot {
+    /// ClassBody or ObjectExpression
     pub owner: *mut Node,
     pub index: usize,
 }
+
+// --- syntactic context ----------------------------------------------------
 
 #[cfg(feature = "redline")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_Context {
     pub strict: bool,
+    /// `return` allowed
     pub in_function: bool,
+    /// `await` allowed
     pub in_async: bool,
+    /// `yield` allowed
     pub in_generator: bool,
+    /// `continue` allowed (`break` too)
     pub in_loop: bool,
+    /// `break` allowed
     pub in_switch: bool,
+    /// `super.x` allowed
     pub in_method: bool,
+    /// `super()` allowed (if derived)
     pub in_constructor: bool,
     pub has_super_class: bool,
     pub in_static_block: bool,
     pub in_class_field: bool,
+    /// `this` meaningful (always syntactically ok)
     pub has_this: bool,
+    /// inside a non-arrow function
     pub has_arguments: bool,
+    /// enclosing labels
     pub labels: vector_string_view,
-    // The enclosing labels that name a loop: `continue L` needs one.
+    /// The enclosing labels that name a loop: `continue L` needs one.
     pub loop_labels: vector_string_view,
-    // In a static method, static field initializer or static block: `this`
-    // is the class.
+    /// In a static method, static field initializer or static block: `this`
+    /// is the class.
     pub static_member: bool,
-    // In a method, field initializer or static block of a class, not of an
-    // object literal: `this` is an instance or (static_member) the class.
+    /// In a method, field initializer or static block of a class, not of an
+    /// object literal: `this` is an instance or (static_member) the class.
     pub class_this: bool,
-    // The private names of the enclosing classes, innermost first.
+    /// The private names of the enclosing classes, innermost first.
     pub private_names: vector_PrivateName,
 }
 

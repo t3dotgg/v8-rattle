@@ -56,7 +56,7 @@ use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::Strin
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::status::status::{MakeErrorFromStringRvalue, Status, status_to_string_mode};
 
-// Support `absl::StrCat`, `absl::StrFormat`, etc.
+/// Support `absl::StrCat`, `absl::StrFormat`, etc.
 #[inline]
 pub unsafe fn AbslStringify_StringifySink(sink: *mut StringifySink, status: *const Status) {
     {

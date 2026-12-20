@@ -321,6 +321,8 @@ pub unsafe fn OperandsEqual_UnsignedOperand_UnsignedOperand(
 }
 
 impl FrameTranslationBuilder {
+    /// Adds the instruction to contents_, without performing the other steps of
+    /// Add().
     pub unsafe fn AddRawToContents(this: *mut Self, opcode: TranslationOpcode) {
         ZoneVector::<u8>::internal_push_back_T_ed28d(&raw mut (*this).contents_, &mut (opcode as u8));
     }
@@ -473,6 +475,8 @@ impl FrameTranslationBuilder {
         UnsignedOperand::WriteVLQ(&raw mut operands, &raw mut (*this).contents_);
     }
 
+    /// Adds a BEGIN instruction to contents_, but does not update other state.
+    /// Used by BeginTranslation.
     pub unsafe fn AddRawBegin_UnsignedOperand_fd93(
         this: *mut Self,
         update_feedback: bool,
@@ -563,6 +567,9 @@ impl FrameTranslationBuilder {
         }
     }
 
+    /// Either adds the instruction or increments matching_instructions_count_,
+    /// depending on whether the instruction matches the corresponding instruction
+    /// from the previous translation.
     pub unsafe fn Add(this: *mut Self, mut opcode: TranslationOpcode) {
         if (*this).match_previous_allowed_
             && (*this).instruction_index_within_translation_
@@ -586,6 +593,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents(this, opcode);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_TranslationOpcode_ref(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -635,6 +644,8 @@ impl FrameTranslationBuilder {
                 this, opcode, operands, operands_3, operands_4, operands_5, operands_6, operands_7,
             );
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_ba55(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -684,6 +695,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_9ce7(this, opcode, operands, operands_3, operands_4, operands_5);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_ebfc(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -731,6 +744,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_ba6d(this, opcode, operands, operands_3, operands_4, operands_5);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_0e3a(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -776,6 +791,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_4b0c(this, opcode, operands, operands_3, operands_4);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_6203(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -818,6 +835,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_SignedOperand(this, opcode, operands, operands_3);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_c0ba(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -861,6 +880,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_3330(this, opcode, operands, operands_3, operands_4);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_0169(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -903,6 +924,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand_UnsignedOperand(this, opcode, operands, operands_3);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_eb21(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -938,6 +961,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SignedOperand(this, opcode, operands);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_5370(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -976,6 +1001,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_SmallUnsignedOperand(this, opcode, operands);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_5da9(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -1016,6 +1043,8 @@ impl FrameTranslationBuilder {
             Self::FinishPendingInstructionIfNeeded(this);
             Self::AddRawToContents_UnsignedOperand_UnsignedOperand(this, opcode, operands, operands_3);
             if !(*this).match_previous_allowed_ {
+                // Include this instruction in basis_instructions_ so that future
+                // translations can check whether they match with it.
                 ZoneVector::<FrameTranslationBuilder_Instruction>::emplace_back_941b(
                     &raw mut (*this).basis_instructions_,
                     &raw mut opcode,
@@ -1437,26 +1466,26 @@ impl FrameTranslationBuilder {
 #[derive(Clone, Copy)]
 pub struct FrameTranslationBuilder {
     pub contents_: ZoneVector<u8>,
-    // If match_previous_allowed_ is false, then this vector contains the
-    // instructions written so far in the current translation (since the last
-    // BEGIN). If match_previous_allowed_ is true, then this vector contains the
-    // instructions from the basis translation (the one written with
-    // !match_previous_allowed_). This allows Add() to easily check whether a
-    // newly added instruction matches the corresponding one from the basis
-    // translation.
+    /// If match_previous_allowed_ is false, then this vector contains the
+    /// instructions written so far in the current translation (since the last
+    /// BEGIN). If match_previous_allowed_ is true, then this vector contains the
+    /// instructions from the basis translation (the one written with
+    /// !match_previous_allowed_). This allows Add() to easily check whether a
+    /// newly added instruction matches the corresponding one from the basis
+    /// translation.
     pub basis_instructions_: ZoneVector<FrameTranslationBuilder_Instruction>,
-    // How many consecutive instructions we've skipped writing because they match
-    // the basis translation.
+    /// How many consecutive instructions we've skipped writing because they match
+    /// the basis translation.
     pub matching_instructions_count_: usize,
     pub total_matching_instructions_in_current_translation_: usize,
-    // The current index within basis_instructions_.
+    /// The current index within basis_instructions_.
     pub instruction_index_within_translation_: usize,
-    // The byte index within the contents_ array of the BEGIN instruction for the
-    // basis translation (the most recent translation which was fully written out,
-    // not using MATCH_PREVIOUS_TRANSLATION instructions).
+    /// The byte index within the contents_ array of the BEGIN instruction for the
+    /// basis translation (the most recent translation which was fully written out,
+    /// not using MATCH_PREVIOUS_TRANSLATION instructions).
     pub index_of_basis_translation_start_: i32,
-    // Whether the builder can use MATCH_PREVIOUS_TRANSLATION in the current
-    // translation.
+    /// Whether the builder can use MATCH_PREVIOUS_TRANSLATION in the current
+    /// translation.
     pub match_previous_allowed_: bool,
 }
 
@@ -1479,8 +1508,8 @@ impl FrameTranslationBuilder {
 #[derive(Clone, Copy)]
 pub struct FrameTranslationBuilder_Instruction {
     pub opcode: TranslationOpcode,
-    // The operands for the instruction. Signed values were static_casted to
-    // unsigned.
+    /// The operands for the instruction. Signed values were static_casted to
+    /// unsigned.
     pub operands: [u32; kMaxTranslationOperandCount as usize],
 }
 

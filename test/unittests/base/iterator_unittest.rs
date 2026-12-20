@@ -416,7 +416,7 @@ impl IteratorTest_IteratorRangeArray_Test {
             }
         }
         let mut i: usize = 0;
-        while i < size_of::<[i8; 10]>() {
+        while i < rt::len(&raw const array) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(

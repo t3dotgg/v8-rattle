@@ -32,6 +32,7 @@ pub unsafe fn PointerSizeDirective() -> DataDirective {
 }
 
 impl PlatformEmbeddedFileWriterBase {
+    /// Returns the number of printed characters.
     pub unsafe fn HexLiteral(this: *mut Self, value: usize) -> i32 {
         rt::fprintf((*this).fp_, c"0x%lx".as_ptr(), rt::va!(value))
     }
@@ -139,6 +140,7 @@ pub unsafe fn ToEmbeddedTargetOs(s: *const i8) -> EmbeddedTargetOs {
     }
 }
 
+/// The factory function. Returns the appropriate platform-specific instance.
 pub unsafe fn NewPlatformEmbeddedFileWriter(
     target_arch: *const i8,
     target_os: *const i8,
@@ -152,6 +154,10 @@ pub unsafe fn NewPlatformEmbeddedFileWriter(
         // in which case generic writer should be used.
         match DefaultEmbeddedTargetOs() {
             embedded_target_os::kMac => {
+                // V8_TARGET_OS_WIN is used to enable WINDOWS-specific assembly code,
+                // for windows-hosted non-windows targets, we should still fallback to
+                // the generic writer.
+
                 embedded_target_os = DefaultEmbeddedTargetOs();
             }
             _ => {
@@ -201,6 +207,7 @@ pub mod embedded_target_os {
     pub const kWin: i32 = 5;
     pub const kStarboard: i32 = 6;
     pub const kZOS: i32 = 7;
+    /// Everything not covered above falls in here.
     pub const kGeneric: i32 = 8;
 }
 
@@ -210,11 +217,12 @@ pub mod embedded_target_arch {
     pub const kArm64: i32 = 1;
     pub const kIA32: i32 = 2;
     pub const kX64: i32 = 3;
+    /// Everything not covered above falls in here.
     pub const kGeneric: i32 = 4;
 }
 
-// The platform-dependent logic for emitting assembly code for the generated
-// embedded.S file.
+/// The platform-dependent logic for emitting assembly code for the generated
+/// embedded.S file.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformEmbeddedFileWriterBase_vtable {
@@ -322,11 +330,11 @@ impl PlatformEmbeddedFileWriterBase {
     #[inline]
     pub unsafe fn ByteChunkDataDirective(this: *const Self) -> DataDirective { kOcta }
 
-    // This awkward interface works around the fact that unwind data emission
-    // is both high-level and platform-dependent. The former implies it should
-    // live in EmbeddedFileWriter, but code there should be platform-independent.
-    //
-    // Emits unwinding data on x64 Windows, and does nothing otherwise.
+    /// This awkward interface works around the fact that unwind data emission
+    /// is both high-level and platform-dependent. The former implies it should
+    /// live in EmbeddedFileWriter, but code there should be platform-independent.
+    ///
+    /// Emits unwinding data on x64 Windows, and does nothing otherwise.
     #[inline]
     pub unsafe fn MaybeEmitUnwindData(
         this: *mut Self,

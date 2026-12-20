@@ -43,6 +43,7 @@ impl Frac256 {
         );
     }
 
+    /// Convert Frac256 number to Frac128 with truncation.
     #[inline]
     pub unsafe fn to_frac128(this: *const Self) -> Frac128 {
         let mut t_2 = rt::room!([usize; 2]);
@@ -57,6 +58,7 @@ impl Frac256 {
         }
     }
 
+    /// Convert Frac256 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
         rt::local!(v_1, Frac64);

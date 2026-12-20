@@ -176,15 +176,14 @@ impl PersistentHandlesScope {
         ph
     }
 
-    // static
     pub unsafe fn IsActive(isolate: *mut Isolate) -> bool {
         HandleScopeImplementer::HasPersistentScope(Isolate::handle_scope_implementer(isolate))
     }
 }
 
-// PersistentHandles serves as a container for handles that can be passed back
-// and forth between threads. Allocation and deallocation of this class is
-// thread-safe and the isolate tracks all PersistentHandles containers.
+/// PersistentHandles serves as a container for handles that can be passed back
+/// and forth between threads. Allocation and deallocation of this class is
+/// thread-safe and the isolate tracks all PersistentHandles containers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentHandles {
@@ -268,8 +267,8 @@ impl PersistentHandlesList {
     }
 }
 
-// PersistentHandlesScope sets up a scope in which all created main thread
-// handles become persistent handles that can be sent to another thread.
+/// PersistentHandlesScope sets up a scope in which all created main thread
+/// handles become persistent handles that can be sent to another thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentHandlesScope {

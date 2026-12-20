@@ -940,7 +940,7 @@ impl DoublyThreadedListTest_BasicTest_Test_TestBody_Elem {
         (*this).val == (*other).val && (*this).prev_ == (*other).prev_ && (*this).next_ == (*other).next_
     }
 
-    // Defining getters required by the default DoublyThreadedListTraits.
+    /// Defining getters required by the default DoublyThreadedListTraits.
     #[inline]
     pub unsafe fn prev(this: *mut Self) -> *mut *mut *mut Self { &raw mut (*this).prev_ }
 
@@ -1757,7 +1757,7 @@ impl DoublyThreadedListTest_IteratorTest_Test_TestBody_Elem {
         (*this).val == (*other).val && (*this).prev_ == (*other).prev_ && (*this).next_ == (*other).next_
     }
 
-    // Defining getters required by the default DoublyThreadedListTraits.
+    /// Defining getters required by the default DoublyThreadedListTraits.
     #[inline]
     pub unsafe fn prev(this: *mut Self) -> *mut *mut *mut Self { &raw mut (*this).prev_ }
 

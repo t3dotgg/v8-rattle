@@ -175,6 +175,8 @@ pub unsafe fn advance_WriteIterator_ref<T: Copy, const N: usize>(
     __advance_WriteIterator_ref::<T, N>(__i, n, rt::zeroed!(bidirectional_iterator_tag));
 }
 
+// [range.iter.op.advance]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ranges___advance {
@@ -182,11 +184,13 @@ pub struct ranges___advance {
 }
 
 impl ranges___advance {
-    // Preconditions: Either `assignable_from<I&, S> || sized_sentinel_for<S, I>` is modeled, or [i, bound_sentinel)
-    // denotes a range.
+    /// Preconditions: Either `assignable_from<I&, S> || sized_sentinel_for<S, I>` is modeled, or [i, bound_sentinel)
+    /// denotes a range.
     #[inline]
     pub unsafe fn call<T: Copy>(self, __i: *mut *mut T, __bound_sentinel: *mut T) {
         // If `I` and `S` model `assignable_from<I&, S>`, equivalent to `i = std::move(bound_sentinel)`.
+        // Otherwise, if `S` and `I` model `sized_sentinel_for<S, I>`, equivalent to `ranges::advance(i, bound_sentinel -
+        // i)`.
         *__i = __bound_sentinel;
     }
 }

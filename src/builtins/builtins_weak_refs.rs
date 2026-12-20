@@ -23,11 +23,13 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 
 impl CppBuiltin {
+    /// https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
     pub unsafe fn FinalizationRegistryUnregister(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/ecma262/#sec-finalization-registry.prototype.unregister
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_FinalizationRegistryUnregister(args, isolate).base.ptr()
     }
@@ -39,13 +41,16 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let method_name: *const i8 = c"FinalizationRegistry.prototype.unregister".as_ptr();
+    // 1. Let finalizationGroup be the this value.
+    //
+    // 2. Perform ? RequireInternalSlot(finalizationRegistry, [[Cells]]).
     if !IsJSFinalizationRegistry(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -70,12 +75,12 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.
     if !Object::CanBeHeldWeakly(unregister_token.internal_op_deref_const_2e33d()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_Object(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kInvalidWeakRefsUnregisterToken,
                     unregister_token,
                 )

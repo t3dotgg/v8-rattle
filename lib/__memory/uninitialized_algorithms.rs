@@ -530,6 +530,8 @@ impl __always_false {
     pub unsafe fn call<T: Copy>(self, p1: *mut *mut T) -> bool { false }
 }
 
+// uninitialized_copy
+
 #[inline]
 pub unsafe fn __Cr___uninitialized_copy_T_T_T___always_false_58_9bd65<_ValueType: Copy>(
     mut __ifirst: *mut _ValueType,
@@ -688,6 +690,8 @@ pub unsafe fn __Cr_uninitialized_copy_T_T_T_71_1a273<T: Copy>(
     result.__out_
 }
 
+// uninitialized_fill
+
 #[inline]
 pub unsafe fn __uninitialized_fill<_ValueType: Copy>(
     mut __first: *mut _ValueType,
@@ -719,6 +723,8 @@ pub struct __uninitialized_fill_Lambda<_ValueType> {
 pub unsafe fn uninitialized_fill<_Tp: Copy>(__first: *mut _Tp, __last: *mut _Tp, __x: *const _Tp) {
     __uninitialized_fill::<_Tp>(__first, __last, __x);
 }
+
+// uninitialized_fill_n
 
 #[inline]
 pub unsafe fn __uninitialized_fill_n_usize<_ValueType: Copy>(
@@ -791,6 +797,8 @@ pub unsafe fn uninitialized_fill_n<_Tp: Copy>(__first: *mut _Tp, __n: i32, __x: 
 #[inline]
 pub unsafe fn __deref_move<_Iter: Copy>(__it: _Iter) -> _Iter { __it }
 
+// uninitialized_default_construct
+
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __uninitialized_default_construct<T: Copy>(
@@ -837,6 +845,8 @@ pub unsafe fn uninitialized_default_construct<T: Copy>(
 ) {
     __uninitialized_default_construct::<T>(__first, __last);
 }
+
+// uninitialized_value_construct_n
 
 #[cfg(feature = "v8")]
 #[inline]
@@ -929,6 +939,8 @@ pub unsafe fn __Cr_uninitialized_value_construct_n_Entry_ptr_usize_232_69b79<T: 
 ) -> *mut ValueNumberingReducer_Entry<T> {
     __Cr___uninitialized_value_construct_n_Entry_ptr_usize_220_d325d::<T>(__first, __n)
 }
+
+// uninitialized_move
 
 #[inline]
 pub unsafe fn __Cr___uninitialized_move_T_T_T___always_false_Lambda_246_91e9f<_ValueType: Copy>(
@@ -2719,10 +2731,10 @@ impl<T: Copy> _AllocatorDestroyRangeReverse<allocator<T>, *mut T> {
     }
 }
 
-// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
-//
-// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
-// already copied elements are destroyed in reverse order of their construction.
+/// Copy-construct [__first1, __last1) in [__first2, __first2 + N), where N is distance(__first1, __last1).
+///
+/// The caller has to ensure that __first2 can hold at least N uninitialized elements. If an exception is thrown the
+/// already copied elements are destroyed in reverse order of their construction.
 #[inline]
 pub unsafe fn __Cr___uninitialized_allocator_copy_impl_T_T_T_T_328_6a809<T: Copy>(
     __alloc: *mut allocator<T>,
@@ -3537,18 +3549,18 @@ pub unsafe fn __Cr___uninitialized_allocator_copy_T_iterator_iterator_T_370_4426
     __Cr___rewrap_iter_T_T_75_3dc93::<T>(__first2, result)
 }
 
-// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
-// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
-// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
-//
-// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
-// Postconditions: __result contains the objects from [__first, __last) and
-//                 [__first, __last) doesn't contain any objects
-//
-// The strong exception guarantee is provided if any of the following are true:
-// - is_nothrow_move_constructible<_ValueType>
-// - is_copy_constructible<_ValueType>
-// - __is_trivially_relocatable_v<_ValueType>
+/// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
+/// Relocation means that the objects in [__first, __last) are placed into __result as-if by move-construct and destroy,
+/// except that the move constructor and destructor may never be called if they are known to be equivalent to a memcpy.
+///
+/// Preconditions:  __result doesn't contain any objects and [__first, __last) contains objects
+/// Postconditions: __result contains the objects from [__first, __last) and
+///                 [__first, __last) doesn't contain any objects
+///
+/// The strong exception guarantee is provided if any of the following are true:
+/// - is_nothrow_move_constructible<_ValueType>
+/// - is_copy_constructible<_ValueType>
+/// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
 pub unsafe fn __Cr___uninitialized_allocator_relocate_T_T_T_T_402_f3133<_Alloc: Copy, T: Copy>(
     __alloc: *mut _Alloc,

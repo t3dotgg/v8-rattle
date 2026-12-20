@@ -20,13 +20,13 @@
 //
 // From third_party/abseil-cpp/absl/log/log_sink.h
 
-// absl::LogSink
-//
-// `absl::LogSink` is an interface which can be extended to intercept and
-// process particular messages (with `LOG.ToSinkOnly()` or
-// `LOG.ToSinkAlso()`) or all messages (if registered with
-// `absl::AddLogSink`).  Implementations must not take any locks that might be
-// held by the `LOG` caller.
+/// absl::LogSink
+///
+/// `absl::LogSink` is an interface which can be extended to intercept and
+/// process particular messages (with `LOG.ToSinkOnly()` or
+/// `LOG.ToSinkAlso()`) or all messages (if registered with
+/// `absl::AddLogSink`).  Implementations must not take any locks that might be
+/// held by the `LOG` caller.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogSink {

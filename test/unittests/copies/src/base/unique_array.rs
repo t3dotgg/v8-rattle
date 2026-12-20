@@ -15,8 +15,8 @@ use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_usize};
 use crate::src::copies::lib::__iterator::size::size_string_view;
 use crate::test_::unittests::copies::lib::__algorithm::equal::equal_i32_ptr_a686;
 
-// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
-// analogous to std::dynarray or base::HeapArray in Chromium.
+/// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
+/// analogous to std::dynarray or base::HeapArray in Chromium.
 impl rt::Destroy for UniqueArray<i8, *const i8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut UniqueArray<i8, *const i8>) { UniqueArray::<i8, *const i8>::base_dtor_e54b7(this) }
@@ -28,8 +28,8 @@ impl rt::Destroy for UniqueArray<i32, *const i32> {
 }
 
 impl UniqueArray<i32, *const i32> {
-    // Allocates a new array of the specified size via the default allocator and
-    // initializes all elements by assigning from `init`.
+    /// Allocates a new array of the specified size via the default allocator and
+    /// initializes all elements by assigning from `init`.
     #[inline]
     pub unsafe fn New_i32(ret: *mut Self, size: usize, init: i32) {
         if size == 0 {
@@ -43,7 +43,7 @@ impl UniqueArray<i32, *const i32> {
         Self::base_ctor_T_79_7626b(ret, &raw mut arr);
     }
 
-    // Allocates a new array containing the specified collection of values.
+    /// Allocates a new array containing the specified collection of values.
     #[inline]
     pub unsafe fn CopiedFrom_i32_ptr(ret: *mut Self, data: *const i32, size: usize) {
         let mut result = rt::room!(UniqueArray<i32, *mut i32>);
@@ -81,9 +81,9 @@ pub unsafe fn op_eq_i32(lhs: *const UniqueArray<i32, *mut i32>, rhs: __Cr_span_a
     )
 }
 
-// Construct a UniqueArray from anything compatible with std::data and
-// std::size (e.g. an array, or a container providing a `data()` and `size()`
-// accessor). The data will be copied.
+/// Construct a UniqueArray from anything compatible with std::data and
+/// std::size (e.g. an array, or a container providing a `data()` and `size()`
+/// accessor). The data will be copied.
 #[inline]
 pub unsafe fn UniqueCopyOf_string_view(ret: *mut UniqueArray<i8, *mut i8>, c: basic_string_view<i8, char_traits_i8>) {
     UniqueCopyOf_usize::<i8>(ret, data_string_view(c), size_string_view(c));

@@ -40,6 +40,7 @@ impl BoundedPageAllocator {
         (*this).allocation_status_ = bounded_page_allocator_allocation_status::kSuccess;
     }
 
+    /// These functions are not inlined to avoid https://crbug.com/v8/8275.
     pub unsafe fn begin(this: *const Self) -> usize { RegionAllocator::begin(&raw const (*this).region_allocator_) }
 
     pub unsafe fn size(this: *const Self) -> usize { RegionAllocator::size(&raw const (*this).region_allocator_) }
@@ -125,6 +126,7 @@ impl BoundedPageAllocator {
             (*this).allocation_status_ = bounded_page_allocator_allocation_status::kSuccess;
             return ptr;
         }
+        // This most likely means that we ran out of memory.
         let _cmp = CmpEQImpl_usize_usize(
             RegionAllocator::FreeRegion(
                 &raw mut (*this).region_allocator_,
@@ -138,6 +140,7 @@ impl BoundedPageAllocator {
         std::ptr::null_mut::<rt::c_void>()
     }
 
+    /// Allocates pages at given address, returns true on success.
     pub unsafe fn AllocatePagesAt(
         this: *mut Self,
         address: usize,
@@ -165,6 +168,7 @@ impl BoundedPageAllocator {
             size,
             access,
         ) {
+            // This most likely means that we ran out of memory.
             let _cmp = CmpEQImpl_usize_usize(
                 RegionAllocator::FreeRegion(
                     &raw mut (*this).region_allocator_,
@@ -212,6 +216,7 @@ impl BoundedPageAllocator {
             access,
         ) {
             if allocated_old_size < allocated_new_size {
+                // This most likely means that we ran out of memory.
                 let _cmp = CmpEQImpl_usize_usize(
                     RegionAllocator::TrimRegion(
                         &raw mut (*this).region_allocator_,
@@ -282,6 +287,8 @@ impl BoundedPageAllocator {
                 raw_address,
                 size,
             );
+            // Since we require zero-initialized pages, we must fail here if we cannot
+            // decomitt the range.
             rt::check!(success, V8_Fatal, c"success");
         } else {
             match (*this).page_freeing_mode_ {
@@ -447,33 +454,50 @@ impl BoundedPageAllocator {
     }
 }
 
-// Defines the page initialization mode of a BoundedPageAllocator.
+/// Defines the page initialization mode of a BoundedPageAllocator.
 pub type PageInitializationMode = i32;
 pub mod page_initialization_mode {
+    /// The contents of allocated pages must be zero initialized. This causes any
+    /// committed pages to be decommitted during FreePages and ReleasePages.
     pub const kAllocatedPagesMustBeZeroInitialized: i32 = 0;
+    /// Allocated pages do not have to be be zero initialized and can contain old
+    /// data. This is slightly faster as comitted pages are not decommitted
+    /// during FreePages and ReleasePages, but only made inaccessible.
     pub const kAllocatedPagesCanBeUninitialized: i32 = 1;
+    /// Assume pages are in discarded state and already have the right page
+    /// permissions. Using this mode requires PageFreeingMode::kDiscard.
     pub const kRecommitOnly: i32 = 2;
 }
 
-// Defines how BoundedPageAllocator frees pages when FreePages or ReleasePages
-// is requested.
+/// Defines how BoundedPageAllocator frees pages when FreePages or ReleasePages
+/// is requested.
 pub type PageFreeingMode = i32;
 pub mod page_freeing_mode {
+    /// Pages are freed/released by setting permissions to kNoAccess. This is the
+    /// preferred mode when current platform/configuration allows any page
+    /// permissions reconfiguration.
     pub const kMakeInaccessible: i32 = 0;
+    /// Pages are freed/released by using DiscardSystemPages of the underlying
+    /// page allocator. This mode should be used for the cases when page permission
+    /// reconfiguration is not allowed. In particular, on MacOS on ARM64 ("Apple
+    /// M1"/Apple Silicon) it's not allowed to reconfigure RWX pages to anything
+    /// else.
+    /// This mode is not compatible with kAllocatedPagesMustBeZeroInitialized
+    /// page initialization mode.
     pub const kDiscard: i32 = 1;
 }
 
-// This is a v8::PageAllocator implementation that allocates pages within the
-// pre-reserved region of virtual space. This class requires the virtual space
-// to be kept reserved during the lifetime of this object.
-// The main application of bounded page allocator are
-//  - V8 heap pointer compression which requires the whole V8 heap to be
-//    allocated within a contiguous range of virtual address space,
-//  - executable page allocation, which allows to use PC-relative 32-bit code
-//    displacement on certain 64-bit platforms.
-// Bounded page allocator uses other page allocator instance for doing actual
-// page allocations.
-// The implementation is thread-safe.
+/// This is a v8::PageAllocator implementation that allocates pages within the
+/// pre-reserved region of virtual space. This class requires the virtual space
+/// to be kept reserved during the lifetime of this object.
+/// The main application of bounded page allocator are
+///  - V8 heap pointer compression which requires the whole V8 heap to be
+///    allocated within a contiguous range of virtual address space,
+///  - executable page allocation, which allows to use PC-relative 32-bit code
+///    displacement on certain 64-bit platforms.
+/// Bounded page allocator uses other page allocator instance for doing actual
+/// page allocations.
+/// The implementation is thread-safe.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoundedPageAllocator {

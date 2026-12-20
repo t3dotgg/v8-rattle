@@ -52,90 +52,90 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_1f97;
 
-// -----------------------------------------------------------------------------
-// absl::flat_hash_map
-// -----------------------------------------------------------------------------
-//
-// An `absl::flat_hash_map<K, V>` is an unordered associative container which
-// has been optimized for both speed and memory footprint in most common use
-// cases. Its interface is similar to that of `std::unordered_map<K, V>` with
-// the following notable differences:
-//
-// * Requires keys that are CopyConstructible
-// * Requires values that are MoveConstructible
-// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
-//   `insert()`, provided that the map is provided a compatible heterogeneous
-//   hashing function and equality operator. See below for details.
-// * Invalidates any references and pointers to elements within the table after
-//   `rehash()` and when the table is moved.
-// * Contains a `capacity()` member function indicating the number of element
-//   slots (open, deleted, and empty) within the hash map.
-// * Returns `void` from the `erase(iterator)` overload.
-// * Constructors accept reservation size as an optional argument instead of
-//   bucket count. Reservation size is the number of elements that fits in the
-//   map before rehash.
-// * insert/emplace and other modification functions return special iterator
-//   that doesn't support iteration. std::next(it) for such iterators would
-//   always point to the end().
-//
-// TODO(b/519468416): copy redacted version of notable differences to
-// node_hash_* files.
-//
-// By default, `flat_hash_map` uses the `absl::Hash` hashing framework.
-// All fundamental and Abseil types that support the `absl::Hash` framework have
-// a compatible equality operator for comparing insertions into `flat_hash_map`.
-// If your type is not yet supported by the `absl::Hash` framework, see
-// absl/hash/hash.h for information on extending Abseil hashing to user-defined
-// types.
-//
-// Using `absl::flat_hash_map` at interface boundaries in dynamically loaded
-// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
-// be randomized across dynamically loaded libraries.
-//
-// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
-// parameters can be used or `T` should have public inner types
-// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
-// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
-// well-formed. Both types are basically functors:
-// * `Hash` should support `size_t operator()(U val) const` that returns a hash
-// for the given `val`.
-// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
-// if `lhs` is equal to `rhs`.
-//
-// In most cases `T` needs only to provide the `absl_container_hash`. In this
-// case `std::equal_to<void>` will be used instead of `eq` part.
-//
-// NOTE: A `flat_hash_map` stores its value types directly inside its
-// implementation array to avoid memory indirection. Because a `flat_hash_map`
-// is designed to move data when rehashed, map values will not retain pointer
-// stability. If you require pointer stability, or if your values are large,
-// consider using `absl::flat_hash_map<Key, std::unique_ptr<Value>>` instead.
-// If your types are not moveable or you require pointer stability for keys,
-// consider `absl::node_hash_map`.
-//
-// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
-//  * Iteration takes O(capacity) time, not O(size).
-//  * erase() slows down begin() and ++iterator.
-//  * Capacity only shrinks on rehash() or clear() -- not on erase().
-//
-// Example:
-//
-//   // Create a flat hash map of three strings (that map to strings)
-//   absl::flat_hash_map<std::string, std::string> ducks =
-//     {{"a", "huey"}, {"b", "dewey"}, {"c", "louie"}};
-//
-//   // Insert a new element into the flat hash map
-//   ducks.insert({"d", "donald"});
-//
-//   // Force a rehash of the flat hash map
-//   ducks.rehash(0);
-//
-//   // Find the element with the key "b"
-//   std::string search_key = "b";
-//   auto result = ducks.find(search_key);
-//   if (result != ducks.end()) {
-//     std::cout << "Result: " << result->second << std::endl;
-//   }
+/// -----------------------------------------------------------------------------
+/// absl::flat_hash_map
+/// -----------------------------------------------------------------------------
+///
+/// An `absl::flat_hash_map<K, V>` is an unordered associative container which
+/// has been optimized for both speed and memory footprint in most common use
+/// cases. Its interface is similar to that of `std::unordered_map<K, V>` with
+/// the following notable differences:
+///
+/// * Requires keys that are CopyConstructible
+/// * Requires values that are MoveConstructible
+/// * Supports heterogeneous lookup, through `find()`, `operator[]()` and
+///   `insert()`, provided that the map is provided a compatible heterogeneous
+///   hashing function and equality operator. See below for details.
+/// * Invalidates any references and pointers to elements within the table after
+///   `rehash()` and when the table is moved.
+/// * Contains a `capacity()` member function indicating the number of element
+///   slots (open, deleted, and empty) within the hash map.
+/// * Returns `void` from the `erase(iterator)` overload.
+/// * Constructors accept reservation size as an optional argument instead of
+///   bucket count. Reservation size is the number of elements that fits in the
+///   map before rehash.
+/// * insert/emplace and other modification functions return special iterator
+///   that doesn't support iteration. std::next(it) for such iterators would
+///   always point to the end().
+///
+/// TODO(b/519468416): copy redacted version of notable differences to
+/// node_hash_* files.
+///
+/// By default, `flat_hash_map` uses the `absl::Hash` hashing framework.
+/// All fundamental and Abseil types that support the `absl::Hash` framework have
+/// a compatible equality operator for comparing insertions into `flat_hash_map`.
+/// If your type is not yet supported by the `absl::Hash` framework, see
+/// absl/hash/hash.h for information on extending Abseil hashing to user-defined
+/// types.
+///
+/// Using `absl::flat_hash_map` at interface boundaries in dynamically loaded
+/// libraries (e.g. .dll, .so) is unsupported due to way `absl::Hash` values may
+/// be randomized across dynamically loaded libraries.
+///
+/// To achieve heterogeneous lookup for custom types either `Hash` and `Eq` type
+/// parameters can be used or `T` should have public inner types
+/// `absl_container_hash` and (optionally) `absl_container_eq`. In either case,
+/// `typename Hash::is_transparent` and `typename Eq::is_transparent` should be
+/// well-formed. Both types are basically functors:
+/// * `Hash` should support `size_t operator()(U val) const` that returns a hash
+/// for the given `val`.
+/// * `Eq` should support `bool operator()(U lhs, V rhs) const` that returns true
+/// if `lhs` is equal to `rhs`.
+///
+/// In most cases `T` needs only to provide the `absl_container_hash`. In this
+/// case `std::equal_to<void>` will be used instead of `eq` part.
+///
+/// NOTE: A `flat_hash_map` stores its value types directly inside its
+/// implementation array to avoid memory indirection. Because a `flat_hash_map`
+/// is designed to move data when rehashed, map values will not retain pointer
+/// stability. If you require pointer stability, or if your values are large,
+/// consider using `absl::flat_hash_map<Key, std::unique_ptr<Value>>` instead.
+/// If your types are not moveable or you require pointer stability for keys,
+/// consider `absl::node_hash_map`.
+///
+/// PERFORMANCE WARNING: Erasure & sparsity can negatively affect performance:
+///  * Iteration takes O(capacity) time, not O(size).
+///  * erase() slows down begin() and ++iterator.
+///  * Capacity only shrinks on rehash() or clear() -- not on erase().
+///
+/// Example:
+///
+///   // Create a flat hash map of three strings (that map to strings)
+///   absl::flat_hash_map<std::string, std::string> ducks =
+///     {{"a", "huey"}, {"b", "dewey"}, {"c", "louie"}};
+///
+///   // Insert a new element into the flat hash map
+///   ducks.insert({"d", "donald"});
+///
+///   // Force a rehash of the flat hash map
+///   ducks.rehash(0);
+///
+///   // Find the element with the key "b"
+///   std::string search_key = "b";
+///   auto result = ducks.find(search_key);
+///   if (result != ducks.end()) {
+///     std::cout << "Result: " << result->second << std::endl;
+///   }
 impl rt::Destroy for flat_hash_map_const_Node_ptr_6420 {
     #[inline(always)]
     unsafe fn destroy(this: *mut flat_hash_map_const_Node_ptr_6420) {
@@ -208,7 +208,7 @@ impl FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258> {
         );
     }
 
-    // Returns std::true_type in case destroy is trivial.
+    /// Returns std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_7434(
         alloc_: *mut allocator_8b30,

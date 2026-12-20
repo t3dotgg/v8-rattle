@@ -122,11 +122,11 @@ use crate::src::wasm::wasm_serialization::ExternalReferenceList_ctor_Lambda;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache_Free_Lambda;
 use crate::src::zone::zone_list::{ZoneList_StableSort_Lambda, ZoneList_Tree_ptr_StableSort_fn_Lambda};
 
-// Size in bits for the bitset in use.
+/// Size in bits for the bitset in use.
 pub type Enum = u32;
 pub const __block_size: Enum = (size_of::<usize>() * 8) as u32;
 
-// Ensures that __c(*__x, *__y) is true by swapping *__x and *__y if necessary.
+/// Ensures that __c(*__x, *__y) is true by swapping *__x and *__y if necessary.
 #[inline]
 pub unsafe fn __cond_swap_greater_i32_ref_i32_ptr(__x: *mut i32, __y: *mut i32, __c: greater<i32>) -> bool {
     // Note: this function behaves correctly even with proxy iterators (because it relies on `value_type`).
@@ -137,8 +137,8 @@ pub unsafe fn __cond_swap_greater_i32_ref_i32_ptr(__x: *mut i32, __y: *mut i32, 
     !r
 }
 
-// Ensures that *__x, *__y and *__z are ordered according to the comparator __c,
-// under the assumption that *__y and *__z are already ordered.
+/// Ensures that *__x, *__y and *__z are ordered according to the comparator __c,
+/// under the assumption that *__y and *__z are already ordered.
 #[inline]
 pub unsafe fn __partially_sorted_swap_greater_i32_ref_i32_ptr(
     __x: *mut i32,
@@ -156,6 +156,8 @@ pub unsafe fn __partially_sorted_swap_greater_i32_ref_i32_ptr(
     !r1 || !r2
 }
 
+// stable, 2-3 compares, 0-2 swaps
+
 #[inline]
 pub unsafe fn __sort3__RangeAlgPolicy_8f41(
     __x1: *mut i32,
@@ -168,6 +170,7 @@ pub unsafe fn __sort3__RangeAlgPolicy_8f41(
     swapped1 || swapped2
 }
 
+/// x <= y && y <= z
 #[inline]
 pub unsafe fn __sort3_7734(
     __x: *mut FastIterateArray_Entry,
@@ -175,25 +178,32 @@ pub unsafe fn __sort3_7734(
     __z: *mut FastIterateArray_Entry,
     __c: *mut FastIterateArray_Lambda,
 ) -> bool {
+    // if x <= y
     if !FastIterateArray_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !FastIterateArray_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__y, __z); // x <= z && y < z
+        // if x > y
         if FastIterateArray_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if FastIterateArray_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if FastIterateArray_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<FastIterateArray_Entry>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -205,25 +215,32 @@ pub unsafe fn __sort3_95c9(
     __z: __deque_iterator_31f5,
     __c: *mut OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda,
 ) -> bool {
+    // if x <= y
     if !OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__c, *__y.op_deref(), *__x.op_deref()) {
+        // if y <= z
         if !OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__y, __z); // x <= z && y < z
+        // if x > y
         if OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__c, *__y.op_deref(), *__x.op_deref()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<TurbofanCompilationJob>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -235,25 +252,32 @@ pub unsafe fn __sort3_d55f(
     __z: __deque_iterator_933d,
     __c: *mut CodeGenerator_AssembleCode_Lambda,
 ) -> bool {
+    // if x <= y
     if !CodeGenerator_AssembleCode_Lambda::call(__c, *__y.op_deref(), *__x.op_deref()) {
+        // if y <= z
         if !CodeGenerator_AssembleCode_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__y, __z); // x <= z && y < z
+        // if x > y
         if CodeGenerator_AssembleCode_Lambda::call(__c, *__y.op_deref(), *__x.op_deref()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if CodeGenerator_AssembleCode_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if CodeGenerator_AssembleCode_Lambda::call(__c, *__z.op_deref(), *__y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_a90ff::<DeoptimizationExit>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -265,50 +289,64 @@ pub unsafe fn __sort3_3f55(
     __z: *mut *const TemplateHashMapEntry_d008,
     __c: *mut PendingDependencies_InstallAllPredictable_Lambda,
 ) -> bool {
+    // if x <= y
     if !PendingDependencies_InstallAllPredictable_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !PendingDependencies_InstallAllPredictable_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__y, __z); // x <= z && y < z
+        // if x > y
         if PendingDependencies_InstallAllPredictable_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if PendingDependencies_InstallAllPredictable_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if PendingDependencies_InstallAllPredictable_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const TemplateHashMapEntry_d008>(__y, __z); // x <= y && y < z
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_4f8c(__x: *mut i32, __y: *mut i32, __z: *mut i32, __c: *mut GraphBuilder_Run_Lambda) -> bool {
+    // if x <= y
     if !GraphBuilder_Run_Lambda::call(__c, *__y as usize, *__x as usize) {
+        // if y <= z
         if !GraphBuilder_Run_Lambda::call(__c, *__z as usize, *__y as usize) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z); // x <= z && y < z
+        // if x > y
         if GraphBuilder_Run_Lambda::call(__c, *__y as usize, *__x as usize) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if GraphBuilder_Run_Lambda::call(__c, *__z as usize, *__y as usize) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if GraphBuilder_Run_Lambda::call(__c, *__z as usize, *__y as usize) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -320,25 +358,32 @@ pub unsafe fn __sort3_2283(
     __z: *mut pair<usize, u32>,
     __c: *mut op_shl_Lambda_307,
 ) -> bool {
+    // if x <= y
     if !op_shl_Lambda_307::call(__c, *__y, *__x) {
+        // if y <= z
         if !op_shl_Lambda_307::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if op_shl_Lambda_307::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if op_shl_Lambda_307::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if op_shl_Lambda_307::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -350,25 +395,32 @@ pub unsafe fn __sort3_2172(
     __z: *mut pair<*const rt::c_void, *const rt::c_void>,
     __c: *mut TracedHandles_GetNodeBounds_Lambda,
 ) -> bool {
+    // if x <= y
     if !TracedHandles_GetNodeBounds_Lambda::call_b8ca(__c, *__y, *__x) {
+        // if y <= z
         if !TracedHandles_GetNodeBounds_Lambda::call_b8ca(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__y, __z); // x <= z && y < z
+        // if x > y
         if TracedHandles_GetNodeBounds_Lambda::call_b8ca(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if TracedHandles_GetNodeBounds_Lambda::call_b8ca(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if TracedHandles_GetNodeBounds_Lambda::call_b8ca(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<*const rt::c_void, *const rt::c_void>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -380,25 +432,32 @@ pub unsafe fn __sort3_236d(
     __z: *mut *mut BasePage,
     __c: *mut PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927,
 ) -> bool {
+    // if x <= y
     if !PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__c, *__y, *__x) {
+        // if y <= z
         if !PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__y, __z); // x <= z && y < z
+        // if x > y
         if PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut BasePage>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -410,25 +469,32 @@ pub unsafe fn __sort3_32fb(
     __z: *mut pair<usize, *mut NormalPage>,
     __c: *mut MarkCompactCollector_CollectEvacuationCandidates_Lambda,
 ) -> bool {
+    // if x <= y
     if !MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__y, __z); // x <= z && y < z
+        // if x > y
         if MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, *mut NormalPage>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -440,25 +506,32 @@ pub unsafe fn __sort3_ea64(
     __z: *mut ObjectStats_ObjectData,
     __c: *mut ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda,
 ) -> bool {
+    // if x <= y
     if !ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__c, __y, __x) {
+        // if y <= z
         if !ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__y, __z); // x <= z && y < z
+        // if x > y
         if ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<ObjectStats_ObjectData>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -470,50 +543,64 @@ pub unsafe fn __sort3_9150(
     __z: *mut *mut ControlNode,
     __c: *mut HighestPostDominatingHole_16_Lambda,
 ) -> bool {
+    // if x <= y
     if !HighestPostDominatingHole_16_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !HighestPostDominatingHole_16_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__y, __z); // x <= z && y < z
+        // if x > y
         if HighestPostDominatingHole_16_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if HighestPostDominatingHole_16_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if HighestPostDominatingHole_16_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ControlNode>(__y, __z); // x <= y && y < z
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_8c78(__x: AtomicSlot, __y: AtomicSlot, __z: AtomicSlot, __c: *mut SortIndices_Lambda) -> bool {
+    // if x <= y
     if !SortIndices_Lambda::call(__c, __y.op_deref().to_u32(), __x.op_deref().to_u32()) {
+        // if y <= z
         if !SortIndices_Lambda::call(__c, __z.op_deref().to_u32(), __y.op_deref().to_u32()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if SortIndices_Lambda::call(__c, __y.op_deref().to_u32(), __x.op_deref().to_u32()) {
-            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if SortIndices_Lambda::call(__c, __z.op_deref().to_u32(), __y.op_deref().to_u32()) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if SortIndices_Lambda::call(__c, __z.op_deref().to_u32(), __y.op_deref().to_u32()) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -525,25 +612,32 @@ pub unsafe fn __sort3_1f2c(
     __z: *mut Handle<String_>,
     __c: *mut Module_GetModuleNamespace_Lambda,
 ) -> bool {
+    // if x <= y
     if !Module_GetModuleNamespace_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !Module_GetModuleNamespace_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__y, __z); // x <= z && y < z
+        // if x > y
         if Module_GetModuleNamespace_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if Module_GetModuleNamespace_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if Module_GetModuleNamespace_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<Handle<String_>>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -555,25 +649,32 @@ pub unsafe fn __sort3_fc4c(
     __z: *mut *mut Variable,
     __c: *mut CollectScopeTree_Lambda,
 ) -> bool {
+    // if x <= y
     if !CollectScopeTree_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !CollectScopeTree_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__y, __z); // x <= z && y < z
+        // if x > y
         if CollectScopeTree_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if CollectScopeTree_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if CollectScopeTree_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Variable>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -585,25 +686,32 @@ pub unsafe fn __sort3_8dd4(
     __z: *mut *mut Cluster,
     __c: *mut BuiltinsSorter_SortClusters_Lambda_144,
 ) -> bool {
+    // if x <= y
     if !BuiltinsSorter_SortClusters_Lambda_144::call(__c, *__y, *__x) {
+        // if y <= z
         if !BuiltinsSorter_SortClusters_Lambda_144::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__y, __z); // x <= z && y < z
+        // if x > y
         if BuiltinsSorter_SortClusters_Lambda_144::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if BuiltinsSorter_SortClusters_Lambda_144::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if BuiltinsSorter_SortClusters_Lambda_144::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Cluster>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -615,25 +723,32 @@ pub unsafe fn __sort3_69bb(
     __z: *mut BuiltinsSorter_BuiltinDensitySlot,
     __c: *mut BuiltinsSorter_InitializeClusters_Lambda,
 ) -> bool {
+    // if x <= y
     if !BuiltinsSorter_InitializeClusters_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !BuiltinsSorter_InitializeClusters_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__y, __z); // x <= z && y < z
+        // if x > y
         if BuiltinsSorter_InitializeClusters_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if BuiltinsSorter_InitializeClusters_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if BuiltinsSorter_InitializeClusters_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<BuiltinsSorter_BuiltinDensitySlot>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -645,25 +760,32 @@ pub unsafe fn __sort3_f8f0(
     __z: *mut LiftoffStackSlots_Slot,
     __c: *mut LiftoffStackSlots_SortInPushOrder_Lambda,
 ) -> bool {
+    // if x <= y
     if !LiftoffStackSlots_SortInPushOrder_Lambda::call(__c, __y, __x) {
+        // if y <= z
         if !LiftoffStackSlots_SortInPushOrder_Lambda::call(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__y, __z); // x <= z && y < z
+        // if x > y
         if LiftoffStackSlots_SortInPushOrder_Lambda::call(__c, __y, __x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if LiftoffStackSlots_SortInPushOrder_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if LiftoffStackSlots_SortInPushOrder_Lambda::call(__c, __z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<LiftoffStackSlots_Slot>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -675,25 +797,32 @@ pub unsafe fn __sort3_96e3(
     __z: *mut unique_ptr_WasmCode,
     __c: *mut NativeModule_TransferNewOwnedCodeLocked_Lambda,
 ) -> bool {
+    // if x <= y
     if !NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_unique_ptr_WasmCode_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -705,25 +834,32 @@ pub unsafe fn __sort3_1e5c(
     __z: *mut u32,
     __c: *mut ExternalReferenceList_ctor_Lambda,
 ) -> bool {
+    // if x <= y
     if !ExternalReferenceList_ctor_Lambda::call(__c, *__y, *__x) {
+        // if y <= z
         if !ExternalReferenceList_ctor_Lambda::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if ExternalReferenceList_ctor_Lambda::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if ExternalReferenceList_ctor_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if ExternalReferenceList_ctor_Lambda::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -735,25 +871,32 @@ pub unsafe fn __sort3_WasmCode_ptr_ptr<T: Copy>(
     __z: *mut *mut WasmCode,
     __c: *mut WasmWrapperCache_Free_Lambda<T>,
 ) -> bool {
+    // if x <= y
     if !WasmWrapperCache_Free_Lambda::<T>::call(__c, *__y, *__x) {
+        // if y <= z
         if !WasmWrapperCache_Free_Lambda::<T>::call(__c, *__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__y, __z); // x <= z && y < z
+        // if x > y
         if WasmWrapperCache_Free_Lambda::<T>::call(__c, *__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if WasmWrapperCache_Free_Lambda::<T>::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if WasmWrapperCache_Free_Lambda::<T>::call(__c, *__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut WasmCode>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -765,25 +908,32 @@ pub unsafe fn __Cr___sort3_T_T_T_fn_ref_112_770a3<T: Copy>(
     __z: *mut T,
     __c: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y, __x) {
+        // if y <= z
         if !rt::known(*__c)(__z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y, __x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z, __y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -795,25 +945,32 @@ pub unsafe fn __sort3_ef01(
     __z: *mut BreakLocation,
     __c: *mut Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y, __x) {
+        // if y <= z
         if !rt::known(*__c)(__z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_BreakLocation_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -825,25 +982,32 @@ pub unsafe fn __Cr___sort3_T_T_T_fn_ref_112_3bb13<T: Copy>(
     __z: *mut *mut T,
     __c: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y, *__x) {
+        // if y <= z
         if !rt::known(*__c)(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut T>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -855,25 +1019,32 @@ pub unsafe fn __Cr___sort3_T_T_T_fn_ref_112_d085f<T: Copy>(
     __z: *mut T,
     __c: *mut Option<unsafe fn(T, T) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y, *__x) {
+        // if y <= z
         if !rt::known(*__c)(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<T>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -885,25 +1056,32 @@ pub unsafe fn __sort3_e414(
     __z: UnalignedSlot<f64>,
     __c: *mut Option<unsafe fn(f64, f64) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_f64(), __x.op_deref().to_f64()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_f64(), __y.op_deref().to_f64()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_f64(), __x.op_deref().to_f64()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_f64(), __y.op_deref().to_f64()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_f64(), __y.op_deref().to_f64()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -915,25 +1093,32 @@ pub unsafe fn __sort3_9c60(
     __z: UnalignedSlot<f32>,
     __c: *mut Option<unsafe fn(f32, f32) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_f32(), __x.op_deref().to_f32()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_f32(), __y.op_deref().to_f32()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_f32(), __x.op_deref().to_f32()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_f32(), __y.op_deref().to_f32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_f32(), __y.op_deref().to_f32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -945,25 +1130,32 @@ pub unsafe fn __sort3_d8d7(
     __z: UnalignedSlot<i32>,
     __c: *mut Option<unsafe fn(i32, i32) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_i32(), __x.op_deref().to_i32()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_i32(), __y.op_deref().to_i32()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_i32(), __x.op_deref().to_i32()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_i32(), __y.op_deref().to_i32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_i32(), __y.op_deref().to_i32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -975,25 +1167,32 @@ pub unsafe fn __sort3_d2ad(
     __z: UnalignedSlot<isize>,
     __c: *mut Option<unsafe fn(isize, isize) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_isize(), __x.op_deref().to_isize()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_isize(), __y.op_deref().to_isize()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_isize(), __x.op_deref().to_isize()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_isize(), __y.op_deref().to_isize()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_isize(), __y.op_deref().to_isize()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1005,25 +1204,32 @@ pub unsafe fn __sort3_4be2(
     __z: UnalignedSlot<i16>,
     __c: *mut Option<unsafe fn(i16, i16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_i16(), __x.op_deref().to_i16()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_i16(), __y.op_deref().to_i16()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_i16(), __x.op_deref().to_i16()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_i16(), __y.op_deref().to_i16()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_i16(), __y.op_deref().to_i16()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1035,25 +1241,32 @@ pub unsafe fn __sort3_0128(
     __z: UnalignedSlot<i8>,
     __c: *mut Option<unsafe fn(i8, i8) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_i8(), __x.op_deref().to_i8()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_i8(), __y.op_deref().to_i8()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_i8(), __x.op_deref().to_i8()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_i8(), __y.op_deref().to_i8()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_i8(), __y.op_deref().to_i8()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1065,25 +1278,32 @@ pub unsafe fn __sort3_ca49(
     __z: UnalignedSlot<u8>,
     __c: *mut Option<unsafe fn(u8, u8) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_u8(), __x.op_deref().to_u8()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_u8(), __y.op_deref().to_u8()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_u8(), __x.op_deref().to_u8()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_u8(), __y.op_deref().to_u8()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_u8(), __y.op_deref().to_u8()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1095,25 +1315,32 @@ pub unsafe fn __sort3_15b4(
     __z: UnalignedSlot<u32>,
     __c: *mut Option<unsafe fn(u32, u32) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_u32(), __x.op_deref().to_u32()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_u32(), __y.op_deref().to_u32()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_u32(), __x.op_deref().to_u32()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_u32(), __y.op_deref().to_u32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_u32(), __y.op_deref().to_u32()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1125,25 +1352,32 @@ pub unsafe fn __sort3_95f4(
     __z: UnalignedSlot<usize>,
     __c: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_usize(), __x.op_deref().to_usize()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_usize(), __y.op_deref().to_usize()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_usize(), __x.op_deref().to_usize()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_usize(), __y.op_deref().to_usize()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_usize(), __y.op_deref().to_usize()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1155,25 +1389,32 @@ pub unsafe fn __sort3_f6f7(
     __z: *mut f64,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(rt::f64_to_u16(*__y), rt::f64_to_u16(*__x)) {
+        // if y <= z
         if !rt::known(*__c)(rt::f64_to_u16(*__z), rt::f64_to_u16(*__y)) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(rt::f64_to_u16(*__y), rt::f64_to_u16(*__x)) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(rt::f64_to_u16(*__z), rt::f64_to_u16(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(rt::f64_to_u16(*__z), rt::f64_to_u16(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f64>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1185,25 +1426,32 @@ pub unsafe fn __sort3_4fe1(
     __z: *mut f32,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(rt::f32_to_u16(*__y), rt::f32_to_u16(*__x)) {
+        // if y <= z
         if !rt::known(*__c)(rt::f32_to_u16(*__z), rt::f32_to_u16(*__y)) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(rt::f32_to_u16(*__y), rt::f32_to_u16(*__x)) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(rt::f32_to_u16(*__z), rt::f32_to_u16(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(rt::f32_to_u16(*__z), rt::f32_to_u16(*__y)) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<f32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1215,25 +1463,32 @@ pub unsafe fn __sort3_4ec2(
     __z: *mut i32,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1245,25 +1500,32 @@ pub unsafe fn __sort3_07ff(
     __z: *mut isize,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<isize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1275,25 +1537,32 @@ pub unsafe fn __sort3_3055(
     __z: *mut i16,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i16>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1305,25 +1574,32 @@ pub unsafe fn __sort3_9ab5(
     __z: *mut i8,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<i8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1335,25 +1611,32 @@ pub unsafe fn __sort3_31c6(
     __z: *mut u8,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1365,25 +1648,32 @@ pub unsafe fn __sort3_4dfa(
     __z: *mut u32,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1395,25 +1685,32 @@ pub unsafe fn __sort3_68ff(
     __z: *mut usize,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(*__y as u16, *__x as u16) {
+        // if y <= z
         if !rt::known(*__c)(*__z as u16, *__y as u16) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(*__y as u16, *__x as u16) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(*__z as u16, *__y as u16) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<usize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1425,25 +1722,32 @@ pub unsafe fn __sort3_04d7(
     __z: UnalignedSlot<u16>,
     __c: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> bool {
+    // if x <= y
     if !rt::known(*__c)(__y.op_deref().to_u16(), __x.op_deref().to_u16()) {
+        // if y <= z
         if !rt::known(*__c)(__z.op_deref().to_u16(), __y.op_deref().to_u16()) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z); // x <= z && y < z
+        // if x > y
         if rt::known(*__c)(__y.op_deref().to_u16(), __x.op_deref().to_u16()) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if rt::known(*__c)(__z.op_deref().to_u16(), __y.op_deref().to_u16()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if rt::known(*__c)(__z.op_deref().to_u16(), __y.op_deref().to_u16()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1455,25 +1759,32 @@ pub unsafe fn __sort3_d0e9(
     __z: *mut *const CompilationDependency,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__y, *__x) {
+        // if y <= z
         if !(*__c).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*const CompilationDependency>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1485,50 +1796,64 @@ pub unsafe fn __sort3_4474(
     __z: *mut pair<usize, usize>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).call_pair_usize_usize_6fa8(*__y, *__x) {
+        // if y <= z
         if !(*__c).call_pair_usize_usize_6fa8(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call_pair_usize_usize_6fa8(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call_pair_usize_usize_6fa8(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call_pair_usize_usize_6fa8(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_807f5::<usize, usize>(__y, __z); // x <= y && y < z
     }
     true
 }
 
 #[inline]
 pub unsafe fn __sort3_3cd4(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __Cr___less_9257e) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__y, __x) {
+        // if y <= z
         if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1540,25 +1865,32 @@ pub unsafe fn __sort3_16e4(
     __z: *mut SharedFunctionInfoAndCount,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).call_2176(__y, __x) {
+        // if y <= z
         if !(*__c).call_2176(__z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call_2176(__y, __x) {
-            _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call_2176(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call_2176(__z, __y) {
-        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_SharedFunctionInfoAndCount_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1570,30 +1902,37 @@ pub unsafe fn __sort3_6127(
     __z: UnalignedSlot<f64>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6cfd7(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f64>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1605,30 +1944,37 @@ pub unsafe fn __sort3_6064(
     __z: UnalignedSlot<f32>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_91bbc(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<f32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1640,30 +1986,37 @@ pub unsafe fn __sort3_3395(
     __z: UnalignedSlot<i32>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_ad3ba(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1675,30 +2028,37 @@ pub unsafe fn __sort3_9670(
     __z: UnalignedSlot<isize>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_788b8(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<isize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1710,30 +2070,37 @@ pub unsafe fn __sort3_afe7(
     __z: UnalignedSlot<i16>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_b39f9(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i16>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1745,30 +2112,37 @@ pub unsafe fn __sort3_f37f(
     __z: UnalignedSlot<i8>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_696a5(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<i8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1780,30 +2154,37 @@ pub unsafe fn __sort3_8b8d(
     __z: UnalignedSlot<u8>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_0e3a8(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u8>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1815,30 +2196,37 @@ pub unsafe fn __sort3_7c2e(
     __z: UnalignedSlot<u32>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_7fa2b(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u32>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1850,30 +2238,37 @@ pub unsafe fn __sort3_67ae(
     __z: UnalignedSlot<usize>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_6b627(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<usize>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1885,30 +2280,37 @@ pub unsafe fn __sort3_f06b(
     __z: UnalignedSlot<u16>,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(__y.op_deref(), __x.op_deref())
     {
+        // if y <= z
         if !(*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(__z.op_deref(), __y.op_deref())
         {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c)
             .__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(__y.op_deref(), __x.op_deref())
         {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_Reference_Reference_Reference_ref_Reference_ref_const_42_548d6(__z.op_deref(), __y.op_deref()) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_ec7a1::<u16>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1920,25 +2322,32 @@ pub unsafe fn __sort3_d8f4(
     __z: *mut *mut ObjectData,
     __c: *mut __Cr___less_9257e,
 ) -> bool {
+    // if x <= y
     if !(*__c).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__y, *__x) {
+        // if y <= z
         if !(*__c).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).__Cr_call_T_T_const_42_b2825::<ObjectData>(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut ObjectData>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1950,25 +2359,32 @@ pub unsafe fn __sort3_a2ed(
     __z: *mut *mut Capture,
     __c: *mut CaptureIndexLess,
 ) -> bool {
+    // if x <= y
     if !(*__c).call(*__y, *__x) {
+        // if y <= z
         if !(*__c).call(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut Capture>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -1980,45 +2396,52 @@ pub unsafe fn __sort3_090b(
     __z: AtomicSlot,
     __c: *mut EnumIndexComparator<GlobalDictionary>,
 ) -> bool {
+    // if x <= y
     if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
         __c,
         __y.op_deref().to_u32(),
         __x.op_deref().to_u32(),
     ) {
+        // if y <= z
         if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __c,
             __z.op_deref().to_u32(),
             __y.op_deref().to_u32(),
         ) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __c,
             __y.op_deref().to_u32(),
             __x.op_deref().to_u32(),
         ) {
-            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
         __c,
         __z.op_deref().to_u32(),
         __y.op_deref().to_u32(),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
         __c,
         __z.op_deref().to_u32(),
         __y.op_deref().to_u32(),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -2030,45 +2453,52 @@ pub unsafe fn __sort3_1729(
     __z: AtomicSlot,
     __c: *mut EnumIndexComparator<NameDictionary>,
 ) -> bool {
+    // if x <= y
     if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
         __c,
         __y.op_deref().to_u32(),
         __x.op_deref().to_u32(),
     ) {
+        // if y <= z
         if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __c,
             __z.op_deref().to_u32(),
             __y.op_deref().to_u32(),
         ) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __c,
             __y.op_deref().to_u32(),
             __x.op_deref().to_u32(),
         ) {
-            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+            _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
         __c,
         __z.op_deref().to_u32(),
         __y.op_deref().to_u32(),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y);
+    _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
         __c,
         __z.op_deref().to_u32(),
         __y.op_deref().to_u32(),
     ) {
-        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z);
+        _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -2080,25 +2510,32 @@ pub unsafe fn __sort3_83fc(
     __z: *mut *mut LiveRange,
     __c: *mut LinearScanAllocator_InactiveLiveRangeOrdering,
 ) -> bool {
+    // if x <= y
     if !(*__c).call(*__y, *__x) {
+        // if y <= z
         if !(*__c).call(*__z, *__y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call(*__y, *__x) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call(*__z, *__y) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut LiveRange>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -2110,25 +2547,32 @@ pub unsafe fn __sort3_b2bf(
     __z: *mut *mut TopLevelLiveRange,
     __c: *mut LiveRangeOrdering,
 ) -> bool {
+    // if x <= y
     if !(*__c).call(*__y as *const LiveRange, *__x as *const LiveRange) {
+        // if y <= z
         if !(*__c).call(*__z as *const LiveRange, *__y as *const LiveRange) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__y, __z); // x <= z && y < z
+        // if x > y
         if (*__c).call(*__y as *const LiveRange, *__x as *const LiveRange) {
-            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __y);
+            _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if (*__c).call(*__z as *const LiveRange, *__y as *const LiveRange) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __y);
+    _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if (*__c).call(*__z as *const LiveRange, *__y as *const LiveRange) {
-        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__y, __z);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut TopLevelLiveRange>(__y, __z); // x <= y && y < z
     }
     true
 }
@@ -2140,28 +2584,37 @@ pub unsafe fn __sort3__RangeAlgPolicy_66a8(
     __z: *mut LoopInfo,
     __c: *mut _ProjectedPred_less_member,
 ) -> bool {
+    // if x <= y
     if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__c, __y, __x) {
+        // if y <= z
         if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__c, __z, __y) {
+            // x <= y && y <= z
+            // x <= y && y > z
             return false;
         }
-        // x <= y && y > z
-        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__y, __z);
+        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__y, __z); // x <= z && y < z
+        // if x > y
         if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__c, __y, __x) {
-            _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __y);
+            _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __y); // x < y && y <= z
         }
+        // x <= y && y < z
         return true;
     }
+    // x > y, if y > z
     if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__c, __z, __y) {
-        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __z);
+        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __z); // x < y && y < z
         return true;
     }
-    _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __y);
+    _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__x, __y); // x > y && y <= z
     // x < y && x <= z
+    // if y > z
     if _ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__c, __z, __y) {
-        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__y, __z);
+        _IterOps__RangeAlgPolicy::iter_swap.call_LoopInfo_ptr_ref(__y, __z); // x <= y && y < z
     }
     true
 }
+
+// stable, 3-6 compares, 0-5 swaps
 
 #[inline]
 pub unsafe fn __sort4__RangeAlgPolicy_4714(
@@ -3553,6 +4006,8 @@ pub unsafe fn __sort4__RangeAlgPolicy_b27a(
         }
     }
 }
+
+// stable, 4-10 compares, 0-9 swaps
 
 #[inline]
 pub unsafe fn __sort5__RangeAlgPolicy_2f7a(
@@ -5267,8 +5722,8 @@ pub unsafe fn __sort5__RangeAlgPolicy_d0e2(
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_777a(
     __first: *mut FastIterateArray_Entry,
     __last: *mut FastIterateArray_Entry,
@@ -6038,7 +6493,7 @@ pub unsafe fn __insertion_sort_ebee(
             let mut t = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                 unique_ptr_WasmCode,
             >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -7233,7 +7688,7 @@ pub unsafe fn __insertion_sort_b3b6(__first: *mut string, __last: *mut string, _
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -8073,11 +8528,11 @@ pub unsafe fn __insertion_sort__RangeAlgPolicy_a798(__first: *mut i32, __last: *
     }
 }
 
-// Sort the iterator range [__first, __last) using the comparator __comp using
-// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
-// The implementation below has no bounds check (unguarded) for the inner loop.
-// Assumes that there is an element in the position (__first - 1) and that each
-// element in the input range is greater or equal to the element at __first - 1.
+/// Sort the iterator range [__first, __last) using the comparator __comp using
+/// the insertion sort algorithm.  Insertion sort has two loops, outer and inner.
+/// The implementation below has no bounds check (unguarded) for the inner loop.
+/// Assumes that there is an element in the position (__first - 1) and that each
+/// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_0ddc(
     __first: *mut FastIterateArray_Entry,
     __last: *mut FastIterateArray_Entry,
@@ -8103,7 +8558,7 @@ pub unsafe fn __insertion_sort_unguarded_0ddc(
                 if !FastIterateArray_Lambda::call(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8137,7 +8592,7 @@ pub unsafe fn __insertion_sort_unguarded_6183(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j.op_deref() = t;
         }
         __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut i);
@@ -8171,7 +8626,7 @@ pub unsafe fn __insertion_sort_unguarded_4d09(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j.op_deref() = t;
         }
         __deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut i);
@@ -8204,7 +8659,7 @@ pub unsafe fn __insertion_sort_unguarded_5cfc(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8238,7 +8693,7 @@ pub unsafe fn __insertion_sort_unguarded_246c(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8274,7 +8729,7 @@ pub unsafe fn __insertion_sort_unguarded_9070(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<usize, u32>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -8313,7 +8768,7 @@ pub unsafe fn __insertion_sort_unguarded_436b(
                 if !TracedHandles_GetNodeBounds_Lambda::call_b8ca(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<*const rt::c_void, *const rt::c_void>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -8346,7 +8801,7 @@ pub unsafe fn __insertion_sort_unguarded_ed6e(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8381,7 +8836,7 @@ pub unsafe fn __insertion_sort_unguarded_2d24(
                 if !MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<usize, *mut NormalPage>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -8412,7 +8867,7 @@ pub unsafe fn __insertion_sort_unguarded_ab83(
                 if !ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__comp, &raw const t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8445,7 +8900,7 @@ pub unsafe fn __insertion_sort_unguarded_d0dc(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8487,7 +8942,7 @@ pub unsafe fn __insertion_sort_unguarded_9312(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
@@ -8522,7 +8977,7 @@ pub unsafe fn __insertion_sort_unguarded_f8a0(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8555,7 +9010,7 @@ pub unsafe fn __insertion_sort_unguarded_a423(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8588,7 +9043,7 @@ pub unsafe fn __insertion_sort_unguarded_c8d2(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8620,7 +9075,7 @@ pub unsafe fn __insertion_sort_unguarded_9579(
                 if !BuiltinsSorter_InitializeClusters_Lambda::call(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8651,7 +9106,7 @@ pub unsafe fn __insertion_sort_unguarded_f4d1(
                 if !LiftoffStackSlots_SortInPushOrder_Lambda::call(__comp, &raw const t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8674,7 +9129,7 @@ pub unsafe fn __insertion_sort_unguarded_008b(
             let mut t = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                 unique_ptr_WasmCode,
             >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -8689,7 +9144,7 @@ pub unsafe fn __insertion_sort_unguarded_008b(
                 if !NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__comp, t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             unique_ptr_WasmCode::op_assign_unique_ptr_WasmCode_ref(j, &raw mut t);
         }
         i = i.add(1);
@@ -8722,7 +9177,7 @@ pub unsafe fn __insertion_sort_unguarded_ab26(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8755,7 +9210,7 @@ pub unsafe fn __insertion_sort_unguarded_WasmCode_ptr_ptr<T: Copy>(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8788,7 +9243,7 @@ pub unsafe fn __Cr___insertion_sort_unguarded_T_T_fn_ref_274_4ab63<T: Copy>(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8824,7 +9279,7 @@ pub unsafe fn __insertion_sort_unguarded_a38b(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             BreakLocation::op_assign(j, &raw mut t);
         }
         i = i.add(1);
@@ -8857,7 +9312,7 @@ pub unsafe fn __Cr___insertion_sort_unguarded_T_T_fn_ref_274_72a97<T: Copy>(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8890,7 +9345,7 @@ pub unsafe fn __Cr___insertion_sort_unguarded_T_T_fn_ref_274_8b661<T: Copy>(
                 }) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -8936,7 +9391,7 @@ pub unsafe fn __insertion_sort_unguarded_8787(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<f64>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_f64_f64_1::op_inc::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
@@ -8984,7 +9439,7 @@ pub unsafe fn __insertion_sort_unguarded_0394(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<f32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_f32_f32_1::op_inc::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
@@ -9032,7 +9487,7 @@ pub unsafe fn __insertion_sort_unguarded_1146(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i32_i32_1::op_inc::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
@@ -9080,7 +9535,7 @@ pub unsafe fn __insertion_sort_unguarded_c25c(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<isize>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_isize_isize_1::op_inc::<
@@ -9128,7 +9583,7 @@ pub unsafe fn __insertion_sort_unguarded_fc57(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i16>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i16_i16_1::op_inc::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
@@ -9176,7 +9631,7 @@ pub unsafe fn __insertion_sort_unguarded_5c70(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i8>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i8_i8_1::op_inc::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
@@ -9224,7 +9679,7 @@ pub unsafe fn __insertion_sort_unguarded_54a3(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u8>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u8_u8_1::op_inc::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
@@ -9269,7 +9724,7 @@ pub unsafe fn __insertion_sort_unguarded_223a(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u32_u32_1::op_inc::<{ internal_kSlotDataSize_4d82c }>(
@@ -9314,7 +9769,7 @@ pub unsafe fn __insertion_sort_unguarded_b423(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<usize>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_usize_usize_1::op_inc::<{ internal_kSlotDataSize_e5c4a }>(
@@ -9352,7 +9807,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_f64_ptr(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9388,7 +9843,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_f32_ptr(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9422,7 +9877,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_i32_ptr(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9456,7 +9911,7 @@ pub unsafe fn __insertion_sort_unguarded_a449(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9490,7 +9945,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_i16_ptr(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9524,7 +9979,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_i8_ptr(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9558,7 +10013,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_u8_ptr(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9592,7 +10047,7 @@ pub unsafe fn __insertion_sort_unguarded__ClassicAlgPolicy_fn_ref_u32_ptr(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9626,7 +10081,7 @@ pub unsafe fn __insertion_sort_unguarded_6a10(
                 {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9672,7 +10127,7 @@ pub unsafe fn __insertion_sort_unguarded_0770(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u16>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u16_u16_1::op_inc::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
@@ -9706,7 +10161,7 @@ pub unsafe fn __insertion_sort_unguarded_fce8(
                 if !(*__comp).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -9741,7 +10196,7 @@ pub unsafe fn __insertion_sort_unguarded_af82(
                 if !(*__comp).call_pair_usize_usize_6fa8(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             pair::<usize, usize>::__Cr_op_assign_T_a1b69(j, &raw mut t);
         }
         i = i.add(1);
@@ -9766,7 +10221,7 @@ pub unsafe fn __insertion_sort_unguarded_d976(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -9781,7 +10236,7 @@ pub unsafe fn __insertion_sort_unguarded_d976(
                 if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_1) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             string::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
@@ -9816,7 +10271,7 @@ pub unsafe fn __insertion_sort_unguarded_1fb8(
                 if !(*__comp).call_2176(&raw const t, a_1) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             SharedFunctionInfoAndCount::op_assign(j, &raw mut t);
         }
         i = i.add(1);
@@ -9861,7 +10316,7 @@ pub unsafe fn __insertion_sort_unguarded_381d(
                 if !(*__comp).call_f64_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<f64>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_f64_f64_1::op_inc::<{ SlotBase_UnalignedSlot_f64_f64_1::internal_kSlotDataSize_ae627 }>(
@@ -9908,7 +10363,7 @@ pub unsafe fn __insertion_sort_unguarded_6c76(
                 if !(*__comp).call_f32_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<f32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_f32_f32_1::op_inc::<{ SlotBase_UnalignedSlot_f32_f32_1::internal_kSlotDataSize_f0f00 }>(
@@ -9955,7 +10410,7 @@ pub unsafe fn __insertion_sort_unguarded_a6b8(
                 if !(*__comp).call_i32_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i32_i32_1::op_inc::<{ SlotBase_UnalignedSlot_i32_i32_1::internal_kSlotDataSize_7e47e }>(
@@ -10002,7 +10457,7 @@ pub unsafe fn __insertion_sort_unguarded_6c50(
                 if !(*__comp).call_isize_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<isize>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_isize_isize_1::op_inc::<
@@ -10049,7 +10504,7 @@ pub unsafe fn __insertion_sort_unguarded_a2e9(
                 if !(*__comp).call_i16_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i16>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i16_i16_1::op_inc::<{ SlotBase_UnalignedSlot_i16_i16_1::internal_kSlotDataSize_76c95 }>(
@@ -10096,7 +10551,7 @@ pub unsafe fn __insertion_sort_unguarded_530f(
                 if !(*__comp).call_i8_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<i8>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_i8_i8_1::op_inc::<{ SlotBase_UnalignedSlot_i8_i8_1::internal_kSlotDataSize_3de14 }>(
@@ -10143,7 +10598,7 @@ pub unsafe fn __insertion_sort_unguarded_c65d(
                 if !(*__comp).call_u8_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u8>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u8_u8_1::op_inc::<{ SlotBase_UnalignedSlot_u8_u8_1::internal_kSlotDataSize_c4851 }>(
@@ -10187,7 +10642,7 @@ pub unsafe fn __insertion_sort_unguarded_7227(
                 if !(*__comp).call_u32_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u32>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u32_u32_1::op_inc::<{ internal_kSlotDataSize_4d82c }>(
@@ -10231,7 +10686,7 @@ pub unsafe fn __insertion_sort_unguarded_2fc5(
                 if !(*__comp).call_usize_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<usize>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_usize_usize_1::op_inc::<{ internal_kSlotDataSize_e5c4a }>(
@@ -10278,7 +10733,7 @@ pub unsafe fn __insertion_sort_unguarded_213a(
                 if !(*__comp).call_u16_Reference(t, a_3) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             UnalignedSlot_Reference::<u16>::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_UnalignedSlot_u16_u16_1::op_inc::<{ SlotBase_UnalignedSlot_u16_u16_1::internal_kSlotDataSize_3cf2c }>(
@@ -10312,7 +10767,7 @@ pub unsafe fn __insertion_sort_unguarded_59b0(
                 if !(*__comp).__Cr_call_T_T_const_42_b2825::<ObjectData>(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -10345,7 +10800,7 @@ pub unsafe fn __insertion_sort_unguarded_fcdc(
                 if !(*__comp).call(a_1, a_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -10391,7 +10846,7 @@ pub unsafe fn __insertion_sort_unguarded_1484(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
@@ -10439,7 +10894,7 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
                 ) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
         SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
@@ -10474,7 +10929,7 @@ pub unsafe fn __insertion_sort_unguarded_d3c9(
                 if !(*__comp).call(a_1, a_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -10507,7 +10962,7 @@ pub unsafe fn __insertion_sort_unguarded_a37e(
                 if !(*__comp).call(a_1, a_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -10542,7 +10997,7 @@ pub unsafe fn __insertion_sort_unguarded__RangeAlgPolicy_7097(
                 if !_ProjectedPred_less_member::call_LoopInfo_ref_LoopInfo_ref(__comp, t, k) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             LoopInfo::op_assign(j, t);
         }
         i = i.add(1);
@@ -10574,7 +11029,7 @@ pub unsafe fn __insertion_sort_unguarded__RangeAlgPolicy_0cfc(
                 if !(*__comp).call_i32_ref(t, *p_2) {
                     break;
                 }
-            }
+            } // No need for bounds check due to the assumption stated above.
             *j = t;
         }
         i = i.add(1);
@@ -10747,8 +11202,10 @@ pub unsafe fn __insertion_sort_incomplete_05a3(
             *j.op_deref() = t;
             count = count.wrapping_add(1);
             if count == limit {
-                let p_1 = __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut i) as *const __deque_iterator_31f5;
-                return __Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(*p_1, __last);
+                return __Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(
+                    *__deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut i),
+                    __last,
+                );
             }
         }
         j = i;
@@ -10832,8 +11289,10 @@ pub unsafe fn __insertion_sort_incomplete_7e2b(
             *j.op_deref() = t;
             count = count.wrapping_add(1);
             if count == limit {
-                let p_1 = __deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut i) as *const __deque_iterator_933d;
-                return __Cr_op_eq_T_T_4611b::<*mut DeoptimizationExit>(*p_1, __last);
+                return __Cr_op_eq_T_T_4611b::<*mut DeoptimizationExit>(
+                    *__deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut i),
+                    __last,
+                );
             }
         }
         j = i;
@@ -12208,7 +12667,7 @@ pub unsafe fn __insertion_sort_incomplete_009b(
             let mut t = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
                 unique_ptr_WasmCode,
             >(i));
-            let ___t = rt::guard(&raw mut t);
+            let _t = rt::guard(&raw mut t);
             let mut k = j;
             j = i;
             loop {
@@ -14868,7 +15327,7 @@ pub unsafe fn __insertion_sort_incomplete_1073(
                 t,
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
             );
-            let ___t = rt::guard(t);
+            let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
@@ -16769,6 +17228,7 @@ pub unsafe fn __bitset_partition_partial_blocks__RangeAlgPolicy_bd18(
         l_size = remaining_len.wrapping_sub(__block_size as isize);
         r_size = __block_size as isize;
     } else {
+        // if (__right_bitset == 0)
         l_size = __block_size as isize;
         r_size = remaining_len.wrapping_sub(__block_size as isize);
     }
@@ -16835,20 +17295,20 @@ pub unsafe fn __swap_bitmap_pos_within__RangeAlgPolicy_i32_ptr(
     }
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the left of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
-//
-// __bitset_partition uses bitsets for storing outcomes of the comparisons
-// between the pivot and other elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the left of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
+///
+/// __bitset_partition uses bitsets for storing outcomes of the comparisons
+/// between the pivot and other elements.
 pub unsafe fn __bitset_partition__RangeAlgPolicy_a6b1(
     mut __first: *mut i32,
     mut __last: *mut i32,
     __comp: *mut greater<i32>,
 ) -> pair<*mut i32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first);
     // Find the first element greater than the pivot.
@@ -16942,17 +17402,17 @@ pub unsafe fn __bitset_partition__RangeAlgPolicy_a6b1(
     __Cr_make_pair_T_T_525_9be21::<*mut i32, bool>(pivot_pos, already_partitioned)
 }
 
-// Partition [__first, __last) using the comparator __comp.  *__first has the
-// chosen pivot.  Elements that are equivalent are kept to the right of the
-// pivot.  Returns the iterator for the pivot and a bool value which is true if
-// the provided range is already sorted, false otherwise.  We assume that the
-// length of the range is at least three elements.
+/// Partition [__first, __last) using the comparator __comp.  *__first has the
+/// chosen pivot.  Elements that are equivalent are kept to the right of the
+/// pivot.  Returns the iterator for the pivot and a bool value which is true if
+/// the provided range is already sorted, false otherwise.  We assume that the
+/// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_4e27(
     mut __first: *mut FastIterateArray_Entry,
     mut __last: *mut FastIterateArray_Entry,
     __comp: *mut FastIterateArray_Lambda,
 ) -> pair<*mut FastIterateArray_Entry, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<FastIterateArray_Entry>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -16970,8 +17430,7 @@ pub unsafe fn __partition_with_equals_on_right_4e27(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const FastIterateArray_Entry;
-                FastIterateArray_Lambda::call(__comp, *p_1, pivot)
+                FastIterateArray_Lambda::call(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -17022,7 +17481,7 @@ pub unsafe fn __partition_with_equals_on_right_f2af(
     mut __last: *mut *const TemplateHashMapEntry_d008,
     __comp: *mut PendingDependencies_InstallAllPredictable_Lambda,
 ) -> pair<*mut *const TemplateHashMapEntry_d008, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const TemplateHashMapEntry_d008>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17096,7 +17555,7 @@ pub unsafe fn __partition_with_equals_on_right_9ed2(
     mut __last: *mut *const CompilationDependency,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut *const CompilationDependency, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const CompilationDependency>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17166,7 +17625,7 @@ pub unsafe fn __partition_with_equals_on_right_6e01(
     mut __last: *mut *mut BasePage,
     __comp: *mut PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927,
 ) -> pair<*mut *mut BasePage, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut BasePage>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17239,7 +17698,7 @@ pub unsafe fn __Cr___partition_with_equals_on_right_T_T_fn_ref_587_acaed<T: Copy
     mut __last: *mut T,
     __comp: *mut Option<unsafe fn(T, T) -> bool>,
 ) -> pair<*mut T, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17311,7 +17770,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_f64_ptr_fn_ref(
     mut __last: *mut f64,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut f64, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17383,7 +17842,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_f32_ptr_fn_ref(
     mut __last: *mut f32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut f32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17455,7 +17914,7 @@ pub unsafe fn __partition_with_equals_on_right_3c4a(
     mut __last: *mut i32,
     __comp: *mut GraphBuilder_Run_Lambda,
 ) -> pair<*mut i32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17528,7 +17987,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_i32_ptr_fn_ref(
     mut __last: *mut i32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut i32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17600,7 +18059,7 @@ pub unsafe fn __partition_with_equals_on_right_27dd(
     mut __last: *mut isize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut isize, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17672,7 +18131,7 @@ pub unsafe fn __Cr___partition_with_equals_on_right_T_T_fn_ref_587_f1d8b<T: Copy
     mut __last: *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> pair<*mut T, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17744,7 +18203,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_i16_ptr_fn_ref(
     mut __last: *mut i16,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut i16, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17816,7 +18275,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_i8_ptr_fn_ref(
     mut __last: *mut i8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut i8, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17888,7 +18347,7 @@ pub unsafe fn __partition_with_equals_on_right_2b80(
     mut __last: __deque_iterator_31f5,
     __comp: *mut OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda,
 ) -> pair<__deque_iterator_31f5, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<TurbofanCompilationJob>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -17964,7 +18423,7 @@ pub unsafe fn __partition_with_equals_on_right_8501(
     mut __last: __deque_iterator_933d,
     __comp: *mut CodeGenerator_AssembleCode_Lambda,
 ) -> pair<__deque_iterator_933d, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<DeoptimizationExit>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18039,7 +18498,7 @@ pub unsafe fn __partition_with_equals_on_right_4c5f(
     mut __last: *mut pair<*const rt::c_void, *const rt::c_void>,
     __comp: *mut TracedHandles_GetNodeBounds_Lambda,
 ) -> pair_ef44 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         pair<*const rt::c_void, *const rt::c_void>,
@@ -18059,8 +18518,7 @@ pub unsafe fn __partition_with_equals_on_right_4c5f(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const pair<*const rt::c_void, *const rt::c_void>;
-                TracedHandles_GetNodeBounds_Lambda::call_b8ca(__comp, *p_1, pivot)
+                TracedHandles_GetNodeBounds_Lambda::call_b8ca(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -18121,7 +18579,7 @@ pub unsafe fn __partition_with_equals_on_right_ca70(
     mut __last: *mut pair<usize, u32>,
     __comp: *mut op_shl_Lambda_307,
 ) -> pair_pair_usize_u32_ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, u32>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18197,7 +18655,7 @@ pub unsafe fn __partition_with_equals_on_right_b7b9(
     mut __last: *mut pair<usize, usize>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_pair_usize_usize_ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, usize>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18270,7 +18728,7 @@ pub unsafe fn __partition_with_equals_on_right_18fe(
     mut __last: *mut pair<usize, *mut NormalPage>,
     __comp: *mut MarkCompactCollector_CollectEvacuationCandidates_Lambda,
 ) -> pair_b704 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, *mut NormalPage>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18288,8 +18746,7 @@ pub unsafe fn __partition_with_equals_on_right_18fe(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const pair<usize, *mut NormalPage>;
-                MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__comp, *p_1, pivot)
+                MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -18343,14 +18800,14 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
     mut __last: *mut string,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut string, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -18421,12 +18878,12 @@ pub unsafe fn __partition_with_equals_on_right_5558(
     mut __last: *mut unique_ptr_WasmCode,
     __comp: *mut NativeModule_TransferNewOwnedCodeLocked_Lambda,
 ) -> pair<*mut unique_ptr_WasmCode, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         unique_ptr_WasmCode,
     >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
@@ -18442,8 +18899,7 @@ pub unsafe fn __partition_with_equals_on_right_5558(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const unique_ptr_WasmCode;
-                NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__comp, *p_1, pivot)
+                NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -18497,7 +18953,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_u8_ptr_fn_ref(
     mut __last: *mut u8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut u8, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18569,7 +19025,7 @@ pub unsafe fn __partition_with_equals_on_right_a3f5(
     mut __last: *mut u32,
     __comp: *mut ExternalReferenceList_ctor_Lambda,
 ) -> pair<*mut u32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18642,7 +19098,7 @@ pub unsafe fn __partition_with_equals_on_right__ClassicAlgPolicy_u32_ptr_fn_ref(
     mut __last: *mut u32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut u32, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18714,7 +19170,7 @@ pub unsafe fn __partition_with_equals_on_right_1faf(
     mut __last: *mut usize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair<*mut usize, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18786,7 +19242,7 @@ pub unsafe fn __partition_with_equals_on_right_8a00(
     mut __last: *mut SharedFunctionInfoAndCount,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut SharedFunctionInfoAndCount, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SharedFunctionInfoAndCount>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18859,7 +19315,7 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     mut __last: AtomicSlot,
     __comp: *mut SortIndices_Lambda,
 ) -> pair<AtomicSlot, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18948,7 +19404,7 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     mut __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<GlobalDictionary>,
 ) -> pair<AtomicSlot, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19053,7 +19509,7 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     mut __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<NameDictionary>,
 ) -> pair<AtomicSlot, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19158,7 +19614,7 @@ pub unsafe fn __partition_with_equals_on_right_43bf(
     mut __last: *mut BreakLocation,
     __comp: *mut Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
 ) -> pair<*mut BreakLocation, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BreakLocation>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19233,7 +19689,7 @@ pub unsafe fn __partition_with_equals_on_right_68a4(
     mut __last: *mut BuiltinsSorter_BuiltinDensitySlot,
     __comp: *mut BuiltinsSorter_InitializeClusters_Lambda,
 ) -> pair<*mut BuiltinsSorter_BuiltinDensitySlot, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BuiltinsSorter_BuiltinDensitySlot>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19251,8 +19707,7 @@ pub unsafe fn __partition_with_equals_on_right_68a4(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let p_1 = __last as *const BuiltinsSorter_BuiltinDensitySlot;
-                BuiltinsSorter_InitializeClusters_Lambda::call(__comp, *p_1, pivot)
+                BuiltinsSorter_InitializeClusters_Lambda::call(__comp, *__last, pivot)
             }
         {}
     } else {
@@ -19304,7 +19759,7 @@ pub unsafe fn __partition_with_equals_on_right_2506(
     mut __last: *mut *mut Cluster,
     __comp: *mut BuiltinsSorter_SortClusters_Lambda_144,
 ) -> pair<*mut *mut Cluster, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Cluster>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19377,7 +19832,7 @@ pub unsafe fn __partition_with_equals_on_right_9bb1(
     mut __last: *mut Handle<String_>,
     __comp: *mut Module_GetModuleNamespace_Lambda,
 ) -> pair_Handle_String__ptr_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Handle<String_>>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19450,7 +19905,7 @@ pub unsafe fn __Cr___partition_with_equals_on_right_T_T_fn_ref_587_b9af5<T: Copy
     mut __last: *mut *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> pair<*mut *mut T, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut T>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19522,7 +19977,7 @@ pub unsafe fn __partition_with_equals_on_right_0105(
     mut __last: *mut ObjectStats_ObjectData,
     __comp: *mut ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda,
 ) -> pair<*mut ObjectStats_ObjectData, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectStats_ObjectData>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19595,7 +20050,7 @@ pub unsafe fn __partition_with_equals_on_right_b90b(
     mut __last: UnalignedSlot<f64>,
     __comp: *mut Option<unsafe fn(f64, f64) -> bool>,
 ) -> pair_UnalignedSlot_f64_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19686,7 +20141,7 @@ pub unsafe fn __partition_with_equals_on_right_7a87(
     mut __last: UnalignedSlot<f64>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_f64_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19776,7 +20231,7 @@ pub unsafe fn __partition_with_equals_on_right_fa41(
     mut __last: UnalignedSlot<f32>,
     __comp: *mut Option<unsafe fn(f32, f32) -> bool>,
 ) -> pair_UnalignedSlot_f32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19867,7 +20322,7 @@ pub unsafe fn __partition_with_equals_on_right_a40b(
     mut __last: UnalignedSlot<f32>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_f32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -19957,7 +20412,7 @@ pub unsafe fn __partition_with_equals_on_right_1aa0(
     mut __last: UnalignedSlot<i32>,
     __comp: *mut Option<unsafe fn(i32, i32) -> bool>,
 ) -> pair_UnalignedSlot_i32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20048,7 +20503,7 @@ pub unsafe fn __partition_with_equals_on_right_68cf(
     mut __last: UnalignedSlot<i32>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_i32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20138,7 +20593,7 @@ pub unsafe fn __partition_with_equals_on_right_fc12(
     mut __last: UnalignedSlot<isize>,
     __comp: *mut Option<unsafe fn(isize, isize) -> bool>,
 ) -> pair_UnalignedSlot_isize_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20229,7 +20684,7 @@ pub unsafe fn __partition_with_equals_on_right_e582(
     mut __last: UnalignedSlot<isize>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_isize_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20319,7 +20774,7 @@ pub unsafe fn __partition_with_equals_on_right_d693(
     mut __last: UnalignedSlot<i16>,
     __comp: *mut Option<unsafe fn(i16, i16) -> bool>,
 ) -> pair_UnalignedSlot_i16_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20410,7 +20865,7 @@ pub unsafe fn __partition_with_equals_on_right_a1ef(
     mut __last: UnalignedSlot<i16>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_i16_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20500,7 +20955,7 @@ pub unsafe fn __partition_with_equals_on_right_603b(
     mut __last: UnalignedSlot<i8>,
     __comp: *mut Option<unsafe fn(i8, i8) -> bool>,
 ) -> pair_UnalignedSlot_i8_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20591,7 +21046,7 @@ pub unsafe fn __partition_with_equals_on_right_31cd(
     mut __last: UnalignedSlot<i8>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_i8_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20681,7 +21136,7 @@ pub unsafe fn __partition_with_equals_on_right_9b72(
     mut __last: UnalignedSlot<u8>,
     __comp: *mut Option<unsafe fn(u8, u8) -> bool>,
 ) -> pair_UnalignedSlot_u8_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20772,7 +21227,7 @@ pub unsafe fn __partition_with_equals_on_right_f6fe(
     mut __last: UnalignedSlot<u8>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_u8_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20862,7 +21317,7 @@ pub unsafe fn __partition_with_equals_on_right_ccec(
     mut __last: UnalignedSlot<u32>,
     __comp: *mut Option<unsafe fn(u32, u32) -> bool>,
 ) -> pair_UnalignedSlot_u32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -20955,7 +21410,7 @@ pub unsafe fn __partition_with_equals_on_right_9153(
     mut __last: UnalignedSlot<u32>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_u32_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21047,7 +21502,7 @@ pub unsafe fn __partition_with_equals_on_right_107c(
     mut __last: UnalignedSlot<usize>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> pair_UnalignedSlot_usize_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21140,7 +21595,7 @@ pub unsafe fn __partition_with_equals_on_right_71ce(
     mut __last: UnalignedSlot<usize>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_usize_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21232,7 +21687,7 @@ pub unsafe fn __partition_with_equals_on_right_30f9(
     mut __last: UnalignedSlot<u16>,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> pair_UnalignedSlot_u16_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21323,7 +21778,7 @@ pub unsafe fn __partition_with_equals_on_right_7ec8(
     mut __last: UnalignedSlot<u16>,
     __comp: *mut __Cr___less_9257e,
 ) -> pair_UnalignedSlot_u16_bool {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21413,7 +21868,7 @@ pub unsafe fn __partition_with_equals_on_right_3de3(
     mut __last: *mut *mut Variable,
     __comp: *mut CollectScopeTree_Lambda,
 ) -> pair<*mut *mut Variable, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Variable>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21486,7 +21941,7 @@ pub unsafe fn __partition_with_equals_on_right_87a1(
     mut __last: *mut *mut LiveRange,
     __comp: *mut LinearScanAllocator_InactiveLiveRangeOrdering,
 ) -> pair<*mut *mut LiveRange, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut LiveRange>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21556,7 +22011,7 @@ pub unsafe fn __partition_with_equals_on_right_a1e6(
     mut __last: *mut *mut ObjectData,
     __comp: *mut __Cr___less_9257e,
 ) -> pair<*mut *mut ObjectData, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ObjectData>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21626,7 +22081,7 @@ pub unsafe fn __partition_with_equals_on_right_c4e4(
     mut __last: *mut *mut TopLevelLiveRange,
     __comp: *mut LiveRangeOrdering,
 ) -> pair<*mut *mut TopLevelLiveRange, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut TopLevelLiveRange>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21696,7 +22151,7 @@ pub unsafe fn __partition_with_equals_on_right_9706(
     mut __last: *mut *mut ControlNode,
     __comp: *mut HighestPostDominatingHole_16_Lambda,
 ) -> pair<*mut *mut ControlNode, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ControlNode>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21769,7 +22224,7 @@ pub unsafe fn __partition_with_equals_on_right_d0db(
     mut __last: *mut *mut Capture,
     __comp: *mut CaptureIndexLess,
 ) -> pair<*mut *mut Capture, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Capture>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21839,7 +22294,7 @@ pub unsafe fn __partition_with_equals_on_right_c113(
     mut __last: *mut LiftoffStackSlots_Slot,
     __comp: *mut LiftoffStackSlots_SortInPushOrder_Lambda,
 ) -> pair<*mut LiftoffStackSlots_Slot, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<LiftoffStackSlots_Slot>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21912,7 +22367,7 @@ pub unsafe fn __partition_with_equals_on_right_WasmCode_ptr_ptr<T: Copy>(
     mut __last: *mut *mut WasmCode,
     __comp: *mut WasmWrapperCache_Free_Lambda<T>,
 ) -> pair<*mut *mut WasmCode, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut WasmCode>(__first);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -21985,7 +22440,7 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
     mut __last: *mut LoopInfo,
     __comp: *mut _ProjectedPred_less_member,
 ) -> pair<*mut LoopInfo, bool> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, LoopInfo);
     LoopInfo::ctor(pivot, _IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<LoopInfo>(__first));
@@ -22057,14 +22512,14 @@ pub unsafe fn __partition_with_equals_on_right__RangeAlgPolicy_c87e(
     __Cr_make_pair_T_T_525_9be21::<*mut LoopInfo, bool>(pivot_pos, already_partitioned)
 }
 
-// Similar to the above function.  Elements equivalent to the pivot are put to
-// the left of the pivot.  Returns the iterator to the pivot element.
+/// Similar to the above function.  Elements equivalent to the pivot are put to
+/// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_db5e(
     mut __first: *mut FastIterateArray_Entry,
     mut __last: *mut FastIterateArray_Entry,
     __comp: *mut FastIterateArray_Lambda,
 ) -> *mut FastIterateArray_Entry {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<FastIterateArray_Entry>(__first);
     if FastIterateArray_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -22125,7 +22580,7 @@ pub unsafe fn __partition_with_equals_on_left_274a(
     mut __last: *mut *const TemplateHashMapEntry_d008,
     __comp: *mut PendingDependencies_InstallAllPredictable_Lambda,
 ) -> *mut *const TemplateHashMapEntry_d008 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const TemplateHashMapEntry_d008>(__first);
     if PendingDependencies_InstallAllPredictable_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -22187,7 +22642,7 @@ pub unsafe fn __partition_with_equals_on_left_67c0(
     mut __last: *mut *const CompilationDependency,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut *const CompilationDependency {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*const CompilationDependency>(__first);
     if (*__comp).__Cr_call_T_T_const_42_094b9::<CompilationDependency>(pivot, *__last.sub(1)) {
@@ -22248,7 +22703,7 @@ pub unsafe fn __partition_with_equals_on_left_6562(
     mut __last: *mut *mut BasePage,
     __comp: *mut PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927,
 ) -> *mut *mut BasePage {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut BasePage>(__first);
     if PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927::call(__comp, pivot, *__last.sub(1)) {
@@ -22309,7 +22764,7 @@ pub unsafe fn __Cr___partition_with_equals_on_left_T_T_fn_ref_655_8a525<T: Copy>
     mut __last: *mut T,
     __comp: *mut Option<unsafe fn(T, T) -> bool>,
 ) -> *mut T {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
     if rt::known(*__comp)(pivot, *__last.sub(1)) {
@@ -22370,7 +22825,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_f64_ptr_fn_ref(
     mut __last: *mut f64,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut f64 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f64>(__first);
     if rt::known(*__comp)(rt::f64_to_u16(pivot), rt::f64_to_u16(*__last.sub(1))) {
@@ -22431,7 +22886,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_f32_ptr_fn_ref(
     mut __last: *mut f32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut f32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<f32>(__first);
     if rt::known(*__comp)(rt::f32_to_u16(pivot), rt::f32_to_u16(*__last.sub(1))) {
@@ -22492,7 +22947,7 @@ pub unsafe fn __partition_with_equals_on_left_1349(
     mut __last: *mut i32,
     __comp: *mut GraphBuilder_Run_Lambda,
 ) -> *mut i32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
     if GraphBuilder_Run_Lambda::call(__comp, pivot as usize, *__last.sub(1) as usize) {
@@ -22553,7 +23008,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_i32_ptr_fn_ref(
     mut __last: *mut i32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut i32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i32>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -22614,7 +23069,7 @@ pub unsafe fn __partition_with_equals_on_left_133b(
     mut __last: *mut isize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut isize {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<isize>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -22675,7 +23130,7 @@ pub unsafe fn __Cr___partition_with_equals_on_left_T_T_fn_ref_655_abaa5<T: Copy>
     mut __last: *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> *mut T {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<T>(__first);
     if rt::known(*__comp)(&raw const pivot, __last.sub(1)) {
@@ -22736,7 +23191,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_i16_ptr_fn_ref(
     mut __last: *mut i16,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut i16 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i16>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -22797,7 +23252,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_i8_ptr_fn_ref(
     mut __last: *mut i8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut i8 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<i8>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -22858,7 +23313,7 @@ pub unsafe fn __partition_with_equals_on_left_c186(
     mut __last: __deque_iterator_31f5,
     __comp: *mut OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda,
 ) -> __deque_iterator_31f5 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<TurbofanCompilationJob>(__first);
     if OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(__comp, pivot, *__last.op_sub(1).op_deref()) {
@@ -22872,11 +23327,7 @@ pub unsafe fn __partition_with_equals_on_left_c186(
         }
     } else {
         while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            {
-                let p_1 =
-                    __deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut __first) as *const __deque_iterator_31f5;
-                op_cmp::<TurbofanCompilationJob>(*p_1, __last)
-            },
+            op_cmp::<TurbofanCompilationJob>(*__deque_iterator_31f5::__Cr_op_inc_f0405::<64>(&raw mut __first), __last),
             _CmpUnspecifiedParam { _empty: 0 },
         ) && !OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda::call(
             __comp,
@@ -22932,7 +23383,7 @@ pub unsafe fn __partition_with_equals_on_left_6ebc(
     mut __last: __deque_iterator_933d,
     __comp: *mut CodeGenerator_AssembleCode_Lambda,
 ) -> __deque_iterator_933d {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_c7bf3::<DeoptimizationExit>(__first);
     if CodeGenerator_AssembleCode_Lambda::call(__comp, pivot, *__last.op_sub(1).op_deref()) {
@@ -22946,11 +23397,7 @@ pub unsafe fn __partition_with_equals_on_left_6ebc(
         }
     } else {
         while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            {
-                let p_1 =
-                    __deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut __first) as *const __deque_iterator_933d;
-                op_cmp::<DeoptimizationExit>(*p_1, __last)
-            },
+            op_cmp::<DeoptimizationExit>(*__deque_iterator_933d::__Cr_op_inc_f0405::<64>(&raw mut __first), __last),
             _CmpUnspecifiedParam { _empty: 0 },
         ) && !CodeGenerator_AssembleCode_Lambda::call(__comp, pivot, *__first.op_deref())
         {}
@@ -23002,7 +23449,7 @@ pub unsafe fn __partition_with_equals_on_left_5c8f(
     mut __last: *mut pair<*const rt::c_void, *const rt::c_void>,
     __comp: *mut TracedHandles_GetNodeBounds_Lambda,
 ) -> *mut pair<*const rt::c_void, *const rt::c_void> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         pair<*const rt::c_void, *const rt::c_void>,
@@ -23072,7 +23519,7 @@ pub unsafe fn __partition_with_equals_on_left_7974(
     mut __last: *mut pair<usize, u32>,
     __comp: *mut op_shl_Lambda_307,
 ) -> *mut pair<usize, u32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, u32>>(__first);
     if op_shl_Lambda_307::call(__comp, pivot, *__last.sub(1)) {
@@ -23136,7 +23583,7 @@ pub unsafe fn __partition_with_equals_on_left_56e4(
     mut __last: *mut pair<usize, usize>,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut pair<usize, usize> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, usize>>(__first);
     if (*__comp).call_pair_usize_usize_6fa8(pivot, *__last.sub(1)) {
@@ -23200,7 +23647,7 @@ pub unsafe fn __partition_with_equals_on_left_41b6(
     mut __last: *mut pair<usize, *mut NormalPage>,
     __comp: *mut MarkCompactCollector_CollectEvacuationCandidates_Lambda,
 ) -> *mut pair<usize, *mut NormalPage> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<usize, *mut NormalPage>>(__first);
     if MarkCompactCollector_CollectEvacuationCandidates_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -23264,14 +23711,14 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
     mut __last: *mut string,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut string {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, string);
     string::__Cr_ctor_string_ref_c350e(
         pivot,
         _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
     );
-    let ___pivot = rt::guard(pivot);
+    let _pivot = rt::guard(pivot);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __last.sub(1)) {
         // Guarded.
         loop {
@@ -23333,12 +23780,12 @@ pub unsafe fn __partition_with_equals_on_left_6fa0(
     mut __last: *mut unique_ptr_WasmCode,
     __comp: *mut NativeModule_TransferNewOwnedCodeLocked_Lambda,
 ) -> *mut unique_ptr_WasmCode {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = unique_ptr_WasmCode::new(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
         unique_ptr_WasmCode,
     >(__first));
-    let ___pivot = rt::guard(&raw mut pivot);
+    let _pivot = rt::guard(&raw mut pivot);
     if NativeModule_TransferNewOwnedCodeLocked_Lambda::call(__comp, pivot, *__last.sub(1)) {
         // Guarded.
         loop {
@@ -23400,7 +23847,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_u8_ptr_fn_ref(
     mut __last: *mut u8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut u8 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u8>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -23461,7 +23908,7 @@ pub unsafe fn __partition_with_equals_on_left_c4bc(
     mut __last: *mut u32,
     __comp: *mut ExternalReferenceList_ctor_Lambda,
 ) -> *mut u32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
     if ExternalReferenceList_ctor_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -23522,7 +23969,7 @@ pub unsafe fn __partition_with_equals_on_left__ClassicAlgPolicy_u32_ptr_fn_ref(
     mut __last: *mut u32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut u32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<u32>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -23583,7 +24030,7 @@ pub unsafe fn __partition_with_equals_on_left_535f(
     mut __last: *mut usize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> *mut usize {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<usize>(__first);
     if rt::known(*__comp)(pivot as u16, *__last.sub(1) as u16) {
@@ -23644,7 +24091,7 @@ pub unsafe fn __partition_with_equals_on_left_90ff(
     mut __last: *mut SharedFunctionInfoAndCount,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut SharedFunctionInfoAndCount {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SharedFunctionInfoAndCount>(__first);
     if (*__comp).call_2176(&raw const pivot, __last.sub(1)) {
@@ -23708,7 +24155,7 @@ pub unsafe fn __partition_with_equals_on_left_1840(
     mut __last: AtomicSlot,
     __comp: *mut SortIndices_Lambda,
 ) -> AtomicSlot {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     if SortIndices_Lambda::call(
@@ -23788,7 +24235,7 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
     mut __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<GlobalDictionary>,
 ) -> AtomicSlot {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -23888,7 +24335,7 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
     mut __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<NameDictionary>,
 ) -> AtomicSlot {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32();
     if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -23988,7 +24435,7 @@ pub unsafe fn __partition_with_equals_on_left_9869(
     mut __last: *mut BreakLocation,
     __comp: *mut Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
 ) -> *mut BreakLocation {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let mut pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BreakLocation>(__first);
     if rt::known(*__comp)(&raw const pivot, __last.sub(1)) {
@@ -24052,7 +24499,7 @@ pub unsafe fn __partition_with_equals_on_left_718f(
     mut __last: *mut BuiltinsSorter_BuiltinDensitySlot,
     __comp: *mut BuiltinsSorter_InitializeClusters_Lambda,
 ) -> *mut BuiltinsSorter_BuiltinDensitySlot {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<BuiltinsSorter_BuiltinDensitySlot>(__first);
     if BuiltinsSorter_InitializeClusters_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -24114,7 +24561,7 @@ pub unsafe fn __partition_with_equals_on_left_9444(
     mut __last: *mut *mut Cluster,
     __comp: *mut BuiltinsSorter_SortClusters_Lambda_144,
 ) -> *mut *mut Cluster {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Cluster>(__first);
     if BuiltinsSorter_SortClusters_Lambda_144::call(__comp, pivot, *__last.sub(1)) {
@@ -24175,7 +24622,7 @@ pub unsafe fn __partition_with_equals_on_left_a1b5(
     mut __last: *mut Handle<String_>,
     __comp: *mut Module_GetModuleNamespace_Lambda,
 ) -> *mut Handle<String_> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<Handle<String_>>(__first);
     if Module_GetModuleNamespace_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -24236,7 +24683,7 @@ pub unsafe fn __Cr___partition_with_equals_on_left_T_T_fn_ref_655_e8fcd<T: Copy>
     mut __last: *mut *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) -> *mut *mut T {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut T>(__first);
     if rt::known(*__comp)(pivot, *__last.sub(1)) {
@@ -24297,7 +24744,7 @@ pub unsafe fn __partition_with_equals_on_left_b373(
     mut __last: *mut ObjectStats_ObjectData,
     __comp: *mut ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda,
 ) -> *mut ObjectStats_ObjectData {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<ObjectStats_ObjectData>(__first);
     if ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda::call(__comp, &raw const pivot, __last.sub(1)) {
@@ -24359,7 +24806,7 @@ pub unsafe fn __partition_with_equals_on_left_f51f(
     mut __last: UnalignedSlot<f64>,
     __comp: *mut Option<unsafe fn(f64, f64) -> bool>,
 ) -> UnalignedSlot<f64> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
     if rt::known(*__comp)(
@@ -24441,7 +24888,7 @@ pub unsafe fn __partition_with_equals_on_left_0b3e(
     mut __last: UnalignedSlot<f64>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<f64> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f64>(__first).to_f64();
     if (*__comp).call_f64_Reference(
@@ -24522,7 +24969,7 @@ pub unsafe fn __partition_with_equals_on_left_6e88(
     mut __last: UnalignedSlot<f32>,
     __comp: *mut Option<unsafe fn(f32, f32) -> bool>,
 ) -> UnalignedSlot<f32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
     if rt::known(*__comp)(
@@ -24604,7 +25051,7 @@ pub unsafe fn __partition_with_equals_on_left_c1ed(
     mut __last: UnalignedSlot<f32>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<f32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<f32>(__first).to_f32();
     if (*__comp).call_f32_Reference(
@@ -24685,7 +25132,7 @@ pub unsafe fn __partition_with_equals_on_left_d6f2(
     mut __last: UnalignedSlot<i32>,
     __comp: *mut Option<unsafe fn(i32, i32) -> bool>,
 ) -> UnalignedSlot<i32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
     if rt::known(*__comp)(
@@ -24767,7 +25214,7 @@ pub unsafe fn __partition_with_equals_on_left_aaca(
     mut __last: UnalignedSlot<i32>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<i32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i32>(__first).to_i32();
     if (*__comp).call_i32_Reference(
@@ -24848,7 +25295,7 @@ pub unsafe fn __partition_with_equals_on_left_8520(
     mut __last: UnalignedSlot<isize>,
     __comp: *mut Option<unsafe fn(isize, isize) -> bool>,
 ) -> UnalignedSlot<isize> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
     if rt::known(*__comp)(
@@ -24930,7 +25377,7 @@ pub unsafe fn __partition_with_equals_on_left_1bd2(
     mut __last: UnalignedSlot<isize>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<isize> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<isize>(__first).to_isize();
     if (*__comp).call_isize_Reference(
@@ -25011,7 +25458,7 @@ pub unsafe fn __partition_with_equals_on_left_5798(
     mut __last: UnalignedSlot<i16>,
     __comp: *mut Option<unsafe fn(i16, i16) -> bool>,
 ) -> UnalignedSlot<i16> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
     if rt::known(*__comp)(
@@ -25093,7 +25540,7 @@ pub unsafe fn __partition_with_equals_on_left_5365(
     mut __last: UnalignedSlot<i16>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<i16> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i16>(__first).to_i16();
     if (*__comp).call_i16_Reference(
@@ -25174,7 +25621,7 @@ pub unsafe fn __partition_with_equals_on_left_e522(
     mut __last: UnalignedSlot<i8>,
     __comp: *mut Option<unsafe fn(i8, i8) -> bool>,
 ) -> UnalignedSlot<i8> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
     if rt::known(*__comp)(
@@ -25256,7 +25703,7 @@ pub unsafe fn __partition_with_equals_on_left_2eb8(
     mut __last: UnalignedSlot<i8>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<i8> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<i8>(__first).to_i8();
     if (*__comp).call_i8_Reference(
@@ -25337,7 +25784,7 @@ pub unsafe fn __partition_with_equals_on_left_4c2f(
     mut __last: UnalignedSlot<u8>,
     __comp: *mut Option<unsafe fn(u8, u8) -> bool>,
 ) -> UnalignedSlot<u8> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
     if rt::known(*__comp)(
@@ -25419,7 +25866,7 @@ pub unsafe fn __partition_with_equals_on_left_eb76(
     mut __last: UnalignedSlot<u8>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<u8> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u8>(__first).to_u8();
     if (*__comp).call_u8_Reference(
@@ -25500,7 +25947,7 @@ pub unsafe fn __partition_with_equals_on_left_1f9e(
     mut __last: UnalignedSlot<u32>,
     __comp: *mut Option<unsafe fn(u32, u32) -> bool>,
 ) -> UnalignedSlot<u32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
     if rt::known(*__comp)(
@@ -25584,7 +26031,7 @@ pub unsafe fn __partition_with_equals_on_left_0b60(
     mut __last: UnalignedSlot<u32>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<u32> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u32>(__first).to_u32();
     if (*__comp).call_u32_Reference(
@@ -25667,7 +26114,7 @@ pub unsafe fn __partition_with_equals_on_left_81c3(
     mut __last: UnalignedSlot<usize>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) -> UnalignedSlot<usize> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
     if rt::known(*__comp)(
@@ -25751,7 +26198,7 @@ pub unsafe fn __partition_with_equals_on_left_2883(
     mut __last: UnalignedSlot<usize>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<usize> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<usize>(__first).to_usize();
     if (*__comp).call_usize_Reference(
@@ -25834,7 +26281,7 @@ pub unsafe fn __partition_with_equals_on_left_c1f3(
     mut __last: UnalignedSlot<u16>,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) -> UnalignedSlot<u16> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
     if rt::known(*__comp)(
@@ -25916,7 +26363,7 @@ pub unsafe fn __partition_with_equals_on_left_f9f4(
     mut __last: UnalignedSlot<u16>,
     __comp: *mut __Cr___less_9257e,
 ) -> UnalignedSlot<u16> {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = _IterOps__ClassicAlgPolicy::__iter_move_129::<u16>(__first).to_u16();
     if (*__comp).call_u16_Reference(
@@ -25997,7 +26444,7 @@ pub unsafe fn __partition_with_equals_on_left_2575(
     mut __last: *mut *mut Variable,
     __comp: *mut CollectScopeTree_Lambda,
 ) -> *mut *mut Variable {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Variable>(__first);
     if CollectScopeTree_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -26058,7 +26505,7 @@ pub unsafe fn __partition_with_equals_on_left_3ee8(
     mut __last: *mut *mut LiveRange,
     __comp: *mut LinearScanAllocator_InactiveLiveRangeOrdering,
 ) -> *mut *mut LiveRange {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut LiveRange>(__first);
     if (*__comp).call(pivot, *__last.sub(1)) {
@@ -26119,7 +26566,7 @@ pub unsafe fn __partition_with_equals_on_left_fcd3(
     mut __last: *mut *mut ObjectData,
     __comp: *mut __Cr___less_9257e,
 ) -> *mut *mut ObjectData {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ObjectData>(__first);
     if (*__comp).__Cr_call_T_T_const_42_b2825::<ObjectData>(pivot, *__last.sub(1)) {
@@ -26180,7 +26627,7 @@ pub unsafe fn __partition_with_equals_on_left_92fd(
     mut __last: *mut *mut TopLevelLiveRange,
     __comp: *mut LiveRangeOrdering,
 ) -> *mut *mut TopLevelLiveRange {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut TopLevelLiveRange>(__first);
     if (*__comp).call(pivot as *const LiveRange, *__last.sub(1) as *const LiveRange) {
@@ -26241,7 +26688,7 @@ pub unsafe fn __partition_with_equals_on_left_ad56(
     mut __last: *mut *mut ControlNode,
     __comp: *mut HighestPostDominatingHole_16_Lambda,
 ) -> *mut *mut ControlNode {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut ControlNode>(__first);
     if HighestPostDominatingHole_16_Lambda::call(__comp, pivot, *__last.sub(1)) {
@@ -26302,7 +26749,7 @@ pub unsafe fn __partition_with_equals_on_left_a28a(
     mut __last: *mut *mut Capture,
     __comp: *mut CaptureIndexLess,
 ) -> *mut *mut Capture {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Capture>(__first);
     if (*__comp).call(pivot, *__last.sub(1)) {
@@ -26363,7 +26810,7 @@ pub unsafe fn __partition_with_equals_on_left_c303(
     mut __last: *mut LiftoffStackSlots_Slot,
     __comp: *mut LiftoffStackSlots_SortInPushOrder_Lambda,
 ) -> *mut LiftoffStackSlots_Slot {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<LiftoffStackSlots_Slot>(__first);
     if LiftoffStackSlots_SortInPushOrder_Lambda::call(__comp, &raw const pivot, __last.sub(1)) {
@@ -26424,7 +26871,7 @@ pub unsafe fn __partition_with_equals_on_left_WasmCode_ptr_ptr<T: Copy>(
     mut __last: *mut *mut WasmCode,
     __comp: *mut WasmWrapperCache_Free_Lambda<T>,
 ) -> *mut *mut WasmCode {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut WasmCode>(__first);
     if WasmWrapperCache_Free_Lambda::<T>::call(__comp, pivot, *__last.sub(1)) {
@@ -26485,7 +26932,7 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_682b(
     mut __last: *mut i32,
     __comp: *mut greater<i32>,
 ) -> *mut i32 {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     let pivot = *_IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<i32>(__first);
     if (*__comp).call_i32_ref(pivot, *__last.sub(1)) {
@@ -26546,7 +26993,7 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
     mut __last: *mut LoopInfo,
     __comp: *mut _ProjectedPred_less_member,
 ) -> *mut LoopInfo {
-    let begin = __first;
+    let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::local!(pivot, LoopInfo);
     LoopInfo::ctor(pivot, _IterOps__RangeAlgPolicy::__iter_move.__iter_move_call_T_const_73_eb93f::<LoopInfo>(__first));
@@ -26606,13 +27053,13 @@ pub unsafe fn __partition_with_equals_on_left__RangeAlgPolicy_74f5(
     __first
 }
 
-// The main sorting function.  Implements introsort combined with other ideas:
-//  - option of using block quick sort for partitioning,
-//  - guarded and unguarded insertion sort for small lengths,
-//  - Tuckey's ninther technique for computing the pivot,
-//  - check on whether partition was not required.
-// The implementation is partly based on Orson Peters' pattern-defeating
-// quicksort, published at: <https://github.com/orlp/pdqsort>.
+/// The main sorting function.  Implements introsort combined with other ideas:
+///  - option of using block quick sort for partitioning,
+///  - guarded and unguarded insertion sort for small lengths,
+///  - Tuckey's ninther technique for computing the pivot,
+///  - check on whether partition was not required.
+/// The implementation is partly based on Orson Peters' pattern-defeating
+/// quicksort, published at: <https://github.com/orlp/pdqsort>.
 pub unsafe fn __introsort_a549(
     mut __first: *mut FastIterateArray_Entry,
     mut __last: *mut FastIterateArray_Entry,
@@ -26620,7 +27067,9 @@ pub unsafe fn __introsort_a549(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -26757,7 +27206,9 @@ pub unsafe fn __introsort_6725(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len = __Cr_op_sub_T_T_f510f::<*mut TurbofanCompilationJob, 64>(__last, __first);
@@ -26900,7 +27351,9 @@ pub unsafe fn __introsort_b904(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len = __Cr_op_sub_T_T_f510f::<*mut DeoptimizationExit, 64>(__last, __first);
@@ -27039,7 +27492,9 @@ pub unsafe fn __introsort_fcad(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27176,7 +27631,9 @@ pub unsafe fn __introsort_eeb0(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27308,7 +27765,9 @@ pub unsafe fn __introsort_a15f(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27440,7 +27899,9 @@ pub unsafe fn __introsort_8bc6(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27579,7 +28040,9 @@ pub unsafe fn __introsort_4ea5(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27716,7 +28179,9 @@ pub unsafe fn __introsort_6ae2(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27855,7 +28320,9 @@ pub unsafe fn __introsort_4f42(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -27992,7 +28459,9 @@ pub unsafe fn __introsort_d5cc(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28127,7 +28596,9 @@ pub unsafe fn __introsort_bbaf(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = op_sub(__last, __first);
@@ -28311,7 +28782,9 @@ pub unsafe fn __introsort_5fa3(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28446,7 +28919,9 @@ pub unsafe fn __introsort_a265(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28581,7 +29056,9 @@ pub unsafe fn __introsort_f516(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28713,7 +29190,9 @@ pub unsafe fn __introsort_4050(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28852,7 +29331,9 @@ pub unsafe fn __introsort_922e(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -28987,7 +29468,9 @@ pub unsafe fn __introsort_ca9f(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29121,7 +29604,9 @@ pub unsafe fn __introsort_3c07(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29253,7 +29738,9 @@ pub unsafe fn __introsort_WasmCode_ptr_ptr<T: Copy>(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29398,7 +29885,9 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_2838d<T: Copy>(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29545,7 +30034,9 @@ pub unsafe fn __introsort_0f3a(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29682,7 +30173,9 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_65d39<T: Copy>(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29829,7 +30322,9 @@ pub unsafe fn __Cr___introsort_T_T_fn_ref_isize_bool_717_c7239<T: Copy>(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -29976,7 +30471,9 @@ pub unsafe fn __introsort_91d5(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<f64>(__last, __first);
@@ -30091,7 +30588,9 @@ pub unsafe fn __introsort_6ceb(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<f32>(__last, __first);
@@ -30206,7 +30705,9 @@ pub unsafe fn __introsort_698a(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<i32>(__last, __first);
@@ -30321,7 +30822,9 @@ pub unsafe fn __introsort_8e13(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<isize>(__last, __first);
@@ -30436,7 +30939,9 @@ pub unsafe fn __introsort_eaff(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<i16>(__last, __first);
@@ -30551,7 +31056,9 @@ pub unsafe fn __introsort_ad63(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_030b3::<i8>(__last, __first);
@@ -30666,7 +31173,9 @@ pub unsafe fn __introsort_98e9(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_030b3::<u8>(__last, __first);
@@ -30781,7 +31290,9 @@ pub unsafe fn __introsort_771b(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<u32>(__last, __first);
@@ -30975,7 +31486,9 @@ pub unsafe fn __introsort_eea1(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<usize>(__last, __first);
@@ -31169,7 +31682,9 @@ pub unsafe fn __introsort_10ff(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31306,7 +31821,9 @@ pub unsafe fn __introsort_3cb9(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31443,7 +31960,9 @@ pub unsafe fn __introsort_0904(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31580,7 +32099,9 @@ pub unsafe fn __introsort_4b33(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31717,7 +32238,9 @@ pub unsafe fn __introsort_68c3(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31854,7 +32377,9 @@ pub unsafe fn __introsort_d6ff(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -31991,7 +32516,9 @@ pub unsafe fn __introsort_d13c(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32128,7 +32655,9 @@ pub unsafe fn __introsort_243b(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32265,7 +32794,9 @@ pub unsafe fn __introsort_d139(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32402,7 +32933,9 @@ pub unsafe fn __introsort_f95c(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<u16>(__last, __first);
@@ -32517,7 +33050,9 @@ pub unsafe fn __introsort_a1eb(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32656,7 +33191,9 @@ pub unsafe fn __introsort_ccbc(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32790,7 +33327,9 @@ pub unsafe fn __introsort_5e10(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -32925,7 +33464,9 @@ pub unsafe fn __introsort_4841(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -33058,7 +33599,9 @@ pub unsafe fn __introsort_1dfb(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<f64>(__last, __first);
@@ -33171,7 +33714,9 @@ pub unsafe fn __introsort_499c(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<f32>(__last, __first);
@@ -33284,7 +33829,9 @@ pub unsafe fn __introsort_3fed(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<i32>(__last, __first);
@@ -33397,7 +33944,9 @@ pub unsafe fn __introsort_6f70(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<isize>(__last, __first);
@@ -33510,7 +34059,9 @@ pub unsafe fn __introsort_6017(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<i16>(__last, __first);
@@ -33623,7 +34174,9 @@ pub unsafe fn __introsort_86fe(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_030b3::<i8>(__last, __first);
@@ -33736,7 +34289,9 @@ pub unsafe fn __introsort_a867(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_030b3::<u8>(__last, __first);
@@ -33849,7 +34404,9 @@ pub unsafe fn __introsort_77a5(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<u32>(__last, __first);
@@ -34041,7 +34598,9 @@ pub unsafe fn __introsort_9359(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<usize>(__last, __first);
@@ -34233,7 +34792,9 @@ pub unsafe fn __introsort_6fdf(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = internal_op_sub_T_T_db621::<u16>(__last, __first);
@@ -34346,7 +34907,9 @@ pub unsafe fn __introsort_7cf8(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -34483,7 +35046,9 @@ pub unsafe fn __introsort_df43(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -34616,7 +35181,9 @@ pub unsafe fn __introsort_c76d(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = op_sub(__last, __first);
@@ -34800,7 +35367,9 @@ pub unsafe fn __introsort_8fc1(
     mut __depth: i32,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: i32 = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: i32 = 128;
     loop {
         let len = op_sub(__last, __first);
@@ -34984,7 +35553,9 @@ pub unsafe fn __introsort_e6d4(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -35120,7 +35691,9 @@ pub unsafe fn __introsort_ea0b(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -35256,7 +35829,9 @@ pub unsafe fn __introsort__RangeAlgPolicy_3bce(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -35398,7 +35973,9 @@ pub unsafe fn __introsort__RangeAlgPolicy_1301(
     mut __depth: isize,
     mut __leftmost: bool,
 ) {
+    // Upper bound for using insertion sort for sorting.
     let limit: isize = 24;
+    // Lower bound for using Tuckey's ninther technique for median computation.
     let ninther_threshold: isize = 128;
     loop {
         let len: isize = rt::ptr_diff(__last, __first);
@@ -35541,6 +36118,7 @@ pub unsafe fn __sort_dispatch_e4d4(
     __last: *mut FastIterateArray_Entry,
     __comp: *mut FastIterateArray_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35557,6 +36135,7 @@ pub unsafe fn __sort_dispatch_a95b(
     __last: *mut *const TemplateHashMapEntry_d008,
     __comp: *mut PendingDependencies_InstallAllPredictable_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35573,6 +36152,7 @@ pub unsafe fn __sort_dispatch_f7df(
     __last: *mut *const CompilationDependency,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35589,6 +36169,7 @@ pub unsafe fn __sort_dispatch_8bf5(
     __last: *mut *mut BasePage,
     __comp: *mut PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_927,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35605,6 +36186,7 @@ pub unsafe fn __Cr___sort_dispatch_T_T_fn_ref_864_69e5d<T: Copy>(
     __last: *mut T,
     __comp: *mut Option<unsafe fn(T, T) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35621,6 +36203,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_f64_ptr_fn(
     __last: *mut f64,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35637,6 +36220,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_f32_ptr_fn(
     __last: *mut f32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35653,6 +36237,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_i32_ptr_Lambda(
     __last: *mut i32,
     __comp: *mut GraphBuilder_Run_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35669,6 +36254,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_i32_ptr_fn(
     __last: *mut i32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35685,6 +36271,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_isize_ptr_fn(
     __last: *mut isize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35701,6 +36288,7 @@ pub unsafe fn __Cr___sort_dispatch_T_T_fn_ref_864_8afd7<T: Copy>(
     __last: *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35717,6 +36305,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_i16_ptr_fn(
     __last: *mut i16,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35733,6 +36322,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_i8_ptr_fn(
     __last: *mut i8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35749,6 +36339,7 @@ pub unsafe fn __sort_dispatch_7e5b(
     __last: __deque_iterator_31f5,
     __comp: *mut OptimizingCompileOutputQueue_InstallGeneratedBuiltins_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __Cr_op_eq_T_T_4611b::<*mut TurbofanCompilationJob>(__first, __last) {
         return;
     }
@@ -35768,6 +36359,7 @@ pub unsafe fn __sort_dispatch_c061(
     __last: __deque_iterator_933d,
     __comp: *mut CodeGenerator_AssembleCode_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __Cr_op_eq_T_T_4611b::<*mut DeoptimizationExit>(__first, __last) {
         return;
     }
@@ -35787,6 +36379,7 @@ pub unsafe fn __sort_dispatch_d74f(
     __last: *mut pair<*const rt::c_void, *const rt::c_void>,
     __comp: *mut TracedHandles_GetNodeBounds_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35803,6 +36396,7 @@ pub unsafe fn __sort_dispatch_d152(
     __last: *mut pair<usize, u32>,
     __comp: *mut op_shl_Lambda_307,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35819,6 +36413,7 @@ pub unsafe fn __sort_dispatch_dc29(
     __last: *mut pair<usize, usize>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35835,6 +36430,7 @@ pub unsafe fn __sort_dispatch_03c1(
     __last: *mut pair<usize, *mut NormalPage>,
     __comp: *mut MarkCompactCollector_CollectEvacuationCandidates_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35847,6 +36443,7 @@ pub unsafe fn __sort_dispatch_03c1(
 
 #[inline]
 pub unsafe fn __sort_dispatch_9fa8(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35863,6 +36460,7 @@ pub unsafe fn __sort_dispatch_c4a6(
     __last: *mut unique_ptr_WasmCode,
     __comp: *mut NativeModule_TransferNewOwnedCodeLocked_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35879,6 +36477,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_u8_ptr_fn(
     __last: *mut u8,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35895,6 +36494,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_u32_ptr_Lambda(
     __last: *mut u32,
     __comp: *mut ExternalReferenceList_ctor_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35911,6 +36511,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_u32_ptr_fn(
     __last: *mut u32,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35927,6 +36528,7 @@ pub unsafe fn __sort_dispatch__ClassicAlgPolicy_usize_ptr_fn(
     __last: *mut usize,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35943,6 +36545,7 @@ pub unsafe fn __sort_dispatch_d3a4(
     __last: *mut SharedFunctionInfoAndCount,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -35955,6 +36558,7 @@ pub unsafe fn __sort_dispatch_d3a4(
 
 #[inline]
 pub unsafe fn __sort_dispatch_4b2f(__first: AtomicSlot, __last: AtomicSlot, __comp: *mut SortIndices_Lambda) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -35971,6 +36575,7 @@ pub unsafe fn __sort_dispatch_bef7(
     __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<GlobalDictionary>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -35987,6 +36592,7 @@ pub unsafe fn __sort_dispatch_9994(
     __last: AtomicSlot,
     __comp: *mut EnumIndexComparator<NameDictionary>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36003,6 +36609,7 @@ pub unsafe fn __sort_dispatch_7629(
     __last: *mut BreakLocation,
     __comp: *mut Option<unsafe fn(*const BreakLocation, *const BreakLocation) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36019,6 +36626,7 @@ pub unsafe fn __sort_dispatch_bee1(
     __last: *mut BuiltinsSorter_BuiltinDensitySlot,
     __comp: *mut BuiltinsSorter_InitializeClusters_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36035,6 +36643,7 @@ pub unsafe fn __sort_dispatch_1ffa(
     __last: *mut *mut Cluster,
     __comp: *mut BuiltinsSorter_SortClusters_Lambda_144,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36051,6 +36660,7 @@ pub unsafe fn __sort_dispatch_3426(
     __last: *mut Handle<String_>,
     __comp: *mut Module_GetModuleNamespace_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36067,6 +36677,7 @@ pub unsafe fn __Cr___sort_dispatch_T_T_fn_ref_864_a5e43<T: Copy>(
     __last: *mut *mut T,
     __comp: *mut Option<unsafe fn(*const T, *const T) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36083,6 +36694,7 @@ pub unsafe fn __sort_dispatch_0e78(
     __last: *mut ObjectStats_ObjectData,
     __comp: *mut ObjectStats_PrintJSON_Lambda_call_vector_ObjectData_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36099,6 +36711,7 @@ pub unsafe fn __sort_dispatch_a300(
     __last: UnalignedSlot<f64>,
     __comp: *mut Option<unsafe fn(f64, f64) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36116,6 +36729,7 @@ pub unsafe fn __sort_dispatch_9f34(
     __last: UnalignedSlot<f64>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36133,6 +36747,7 @@ pub unsafe fn __sort_dispatch_3904(
     __last: UnalignedSlot<f32>,
     __comp: *mut Option<unsafe fn(f32, f32) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36150,6 +36765,7 @@ pub unsafe fn __sort_dispatch_e427(
     __last: UnalignedSlot<f32>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36167,6 +36783,7 @@ pub unsafe fn __sort_dispatch_7e4c(
     __last: UnalignedSlot<i32>,
     __comp: *mut Option<unsafe fn(i32, i32) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36184,6 +36801,7 @@ pub unsafe fn __sort_dispatch_0dbf(
     __last: UnalignedSlot<i32>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36201,6 +36819,7 @@ pub unsafe fn __sort_dispatch_a354(
     __last: UnalignedSlot<isize>,
     __comp: *mut Option<unsafe fn(isize, isize) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36219,6 +36838,7 @@ pub unsafe fn __sort_dispatch_06d4(
     __last: UnalignedSlot<isize>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36237,6 +36857,7 @@ pub unsafe fn __sort_dispatch_1f01(
     __last: UnalignedSlot<i16>,
     __comp: *mut Option<unsafe fn(i16, i16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36254,6 +36875,7 @@ pub unsafe fn __sort_dispatch_4dd9(
     __last: UnalignedSlot<i16>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36271,6 +36893,7 @@ pub unsafe fn __sort_dispatch_0033(
     __last: UnalignedSlot<i8>,
     __comp: *mut Option<unsafe fn(i8, i8) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36288,6 +36911,7 @@ pub unsafe fn __sort_dispatch_08b9(
     __last: UnalignedSlot<i8>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36305,6 +36929,7 @@ pub unsafe fn __sort_dispatch_e6b2(
     __last: UnalignedSlot<u8>,
     __comp: *mut Option<unsafe fn(u8, u8) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36322,6 +36947,7 @@ pub unsafe fn __sort_dispatch_3824(
     __last: UnalignedSlot<u8>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36339,6 +36965,7 @@ pub unsafe fn __sort_dispatch_288e(
     __last: UnalignedSlot<u32>,
     __comp: *mut Option<unsafe fn(u32, u32) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36356,6 +36983,7 @@ pub unsafe fn __sort_dispatch_48ca(
     __last: UnalignedSlot<u32>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36373,6 +37001,7 @@ pub unsafe fn __sort_dispatch_c9f4(
     __last: UnalignedSlot<usize>,
     __comp: *mut Option<unsafe fn(usize, usize) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36391,6 +37020,7 @@ pub unsafe fn __sort_dispatch_46b7(
     __last: UnalignedSlot<usize>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36409,6 +37039,7 @@ pub unsafe fn __sort_dispatch_1d60(
     __last: UnalignedSlot<u16>,
     __comp: *mut Option<unsafe fn(u16, u16) -> bool>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36426,6 +37057,7 @@ pub unsafe fn __sort_dispatch_9335(
     __last: UnalignedSlot<u16>,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first.base.op_eq(__last.base) {
         return;
     }
@@ -36443,6 +37075,7 @@ pub unsafe fn __sort_dispatch_8090(
     __last: *mut *mut Variable,
     __comp: *mut CollectScopeTree_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36459,6 +37092,7 @@ pub unsafe fn __sort_dispatch_aaf7(
     __last: *mut *mut LiveRange,
     __comp: *mut LinearScanAllocator_InactiveLiveRangeOrdering,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36475,6 +37109,7 @@ pub unsafe fn __sort_dispatch_a97d(
     __last: *mut *mut ObjectData,
     __comp: *mut __Cr___less_9257e,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36491,6 +37126,7 @@ pub unsafe fn __sort_dispatch_e191(
     __last: *mut *mut TopLevelLiveRange,
     __comp: *mut LiveRangeOrdering,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36507,6 +37143,7 @@ pub unsafe fn __sort_dispatch_0838(
     __last: *mut *mut ControlNode,
     __comp: *mut HighestPostDominatingHole_16_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36523,6 +37160,7 @@ pub unsafe fn __sort_dispatch_7316(
     __last: *mut *mut Capture,
     __comp: *mut CaptureIndexLess,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36539,6 +37177,7 @@ pub unsafe fn __sort_dispatch_6547(
     __last: *mut LiftoffStackSlots_Slot,
     __comp: *mut LiftoffStackSlots_SortInPushOrder_Lambda,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36555,6 +37194,7 @@ pub unsafe fn __sort_dispatch_WasmCode_ptr_ptr<T: Copy>(
     __last: *mut *mut WasmCode,
     __comp: *mut WasmWrapperCache_Free_Lambda<T>,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36567,6 +37207,7 @@ pub unsafe fn __sort_dispatch_WasmCode_ptr_ptr<T: Copy>(
 
 #[inline]
 pub unsafe fn __sort_dispatch__RangeAlgPolicy_61c4(__first: *mut i32, __last: *mut i32, __comp: *mut greater<i32>) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }
@@ -36583,6 +37224,7 @@ pub unsafe fn __sort_dispatch__RangeAlgPolicy_b10a(
     __last: *mut LoopInfo,
     __comp: *mut _ProjectedPred_less_member,
 ) {
+    // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
     }

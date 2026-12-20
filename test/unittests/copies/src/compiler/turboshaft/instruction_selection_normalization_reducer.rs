@@ -141,7 +141,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397> {
         V::<WordWithBits<128>>::new_OpIndex(UniformReducerAdapter_898c::turboshaft_ReduceSimd128Binop_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_147_1ddcf(this as *mut UniformReducerAdapter_898c, left, right, kind))
     }
 
-    // Return true if {index} is a literal ConsantOp.
+    /// Return true if {index} is a literal ConsantOp.
     #[inline]
     pub unsafe fn turboshaft_IsSimpleConstant_V_Any_ca8fb(this: *mut Self, index: V<Any>) -> bool {
         Operation::turboshaft_Is_const_1005_d8ecd::<{ opcode_ }>(Assembler_GraphVisitor_f472::Get(
@@ -150,10 +150,10 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397> {
         ))
     }
 
-    // Return true if {index} is a ConstantOp or a (chain of) Change/Cast/Bitcast
-    // of a ConstantOp. Such an operation is succeptible to be recognized as a
-    // constant by the instruction selector, and as such should rather be on the
-    // right-hande side of commutative binops.
+    /// Return true if {index} is a ConstantOp or a (chain of) Change/Cast/Bitcast
+    /// of a ConstantOp. Such an operation is succeptible to be recognized as a
+    /// constant by the instruction selector, and as such should rather be on the
+    /// right-hande side of commutative binops.
     #[inline]
     pub unsafe fn turboshaft_IsComplexConstant_V_Any_b9e6d(this: *mut Self, index: V<Any>) -> bool {
         let op = Assembler_GraphVisitor_f472::Get(Self::Asm::<Assembler_GraphVisitor_f472>(this), index.base);

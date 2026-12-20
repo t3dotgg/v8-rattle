@@ -182,7 +182,6 @@ pub static CFunctionBuilderWithFunction_13b1_Build_1_instance_guard: rt::StaticG
 pub static CFunctionBuilderWithFunction_13b1_Build_0_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl v8_CFunction_ArgUnwrap_fn_3e15e {
-    // static
     pub unsafe fn v8_Make_fn_Int64Representation_cd87f(
         func: Option<unsafe fn(usize, *const FastOneByteString, *mut FastApiCallbackOptions) -> u32>,
         int64_rep: CFunctionInfo_Int64Representation,

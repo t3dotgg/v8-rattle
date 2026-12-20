@@ -23,6 +23,7 @@ impl WorkerThread {
         Thread::dtor(this as *mut Thread);
     }
 
+    /// Thread implementation.
     pub unsafe fn Run(this: *mut Self) {
         loop {
             let mut task = TaskQueue::GetNext((*this).queue_);

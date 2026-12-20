@@ -22,6 +22,6 @@ impl SetupIsolateDelegate {
             rt::check!(Isolate::snapshot_available(isolate), V8_Fatal, c"isolate->snapshot_available()");
             return;
         }
-        Self::SetupBuiltinsInternal(isolate, true);
+        Self::SetupBuiltinsInternal(isolate, /* compute_builtns_effects */ true);
     }
 }

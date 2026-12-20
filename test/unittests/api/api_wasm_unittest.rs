@@ -100,7 +100,7 @@ pub static wasm_streaming_callback_got_called: rt::Global<bool> = rt::Global::ne
 
 pub static wasm_streaming_data_got_collected: rt::Global<bool> = rt::Global::new(false);
 
-// The bytes of a minimal WebAssembly module.
+/// The bytes of a minimal WebAssembly module.
 pub static kMinimalWasmModuleBytes: rt::Const<[u8; 8]> = rt::Const::new([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
 
 #[repr(C)]
@@ -315,7 +315,7 @@ pub unsafe fn WasmStreamingCallbackTestFinishWithSuccess(info: *const FunctionCa
     WasmStreaming::OnBytesReceived(
         streaming.op_arrow(),
         kMinimalWasmModuleBytes.p() as *const u8,
-        size_of::<[i8; 8]>(),
+        rt::len(kMinimalWasmModuleBytes.p()),
     );
     WasmStreaming::Finish(
         streaming.op_arrow(),
@@ -398,11 +398,11 @@ pub unsafe fn WasmStreamingCallbackTestOnBytesReceived(info: *const FunctionCall
     WasmStreaming::OnBytesReceived(
         streaming.op_arrow(),
         WasmStreamingCallbackTestOnBytesReceived_bytes.p() as *const u8,
-        size_of::<[i8; 3]>(),
+        rt::len(WasmStreamingCallbackTestOnBytesReceived_bytes.p()),
     );
 }
 
-// The first bytes of the WebAssembly magic word.
+/// The first bytes of the WebAssembly magic word.
 pub static WasmStreamingCallbackTestOnBytesReceived_bytes: rt::Const<[u8; 3]> = rt::Const::new([0, 0x61, 0x73]);
 
 pub unsafe fn WasmStreamingMoreFunctionsCanBeSerializedCallback(info: *const FunctionCallbackInfo<Value>) {
@@ -1119,6 +1119,11 @@ pub unsafe fn CaptureWasmStreamingCallback(info: *const FunctionCallbackInfo<Val
     }
 }
 
+/// Regression test for crbug.com/590127500: v8::WasmStreaming::Finish must
+/// always defer completion (and any user JS callbacks such as import getters or
+/// WebAssembly.Module.prototype.then getters) to a foreground task, even when
+/// called with JavaScript execution allowed on the Isolate (e.g. inside Blink's
+/// ScriptForbiddenScope).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
@@ -1162,6 +1167,11 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
         ApiWasmTest::ctor(this as *mut ApiWasmTest);
         *(this as *mut *const rt::Table) =
             &raw const ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Regression test for crbug.com/590127500: v8::WasmStreaming::Finish must
+        // always defer completion (and any user JS callbacks such as import getters or
+        // WebAssembly.Module.prototype.then getters) to a foreground task, even when
+        // called with JavaScript execution allowed on the Isolate (e.g. inside Blink's
+        // ScriptForbiddenScope).
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1201,7 +1211,7 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
                 c"globalThis.ranImportGetter = false;".as_ptr(),
             );
             let mut parts = ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_214::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranImportGetter = true; return () => {}; }}})".as_ptr());
-            let unused_ = rt::guard(&raw mut parts);
+            let _parts = rt::guard(&raw mut parts);
             let promise =
                 __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming, *mut WasmStreaming>>(&raw mut parts);
             let streaming =
@@ -1443,7 +1453,7 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
                 c"globalThis.ranCachedImportGetter = false;".as_ptr(),
             );
             let mut parts_2 = ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test_TestBody_Lambda_214::call(&raw const start_streaming, c"WebAssembly.instantiateStreaming(null, {a: {get x() { globalThis.ranCachedImportGetter = true; return () => {}; }}})".as_ptr());
-            let __2 = rt::guard(&raw mut parts_2);
+            let _parts_2 = rt::guard(&raw mut parts_2);
             let promise =
                 __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming, *mut WasmStreaming>>(&raw mut parts_2);
             let streaming =
@@ -1659,7 +1669,7 @@ impl ApiWasmTest_WasmStreamingFinishDefersJsCallbacks_Test {
                 &raw const start_streaming,
                 c"WebAssembly.compileStreaming(null)".as_ptr(),
             );
-            let __3 = rt::guard(&raw mut parts_3);
+            let _parts_3 = rt::guard(&raw mut parts_3);
             let promise =
                 __Cr_get_T_610_8d36b::<Local<Promise>, shared_ptr<WasmStreaming, *mut WasmStreaming>>(&raw mut parts_3);
             let streaming =
@@ -2123,8 +2133,8 @@ impl ApiWasmTest_WasmCompileToWasmModuleObject_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// Number of imports reflected by `WebAssembly.Module.imports`. Compile-time
-// imports are bound during compilation and are not reflected here.
+/// Number of imports reflected by `WebAssembly.Module.imports`. Compile-time
+/// imports are bound during compilation and are not reflected here.
 pub unsafe fn ReflectedImportCount(isolate: *mut Isolate, module: Local<WasmModuleObject>) -> i32 {
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     let module_object =
@@ -2346,8 +2356,8 @@ impl ApiWasmTest_WasmCompileWithJsStringBuiltins_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// Imports `charCodeAt` from the "wasm:js-string" builtins module with the
-// signature (externref, i32) -> i32, matching the builtin.
+/// Imports `charCodeAt` from the "wasm:js-string" builtins module with the
+/// signature (externref, i32) -> i32, matching the builtin.
 pub static ApiWasmTest_WasmCompileWithJsStringBuiltins_Test_TestBody_valid_module: rt::Const<[u8; 48]> =
     rt::Const::new([
         kWasmMagic as u8,
@@ -2400,7 +2410,7 @@ pub static ApiWasmTest_WasmCompileWithJsStringBuiltins_Test_TestBody_valid_modul
         0,
     ]);
 
-// The same import but declaring an i64 result, which no builtin provides.
+/// The same import but declaring an i64 result, which no builtin provides.
 pub static ApiWasmTest_WasmCompileWithJsStringBuiltins_Test_TestBody_invalid_module: rt::Const<[u8; 48]> =
     rt::Const::new([
         kWasmMagic as u8,
@@ -2617,8 +2627,8 @@ impl ApiWasmTest_WasmCompileWithImportedStringConstants_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// Imports an externref global "foo" from the "strings" module, which is
-// turned into a string constant when the constants module is provided.
+/// Imports an externref global "foo" from the "strings" module, which is
+/// turned into a string constant when the constants module is provided.
 pub static ApiWasmTest_WasmCompileWithImportedStringConstants_Test_TestBody_module: rt::Const<[u8; 26]> =
     rt::Const::new([
         kWasmMagic as u8,
@@ -2847,8 +2857,8 @@ pub static ApiWasmTest_WasmCompileWithSourceUrl_Test_TestBody_kUrl1: rt::Const<b
         _of: std::marker::PhantomData,
     });
 
-// Compiling the same module bytes with a different source URL creates a
-// separate script with its own URL rather than reusing the previous URL.
+/// Compiling the same module bytes with a different source URL creates a
+/// separate script with its own URL rather than reusing the previous URL.
 pub static ApiWasmTest_WasmCompileWithSourceUrl_Test_TestBody_kUrl2: rt::Const<basic_string_view<i8, char_traits_i8>> =
     rt::Const::new(basic_string_view::<i8, char_traits_i8> {
         __data_: c"file:///test/module2.wasm".as_ptr(),
@@ -2856,6 +2866,7 @@ pub static ApiWasmTest_WasmCompileWithSourceUrl_Test_TestBody_kUrl2: rt::Const<b
         _of: std::marker::PhantomData,
     });
 
+/// Regression test for https://crbug.com/564190098.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
@@ -2900,6 +2911,7 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
         *(this as *mut *const rt::Table) =
             &raw const ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Regression test for https://crbug.com/564190098.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3096,7 +3108,7 @@ impl ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// Minimal Wasm module exporting `boom()` which traps with `unreachable`.
+/// Minimal Wasm module exporting `boom()` which traps with `unreachable`.
 pub static ApiWasmTest_WasmCompileSourceUrlNotLeakedAcrossTrapStacks_Test_TestBody_kTrappingModuleBytes: rt::Const<
     [u8; 35],
 > = rt::Const::new([
@@ -4375,6 +4387,7 @@ impl ApiWasmTest_WasmModuleCompilation_Basic_Test {
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::EmptyMessageQueues(
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
+        // The callback must have been called without any exception.
         rt::check!(!module_object.IsEmpty(), V8_Fatal, c"!module_object.IsEmpty()");
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
@@ -4640,8 +4653,8 @@ impl ApiWasmTest_WasmModuleCompilation_CompileOptions_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// Imports `charCodeAt` from the "wasm:js-string" builtins module, matching
-// the builtin signature, so it binds at compile time when enabled.
+/// Imports `charCodeAt` from the "wasm:js-string" builtins module, matching
+/// the builtin signature, so it binds at compile time when enabled.
 pub static ApiWasmTest_WasmModuleCompilation_CompileOptions_Test_TestBody_module_bytes: rt::Const<[u8; 48]> =
     rt::Const::new([
         kWasmMagic as u8,
@@ -4959,7 +4972,7 @@ impl ApiWasmTest_GetWasmMemoryReservationSizeInBytes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kCapacity: usize = 64 * 1024;
+        let kCapacity: usize = 64 * 1024; // 64 KiB
         let reservation = V8::GetWasmMemoryReservationSizeInBytes(v8_wasm_memory_type::kMemory32, kCapacity);
         let reservation64 = V8::GetWasmMemoryReservationSizeInBytes(v8_wasm_memory_type::kMemory64, kCapacity);
         {
@@ -5268,6 +5281,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test {
         WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::EmptyMessageQueues(
             this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         );
+        // The callback must have been called without any exception.
         rt::check!(!module_object.IsEmpty(), V8_Fatal, c"!module_object.IsEmpty()");
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
@@ -5338,8 +5352,8 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test {
     pub unsafe fn dtor(this: *mut Self) { ApiWasmTest::dtor(this as *mut ApiWasmTest); }
 }
 
-// The module we are about to compile. It contains two functions, each
-// returning a constant.
+/// The module we are about to compile. It contains two functions, each
+/// returning a constant.
 pub static ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_module_bytes: rt::Late<[u8; 33]> =
     rt::Late::zeroed();
 
@@ -5370,7 +5384,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_726 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_745 {
-    // Start compilation.
+    /// Start compilation.
     pub compilation: *mut unique_ptr_WasmModuleCompilation,
     pub next_step: *mut atomic_i32,
 }
@@ -5396,7 +5410,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_745 {
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_750 {
     pub next_step: *mut atomic_i32,
-    // Deliver first split of the module bytes.
+    /// Deliver first split of the module bytes.
     pub compilation: *mut unique_ptr_WasmModuleCompilation,
     pub bytes_0: *mut base_Vector_d161b<u8>,
 }
@@ -5423,7 +5437,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_750 {
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_756 {
     pub next_step: *mut atomic_i32,
-    // Deliver second split of the module bytes.
+    /// Deliver second split of the module bytes.
     pub compilation: *mut unique_ptr_WasmModuleCompilation,
     pub bytes_1: *mut base_Vector_d161b<u8>,
 }
@@ -5450,7 +5464,7 @@ impl ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_756 {
 #[derive(Clone, Copy)]
 pub struct ApiWasmTest_WasmModuleCompilation_MultiThreaded_Test_TestBody_Lambda_762 {
     pub next_step: *mut atomic_i32,
-    // Deliver remaining module bytes.
+    /// Deliver remaining module bytes.
     pub compilation: *mut unique_ptr_WasmModuleCompilation,
     pub remaining_bytes: *mut base_Vector_d161b<u8>,
 }

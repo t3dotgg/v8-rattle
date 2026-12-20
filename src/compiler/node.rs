@@ -131,6 +131,7 @@ impl Node {
             use_ptr = node as *mut Node_Use;
             is_inline = true;
         }
+        // Initialize the input pointers and the uses.
         rt::check!(
             input_count <= 0
                 || BitField_u32_1_31::base_is_valid_u32_68029::<{ BitField_u32_1_31::base_kMax_e798b }>(
@@ -282,6 +283,7 @@ impl Node {
         }
     }
 
+    /// Returns the removed input.
     pub unsafe fn RemoveInput(this: *mut Self, mut index: i32) -> *mut Self {
         let result = Self::InputAt(this, index);
         while index < Self::InputCount(this).wrapping_sub(1) {
@@ -316,6 +318,7 @@ impl Node {
     pub unsafe fn TrimInputCount(this: *mut Self, new_input_count: i32) {
         let current_count = Self::InputCount(this);
         if new_input_count == current_count {
+            // Nothing to do.
             return;
         }
         Self::ClearInputs(this, new_input_count, current_count.wrapping_sub(new_input_count));
@@ -330,6 +333,7 @@ impl Node {
         }
     }
 
+    /// Can trim, extend by appending new inputs, or do nothing.
     pub unsafe fn EnsureInputCount(this: *mut Self, zone: *mut Zone, new_input_count: i32) {
         let mut current_count = Self::InputCount(this);
         if current_count > new_input_count {
@@ -388,6 +392,7 @@ impl Node {
         (*this).first_use_ = std::ptr::null_mut::<Node_Use>();
     }
 
+    /// Returns true if {owner} is the only user of {this} node.
     pub unsafe fn OwnedBy(this: *const Self, owner: *const Self) -> bool {
         let mut use_ = (*this).first_use_;
         while !use_.is_null() {
@@ -399,6 +404,7 @@ impl Node {
         !(*this).first_use_.is_null()
     }
 
+    /// Returns true if {owner1} and {owner2} are the only users of {this} node.
     pub unsafe fn OwnedBy_Node_ptr(this: *const Self, owner1: *const Self, owner2: *const Self) -> bool {
         let mut mask: u32 = 0;
         let mut use_ = (*this).first_use_;
@@ -479,6 +485,37 @@ pub unsafe fn op_shl(os: *mut ostream, n: *const Node) -> *mut ostream {
 }
 
 impl Node {
+    // ============================================================================
+    // == Memory layout ===========================================================
+    // ============================================================================
+    // Saving space for big graphs is important. We use a memory layout trick to
+    // be able to map {Node} objects to {Use} objects and vice-versa in a
+    // space-efficient manner.
+    //
+    // {Use} links are laid out in memory directly before a {Node}, followed by
+    // direct pointers to input {Nodes}.
+    //
+    // inline case:
+    // |Use #N  |Use #N-1|...|Use #1  |Use #0  |Node xxxx |I#0|I#1|...|I#N-1|I#N|
+    //          ^                              ^                  ^
+    //          + Use                          + Node             + Input
+    //
+    // Since every {Use} instance records its {input_index}, pointer arithmetic
+    // can compute the {Node}.
+    //
+    // out-of-line case:
+    //     |Node xxxx |
+    //     ^       + outline ------------------+
+    //     +----------------------------------------+
+    //                                         |    |
+    //                                         v    | node
+    // |Use #N  |Use #N-1|...|Use #1  |Use #0  |OOL xxxxx |I#0|I#1|...|I#N-1|I#N|
+    //          ^                                                 ^
+    //          + Use                                             + Input
+    //
+    // Out-of-line storage of input lists is needed if appending an input to
+    // a node exceeds the maximum inline capacity.
+
     pub unsafe fn ctor(this: *mut Self, id: u32, op: *const Operator, inline_count: i32, inline_capacity: i32) {
         (*this).op_ = op;
         (*this).type_ = Type::new();
@@ -500,6 +537,7 @@ impl Node {
             V8_Fatal,
             c"IdField::is_valid(id)"
         );
+        // Inputs must either be out of line or within the inline capacity.
     }
 
     pub unsafe fn AppendUse(this: *mut Self, use_: *mut Node_Use) {
@@ -565,15 +603,15 @@ impl Node_Uses {
 
 pub unsafe fn _v8_internal_Node_Print(object: *mut rt::c_void) { Node::Print(object as *const Node); }
 
-// A Node is the basic primitive of graphs. Nodes are chained together by
-// input/use chains but by default otherwise contain only an identifying number
-// which specific applications of graphs and nodes can use to index auxiliary
-// out-of-line data, especially transient data.
-//
-// In addition Nodes only contain a mutable Operator that may change during
-// compilation, e.g. during lowering passes. Other information that needs to be
-// associated with Nodes during compilation must be stored out-of-line indexed
-// by the Node's id.
+/// A Node is the basic primitive of graphs. Nodes are chained together by
+/// input/use chains but by default otherwise contain only an identifying number
+/// which specific applications of graphs and nodes can use to index auxiliary
+/// out-of-line data, especially transient data.
+///
+/// In addition Nodes only contain a mutable Operator that may change during
+/// compilation, e.g. during lowering passes. Other information that needs to be
+/// associated with Nodes during compilation must be stored out-of-line indexed
+/// by the Node's id.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node {
@@ -664,8 +702,8 @@ impl Node {
     pub unsafe fn Print(this: *const Self) { Self::Print_i32(this, 1); }
 }
 
-// Out of line storage for inputs when the number of inputs overflowed the
-// capacity of the inline-allocated space.
+/// Out of line storage for inputs when the number of inputs overflowed the
+/// capacity of the inline-allocated space.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_OutOfLineInputs {
@@ -674,8 +712,8 @@ pub struct Node_OutOfLineInputs {
     pub capacity_: i32,
 }
 
-// A link in the use chain for a node. Every input {i} to a node {n} has an
-// associated {Use} which is linked into the use chain of the {i} node.
+/// A link in the use chain for a node. Every input {i} to a node {n} has an
+/// associated {Use} which is linked into the use chain of the {i} node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_Use {
@@ -757,18 +795,18 @@ impl Node {
         ptr.offset((-1i32).wrapping_sub(input_index) as isize)
     }
 
-    // Only NodeProperties should manipulate the op.
+    /// Only NodeProperties should manipulate the op.
     #[inline]
     pub unsafe fn set_op(this: *mut Self, op: *const Operator) { (*this).op_ = op; }
 
-    // Only NodeProperties should manipulate the type.
+    /// Only NodeProperties should manipulate the type.
     #[inline]
     pub unsafe fn type_(this: *const Self) -> Type { (*this).type_ }
 
     #[inline]
     pub unsafe fn set_type(this: *mut Self, type_: Type) { (*this).type_ = type_; }
 
-    // Only NodeMarkers should manipulate the marks on nodes.
+    /// Only NodeMarkers should manipulate the marks on nodes.
     #[inline]
     pub unsafe fn mark(this: *const Self) -> u32 { (*this).mark_ }
 
@@ -791,13 +829,14 @@ impl Node {
 }
 
 impl Node_OutOfLineInputs {
+    /// Inputs are allocated right behind the OutOfLineInputs instance.
     #[inline]
     pub unsafe fn inputs(this: *mut Self) -> *mut *mut Node {
         (this as usize).wrapping_add(size_of::<Self>()) as *mut *mut Node
     }
 }
 
-// Base class for node wrappers.
+/// Base class for node wrappers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeWrapper {
@@ -821,6 +860,8 @@ impl NodeWrapper {
     pub unsafe fn set_node(this: *mut Self, node: *mut Node) { (*this).node_ = node; }
 }
 
+// Wrapper classes for special node/edge types (effect, control, frame states).
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Effect {
@@ -829,9 +870,12 @@ pub struct Effect {
 
 impl Effect {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: NodeWrapper::new(node) } }
+    pub unsafe fn new(node: *mut Node) -> Self {
+        // TODO(jgruber): Remove the End special case.
+        Self { base: NodeWrapper::new(node) }
+    }
 
-    // Support the common `Node* x = effect = ...` pattern.
+    /// Support the common `Node* x = effect = ...` pattern.
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: *mut Node) -> *mut Node {
         NodeWrapper::set_node(this as *mut NodeWrapper, value);
@@ -847,9 +891,12 @@ pub struct Control {
 
 impl Control {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: NodeWrapper::new(node) } }
+    pub unsafe fn new(node: *mut Node) -> Self {
+        // TODO(jgruber): Remove the End special case.
+        Self { base: NodeWrapper::new(node) }
+    }
 
-    // Support the common `Node* x = control = ...` pattern.
+    /// Support the common `Node* x = control = ...` pattern.
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: *mut Node) -> *mut Node {
         NodeWrapper::set_node(this as *mut NodeWrapper, value);
@@ -892,9 +939,9 @@ impl Node_Inputs {
     }
 }
 
-// An encapsulation for information associated with a single use of a node as an
-// input from another node, allowing access to both the defining node and
-// the node having the input.
+/// An encapsulation for information associated with a single use of a node as an
+/// input from another node, allowing access to both the defining node and
+/// the node having the input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Edge {
@@ -974,7 +1021,7 @@ impl Node {
     }
 }
 
-// A forward iterator to visit the edges for the input dependencies of a node.
+/// A forward iterator to visit the edges for the input dependencies of a node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_InputEdges_iterator {
@@ -1018,7 +1065,7 @@ impl Node_InputEdges {
     }
 }
 
-// A forward iterator to visit the inputs of a node.
+/// A forward iterator to visit the inputs of a node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_Inputs_const_iterator {
@@ -1058,7 +1105,7 @@ impl Node_Inputs {
     pub unsafe fn op_index(self, index: i32) -> *mut Node { *self.input_root_.offset(index as isize) }
 }
 
-// A forward iterator to visit the uses edges of a node.
+/// A forward iterator to visit the uses edges of a node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_UseEdges_iterator {
@@ -1105,7 +1152,7 @@ impl Node_UseEdges {
     pub unsafe fn end(self) -> Node_UseEdges_iterator { Node_UseEdges_iterator::new() }
 }
 
-// A forward iterator to visit the uses of a node.
+/// A forward iterator to visit the uses of a node.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Node_Uses_const_iterator {

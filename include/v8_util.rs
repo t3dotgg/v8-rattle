@@ -31,14 +31,15 @@ pub const kPersistentContainerNotFound: usize = 0;
 
 pub type PersistentContainerCallbackType = u32;
 pub const kNotWeak: PersistentContainerCallbackType = 0;
+/// These correspond to v8::WeakCallbackType
 pub const kWeakWithParameter: PersistentContainerCallbackType = 1;
 pub const kWeakWithInternalFields: PersistentContainerCallbackType = 2;
 
-// *
-// A default trait implementation for PersistentValueMap which uses std::map
-// as a backing map.
-//
-// Users will have to implement their own weak callbacks & dispose traits.
+/// *
+/// A default trait implementation for PersistentValueMap which uses std::map
+/// as a backing map.
+///
+/// Users will have to implement their own weak callbacks & dispose traits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StdMapTraits<K, V> {
@@ -188,13 +189,13 @@ impl StdMapTraits<string, Value> {
     }
 }
 
-// *
-// A default trait implementation for PersistentValueMap, which inherits
-// a std:map backing map from StdMapTraits and holds non-weak persistent
-// objects and has no special Dispose handling.
-//
-// You should not derive from this class, since MapType depends on the
-// surrounding class, and hence a subclass cannot simply inherit the methods.
+/// *
+/// A default trait implementation for PersistentValueMap, which inherits
+/// a std:map backing map from StdMapTraits and holds non-weak persistent
+/// objects and has no special Dispose handling.
+///
+/// You should not derive from this class, since MapType depends on the
+/// surrounding class, and hence a subclass cannot simply inherit the methods.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultPersistentValueMapTraits_string_Value {
@@ -202,7 +203,7 @@ pub struct DefaultPersistentValueMapTraits_string_Value {
 }
 
 impl DefaultPersistentValueMapTraits_string_Value {
-    // Weak callback & friends:
+    /// Weak callback & friends:
     pub const kCallbackType: PersistentContainerCallbackType = kNotWeak;
 
     #[inline]
@@ -240,7 +241,7 @@ pub struct DefaultGlobalMapTraits_i32_Object {
 }
 
 impl DefaultGlobalMapTraits_i32_Object {
-    // Weak callback & friends:
+    /// Weak callback & friends:
     pub const kCallbackType: PersistentContainerCallbackType = kNotWeak;
 
     #[inline]
@@ -267,15 +268,15 @@ impl DefaultGlobalMapTraits_i32_Object {
     pub unsafe fn Dispose(isolate: *mut Isolate, value: *mut Global<Object>, key: i32) {}
 }
 
-// *
-// A map wrapper that allows using Global as a mapped value.
-// C++11 embedders don't need this class, as they can use Global
-// directly in std containers.
-//
-// The map relies on a backing map, whose type and accessors are described
-// by the Traits class. The backing map will handle values of type
-// PersistentContainerValue, with all conversion into and out of V8
-// handles being transparently handled by this class.
+/// *
+/// A map wrapper that allows using Global as a mapped value.
+/// C++11 embedders don't need this class, as they can use Global
+/// directly in std containers.
+///
+/// The map relies on a backing map, whose type and accessors are described
+/// by the Traits class. The backing map will handle values of type
+/// PersistentContainerValue, with all conversion into and out of V8
+/// handles being transparently handled by this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentValueMapBase<K, V, Traits> {
@@ -294,33 +295,33 @@ pub type PersistentValueMapBase_string_Value_59ce =
     PersistentValueMapBase<string, Value, DefaultPersistentValueMapTraits_string_Value>;
 
 impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
-    // *
-    // Return size of the map.
+    /// *
+    /// Return size of the map.
     #[inline]
     pub unsafe fn Size(this: *mut Self) -> usize { StdMapTraits::<i32, Object>::Size(&raw mut (*this).impl_) }
 
-    // *
-    // Return whether the map holds weak persistents.
+    /// *
+    /// Return whether the map holds weak persistents.
     #[inline]
     pub unsafe fn IsWeak<const N: u32>(this: *mut Self) -> bool { N != kNotWeak }
 
-    // *
-    // Get value stored in map.
+    /// *
+    /// Get value stored in map.
     #[inline]
     pub unsafe fn Get(this: *mut Self, key: i32) -> Local<Object> {
         let p = Self::FromVal(StdMapTraits::<i32, Object>::Get(&raw mut (*this).impl_, key));
         Local::<Object>::v8_New_Isolate_ptr_T_59e63((*this).isolate_, p)
     }
 
-    // *
-    // Get a reference to a map value. This enables fast, repeated access
-    // to a value stored in the map while the map remains unchanged.
-    //
-    // Careful: This is potentially unsafe, so please use with care.
-    // The value will become invalid if the value for this key changes
-    // in the underlying map, as a result of Set or Remove for the same
-    // key; as a result of the weak callback for the same key; or as a
-    // result of calling Clear() or destruction of the map.
+    /// *
+    /// Get a reference to a map value. This enables fast, repeated access
+    /// to a value stored in the map while the map remains unchanged.
+    ///
+    /// Careful: This is potentially unsafe, so please use with care.
+    /// The value will become invalid if the value for this key changes
+    /// in the underlying map, as a result of Set or Remove for the same
+    /// key; as a result of the weak callback for the same key; or as a
+    /// result of calling Clear() or destruction of the map.
     #[inline]
     pub unsafe fn GetReference(this: *mut Self, key: i32) -> PersistentValueMapBase_PersistentValueReference<Traits> {
         PersistentValueMapBase_PersistentValueReference::<Traits>::new_usize(StdMapTraits::<i32, Object>::Get(
@@ -348,8 +349,8 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
 }
 
 impl PersistentValueMapBase_i32_Object_e257 {
-    // *
-    // Return value for key and remove it from the map.
+    /// *
+    /// Return value for key and remove it from the map.
     #[inline]
     pub unsafe fn v8_Remove_i32_ref_3ce14(ret: *mut Global<Object>, this: *mut Self, key: i32) {
         {
@@ -359,9 +360,9 @@ impl PersistentValueMapBase_i32_Object_e257 {
         }
     }
 
-    // *
-    // Traverses the map repeatedly,
-    // in case side effects of disposal cause insertions.
+    /// *
+    /// Traverses the map repeatedly,
+    /// in case side effects of disposal cause insertions.
     #[inline]
     pub unsafe fn v8_Clear_7d24d(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
@@ -402,10 +403,10 @@ impl PersistentValueMapBase_i32_Object_e257 {
         map_i32_usize::__Cr_dtor_d75ed(&raw mut (*this).impl_);
     }
 
-    // *
-    // Return a container value as Global and make sure the weak
-    // callback is properly disposed of. All remove functionality should go
-    // through this.
+    /// *
+    /// Return a container value as Global and make sure the weak
+    /// callback is properly disposed of. All remove functionality should go
+    /// through this.
     #[inline]
     pub unsafe fn v8_Release_usize_fda42(ret: *mut Global<Object>, v: usize) {
         let mut p = Global::<Object>::new();
@@ -563,9 +564,9 @@ impl PersistentValueMapBase_string_Value_59ce {
     }
 }
 
-// *
-// Helper class for GetReference/SetWithReference. Do not use outside
-// that context.
+/// *
+/// Helper class for GetReference/SetWithReference. Do not use outside
+/// that context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentValueMapBase_PersistentValueReference<Traits> {
@@ -647,10 +648,10 @@ impl PersistentValueMap_string_Value_1e5d {
         PersistentValueMapBase_string_Value_59ce::ctor(this as *mut PersistentValueMapBase_string_Value_59ce, isolate);
     }
 
-    // *
-    // Put value into map. Depending on Traits::kIsWeak, the value will be held
-    // by the map strongly or weakly.
-    // Returns old value as Global.
+    /// *
+    /// Put value into map. Depending on Traits::kIsWeak, the value will be held
+    /// by the map strongly or weakly.
+    /// Returns old value as Global.
     #[inline]
     pub unsafe fn Set(ret: *mut Global<Value>, this: *mut Self, key: *const string, value: Local<Value>) {
         let mut persistent = Global::<Value>::new_Isolate_ptr_T_367(
@@ -661,9 +662,9 @@ impl PersistentValueMap_string_Value_1e5d {
         Self::SetUnique(ret, this, key, &raw mut persistent);
     }
 
-    // *
-    // Put the value into the map, and set the 'weak' callback when demanded
-    // by the Traits class.
+    /// *
+    /// Put the value into the map, and set the 'weak' callback when demanded
+    /// by the Traits class.
     #[inline]
     pub unsafe fn SetUnique(
         ret: *mut Global<Value>,
@@ -768,10 +769,10 @@ impl GlobalValueMap<PhantomStdMapTraits_i32_Object> {
         PersistentValueMapBase_i32_Object_e257::v8_dtor_c9f0f(this as *mut PersistentValueMapBase_i32_Object_e257);
     }
 
-    // *
-    // Put value into map. Depending on Traits::kIsWeak, the value will be held
-    // by the map strongly or weakly.
-    // Returns old value as Global.
+    /// *
+    /// Put value into map. Depending on Traits::kIsWeak, the value will be held
+    /// by the map strongly or weakly.
+    /// Returns old value as Global.
     #[inline]
     pub unsafe fn v8_Set_i32_ref_Local_Object_cdfd9(
         ret: *mut Global<Object>,
@@ -787,9 +788,9 @@ impl GlobalValueMap<PhantomStdMapTraits_i32_Object> {
         Self::v8_SetUnique_i32_ref_Global_Object_ptr_7fd02(ret, this, key, &raw mut persistent);
     }
 
-    // *
-    // Put the value into the map, and set the 'weak' callback when demanded
-    // by the Traits class.
+    /// *
+    /// Put the value into the map, and set the 'weak' callback when demanded
+    /// by the Traits class.
     #[inline]
     pub unsafe fn v8_SetUnique_i32_ref_Global_Object_ptr_7fd02(
         ret: *mut Global<Object>,
@@ -832,9 +833,9 @@ impl GlobalValueMap<PhantomStdMapTraits_i32_Object> {
         }
     }
 
-    // *
-    // Put a value into the map and update the reference.
-    // Restrictions of GetReference apply here as well.
+    /// *
+    /// Put a value into the map and update the reference.
+    /// Restrictions of GetReference apply here as well.
     #[inline]
     pub unsafe fn v8_Set_i32_ref_Global_Object_PersistentValueReference__5c74b(
         ret: *mut Global<Object>,
@@ -989,12 +990,12 @@ impl<Traits: Copy> GlobalValueMap<Traits> {
     }
 }
 
-// *
-// A map that uses Global as value and std::map as the backing
-// implementation. Globals are held non-weak.
-//
-// C++11 embedders don't need this class, as they can use
-// Global directly in std containers.
+/// *
+/// A map that uses Global as value and std::map as the backing
+/// implementation. Globals are held non-weak.
+///
+/// C++11 embedders don't need this class, as they can use
+/// Global directly in std containers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StdGlobalValueMap_i32_Object {

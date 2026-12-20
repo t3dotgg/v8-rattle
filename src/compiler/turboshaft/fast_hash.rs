@@ -123,6 +123,10 @@ use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 
+// fast_hash_combine() / fast_hash_value() produce a bad but very fast to
+// compute hash, intended for hash-tables and only usable for data that is
+// sufficiently random already and has high variance in their low bits.
+
 #[inline(always)]
 pub unsafe fn fast_hash_combine() -> usize { 0 }
 

@@ -364,6 +364,7 @@ impl<T: Copy> RegExpTest<T> {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, (*this).isolate_);
         let _try_catch = rt::guard(try_catch);
+        // Exceptions will be swallowed by the try/catch above.
         let unused_tmp_array_for_use_macro: [Use; 1] =
             [Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::Exec_Single(
                 (*this).i_isolate_,
@@ -418,7 +419,12 @@ impl RegExpTest<u8> {
             rt::local!(try_catch_inner, TryCatch);
             TryCatch::ctor(try_catch_inner, (*this).isolate_);
             let _try_catch_inner = rt::guard(try_catch_inner);
-            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
+            let maybe_regexp = JSRegExp::New(
+                (*this).i_isolate_,
+                source,
+                JSRegExp::AsJSRegExpFlags(*flags),
+                /* backtrack_limit */ 1000000,
+            );
             if !maybe_regexp.internal_ToHandle_T_const_282_87837(&raw mut regexp) {
                 crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
                 return;
@@ -494,7 +500,12 @@ impl RegExpTest<u16> {
             rt::local!(try_catch_inner, TryCatch);
             TryCatch::ctor(try_catch_inner, (*this).isolate_);
             let _try_catch_inner = rt::guard(try_catch_inner);
-            let maybe_regexp = JSRegExp::New((*this).i_isolate_, source, JSRegExp::AsJSRegExpFlags(*flags), 1000000);
+            let maybe_regexp = JSRegExp::New(
+                (*this).i_isolate_,
+                source,
+                JSRegExp::AsJSRegExpFlags(*flags),
+                /* backtrack_limit */ 1000000,
+            );
             if !maybe_regexp.internal_ToHandle_T_const_282_87837(&raw mut regexp) {
                 crate::src::execution::isolate::Isolate::clear_exception((*this).i_isolate_);
                 return;
@@ -524,7 +535,7 @@ impl RegExpTest<u16> {
     }
 }
 
-// Domain over all combinations of regexp flags.
+/// Domain over all combinations of regexp flags.
 pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     // The unicode and unicode_sets bits are incompatible.
     rt::local!(bits_supporting_unicode, BitFlagCombinationOfImpl_Flag);
@@ -620,10 +631,10 @@ impl ArbitraryFlags_Lambda_58 {
     pub unsafe fn call(this: *const Self, f: Flags<i32, i32>) -> bool { RegExp::VerifyFlags(f) }
 }
 
-// Domain over bytes for a test string to test regular expressions on.
-// The resulting strings will consist of a fixed example, simple strings
-// of just a, b and space, strings with printable ascii characters and
-// strings with arbitrary characters.
+/// Domain over bytes for a test string to test regular expressions on.
+/// The resulting strings will consist of a fixed example, simple strings
+/// of just a, b and space, strings with printable ascii characters and
+/// strings with arbitrary characters.
 pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const vector_JsType) {
     let signed_to_unsigned = ArbitraryBytes_Lambda::<u8> { _empty: 0, _of: std::marker::PhantomData };
     rt::local!(just_example, ElementOfImpl<vector_JsType, vector_vector_u8>);

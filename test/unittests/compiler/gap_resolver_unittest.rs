@@ -54,8 +54,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub static GetRegConfig: rt::Const<Option<unsafe fn() -> *const RegisterConfiguration>> =
     rt::Const::new(Some(RegisterConfiguration::Default_));
 
-// Fragments the given FP operand into an equivalent set of FP operands to
-// simplify ParallelMove equivalence testing.
+/// Fragments the given FP operand into an equivalent set of FP operands to
+/// simplify ParallelMove equivalence testing.
 pub unsafe fn GetCanonicalOperands(op: *const InstructionOperand, fragments: *mut vector_InstructionOperand) {
     let _cmp = base_CmpEQImpl_T_T_424_100d3(kFPAliasing, aliasing_kind::kCombine);
     rt::check!(_cmp, V8_Fatal, c"kFPAliasing == AliasingKind::kCombine");
@@ -96,14 +96,14 @@ pub unsafe fn GetCanonicalOperands(op: *const InstructionOperand, fragments: *mu
     }
 }
 
-// Fake frame size. The test's stack operand indices should be below this value.
-// Stack slots above this value correspond to temporaries pushed by the gap
-// resolver to resolve move cycles, and are ignored when comparing interpreter
-// states.
+/// Fake frame size. The test's stack operand indices should be below this value.
+/// Stack slots above this value correspond to temporaries pushed by the gap
+/// resolver to resolve move cycles, and are ignored when comparing interpreter
+/// states.
 pub const kLastFrameSlotId: i32 = 1000;
 
-// The state of our move interpreter is the mapping of operands to values. Note
-// that the actual values don't really matter, all we care about is equality.
+/// The state of our move interpreter is the mapping of operands to values. Note
+/// that the actual values don't really matter, all we care about is equality.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterState {
@@ -245,8 +245,8 @@ impl InterpreterState {
         op_eq_Key_Key_less_Key_cd27(&raw const (*this).values_, &raw const (*other).values_)
     }
 
-    // Clear stack operands above kLastFrameSlotId. They correspond to temporaries
-    // pushed by the gap resolver to break cycles.
+    /// Clear stack operands above kLastFrameSlotId. They correspond to temporaries
+    /// pushed by the gap resolver to break cycles.
     #[inline]
     pub unsafe fn ClearTemps(this: *mut Self) {
         let mut it = map_Key_Key::begin::<__tree_node___value_type_Key_Key_void_ptr>(&raw mut (*this).values_);
@@ -272,12 +272,12 @@ impl InterpreterState {
     }
 }
 
-// struct for mapping operands to a unique value, that makes it easier to
-// detect illegal parallel moves, and to evaluate moves for equivalence. This
-// is a one way transformation. All general register and slot operands are
-// mapped to the default representation. FP registers and slots are mapped to
-// float64 except on architectures with non-simple FP register aliasing, where
-// the actual representation is used.
+/// struct for mapping operands to a unique value, that makes it easier to
+/// detect illegal parallel moves, and to evaluate moves for equivalence. This
+/// is a one way transformation. All general register and slot operands are
+/// mapped to the default representation. FP registers and slots are mapped to
+/// float64 except on architectures with non-simple FP register aliasing, where
+/// the actual representation is used.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterState_Key {
@@ -375,7 +375,7 @@ impl InterpreterState {
     pub unsafe fn ValueFor(op: *const InstructionOperand) -> InterpreterState_Key { Self::KeyFor(op) }
 }
 
-// An abstract interpreter for moves, swaps and parallel moves.
+/// An abstract interpreter for moves, swaps and parallel moves.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveInterpreter {
@@ -550,8 +550,8 @@ impl MoveInterpreter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParallelMoveCreator {
-    // min(num_alloctable_general_registers for each arch) == 5 from
-    // assembler-ia32.h
+    /// min(num_alloctable_general_registers for each arch) == 5 from
+    /// assembler-ia32.h
     pub kMaxIndex: i32,
     pub kMaxIndices: i32,
     pub zone_: *mut Zone,
@@ -569,8 +569,8 @@ impl ParallelMoveCreator {
     #[inline]
     pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone_ }
 
-    // Creates a ParallelMove with 'size' random MoveOperands. Note that illegal
-    // moves will be rejected, so the actual number of MoveOperands may be less.
+    /// Creates a ParallelMove with 'size' random MoveOperands. Note that illegal
+    /// moves will be rejected, so the actual number of MoveOperands may be less.
     #[inline]
     pub unsafe fn Create(this: *mut Self, size: i32) -> *mut ParallelMove {
         let parallel_move = Zone::internal_New_T_102_41a51::<ParallelMove>(
@@ -697,8 +697,8 @@ impl ParallelMoveCreator {
         parallel_move
     }
 
-    // Creates a ParallelMove from a list of operand pairs. Even operands are
-    // destinations, odd ones are sources.
+    /// Creates a ParallelMove from a list of operand pairs. Even operands are
+    /// destinations, odd ones are sources.
     #[inline]
     pub unsafe fn Create_vector_InstructionOperand_ref(
         this: *mut Self,
@@ -733,8 +733,8 @@ impl ParallelMoveCreator {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Non-FP slots shouldn't overlap FP slots.
-    // FP slots with different representations shouldn't overlap.
+    /// Non-FP slots shouldn't overlap FP slots.
+    /// FP slots with different representations shouldn't overlap.
     #[inline]
     pub unsafe fn GetValidSlotIndex(this: *mut Self, rep: MachineRepresentation, index: i32) -> i32 {
         // The first group of slots are for non-FP values.
@@ -898,8 +898,12 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[s2.base.base, s0.base.base, d0.base.base, d1.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        s2.base.base,
+                        /* s2 <- s0 */ s0.base.base,
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -914,8 +918,12 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d0.base.base, d1.base.base, s2.base.base, s0.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                        s2.base.base,
+                        /* s2 <- s0 */ s0.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -930,8 +938,12 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[s2.base.base, s1.base.base, d0.base.base, d1.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        s2.base.base,
+                        /* s2 <- s1 */ s1.base.base,
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -946,8 +958,12 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d0.base.base, d1.base.base, s2.base.base, s1.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                        s2.base.base,
+                        /* s2 <- s1 */ s1.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -963,8 +979,14 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d0.base.base, d1.base.base, s2.base.base, s1.base.base, s3.base.base, s0.base.base]
-                        as *const [InstructionOperand; 6] as *const InstructionOperand,
+                    __begin_: &[
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                        s2.base.base,
+                        /* s2 <- s1 */ s1.base.base,
+                        s3.base.base,
+                        /* s3 <- s0 */ s0.base.base,
+                    ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
@@ -980,8 +1002,14 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d0.base.base, d1.base.base, s2.base.base, s0.base.base, s3.base.base, s4.base.base]
-                        as *const [InstructionOperand; 6] as *const InstructionOperand,
+                    __begin_: &[
+                        d0.base.base,
+                        /* d0 <- d1 */ d1.base.base,
+                        s2.base.base,
+                        /* s2 <- s0 */ s0.base.base,
+                        s3.base.base,
+                        /* s3 <- s4  must be deferred */ s4.base.base,
+                    ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
@@ -997,8 +1025,14 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d16.base.base, d0.base.base, s1.base.base, s2.base.base, d1.base.base, d16.base.base]
-                        as *const [InstructionOperand; 6] as *const InstructionOperand,
+                    __begin_: &[
+                        d16.base.base,
+                        /* d16 <- d0 */ d0.base.base,
+                        s1.base.base,
+                        /* s1 <- s2 */ s2.base.base,
+                        d1.base.base,
+                        /* d1 <- d16 */ d16.base.base,
+                    ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
@@ -1013,8 +1047,14 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[s2.base.base, s1.base.base, d0.base.base, d16.base.base, d16.base.base, d1.base.base]
-                        as *const [InstructionOperand; 6] as *const InstructionOperand,
+                    __begin_: &[
+                        s2.base.base,
+                        /* s1 <- s2 */ s1.base.base,
+                        d0.base.base,
+                        /* d16 <- d0 */ d16.base.base,
+                        d16.base.base,
+                        /* d1 <- d16 */ d1.base.base,
+                    ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
@@ -1029,8 +1069,14 @@ impl GapResolverTest_Aliasing_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[d0.base.base, d16.base.base, d16.base.base, d1.base.base, s3.base.base, s0.base.base]
-                        as *const [InstructionOperand; 6] as *const InstructionOperand,
+                    __begin_: &[
+                        d0.base.base,
+                        /* d0 <- d16 */ d16.base.base,
+                        d16.base.base,
+                        /* s2 <- s0 */ d1.base.base,
+                        s3.base.base,
+                        /* d0 <- d1 */ s0.base.base,
+                    ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
             );
@@ -1048,11 +1094,11 @@ impl GapResolverTest_Aliasing_Test {
                 initializer_list::<InstructionOperand> {
                     __begin_: &[
                         dSlot.base.base,
-                        d0.base.base,
+                        /* dSlot <- d0 */ d0.base.base,
                         d1.base.base,
-                        dSlot.base.base,
+                        /* d1 <- dSlot */ dSlot.base.base,
                         s0.base.base,
-                        s3.base.base,
+                        /* s0 <- s3 */ s3.base.base,
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
@@ -1122,6 +1168,8 @@ impl GapResolverTest_Aliasing_Test {
     }
 }
 
+/// Test parallel moves that change the frame layout. These typically happen when
+/// preparing tail-calls.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolverTest_ComplexParallelMoves_Test {
@@ -1163,6 +1211,8 @@ impl GapResolverTest_ComplexParallelMoves_Test {
         TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const GapResolverTest_ComplexParallelMoves_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test parallel moves that change the frame layout. These typically happen when
+        // preparing tail-calls.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -1187,13 +1237,13 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 initializer_list::<InstructionOperand> {
                     __begin_: &[
                         w64_2.base.base,
-                        w64_5.base.base,
+                        /* - */ w64_5.base.base,
                         s128_1.base.base,
-                        s128_4.base.base,
+                        /* - */ s128_4.base.base,
                         s128_5.base.base,
-                        s128_2.base.base,
+                        /* - */ s128_2.base.base,
                         w64_3.base.base,
-                        w64_0.base.base,
+                        /* - */ w64_0.base.base,
                     ] as *const [InstructionOperand; 8] as *const InstructionOperand,
                     __size_: 8,
                 },
@@ -1212,11 +1262,11 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 initializer_list::<InstructionOperand> {
                     __begin_: &[
                         s128_5.base.base,
-                        s128_6.base.base,
+                        /* - */ s128_6.base.base,
                         s128_1.base.base,
-                        s128_6.base.base,
+                        /* - */ s128_6.base.base,
                         w64_6.base.base,
-                        w64_0.base.base,
+                        /* - */ w64_0.base.base,
                     ] as *const [InstructionOperand; 6] as *const InstructionOperand,
                     __size_: 6,
                 },
@@ -1234,8 +1284,12 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[s128_1.base.base, s128_reg.base.base, s128_reg.base.base, s128_2.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        s128_1.base.base,
+                        /* - */ s128_reg.base.base,
+                        s128_reg.base.base,
+                        /* - */ s128_2.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -1252,8 +1306,12 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             vector_InstructionOperand::__Cr_ctor_T_494ed(
                 moves,
                 initializer_list::<InstructionOperand> {
-                    __begin_: &[s128_2.base.base, s128_5.base.base, w64_2.base.base, w64_5.base.base]
-                        as *const [InstructionOperand; 4] as *const InstructionOperand,
+                    __begin_: &[
+                        s128_2.base.base,
+                        /* - */ s128_5.base.base,
+                        w64_2.base.base,
+                        /* - */ w64_5.base.base,
+                    ] as *const [InstructionOperand; 4] as *const InstructionOperand,
                     __size_: 4,
                 },
             );
@@ -1275,13 +1333,13 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                     initializer_list::<InstructionOperand> {
                         __begin_: &[
                             s128_reg.base.base,
+                            /* - */ s128_1.base.base,
                             s128_1.base.base,
-                            s128_1.base.base,
+                            /* - */ s128_5.base.base,
                             s128_5.base.base,
-                            s128_5.base.base,
+                            /* - */ s128_reg1.base.base,
                             s128_reg1.base.base,
-                            s128_reg1.base.base,
-                            f32_reg0.base.base,
+                            /* - */ f32_reg0.base.base,
                         ] as *const [InstructionOperand; 8]
                             as *const InstructionOperand,
                         __size_: 8,
@@ -1301,13 +1359,13 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                     initializer_list::<InstructionOperand> {
                         __begin_: &[
                             s128_reg.base.base,
+                            /* - */ s128_1.base.base,
                             s128_1.base.base,
-                            s128_1.base.base,
+                            /* - */ s128_5.base.base,
                             s128_5.base.base,
-                            s128_5.base.base,
+                            /* - */ f32_reg1.base.base,
                             f32_reg1.base.base,
-                            f32_reg1.base.base,
-                            s128_reg.base.base,
+                            /* - */ s128_reg.base.base,
                         ] as *const [InstructionOperand; 8]
                             as *const InstructionOperand,
                         __size_: 8,
@@ -1326,8 +1384,12 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 vector_InstructionOperand::__Cr_ctor_T_494ed(
                     moves,
                     initializer_list::<InstructionOperand> {
-                        __begin_: &[s128_reg.base.base, f64_slot.base.base, f64_slot.base.base, s128_reg.base.base]
-                            as *const [InstructionOperand; 4]
+                        __begin_: &[
+                            s128_reg.base.base,
+                            /* - */ f64_slot.base.base,
+                            f64_slot.base.base,
+                            /* - */ s128_reg.base.base,
+                        ] as *const [InstructionOperand; 4]
                             as *const InstructionOperand,
                         __size_: 4,
                     },

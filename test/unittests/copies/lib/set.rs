@@ -162,7 +162,7 @@ impl set_3e78 {
         __tree_3934::__insert_range_unique_04d2(&raw mut (*this).__tree_, __first, __last);
     }
 
-    // set operations:
+    /// set operations:
     #[inline]
     pub unsafe fn find_PositionTableEntry_ref(
         this: *mut Self,
@@ -664,6 +664,7 @@ impl rt::Destroy for multiset_Node_ptr {
 }
 
 impl multiset_Node_ptr {
+    /// construct/copy/destroy:
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         __tree_Node_ptr_7bf9::__Cr_ctor_T_fc3e7(&raw mut (*this).__tree_, rt::zeroed!(__Cr_less_755af<*mut Node>));

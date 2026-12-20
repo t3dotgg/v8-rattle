@@ -17,6 +17,7 @@ use crate::lib::map::{__map_iterator, map_string_Symbol};
 pub unsafe fn rbegin_map_string_Symbol(
     __c: *mut map_string_Symbol,
 ) -> reverse_iterator<__map_iterator<__tree_iterator_a6cf>> {
+    // --------
     map_string_Symbol::rbegin(__c)
 }
 
@@ -24,5 +25,6 @@ pub unsafe fn rbegin_map_string_Symbol(
 pub unsafe fn rend_map_string_Symbol(
     __c: *mut map_string_Symbol,
 ) -> reverse_iterator<__map_iterator<__tree_iterator_a6cf>> {
+    // --------
     map_string_Symbol::rend(__c)
 }

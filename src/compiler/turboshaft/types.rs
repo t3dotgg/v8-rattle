@@ -50,6 +50,7 @@ pub unsafe fn uint64_to_high_low(value: usize) -> pair<u32, u32> {
 }
 
 impl Type {
+    /// Comparison
     pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
         if *(*this).kind_() != *(*other).kind_() {
             return false;
@@ -102,6 +103,7 @@ impl Type {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Printing
     pub unsafe fn PrintTo(this: *const Self, stream: *mut ostream) {
         match *(*this).kind_() {
             type_kind::kInvalid => {
@@ -140,7 +142,7 @@ impl Type {
         op_shl_char_traits_i8(os as *mut ostream, b'\n' as i8);
     }
 
-    // static
+    /// Other functions
     pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
         if Self::IsAny(lhs) || Self::IsAny(rhs) {
             return Self::Any();
@@ -231,6 +233,7 @@ impl Type {
 }
 
 impl WordType<32> {
+    /// Misc
     pub unsafe fn Contains(this: *const Self, value: u32) -> bool {
         match Self::sub_kind(this) {
             word_type_sub_kind::kRange => {
@@ -436,8 +439,30 @@ impl WordType<32> {
                 let result_from = Self::range_from::<u32>(lhs).max(Self::range_from::<u32>(rhs));
                 let result_to = Self::range_to::<u32>(lhs).min(Self::range_to::<u32>(rhs));
                 let result = Self::Range(result_from, result_to, zone);
+                // The result might be optimized to be a Set instead of Range, if it has
+                // only a few elements. But if it's Range, then it's a wrapping range.
                 return result.base;
             }
+            // Case 2:
+            // lhs: |-------------|         |-------|
+            //                 lhs_to    lhs_from
+            //
+            // rhs: |----|      |-------------------|
+            //        rhs_to rhs_from
+            //
+            // res: |----|      |-|         |-------|
+            // (not reprensentable as a wrapped range)
+            //
+            // Case 3:
+            // lhs: |----|         |----------------|
+            //        lhs_to    lhs_from
+            //
+            // rhs: |------------------|      |-----|
+            //                      rhs_to rhs_from
+            //
+            // res: |----|         |---|      |-----|
+            // (not reprensentable as a wrapped range)
+
             match resolution_mode {
                 type_resolution_mode::kPreciseOrInvalid => return Type::Invalid(),
                 type_resolution_mode::kOverApproximate => {
@@ -582,7 +607,7 @@ impl WordType<32> {
         }
     }
 
-    // Constructors
+    /// Constructors
     #[inline]
     pub unsafe fn turboshaft_Any_a89b2() -> Self { Self::Range(0, u32::MAX, std::ptr::null_mut::<Zone>()) }
 
@@ -963,8 +988,30 @@ impl WordType<64> {
                 let result_from = Self::range_from::<usize>(lhs).max(Self::range_from::<usize>(rhs));
                 let result_to = Self::range_to::<usize>(lhs).min(Self::range_to::<usize>(rhs));
                 let result = Self::Range_usize(result_from, result_to, zone);
+                // The result might be optimized to be a Set instead of Range, if it has
+                // only a few elements. But if it's Range, then it's a wrapping range.
                 return result.base;
             }
+            // Case 2:
+            // lhs: |-------------|         |-------|
+            //                 lhs_to    lhs_from
+            //
+            // rhs: |----|      |-------------------|
+            //        rhs_to rhs_from
+            //
+            // res: |----|      |-|         |-------|
+            // (not reprensentable as a wrapped range)
+            //
+            // Case 3:
+            // lhs: |----|         |----------------|
+            //        lhs_to    lhs_from
+            //
+            // rhs: |------------------|      |-----|
+            //                      rhs_to rhs_from
+            //
+            // res: |----|         |---|      |-----|
+            // (not reprensentable as a wrapped range)
+
             match resolution_mode {
                 type_resolution_mode::kPreciseOrInvalid => return Type::Invalid(),
                 type_resolution_mode::kOverApproximate => {
@@ -1301,22 +1348,26 @@ pub unsafe fn LeastUpperBoundFromRanges_32_u32(
     // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
     if r_from <= l_to {
         if r_to <= l_to {
+            // y covered by x
             return WordType::<32>::Range(l_from, l_to, zone);
         }
         if r_to >= l_from {
+            // ex3
             return WordType::<32>::turboshaft_Any_a89b2();
         }
-        let result = WordType::<32>::Range(l_from, r_to, zone);
+        let result = WordType::<32>::Range(l_from, r_to, zone); // ex 1
         result
     } else if r_to >= l_from {
         if r_from >= l_from {
+            // y covered by x
             return WordType::<32>::Range(l_from, l_to, zone);
         }
-        let result = WordType::<32>::Range(r_from, l_to, zone);
+        let result = WordType::<32>::Range(r_from, l_to, zone); // ex 2
         result
     } else {
         let df = r_from.wrapping_sub(l_to);
         let dt = l_from.wrapping_sub(r_to);
+        // ex 4
         let result: WordType<32> =
             if df > dt { WordType::<32>::Range(r_from, l_to, zone) } else { WordType::<32>::Range(l_from, r_to, zone) };
         result
@@ -1361,22 +1412,26 @@ pub unsafe fn LeastUpperBoundFromRanges_64_usize(
     // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
     if r_from <= l_to {
         if r_to <= l_to {
+            // y covered by x
             return WordType::<64>::Range_usize(l_from, l_to, zone);
         }
         if r_to >= l_from {
+            // ex3
             return WordType::<64>::turboshaft_Any_2fdb6();
         }
-        let result = WordType::<64>::Range_usize(l_from, r_to, zone);
+        let result = WordType::<64>::Range_usize(l_from, r_to, zone); // ex 1
         result
     } else if r_to >= l_from {
         if r_from >= l_from {
+            // y covered by x
             return WordType::<64>::Range_usize(l_from, l_to, zone);
         }
-        let result = WordType::<64>::Range_usize(r_from, l_to, zone);
+        let result = WordType::<64>::Range_usize(r_from, l_to, zone); // ex 2
         result
     } else {
         let df = r_from.wrapping_sub(l_to);
         let dt = l_from.wrapping_sub(r_to);
+        // ex 4
         let result: WordType<64> = if df > dt {
             WordType::<64>::Range_usize(r_from, l_to, zone)
         } else {
@@ -1387,6 +1442,7 @@ pub unsafe fn LeastUpperBoundFromRanges_64_usize(
 }
 
 impl FloatType<32> {
+    /// Misc
     pub unsafe fn Contains(this: *const Self, value: f32) -> bool {
         if IsMinusZero(value as f64) {
             return Self::has_minus_zero(this);
@@ -1448,6 +1504,7 @@ impl FloatType<32> {
             float_type_sub_kind::kOnlySpecialValues => return true,
             float_type_sub_kind::kRange => {
                 if !Self::is_range(other) {
+                    // This relies on the fact that we don't have singleton ranges.
                     return false;
                 }
                 return Self::range_min::<f32>(other) <= Self::range_min::<f32>(this)
@@ -1751,6 +1808,7 @@ impl FloatType<32> {
         mut special_values: u32,
         zone: *mut Zone,
     ) -> Self {
+        // NaN should be passed via {special_values} rather than {elements}.
         if elements.size() <= turboshaft_kMaxInlineSetSize_db271 as usize {
             // Use inline storage.
             let mut p = rt::room!(Payload_InlineSet<f32>);
@@ -1895,9 +1953,9 @@ impl FloatType<32> {
         false
     }
 
-    // This helper turns a -0 into a 0 in {value} and returns the
-    // Special::kMinusZero flag in that case. Otherwise the {value} is unchanged
-    // and Special::kNoSpecialValues is returned.
+    /// This helper turns a -0 into a 0 in {value} and returns the
+    /// Special::kMinusZero flag in that case. Otherwise the {value} is unchanged
+    /// and Special::kNoSpecialValues is returned.
     #[inline]
     pub unsafe fn IdentifyMinusZero(value: *mut f32) -> u32 {
         if is_minus_zero_f32(*value) {
@@ -1972,6 +2030,7 @@ impl FloatType<64> {
             float_type_sub_kind::kOnlySpecialValues => return true,
             float_type_sub_kind::kRange => {
                 if !Self::is_range(other) {
+                    // This relies on the fact that we don't have singleton ranges.
                     return false;
                 }
                 return Self::range_min::<f64>(other) <= Self::range_min::<f64>(this)
@@ -2277,6 +2336,7 @@ impl FloatType<64> {
         mut special_values: u32,
         zone: *mut Zone,
     ) -> Self {
+        // NaN should be passed via {special_values} rather than {elements}.
         if elements.size() <= turboshaft_kMaxInlineSetSize_db271 as usize {
             // Use inline storage.
             let mut p = rt::room!(Payload_InlineSet<f64>);
@@ -2450,6 +2510,7 @@ impl<const Bits: usize> FloatType_PrintTo_Lambda<Bits> {
 }
 
 impl TupleType {
+    /// Misc
     pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
         if Self::size(this) != Self::size(other) {
             return false;
@@ -2478,7 +2539,6 @@ impl TupleType {
         true
     }
 
-    // static
     pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Type {
         if Self::size(lhs) != Self::size(rhs) {
             return Type::Any();
@@ -2537,14 +2597,14 @@ impl TypeForBits_64 {
     pub const nan: f64 = f64::NAN;
 }
 
-// gcc versions < 9 may produce the following compilation error:
-// > '<anonymous>' is used uninitialized in this function
-// if Payload_Empty is initialized without any data, link to a relevant bug:
-// https://gcc.gnu.org/bugzilla/show_bug.cgi?id=86465
-// A workaround is to add a dummy value which is zero initialized by default.
-// More information as well as a sample reproducible code can be found at the
-// comment section of this CL crrev.com/c/4057111
-// TODO(nicohartmann@): Remove dummy once all platforms are using gcc >= 9.
+/// gcc versions < 9 may produce the following compilation error:
+/// > '<anonymous>' is used uninitialized in this function
+/// if Payload_Empty is initialized without any data, link to a relevant bug:
+/// https://gcc.gnu.org/bugzilla/show_bug.cgi?id=86465
+/// A workaround is to add a dummy value which is zero initialized by default.
+/// More information as well as a sample reproducible code can be found at the
+/// comment section of this CL crrev.com/c/4057111
+/// TODO(nicohartmann@): Remove dummy once all platforms are using gcc >= 9.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Payload_Empty {
@@ -2587,9 +2647,10 @@ pub const nan_v_64: f64 = TypeForBits_64::nan;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Type {
-    // {header_} can be  used for faster hashing or comparison.
+    /// {header_} can be  used for faster hashing or comparison.
     pub header_: usize,
-    // Access through get_payload<>().
+    /// Access through get_payload<>().
+    /// Type specific data
     pub payload_: [usize; 2],
 }
 
@@ -2622,14 +2683,17 @@ pub mod type_kind {
     pub const kAny: u8 = 7;
 }
 
-// Some operations cannot express the result precisely in a type, e.g. when an
-// intersection with a wrapping range may produce to disconnect subranges,
-// which cannot be represented. {ResolutionMode} allows to specify what the
-// operation should do when the result cannot be represented precisely.
+/// Some operations cannot express the result precisely in a type, e.g. when an
+/// intersection with a wrapping range may produce to disconnect subranges,
+/// which cannot be represented. {ResolutionMode} allows to specify what the
+/// operation should do when the result cannot be represented precisely.
 pub type Type_ResolutionMode = i32;
 pub mod type_resolution_mode {
+    /// Return Type::Invalid().
     pub const kPreciseOrInvalid: i32 = 0;
+    /// Return a safe over approximation.
     pub const kOverApproximate: i32 = 1;
+    /// Return the greatest lower bound that can be represented.
     pub const kGreatestLowerBound: i32 = 2;
 }
 
@@ -2637,7 +2701,7 @@ impl Type {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { Self::ctor_Kind(this, type_kind::kInvalid); }
 
-    // Type constructors
+    /// Type constructors
     #[inline]
     pub unsafe fn Invalid() -> Self {
         rt::local!(v_1, Self);
@@ -2659,7 +2723,7 @@ impl Type {
         *v_1
     }
 
-    // Checks and casts
+    /// Checks and casts
     #[inline]
     pub unsafe fn kind(this: *const Self) -> Type_Kind { *(*this).kind_() }
 
@@ -2828,7 +2892,7 @@ impl WordType<64> {
 }
 
 impl<const Bits: usize> WordType<Bits> {
-    // Checks
+    /// Checks
     #[inline]
     pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == word_type_sub_kind::kRange }
 
@@ -2838,7 +2902,7 @@ impl<const Bits: usize> WordType<Bits> {
     #[inline]
     pub unsafe fn is_constant(this: *const Self) -> bool { *(*this).base.set_size_() == 1 }
 
-    // Accessors
+    /// Accessors
     #[inline]
     pub unsafe fn range_from<T: Copy>(this: *const Self) -> T {
         (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).min
@@ -2914,7 +2978,7 @@ pub const kNaN: FloatType_Special = 1;
 pub const kMinusZero: FloatType_Special = 2;
 
 impl<const Bits: usize> FloatType<Bits> {
-    // Constructors
+    /// Constructors
     #[inline]
     pub unsafe fn OnlySpecialValues<const N: u8>(special_values: u32) -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
@@ -2960,7 +3024,7 @@ impl<const Bits: usize> FloatType<Bits> {
         }
     }
 
-    // Checks
+    /// Checks
     #[inline]
     pub unsafe fn is_only_special_values(this: *const Self) -> bool {
         Self::sub_kind(this) == float_type_sub_kind::kOnlySpecialValues
@@ -2999,7 +3063,7 @@ impl<const Bits: usize> FloatType<Bits> {
     #[inline]
     pub unsafe fn has_minus_zero(this: *const Self) -> bool { (Self::special_values(this) & kMinusZero) != 0 }
 
-    // Accessors
+    /// Accessors
     #[inline]
     pub unsafe fn range_min<T: Copy>(this: *const Self) -> T {
         (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).min
@@ -3038,8 +3102,8 @@ impl<const Bits: usize> FloatType<Bits> {
         }
     }
 
-    // Returns the minimium value of a range or set, ignoring any special values
-    // (in contrast to min() above).
+    /// Returns the minimium value of a range or set, ignoring any special values
+    /// (in contrast to min() above).
     #[inline]
     pub unsafe fn range_or_set_min<T: Copy>(this: *const Self) -> T {
         match Self::sub_kind(this) {
@@ -3053,8 +3117,8 @@ impl<const Bits: usize> FloatType<Bits> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // Returns the maximum value of a range or set, ignoring any special values
-    // (in contrast to max() above).
+    /// Returns the maximum value of a range or set, ignoring any special values
+    /// (in contrast to max() above).
     #[inline]
     pub unsafe fn range_or_set_max<T: Copy>(this: *const Self) -> T {
         match Self::sub_kind(this) {
@@ -3145,7 +3209,7 @@ pub struct TupleType {
 }
 
 impl TupleType {
-    // Constructors
+    /// Constructors
     #[inline]
     pub unsafe fn Tuple_Type_ref(element0: *const Type, element1: *const Type, zone: *mut Zone) -> Self {
         let mut p = rt::room!(Payload_OutlineSet<Type>);
@@ -3173,7 +3237,7 @@ impl TupleType {
         }
     }
 
-    // Accessors
+    /// Accessors
     #[inline]
     pub unsafe fn size(this: *const Self) -> i32 { *(*this).base.set_size_() as i32 }
 
@@ -3199,6 +3263,7 @@ impl TupleType {
 }
 
 impl Type {
+    /// Casts
     #[inline]
     pub unsafe fn AsWord32(this: *const Self) -> *const WordType<32> { this as *const WordType<32> }
 
@@ -3248,5 +3313,9 @@ pub struct fast_hash_Type {
 
 impl fast_hash_Type {
     #[inline]
-    pub unsafe fn call(self, v: *const Type) -> usize { rt::fatal!(V8_Fatal, c"unreachable code") }
+    pub unsafe fn call(self, v: *const Type) -> usize {
+        // TODO(nicohartmann@): Fix fast_hash for outline payload once this is
+        // required.
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
 }

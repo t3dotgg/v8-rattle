@@ -69,7 +69,7 @@ pub struct While {
     pub exit: *mut Node,
 }
 
-// A helper for building branches.
+/// A helper for building branches.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Branch {
@@ -78,7 +78,7 @@ pub struct Branch {
     pub if_false: *mut Node,
 }
 
-// A helper for building counters attached to loops.
+/// A helper for building counters attached to loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counter {

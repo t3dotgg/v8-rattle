@@ -87,6 +87,10 @@ impl CallOptimization {
         }
     }
 
+    /// Gets accessor context by given holder map via holder's constructor.
+    /// If the holder is a remote object returns empty optional.
+    /// This method must not be called for holder maps with null constructor
+    /// because they can't be holders for lazy accessor pairs anyway.
     pub unsafe fn GetAccessorContext(
         this: *const Self,
         holder_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -109,6 +113,8 @@ impl CallOptimization {
         ))
     }
 
+    /// Return true if the accessor context for given holder doesn't match
+    /// given native context of if the holder is a remote object.
     pub unsafe fn IsCrossContextLazyAccessorPair(
         this: *const Self,
         native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
@@ -348,6 +354,8 @@ impl CallOptimization {
         );
     }
 
+    /// Determines whether the given function can be called using the
+    /// fast api call builtin.
     pub unsafe fn AnalyzePossibleApiFunction_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -387,15 +395,15 @@ impl CallOptimization {
     }
 }
 
-// Holds information about possible function call optimizations.
+/// Holds information about possible function call optimizations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOptimization {
     pub constant_function_: Handle<JSFunction>,
     pub expected_receiver_type_: Handle<FunctionTemplateInfo>,
     pub api_call_info_: Handle<FunctionTemplateInfo>,
-    // TODO(gsathya): Change these to be a bitfield and do a single fast check
-    // rather than two checks.
+    /// TODO(gsathya): Change these to be a bitfield and do a single fast check
+    /// rather than two checks.
     pub is_simple_api_call_: bool,
     pub accept_any_receiver_: bool,
 }

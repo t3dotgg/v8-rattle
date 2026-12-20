@@ -78,6 +78,9 @@ use crate::src::torque::types::{
 };
 
 impl ContextualVariable<TorqueMessages, vector_TorqueMessage> {
+    /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
+    /// If there is a linking error for `ExportedTop()`, then the contextual
+    /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
     pub unsafe fn base_ExportedTop_252b4() -> *mut *mut ContextualVariable_Scope<TorqueMessages, vector_TorqueMessage> {
         ContextualVariable_TorqueMessages_aba8_top_.p()
     }
@@ -347,9 +350,9 @@ impl ContainsUpperCase_Lambda {
     pub unsafe fn call(this: *const Self, c: i8) -> i32 { isupper(c as i32) }
 }
 
-// Torque has some namespace constants that are used like language level
-// keywords, e.g.: 'True', 'Undefined', etc.
-// These do not need to follow the default naming convention for constants.
+/// Torque has some namespace constants that are used like language level
+/// keywords, e.g.: 'True', 'Undefined', etc.
+/// These do not need to follow the default naming convention for constants.
 pub unsafe fn IsKeywordLikeName(s: basic_string_view<i8, char_traits_i8>) -> bool {
     find_const_i8_ptr_ptr_string_view(
         __Cr_begin_T_23_2e67b::<*const i8, 7>(IsKeywordLikeName_keyword_like_constants.p()),
@@ -368,8 +371,8 @@ pub static IsKeywordLikeName_keyword_like_constants: rt::Const<[*const i8; 7]> =
     c"Undefined".as_ptr(),
 ]);
 
-// Untagged/MachineTypes like 'int32', 'intptr' etc. follow a 'all-lowercase'
-// naming convention and are those exempt from the normal type convention.
+/// Untagged/MachineTypes like 'int32', 'intptr' etc. follow a 'all-lowercase'
+/// naming convention and are those exempt from the normal type convention.
 pub unsafe fn IsMachineType(s: *const string) -> bool {
     find_const_i8_ptr_ptr_string(
         __Cr_begin_T_23_2e67b::<*const i8, 23>(IsMachineType_machine_types.p()),
@@ -697,6 +700,8 @@ impl IncludeObjectMacrosScope {
 }
 
 impl ResidueClass {
+    /// 2^AlignmentLog2() is the larget power of 2 that divides all elements of the
+    /// congruence class.
     pub unsafe fn AlignmentLog2(this: *const Self) -> usize {
         if (*this).value_ == 0 {
             return (*this).modulus_log_2_;
@@ -3649,8 +3654,8 @@ impl MessageBuilder {
     }
 }
 
-// Used for throwing exceptions. Retrieve TorqueMessage from the contextual
-// for specific error information.
+/// Used for throwing exceptions. Retrieve TorqueMessage from the contextual
+/// for specific error information.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueAbortCompilation {
@@ -8001,7 +8006,7 @@ pub unsafe fn op_shl_BottomOffset(out: *mut ostream, from_bottom: BottomOffset) 
     )
 }
 
-// An iterator-style range of stack slots.
+/// An iterator-style range of stack slots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackRange {
@@ -8123,7 +8128,7 @@ impl<T: Copy> Stack<T> {
         result
     }
 
-    // The invalid offset above the top element. This is useful for StackRange.
+    /// The invalid offset above the top element. This is useful for StackRange.
     #[inline]
     pub unsafe fn AboveTop(this: *const Self) -> BottomOffset { BottomOffset { offset: Self::Size(this) } }
 
@@ -8171,7 +8176,7 @@ impl Stack<*const Type> {
         core::mem::forget(_result);
     }
 
-    // Delete the slots in {range}, moving higher slots to fill the gap.
+    /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
     pub unsafe fn torque_DeleteRange_StackRange_4b0cb(this: *mut Self, range: StackRange) {
         if range.Size() == 0 {
@@ -8355,9 +8360,9 @@ pub static kBaseNamespaceName: rt::Const<*const i8> = rt::Const::new(c"base".as_
 
 pub static kTestNamespaceName: rt::Const<*const i8> = rt::Const::new(c"test".as_ptr());
 
-// Erase elements of a container that has a constant-time erase function, like
-// std::set or std::list. Calling this on std::vector would have quadratic
-// complexity.
+/// Erase elements of a container that has a constant-time erase function, like
+/// std::set or std::list. Calling this on std::vector would have quadratic
+/// complexity.
 pub unsafe fn EraseIf_7d0e(container: *mut set_const_Type_ptr_TypeLess, f: UnionType_Extend_Lambda) {
     let mut it: __tree_const_iterator_const_Type_ptr_01d5 =
         set_const_Type_ptr_TypeLess::__Cr_begin_23251::<__Cr___tree_node_c55ed<*const Type, *const Type>>(container);
@@ -8692,23 +8697,23 @@ pub struct IncludeObjectMacrosScope {
     pub os_: *mut ostream,
 }
 
-// A value of ResidueClass is a congruence class of integers modulo a power
-// of 2.
-// In contrast to common modulo arithmetic, we also allow addition and
-// multiplication of congruence classes with different modulus. In this case, we
-// do an abstract-interpretation style approximation to produce an as small as
-// possible congruence class. ResidueClass is used to represent partial
-// knowledge about offsets and sizes to validate alignment constraints.
-// ResidueClass(x,m) = {y \in Z | x == y mod 2^m} = {x+k2^m | k \in Z} where Z
-// is the set of all integers.
-// Notation: 2^x is 2 to the power of x.
+/// A value of ResidueClass is a congruence class of integers modulo a power
+/// of 2.
+/// In contrast to common modulo arithmetic, we also allow addition and
+/// multiplication of congruence classes with different modulus. In this case, we
+/// do an abstract-interpretation style approximation to produce an as small as
+/// possible congruence class. ResidueClass is used to represent partial
+/// knowledge about offsets and sizes to validate alignment constraints.
+/// ResidueClass(x,m) = {y \in Z | x == y mod 2^m} = {x+k2^m | k \in Z} where Z
+/// is the set of all integers.
+/// Notation: 2^x is 2 to the power of x.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResidueClass {
-    // The value is the representative of the congruence class. It's always
-    // smaller than 2^modulus_log_2_.
+    /// The value is the representative of the congruence class. It's always
+    /// smaller than 2^modulus_log_2_.
     pub value_: usize,
-    // Base 2 logarithm of the modulus.
+    /// Base 2 logarithm of the modulus.
     pub modulus_log_2_: usize,
 }
 
@@ -8722,12 +8727,12 @@ impl ResidueClass {
         this
     }
 
-    // 0 modulo 1, in other words, the class of all integers.
+    /// 0 modulo 1, in other words, the class of all integers.
     #[inline]
     pub unsafe fn Unknown() -> Self { Self::new(0, 0) }
 
-    // If the modulus corresponds to the size of size_t, it represents a concrete
-    // value.
+    /// If the modulus corresponds to the size of size_t, it represents a concrete
+    /// value.
     #[inline]
     pub unsafe fn SingleValue(this: *const Self) -> __Cr_optional_15d95<usize> {
         if (*this).modulus_log_2_ == Self::kMaxModulusLog2 {
@@ -8742,13 +8747,13 @@ pub unsafe fn op_add(a: *const ResidueClass, b: *const ResidueClass) -> ResidueC
     ResidueClass::new((*a).value_.wrapping_add((*b).value_), (*a).modulus_log_2_.min((*b).modulus_log_2_))
 }
 
-// Reasoning for the choice of the new modulus:
-// {x+k2^a | k \in Z} * {y+l2^b | l \in Z}
-// = {xy + xl2^b + yk2^a + kl2^(a+b)| k,l \in Z},
-// which is a subset of {xy + k2^c | k \in Z}
-// if 2^c is a common divisor of x2^b, y2^a and hence also of 2^(a+b) since
-// x<2^a and y<2^b.
-// So we use the gcd of x2^b and y2^a as the new modulus.
+/// Reasoning for the choice of the new modulus:
+/// {x+k2^a | k \in Z} * {y+l2^b | l \in Z}
+/// = {xy + xl2^b + yk2^a + kl2^(a+b)| k,l \in Z},
+/// which is a subset of {xy + k2^c | k \in Z}
+/// if 2^c is a common divisor of x2^b, y2^a and hence also of 2^(a+b) since
+/// x<2^a and y<2^b.
+/// So we use the gcd of x2^b and y2^a as the new modulus.
 #[inline]
 pub unsafe fn op_mul(a: *const ResidueClass, b: *const ResidueClass) -> ResidueClass {
     ResidueClass::new(
@@ -8772,8 +8777,8 @@ impl ResidueClass {
         this
     }
 
-    // size_t values are modulo 2^kMaxModulusLog2, so we don't consider larger
-    // modulus.
+    /// size_t values are modulo 2^kMaxModulusLog2, so we don't consider larger
+    /// modulus.
     pub const kMaxModulusLog2: usize = 8 * size_of::<usize>();
 }
 

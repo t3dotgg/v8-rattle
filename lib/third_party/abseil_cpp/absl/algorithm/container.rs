@@ -48,6 +48,17 @@ use crate::test_::unittests::copies::lib::__iterator::access::{
     begin_string, begin_string_view, end_string, end_string_view,
 };
 
+// container_algorithm_internal::c_begin and
+// container_algorithm_internal::c_end are abbreviations for proper ADL
+// lookup of std::begin and std::end, i.e.
+//   using std::begin;
+//   using std::end;
+//   std::foo(begin(c), end(c));
+// becomes
+//   std::foo(container_algorithm_internal::c_begin(c),
+//            container_algorithm_internal::c_end(c));
+// These are meant for internal use only.
+
 #[inline]
 pub unsafe fn c_begin_const_string(c: *const string) -> __wrap_iter<*const i8> { begin_string(c) }
 
@@ -64,10 +75,14 @@ pub unsafe fn c_end_const_string_view(c: basic_string_view<i8, char_traits_i8>) 
     end_string_view(c)
 }
 
-// c_copy()
-//
-// Container-based version of the <algorithm> `std::copy()` function to copy a
-// container's elements into an iterator.
+// ------------------------------------------------------------------------------
+// <algorithm> Modifying sequence operations
+// ------------------------------------------------------------------------------
+
+/// c_copy()
+///
+/// Container-based version of the <algorithm> `std::copy()` function to copy a
+/// container's elements into an iterator.
 #[inline]
 pub unsafe fn c_copy_string_i8_ptr_ref(input: *const string, output: *mut i8) -> *mut i8 {
     __Cr_copy_T_T_T_128_e7d7b::<i8>(c_begin_const_string(input), c_end_const_string(input), output)

@@ -62,6 +62,9 @@ impl u16string {
             2
         };
 
+    /// Construct a string with the given allocator and enough storage to hold `__size` characters, but
+    /// don't initialize the characters. The contents of the string, including the null terminator, must be
+    /// initialized separately.
     #[inline]
     pub unsafe fn ctor___uninitialized_size_tag_usize_allocator_u16_re(
         this: *mut Self,
@@ -131,9 +134,9 @@ impl u16string {
         Self::__Cr___init_const_i8_ptr_0_i8_ptr_i8_ptr_2633_322a3(this, __first, __last);
     }
 
-    // TODO(boomanaiden154): Once we mark this in destructors as dead on return,
-    // we can use a normal call to __reset_internal_buffer and remove the extra
-    // __rep constructor.
+    /// TODO(boomanaiden154): Once we mark this in destructors as dead on return,
+    /// we can use a normal call to __reset_internal_buffer and remove the extra
+    /// __rep constructor.
     #[inline]
     pub unsafe fn __Cr_dtor_c3130(this: *mut Self) {
         Self::__Cr___reset_internal_buffer___rep_b3452(
@@ -204,6 +207,8 @@ impl u16string {
         Self::ctor_u16string_ref_usize_usize_allocator_u16_ref(ret, this, __pos, __n, rt::zeroed!(allocator<u16>));
     }
 
+    // find
+
     #[inline]
     pub unsafe fn find_u16string_ref(this: *const Self, __str: *const Self, __pos: usize) -> usize {
         Self::find_u16_ptr(this, Self::__Cr_data_const_6b763(__str), __pos, Self::__Cr_size_const_46945(__str))
@@ -219,6 +224,8 @@ impl u16string {
     pub unsafe fn find_u16(this: *const Self, __c: u16, __pos: usize) -> usize {
         __str_find_u16_usize_4540(Self::__Cr_data_const_6b763(this), Self::__Cr_size_const_46945(this), __c, __pos)
     }
+
+    // rfind
 
     #[inline]
     pub unsafe fn rfind_u16string_ref(this: *const Self, __str: *const Self, __pos: usize) -> usize {
@@ -237,7 +244,7 @@ impl u16string {
         )
     }
 
-    // Copy [__first, __last) into [__dest, __dest + (__last - __first)). Assumes that the ranges don't overlap.
+    /// Copy [__first, __last) into [__dest, __dest + (__last - __first)). Assumes that the ranges don't overlap.
     #[inline]
     pub unsafe fn __copy_non_overlapping_range_u16_ptr_u16_ptr(
         __first: *mut u16,
@@ -262,6 +269,13 @@ impl u16string {
         __dest
     }
 
+    // Internal buffer management
+    // --------------------------
+    //
+    // These functions are only responsible for managing the buffer itself, not the value inside the buffer. As such,
+    // none of these facilities ensure that there is a null terminator at `data()[size()]`.
+
+    /// Allocate a buffer of __capacity size with __alloc and return it
     #[inline]
     pub unsafe fn __allocate_long_buffer_allocator_u16_ref_usize_usize(
         __alloc: *mut allocator<u16>,
@@ -283,6 +297,7 @@ impl u16string {
         Self::__allocate_long_buffer_allocator_u16_ref_usize_usize(__alloc, __size, __size)
     }
 
+    /// Replace the current buffer with __new_rep. Deallocate the old long buffer if it exists.
     #[inline]
     pub unsafe fn __Cr___reset_internal_buffer___rep_b3452(this: *mut Self, __new_rep: u16string___rep) {
         if Self::__Cr___is_long_const_ec1c7(this) {
@@ -295,6 +310,8 @@ impl u16string {
         (*this).__rep_ = __new_rep;
     }
 
+    /// Initialize the internal buffer to hold __size elements
+    /// The elements and null terminator have to be set by the caller
     #[inline]
     pub unsafe fn __Cr___init_internal_buffer_usize_12c9b(this: *mut Self, __size: usize) -> *mut u16 {
         if __size > Self::__Cr_max_size_const_02857(this) {
@@ -310,6 +327,9 @@ impl u16string {
         }
     }
 
+    /// This makes sure that we're using a capacity with some extra alignment, since allocators almost always over-align
+    /// the allocations anyways, improving memory usage. More importantly, this ensures that the lowest bit is never set
+    /// if __endian_factor == 2, allowing us to store whether we're in the long string inside the lowest bit.
     #[inline]
     pub unsafe fn __Cr___align_allocation_size_usize_3b981(__size: usize) -> usize {
         let mut guess = Self::__align_it::<8>(__size.wrapping_add(1));
@@ -352,6 +372,14 @@ impl u16string {
         __char_traits_base::<u16, u16>::assign(p.add(__sz), 0);
     }
 
+    /// Slow path for the (inlined) copy constructor for 'long' strings.
+    /// Always externally instantiated and not inlined.
+    /// Requires that __s is zero terminated.
+    /// The main reason for this function to exist is because for unstable, we
+    /// want to allow inlining of the copy constructor. However, we don't want
+    /// to call the __init() functions as those are marked as inline which may
+    /// result in over-aggressive inlining by the compiler, where our aim is
+    /// to only inline the fast path code directly in the ctor.
     #[inline(never)]
     pub unsafe fn __init_copy_ctor_external_u16_ptr(this: *mut Self, __s: *const u16, __sz: usize) {
         let p = Self::__Cr___init_internal_buffer_usize_12c9b(this, __sz);
@@ -446,9 +474,9 @@ impl u16string {
         Self::__Cr___reset_internal_buffer___rep_b3452(this, u16string___rep::new(buffer));
     }
 
-    // __grow_by is deprecated because it does not set the size. It may not update the size when the size is changed, and it
-    // may also not set the size at all when the string was short initially. This leads to unpredictable size value. It is
-    // not removed or changed to avoid breaking the ABI.
+    /// __grow_by is deprecated because it does not set the size. It may not update the size when the size is changed, and it
+    /// may also not set the size at all when the string was short initially. This leads to unpredictable size value. It is
+    /// not removed or changed to avoid breaking the ABI.
     #[inline]
     pub unsafe fn __Cr___grow_by_usize_usize_usize_usize_usize_usize_59504(
         this: *mut Self,
@@ -507,6 +535,9 @@ impl u16string {
         Self::__set_long_size(this, __old_sz.wrapping_sub(__n_del).wrapping_add(__n_add));
     }
 
+    /// __assign_no_alias is invoked for assignment operations where we
+    /// have proof that the input does not alias the current instance.
+    /// For example, operator=(basic_string) performs a 'self' check.
     #[inline(never)]
     pub unsafe fn __assign_no_alias_0_u16_ptr(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self {
         let cap = Self::__get_long_cap(this);
@@ -613,6 +644,8 @@ impl u16string {
         }
     }
 
+    // append
+
     #[inline]
     pub unsafe fn append_u16_ptr_usize(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self {
         rt::check!(__n == 0 || !__s.is_null(), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"string:2965: libc++ Hardening assertion __n == 0 || __s != nullptr failed: string::append received nullptr\n".as_ptr()));
@@ -647,7 +680,7 @@ impl u16string {
         }
         if sz == cap {
             Self::__Cr___grow_by_without_replace_usize_usize_usize_usize_usize_usize_172ca(this, cap, 1, sz, sz, 0, 0);
-            is_short = false;
+            is_short = false; // the string is always long after __grow_by
         }
         let mut p: *mut u16;
         if is_short {
@@ -675,7 +708,7 @@ impl u16string {
         }
         rt::local!(g, u16string___annotation_guard);
         u16string___annotation_guard::ctor(g, this);
-        let ___g = rt::guard(g);
+        let _g = rt::guard(g);
         let buffer = Self::__allocate_long_buffer_allocator_u16_ref_usize_usize(
             this as *mut allocator<u16>,
             Self::__Cr_size_const_46945(this),
@@ -737,6 +770,7 @@ impl string {
 
     #[inline]
     pub unsafe fn ctor_string_ref_allocator_i8_ref(this: *mut Self, __str: *mut Self, __a: allocator<i8>) {
+        // copy, not move
         if Self::__Cr___is_long_const_a7063(__str)
             && !op_eq::<i8>(__a, allocator::<i8> { _empty: 0, _of: std::marker::PhantomData })
         {
@@ -837,7 +871,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::append_i8_ptr_usize(this, Self::__Cr_data_const_40dc9(temp), Self::__Cr_size_const_a6eef(temp))
         }
     }
@@ -954,6 +988,8 @@ impl string {
     #[inline]
     pub unsafe fn find_last_of(this: *const Self, __c: i8, __pos: usize) -> usize { Self::rfind(this, __c, __pos) }
 
+    // compare
+
     #[inline]
     pub unsafe fn compare_string_ref(this: *const Self, __str: *const Self) -> i32 {
         Self::compare_string_view_0(this, Self::to_string_view(__str))
@@ -980,6 +1016,8 @@ impl string {
         }
         0
     }
+
+    // ends_with
 
     #[inline]
     pub unsafe fn ends_with_string_view(this: *const Self, __sv: basic_string_view<i8, char_traits_i8>) -> bool {
@@ -1375,7 +1413,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::__insert_from_safe_copy_d3da(
                 this,
                 __n,
@@ -1409,7 +1447,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::__insert_from_safe_copy_d3da(
                 this,
                 __n,
@@ -1443,7 +1481,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::__insert_from_safe_copy_d3da(
                 this,
                 __n,
@@ -1477,7 +1515,7 @@ impl string {
                 __last,
                 allocator::<i8> { _empty: 0, _of: std::marker::PhantomData },
             );
-            let ___temp = rt::guard(temp);
+            let _temp = rt::guard(temp);
             Self::__insert_from_safe_copy_d3da(
                 this,
                 __n,
@@ -1502,6 +1540,8 @@ impl string {
     }
 }
 
+// operator==
+
 #[inline]
 pub unsafe fn op_eq_u16_780d(__lhs: *const u16string, __rhs: *const u16string) -> bool {
     let lhs_sz = u16string::__Cr_size_const_46945(__lhs);
@@ -1518,6 +1558,10 @@ pub unsafe fn op_cmp_u16_93a8(__lhs: *const u16string, __rhs: *const u16string) 
     op_cmp_u16_char_traits_u16(u16string::to_u16string_view(__lhs), u16string::to_u16string_view(__rhs))
 }
 
+// basic_string
+
+// operator +
+
 #[inline]
 pub unsafe fn __concatenate_strings_u16_2845(
     ret: *mut u16string,
@@ -1531,12 +1575,12 @@ pub unsafe fn __concatenate_strings_u16_2845(
         __str1.size().wrapping_add(__str2.size()),
         allocator_traits::<allocator<u16>>::select_on_container_copy_construction(__alloc),
     );
-    let ___r = rt::guard(ret);
+    let _r = rt::guard(ret);
     let ptr = u16string::__Cr___data_e9f93(ret);
     __char_traits_base::<u16, u16>::copy(ptr, __str1.data(), __str1.size());
     __char_traits_base::<u16, u16>::copy(ptr.add(__str1.size()), __str2.data(), __str2.size());
     __char_traits_base::<u16, u16>::assign(ptr.add(__str1.size().wrapping_add(__str2.size())), 0);
-    core::mem::forget(___r);
+    core::mem::forget(_r);
 }
 
 #[inline]

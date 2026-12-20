@@ -16,11 +16,13 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::union::JSAny;
 
 impl CppBuiltin {
+    /// https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
     pub unsafe fn AbstractModuleSourceToStringTag(
         args_length: i32,
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
+        // https://tc39.es/proposal-source-phase-imports/#sec-get-%abstractmodulesource%.prototype.@@tostringtag
         let args = BuiltinArguments::new(args_length, args_object);
         Builtin_Impl_AbstractModuleSourceToStringTag(args, isolate).base.ptr()
     }
@@ -44,6 +46,12 @@ pub unsafe fn Builtin_Impl_AbstractModuleSourceToStringTag(
             .base,
         );
     }
+    // 3. Let sourceNameResult be Completion(HostGetModuleSourceName(O)).
+    // 4. If sourceNameResult is an abrupt completion, return undefined.
+    // 5. Let name be ! sourceNameResult.
+    // 6. Assert: name is a String.
+    // 7. Return name.
+
     // https://webassembly.github.io/esm-integration/js-api/index.html#hostgetmodulesourcename
     // Whenever a WebAssembly Module object is provided with a [[Module]] internal
     // slot, the string "WebAssembly.Module" is always returned.

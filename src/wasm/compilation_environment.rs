@@ -14,6 +14,11 @@ use crate::src::wasm::wasm_features::WasmEnabledFeatures;
 use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
 
 impl CompilationEnv {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Create a {CompilationEnv} object for compilation. The caller has to ensure
+    /// that the {WasmModule} pointer stays valid while the {CompilationEnv} is
+    /// being used.
     #[inline]
     pub unsafe fn ForModule(native_module: *const NativeModule) -> Self {
         Self::new_WasmModule_ptr(
@@ -27,14 +32,14 @@ impl CompilationEnv {
     }
 }
 
-// The {CompilationEnv} encapsulates the module data that is used during
-// compilation. CompilationEnvs are shareable across multiple compilations.
+/// The {CompilationEnv} encapsulates the module data that is used during
+/// compilation. CompilationEnvs are shareable across multiple compilations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationEnv {
-    // A pointer to the decoded module's static representation.
+    /// A pointer to the decoded module's static representation.
     pub module: *const WasmModule,
-    // Features enabled for this compilation.
+    /// Features enabled for this compilation.
     pub enabled_features: WasmEnabledFeatures,
     pub fast_api_data: shared_ptr_FastApiData_array,
     pub module_coverage_data: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
@@ -84,8 +89,8 @@ impl CompilationEnv {
     }
 }
 
-// The wire bytes are either owned by the StreamingDecoder, or (after streaming)
-// by the NativeModule. This class abstracts over the storage location.
+/// The wire bytes are either owned by the StreamingDecoder, or (after streaming)
+/// by the NativeModule. This class abstracts over the storage location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WireBytesStorage_vtable {
@@ -123,8 +128,8 @@ impl WireBytesStorage {
     pub unsafe fn dtor(this: *mut Self) {}
 }
 
-// Callbacks will receive either {kFailedCompilation} or
-// {kFinishedBlockingCompilation}.
+/// Callbacks will receive either {kFailedCompilation} or
+/// {kFinishedBlockingCompilation}.
 pub type CompilationEvent = u8;
 pub mod compilation_event {
     pub const kFinishedBlockingCompilation: u8 = 0;
@@ -178,18 +183,18 @@ impl CompilationEventCallback {
     pub const kReleaseAfterFinalEvent: CompilationEventCallback_ReleaseAfterFinalEvent = true;
     pub const kKeepAfterFinalEvent: CompilationEventCallback_ReleaseAfterFinalEvent = false;
 
-    // Tells the module compiler whether to keep or to release a callback when the
-    // compilation state finishes all compilation units. Most callbacks should be
-    // released, that's why there is a default implementation, but the callback
-    // for code caching with dynamic tiering has to stay alive.
+    /// Tells the module compiler whether to keep or to release a callback when the
+    /// compilation state finishes all compilation units. Most callbacks should be
+    /// released, that's why there is a default implementation, but the callback
+    /// for code caching with dynamic tiering has to stay alive.
     #[inline]
     pub unsafe fn release_after_final_event(this: *mut Self) -> CompilationEventCallback_ReleaseAfterFinalEvent {
         Self::kReleaseAfterFinalEvent
     }
 }
 
-// The implementation of {CompilationState} lives in module-compiler.cc.
-// This is the PIMPL interface to that private class.
+/// The implementation of {CompilationState} lives in module-compiler.cc.
+/// This is the PIMPL interface to that private class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationState {
@@ -197,8 +202,8 @@ pub struct CompilationState {
 }
 
 impl CompilationState {
-    // Override {operator delete} to avoid implicit instantiation of {operator
-    // delete} with {size_t} argument. The {size_t} argument would be incorrect.
+    /// Override {operator delete} to avoid implicit instantiation of {operator
+    /// delete} with {size_t} argument. The {size_t} argument would be incorrect.
     #[inline]
     pub unsafe fn op_delete(ptr: *mut rt::c_void) { rt::operator_delete(ptr); }
 }

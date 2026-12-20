@@ -171,6 +171,10 @@ use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{AllFalse_Simd_u8_16_0, LoadU, Or_1978, Set_Simd_u8_16_0};
 use rt::offset_of;
 
+// Include the non-inl header before the rest of the headers.
+
+// Has to be the last include (doesn't have include guards):
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedStringAccessGuardIfNeeded {
@@ -186,15 +190,15 @@ impl SharedStringAccessGuardIfNeeded {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { optional_MutexGuard::__Cr_dtor_02cad(&raw mut (*this).mutex_guard); }
 
-    // Creates no MutexGuard for the string access since it was
-    // called from the main thread.
+    /// Creates no MutexGuard for the string access since it was
+    /// called from the main thread.
     #[inline]
     pub unsafe fn new_Isolate_ptr(isolate: *mut Isolate) -> Self {
         Self { mutex_guard: optional_MutexGuard::__Cr_new_5e35f() }
     }
 
-    // Creates a MutexGuard for the string access if it was called
-    // from a background thread.
+    /// Creates a MutexGuard for the string access if it was called
+    /// from a background thread.
     #[inline]
     pub unsafe fn ctor_LocalIsolate_ptr(this: *mut Self, local_isolate: *mut LocalIsolate) {
         (*this).mutex_guard = optional_MutexGuard::__Cr_new_5e35f();
@@ -206,7 +210,7 @@ impl SharedStringAccessGuardIfNeeded {
         }
     }
 
-    // Slow version which gets the isolate from the String.
+    /// Slow version which gets the isolate from the String.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
         (*this).mutex_guard = optional_MutexGuard::__Cr_new_5e35f();
@@ -253,6 +257,8 @@ impl SharedStringAccessGuardIfNeeded {
         if check_local_heap {
             let current = LocalHeap::TryGetCurrent();
             if current.is_null() {
+                // GC worker threads may access the string content but do not have a
+                // LocalHeap.
                 return false;
             } else if LocalHeap::is_main_thread(current) {
                 // Don't acquire the lock for the main thread.
@@ -272,12 +278,12 @@ impl SharedStringAccessGuardIfNeeded {
         !local_isolate.is_null() && !LocalHeap::is_main_thread(LocalIsolate::heap(local_isolate))
     }
 
-    // Default constructor and move constructor required for the NotNeeded()
-    // static constructor.
+    /// Default constructor and move constructor required for the NotNeeded()
+    /// static constructor.
     #[inline]
     pub unsafe fn new() -> Self { Self { mutex_guard: optional_MutexGuard::__Cr_new_5e35f() } }
 
-    // Returns the Isolate from the String if we need it for the lock.
+    /// Returns the Isolate from the String if we need it for the lock.
     #[inline]
     pub unsafe fn GetIsolateIfNeeded(str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> *mut Isolate {
         if !Self::IsNeeded_Tagged_String__bool(str_, true) {
@@ -362,6 +368,7 @@ impl StringShape {
     pub unsafe fn IsShared(self) -> bool { IsSharedString(self.map_or_type()) }
 }
 
+/// V8_NOINLINE to disable inlining, inline to allow multiple definitions.
 #[inline(never)]
 pub unsafe fn TryReportUnreachable(
     string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
@@ -396,6 +403,9 @@ impl StringShape {
         dispatcher: *mut String__GetImpl_Lambda,
     ) -> i32 {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -462,6 +472,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_2a24,
     ) -> FastJsonStringifierResult {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -511,6 +524,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_6b78,
     ) -> FastJsonStringifierResult {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -560,6 +576,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_Lambda,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -637,6 +656,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_3d9e,
     ) {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -737,6 +759,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_3b7c,
     ) -> optional_Tagged_ConsString {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -800,6 +825,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_08a6,
     ) -> optional_Tagged_ConsString {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -863,6 +891,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_e500,
     ) -> optional_Tagged_ConsString {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -934,6 +965,9 @@ impl StringShape {
         >,
     ) -> __Cr_optional_15d95<bool> {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1024,6 +1058,9 @@ impl StringShape {
         >,
     ) -> __Cr_optional_15d95<bool> {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1114,6 +1151,9 @@ impl StringShape {
         >,
     ) -> __Cr_optional_15d95<bool> {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1196,6 +1236,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_984f,
     ) -> *const u8 {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1268,6 +1311,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_2ae9,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1334,6 +1380,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_9449,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1400,6 +1449,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_6273,
     ) -> *mut u8 {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1466,6 +1518,9 @@ impl StringShape {
         dispatcher: *mut Overload_Lambda_Lambda_4747,
     ) -> *mut u16 {
         // Figure out a common return type from the possible dispatcher overloads.
+        // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
+        // This is so that this behaves, as far as the caller is concerned, like an
+        // inlined type switch.
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound. Don't use the InstanceTypeChecker::IsFoo
         // helpers, because clang doesn't realise it can avoid the subtraction.
@@ -1547,6 +1602,8 @@ impl StringShape {
 }
 
 impl String_ {
+    /// Run different behavior for each concrete string class type, to a
+    /// dispatcher which is overloaded on that class.
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_Lambda(this: *const Self, dispatcher: *mut String__GetImpl_Lambda) -> i32 {
         StringShape::DispatchToSpecificType_Lambda(
@@ -1702,6 +1759,11 @@ impl String_ {
         )
     }
 
+    /// Check if this string matches the given vector of characters, either as a
+    /// whole string or just a prefix.
+    ///
+    /// This is main-thread only, like the Isolate* overload, but additionally
+    /// computes the PtrComprCageBase for IsEqualToImpl.
     #[inline]
     pub unsafe fn IsEqualTo_Vector_const_i8<const kEqType: i32>(
         this: *const Self,
@@ -1712,6 +1774,7 @@ impl String_ {
         Self::IsEqualToImpl::<kEqType>(this, str_, t_1.live())
     }
 
+    /// Convenience method for the above using std::string_view instead.
     #[inline]
     pub unsafe fn IsEqualTo<const kEqType: i32>(
         this: *const Self,
@@ -1720,6 +1783,7 @@ impl String_ {
         Self::IsEqualTo_Vector_const_i8::<kEqType>(this, base_Vector_d161b::<i8>::new_T_usize(str_.data(), str_.size()))
     }
 
+    /// Implementation of the IsEqualTo() public methods. Do not use directly.
     #[inline(always)]
     pub unsafe fn IsEqualToImpl<const kEqType: i32>(
         this: *const Self,
@@ -1999,6 +2063,7 @@ impl String_ {
         }
     }
 
+    /// Externalization.
     pub unsafe fn MarkForExternalizationDuringGC<T: Copy, const N: bool>(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -2075,6 +2140,10 @@ impl String_ {
         )
     }
 
+    /// Returns whether this string has only one-byte chars, i.e. all of them can
+    /// be one-byte encoded.  This might be the case even if the string is
+    /// two-byte.  Such strings may appear when the embedder prefers
+    /// two-byte external representations even for one-byte data.
     #[inline]
     pub unsafe fn IsOneByteRepresentation(this: *const Self) -> bool {
         IsOneByteString(HeapObject::map(&raw const (*this).base.base.base))
@@ -2085,7 +2154,10 @@ impl String_ {
         IsTwoByteString(HeapObject::map(&raw const (*this).base.base.base))
     }
 
-    // static
+    /// Cons and slices have an encoding flag that may not represent the actual
+    /// encoding of the underlying string.  This is taken into account here.
+    /// This function is static because that helps it get inlined.
+    /// Requires: string.IsFlat()
     #[inline]
     pub unsafe fn IsOneByteRepresentationUnderneath(
         mut string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -2095,6 +2167,7 @@ impl String_ {
             match type_ & (kIsIndirectStringMask | kStringEncodingMask) {
                 kOneByteStringTag => return true,
                 kTwoByteStringTag => return false,
+                // Cons, sliced, thin, strings need to go deeper.
                 _ => {
                     string = Self::GetUnderlying(string.op_arrow());
                 }
@@ -2637,6 +2710,7 @@ impl<SeqString: Copy> SeqSubStringKey<SeqString> {
 }
 
 impl String_ {
+    /// String equality operations.
     #[inline]
     pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
         if op_eq_TaggedImpl_1_usize(other.base.base, &raw const (*this).base.base.base) {
@@ -2648,7 +2722,6 @@ impl String_ {
         Self::SlowEquals(this, other)
     }
 
-    // static
     #[inline]
     pub unsafe fn Equals_Isolate_ptr(isolate: *mut Isolate, one: DirectHandle<Self>, two: DirectHandle<Self>) -> bool {
         if one.is_identical_to_711::<Self>(two) {
@@ -2662,6 +2735,11 @@ impl String_ {
         Self::SlowEquals_Isolate_ptr(isolate, one, two)
     }
 
+    /// Check if this string matches the given vector of characters, either as a
+    /// whole string or just a prefix.
+    ///
+    /// The Isolate is passed as "evidence" that this call is on the main thread,
+    /// and to distinguish from the LocalIsolate overload.
     #[inline]
     pub unsafe fn IsEqualTo_2_u8(this: *const Self, str_: base_Vector_d161b<u8>, isolate: *mut Isolate) -> bool {
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
@@ -2683,6 +2761,7 @@ impl String_ {
         Self::IsEqualToImpl::<0>(this, str_, t_1.live())
     }
 
+    /// Convenience method for the above using std::string_view instead
     #[inline]
     pub unsafe fn IsEqualTo_0(
         this: *const Self,
@@ -2706,6 +2785,11 @@ impl String_ {
         Self::IsEqualToImpl_Vector_const_u16::<0>(this, str_, t_1.live())
     }
 
+    /// Check if this string matches the given vector of characters, either as a
+    /// whole string or just a prefix.
+    ///
+    /// The LocalIsolate is passed to provide access to the string access lock,
+    /// which is taken when reading the string's contents on a background thread.
     #[inline]
     pub unsafe fn IsEqualTo_2_u8_LocalIsolate_ptr(
         this: *const Self,
@@ -3007,6 +3091,10 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, i8> {
         this: *const Self,
         s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
     ) -> bool {
+        // The ConsString path is more complex and rare, so call out to an
+        // out-of-line handler.
+        // Slices cannot refer to ConsStrings, so there cannot be a non-zero
+        // slice offset here.
         String_::IsConsStringEqualToImpl_i8(s, *(*this).str_, (*this).access_guard)
     }
 }
@@ -3017,6 +3105,10 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, u8> {
         this: *const Self,
         s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
     ) -> bool {
+        // The ConsString path is more complex and rare, so call out to an
+        // out-of-line handler.
+        // Slices cannot refer to ConsStrings, so there cannot be a non-zero
+        // slice offset here.
         String_::IsConsStringEqualToImpl_u8(s, *(*this).str_, (*this).access_guard)
     }
 }
@@ -3027,6 +3119,10 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, u16> {
         this: *const Self,
         s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
     ) -> bool {
+        // The ConsString path is more complex and rare, so call out to an
+        // out-of-line handler.
+        // Slices cannot refer to ConsStrings, so there cannot be a non-zero
+        // slice offset here.
         String_::IsConsStringEqualToImpl_u16(s, *(*this).str_, (*this).access_guard)
     }
 }
@@ -3050,13 +3146,15 @@ impl<const kEqType: i32, Char: Copy> String__IsEqualToImpl_Lambda_798<kEqType, C
 }
 
 impl String_ {
-    // static
+    /// Out-of-line IsEqualToImpl for ConsString.
     #[inline(never)]
     pub unsafe fn IsConsStringEqualToImpl_i8(
         string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
         str_: base_Vector_d161b<i8>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
+        // Already checked the len in IsEqualToImpl. Check GE rather than EQ in case
+        // this is a prefix check.
         rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
@@ -3070,6 +3168,8 @@ impl String_ {
         let mut offset: u32 = 0;
         let mut segment = ConsStringIterator::Next(iter, &raw mut offset);
         while !segment.base.is_null() {
+            // We create the iterator without an offset, so we should never have a
+            // per-segment offset.
             // Compare the individual segment against the appropriate subvector of the
             // remaining string.
             let len = (Self::length(segment.op_arrow()) as usize).min(remaining_str.size());
@@ -3092,6 +3192,8 @@ impl String_ {
         str_: base_Vector_d161b<u8>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
+        // Already checked the len in IsEqualToImpl. Check GE rather than EQ in case
+        // this is a prefix check.
         rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
@@ -3105,6 +3207,8 @@ impl String_ {
         let mut offset: u32 = 0;
         let mut segment = ConsStringIterator::Next(iter, &raw mut offset);
         while !segment.base.is_null() {
+            // We create the iterator without an offset, so we should never have a
+            // per-segment offset.
             // Compare the individual segment against the appropriate subvector of the
             // remaining string.
             let len = (Self::length(segment.op_arrow()) as usize).min(remaining_str.size());
@@ -3127,6 +3231,8 @@ impl String_ {
         str_: base_Vector_d161b<u16>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
+        // Already checked the len in IsEqualToImpl. Check GE rather than EQ in case
+        // this is a prefix check.
         rt::local!(iter, ConsStringIterator);
         ConsStringIterator::ctor_Tagged_ConsString(
             iter,
@@ -3140,6 +3246,8 @@ impl String_ {
         let mut offset: u32 = 0;
         let mut segment = ConsStringIterator::Next(iter, &raw mut offset);
         while !segment.base.is_null() {
+            // We create the iterator without an offset, so we should never have a
+            // per-segment offset.
             // Compare the individual segment against the appropriate subvector of the
             // remaining string.
             let len = (Self::length(segment.op_arrow()) as usize).min(remaining_str.size());
@@ -3161,6 +3269,7 @@ impl String_ {
         Self::IsEqualTo::<0>(this, str_)
     }
 
+    /// Get chars from sequential or external strings.
     #[inline]
     pub unsafe fn GetDirectStringChars_u8(
         this: *const Self,
@@ -3189,6 +3298,8 @@ impl String_ {
         )
     }
 
+    /// Get chars from sequential or external strings. For callers that already
+    /// have this string's shape at hand, avoiding a redundant map load.
     #[inline]
     pub unsafe fn GetDirectStringChars_u8_StringShape(
         this: *const Self,
@@ -3229,12 +3340,14 @@ impl String_ {
         }
     }
 
-    // Note this function is reimplemented by StringSlowFlatten in string.tq.
-    // Keep them in sync.
-    // Note: This is an inline method template and exporting it for windows
-    // component builds works only without the EXPORT_TEMPLATE_DECLARE macro.
-    //
-    // static
+    /// Note: This is an inline method template and exporting it for windows
+    /// component builds works only without the EXPORT_TEMPLATE_DECLARE macro.
+    /// Note this function is reimplemented by StringSlowFlatten in string.tq.
+    /// Keep them in sync.
+    /// Note: This is an inline method template and exporting it for windows
+    /// component builds works only without the EXPORT_TEMPLATE_DECLARE macro.
+    ///
+    /// static
     #[inline]
     pub unsafe fn SlowFlatten_DirectHandle(
         isolate: *mut Isolate,
@@ -3258,6 +3371,8 @@ impl String_ {
                 );
                 return DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(second, isolate);
             }
+            // Note that the remaining subtree may still be non-flat and we thus
+            // need to continue below.
         }
         if allocation != allocation_type::kSharedOld {
             if !HeapLayout::InYoungGeneration_Tagged_HeapObject(raw_cons.base) {
@@ -3382,6 +3497,8 @@ impl String_ {
                 );
                 return Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(second, isolate);
             }
+            // Note that the remaining subtree may still be non-flat and we thus
+            // need to continue below.
         }
         if allocation != allocation_type::kSharedOld {
             if !HeapLayout::InYoungGeneration_Tagged_HeapObject(raw_cons.base) {
@@ -3479,9 +3596,26 @@ impl String_ {
         Handle::<Self>::new_T_172::<SeqString>(result)
     }
 
-    // Note that RegExpExecInternal currently relies on this to in-place flatten
-    // the input `string`.
-    // static
+    // Flattens the string.  Checks first inline to see if it is
+    // necessary. The given `string` is in-place flattened, i.e. both
+    //
+    //   `t = String::Flatten(s); s->IsFlat()` and
+    //   `t = String::Flatten(s); t->IsFlat()`
+    //
+    // hold. `t` may be an unwrapped but semantically equivalent component of `s`.
+    //
+    // Non-flat ConsStrings are physically flattened by allocating a sequential
+    // string with the same data as the given string. The input `string` is
+    // mutated to a degenerate form, where the first component is the new
+    // sequential string and the second component is the empty string.  This form
+    // is considered flat, i.e. the string is in-place flattened.
+    //
+    // Degenerate cons strings are handled specially by the garbage
+    // collector (see IsShortcutCandidate).
+
+    /// Note that RegExpExecInternal currently relies on this to in-place flatten
+    /// the input `string`.
+    /// static
     #[inline(always)]
     pub unsafe fn Flatten_String__DirectHandle(
         isolate: *mut Isolate,
@@ -3564,17 +3698,16 @@ impl String_ {
         Handle::<Self>::internal_new_T_Isolate_ptr_8d6f3(s, isolate)
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn Flatten_String__DirectHandle_LocalIsolate_ptr(
         isolate: *mut LocalIsolate,
         string: DirectHandle<Self>,
         allocation: AllocationType,
     ) -> DirectHandle<Self> {
+        // We should never pass non-flat strings to String::Flatten when off-thread.
         string
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn TryGetFlatContentFromDirectString(
         ret: *mut __Cr_optional_695cf<String__FlatContent, __optional_move_base_FlatContent_0>,
@@ -3747,6 +3880,7 @@ impl String_ {
 }
 
 impl String__FlatContent {
+    /// Constructors only used by String::GetFlatContent().
     #[inline]
     pub unsafe fn new_u8_ptr(
         start: *const u8,
@@ -3798,12 +3932,17 @@ impl String_ {
         Self::SlowGetFlatContent(ret, this, no_gc, access_guard);
     }
 
+    /// Shares the string. Checks inline if the string is already shared or can be
+    /// shared by transitioning its map in-place. If neither is possible, flattens
+    /// and copies into a new shared sequential string.
     #[inline]
     pub unsafe fn Share_String__DirectHandle(isolate: *mut Isolate, string: DirectHandle<Self>) -> DirectHandle<Self> {
         let mut new_map = MaybeDirectHandle::<Map>::new();
         match Factory::ComputeSharingStrategyForString(Isolate::factory(isolate), string, &raw mut new_map) {
             string_transition_strategy::kCopy => return Self::SlowShare_DirectHandle(isolate, string),
             string_transition_strategy::kInPlace => {
+                // A relaxed write is sufficient here, because at this point the string
+                // has not yet escaped the current thread.
                 HeapObject::set_map_no_write_barrier(
                     string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                     isolate,
@@ -3828,6 +3967,8 @@ impl String_ {
         ) {
             string_transition_strategy::kCopy => return Self::SlowShare_Handle(isolate, string),
             string_transition_strategy::kInPlace => {
+                // A relaxed write is sufficient here, because at this point the string
+                // has not yet escaped the current thread.
                 HeapObject::set_map_no_write_barrier(
                     string.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                     isolate,
@@ -3842,6 +3983,8 @@ impl String_ {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    /// Creates an unshared copy of the string. Assumes the string is allocated in
+    /// shared space.
     #[inline]
     pub unsafe fn Unshare_String__DirectHandle(
         isolate: *mut Isolate,
@@ -3887,6 +4030,10 @@ impl String_ {
         }
     }
 
+    /// Get individual two byte char in the string.  Repeated calls
+    /// to this method are not efficient unless the string is flat.
+    /// If it is called from a background thread, the LocalIsolate version should
+    /// be used.
     #[inline(always)]
     pub unsafe fn Get(this: *const Self, index: u32) -> u16 {
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
@@ -3909,6 +4056,9 @@ impl String_ {
         Self::GetImpl(this, index, scope)
     }
 
+    /// Method to pass down the access_guard. Useful for recursive calls such as
+    /// ThinStrings where we go String::Get into ThinString::Get into String::Get
+    /// again for the internalized string.
     #[inline(always)]
     pub unsafe fn Get_SharedStringAccessGuardIfNeeded_ref(
         this: *const Self,
@@ -3918,6 +4068,7 @@ impl String_ {
         Self::GetImpl(this, index, access_guard)
     }
 
+    /// Implementation of the Get() public methods. Do not use directly.
     #[inline(always)]
     pub unsafe fn GetImpl(
         this: *const Self,
@@ -4010,11 +4161,17 @@ impl String_ {
         result
     }
 
+    /// Returns the parent of a sliced string or first part of a flat cons string.
+    /// Requires: StringShape(this).IsIndirect() && this->IsFlat()
     #[inline]
     pub unsafe fn GetUnderlying(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        // Giving direct access to underlying string only makes sense if the
+        // wrapping string is already flattened.
         SlicedString::parent(this as *const SlicedString)
     }
 
+    /// May only be called when a SharedStringAccessGuard is not needed (i.e. on
+    /// the main thread or on read-only strings).
     #[inline]
     pub unsafe fn VisitFlat_ContainsOnlyOneByteHelper(
         visitor: *mut ContainsOnlyOneByteHelper,
@@ -4526,7 +4683,10 @@ impl<Visitor: Copy> String__VisitFlat_Lambda_1256<Visitor> {
 }
 
 impl String_ {
-    // static
+    /// Computes the number of bytes required for the Utf8 encoding of the string.
+    ///
+    /// Note: if the given string is not already flat, it will be flattened by
+    /// this operation to improve the performance of utf8 encoding.
     #[inline]
     pub unsafe fn Utf8Length(isolate: *mut Isolate, mut string: DirectHandle<Self>) -> usize {
         string = Self::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
@@ -4557,6 +4717,7 @@ impl String_ {
         utf8_length
     }
 
+    /// Returns true if this string has no unpaired surrogates and false otherwise.
     #[inline]
     pub unsafe fn IsWellFormedUnicode(isolate: *mut Isolate, mut string: DirectHandle<Self>) -> bool {
         // One-byte strings are definitionally well formed and cannot have unpaired
@@ -4623,14 +4784,19 @@ impl SeqOneByteString {
         rt::memcpy(address, string as *const rt::c_void, string_length as usize);
     }
 
+    /// Get the address of the characters in this string.
     #[inline]
     pub unsafe fn GetCharsAddress(this: *const Self) -> usize { (Self::chars_const(this) as *const u8).add(0) as usize }
 
+    /// Get a pointer to the characters of the string. May only be called when a
+    /// SharedStringAccessGuard is not needed (i.e. on the main thread or on
+    /// read-only strings).
     #[inline(always)]
     pub unsafe fn GetChars(this: *mut Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) -> *mut u8 {
         Self::chars(this) as *mut u8
     }
 
+    /// Get a pointer to the characters of the string.
     #[inline(always)]
     pub unsafe fn GetChars_SharedStringAccessGuardIfNeeded_ref(
         this: *mut Self,
@@ -4642,16 +4808,21 @@ impl SeqOneByteString {
 }
 
 impl SeqTwoByteString {
+    /// Get the address of the characters in this string.
     #[inline]
     pub unsafe fn GetCharsAddress(this: *const Self) -> usize {
         (Self::chars_const(this) as *const u16).add(0) as usize
     }
 
+    /// Get a pointer to the characters of the string. May only be called when a
+    /// SharedStringAccessGuard is not needed (i.e. on the main thread or on
+    /// read-only strings).
     #[inline]
     pub unsafe fn GetChars(this: *mut Self, no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>) -> *mut u16 {
         Self::chars(this) as *mut u16
     }
 
+    /// Get a pointer to the characters of the string.
     #[inline]
     pub unsafe fn GetChars_SharedStringAccessGuardIfNeeded_ref(
         this: *mut Self,
@@ -4661,6 +4832,7 @@ impl SeqTwoByteString {
         Self::chars(this) as *mut u16
     }
 
+    /// Dispatched behavior.
     #[inline]
     pub unsafe fn Get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 {
         *(Self::chars_const(this) as *const u16).offset(index as isize)
@@ -4701,8 +4873,8 @@ impl SeqTwoByteString {
 }
 
 impl SeqOneByteString {
-    // Due to ThinString rewriting, concurrent visitors need to read the length with
-    // acquire semantics.
+    /// Due to ThinString rewriting, concurrent visitors need to read the length with
+    /// acquire semantics.
     #[inline]
     pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
         Self::SizeFor(String_::length_AcquireLoadTag(&raw const (*this).base.base, kAcquireLoad) as i32)
@@ -4789,11 +4961,15 @@ impl ConsString {
         );
     }
 
+    /// Doesn't check that the result is a string, even in debug mode.  This is
+    /// useful during GC where the mark bits confuse the checks.
     #[inline]
     pub unsafe fn unchecked_first(this: *const Self) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize((*this).first_.internal_load_const_2c95f().base.base)
     }
 
+    /// Doesn't check that the result is a string, even in debug mode.  This is
+    /// useful during GC where the mark bits confuse the checks.
     #[inline]
     pub unsafe fn unchecked_second(this: *const Self) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
@@ -4832,6 +5008,7 @@ impl ThinString {
 }
 
 impl ExternalString {
+    /// Return whether the external string data pointer is not cached.
     #[inline]
     pub unsafe fn is_uncached(this: *const Self) -> bool {
         let type_ = Map::instance_type(HeapObject::map(&raw const (*this).base.base.base.base.base).op_arrow());
@@ -4873,6 +5050,7 @@ impl ExternalString {
         ) as *mut ExternalStringResourceWrapper
     }
 
+    /// The underlying resource, or null if there is none.
     #[inline]
     pub unsafe fn resource(this: *const Self, isolate: *mut Isolate) -> *mut String__ExternalStringResourceBase {
         let wrapper = Self::resource_wrapper(this, isolate);
@@ -4883,6 +5061,7 @@ impl ExternalString {
         }
     }
 
+    /// Used in the serializer/deserializer.
     #[inline]
     pub unsafe fn InitResourceDataAfterDeserialization(this: *mut Self, isolate: *mut Isolate) {
         if !Self::is_uncached(this) {
@@ -4897,6 +5076,7 @@ impl ExternalString {
         Self::UpdateDataCache(this, isolate, value);
     }
 
+    /// Installs the already allocated `wrapper`.
     #[inline]
     pub unsafe fn SetResourceWrapper(
         this: *mut Self,
@@ -4922,6 +5102,10 @@ impl ExternalString {
         Self::UpdateDataCache(this, isolate, ExternalStringResourceWrapper::resource(wrapper));
     }
 
+    /// Update the pointer cache to the external character array.
+    /// The cached pointer is always valid, as the external character array does
+    /// not move during lifetime.  Deserialization is the only exception, after
+    /// which the pointer cache has to be refreshed.
     #[inline]
     pub unsafe fn UpdateDataCache(
         this: *mut Self,
@@ -4985,6 +5169,7 @@ impl ExternalString {
         }
     }
 
+    /// Releases the ownership of the resource, if any, to the caller.
     #[inline]
     pub unsafe fn ReleaseResourceForTesting(
         this: *mut Self,
@@ -5000,6 +5185,7 @@ impl ExternalString {
 }
 
 impl ExternalOneByteString {
+    /// The underlying resource.
     #[inline]
     pub unsafe fn resource(this: *const Self) -> *const String__ExternalOneByteStringResource {
         ExternalString::resource(this as *const ExternalString, Isolate::Current())
@@ -5021,6 +5207,7 @@ impl ExternalOneByteString {
         ((**(res as *const *const String__ExternalOneByteStringResource_vtable)).data)(res) as *const u8
     }
 
+    /// Dispatched behavior.
     #[inline]
     pub unsafe fn Get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u8 {
         *Self::GetChars(this).offset(index as isize)
@@ -5028,6 +5215,7 @@ impl ExternalOneByteString {
 }
 
 impl ExternalTwoByteString {
+    /// The underlying string resource.
     #[inline]
     pub unsafe fn resource(this: *const Self) -> *const String__ExternalStringResource {
         ExternalString::resource(this as *const ExternalString, Isolate::Current())
@@ -5049,6 +5237,7 @@ impl ExternalTwoByteString {
         ((**(res as *const *const String__ExternalStringResource_vtable)).data)(res)
     }
 
+    /// Dispatched behavior.
     #[inline]
     pub unsafe fn Get(this: *const Self, index: u32, access_guard: *const SharedStringAccessGuardIfNeeded) -> u16 {
         *Self::GetChars(this).offset(index as isize)
@@ -5127,9 +5316,9 @@ impl StringCharacterStream {
         }) as u16
     }
 
-    // TODO(solanes, v8:7790, chromium:1166095): Assess if we need to use
-    // Isolate/LocalIsolate and pipe them through, instead of using the slow
-    // version of the SharedStringAccessGuardIfNeeded.
+    /// TODO(solanes, v8:7790, chromium:1166095): Assess if we need to use
+    /// Isolate/LocalIsolate and pipe them through, instead of using the slow
+    /// version of the SharedStringAccessGuardIfNeeded.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>, offset: u32) {
         ConsStringIterator::ctor(&raw mut (*this).iter_);
@@ -5185,6 +5374,8 @@ impl StringCharacterStream {
         (*this).end_ = chars.offset(length as isize) as *const u8;
     }
 
+    /// Counts the number of UTF-8 bytes for `length` characters,
+    /// advancing the stream
     #[inline]
     pub unsafe fn CountUtf8Bytes(this: *mut Self, n_chars: u32) -> usize {
         let mut utf8_bytes: usize = 0;
@@ -5203,6 +5394,10 @@ impl StringCharacterStream {
         utf8_bytes
     }
 
+    /// Counts the number of UTF-8 bytes for `length` characters,
+    /// advancing the stream
+    ///
+    /// Returns the number of UTF-8 bytes written
     #[inline]
     pub unsafe fn WriteUtf8Bytes(this: *mut Self, n_chars: u32, output: *mut i8, output_capacity: usize) -> usize {
         let mut pos: usize = 0;
@@ -5218,6 +5413,14 @@ impl StringCharacterStream {
             if character == 0 {
                 character = b' ' as u16;
             }
+            // Ensure that there's sufficient space for this character.
+            //
+            // This should normally always be the case, unless there is
+            // in-sandbox memory corruption.
+            // Alternatively, we could also over-allocate the output buffer by three
+            // bytes (the maximum we can write OOB) or consider allocating it inside
+            // the sandbox, but it's not clear if that would be worth the effort as the
+            // performance overhead of this check appears to be negligible in practice.
             let _cmp =
                 CmpLEImpl_u32_usize(Utf8::Length(character as u32, last as i32), output_capacity.wrapping_sub(pos));
             rt::check!(_cmp, V8_Fatal, c"unibrow::Utf8::Length(character, last) <= output_capacity - pos");
@@ -5229,6 +5432,8 @@ impl StringCharacterStream {
 }
 
 impl String_ {
+    /// Conversion.
+    /// "array index": an index allowed by the ES spec for JSArrays.
     #[inline]
     pub unsafe fn AsArrayIndex(this: *mut Self, index: *mut u32) -> bool {
         let field = Name::raw_hash_field(this as *const Name);
@@ -5250,6 +5455,8 @@ impl String_ {
         Self::SlowAsArrayIndex(this, index)
     }
 
+    /// "integer index": the string is the decimal representation of an
+    /// integer in the range of a size_t. Useful for TypedArray accesses.
     #[inline]
     pub unsafe fn AsIntegerIndex(this: *mut Self, index: *mut usize) -> bool {
         let field = Name::raw_hash_field(this as *const Name);
@@ -5273,9 +5480,10 @@ impl String_ {
 }
 
 impl Name {
-    // The following methods are defined on the Name class for convenience,
-    // but implemented here because they depend on String methods defined
-    // in this file.
+    /// Conversion.
+    /// The following methods are defined on the Name class for convenience,
+    /// but implemented here because they depend on String methods defined
+    /// in this file.
     #[inline]
     pub unsafe fn IsArrayIndex(this: *mut Self) -> bool {
         let mut index: u32 = 0;
@@ -5370,6 +5578,7 @@ impl SubStringRange {
 }
 
 impl SeqOneByteString {
+    /// Initializes padding bytes. Potentially zeros tail of the payload too!
     #[inline]
     pub unsafe fn clear_padding_destructively(this: *mut Self, length: u32) {
         // Ensure we are not killing the map word, which is already set at this point
@@ -5383,6 +5592,7 @@ impl SeqOneByteString {
 }
 
 impl SeqTwoByteString {
+    /// Initializes padding bytes. Potentially zeros tail of the payload too!
     #[inline]
     pub unsafe fn clear_padding_destructively(this: *mut Self, length: u32) {
         // Ensure we are not killing the map word, which is already set at this point
@@ -5396,7 +5606,9 @@ impl SeqTwoByteString {
 }
 
 impl String_ {
-    // static
+    /// Returns true if string can be internalized without copying. In such cases
+    /// the string is inserted into the string table and its map is changed to an
+    /// internalized equivalent.
     #[inline]
     pub unsafe fn IsInPlaceInternalizable_Tagged_String_(
         string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -5406,7 +5618,6 @@ impl String_ {
         ))
     }
 
-    // static
     #[inline]
     pub unsafe fn IsInPlaceInternalizable(instance_type: InstanceType) -> bool {
         match instance_type {
@@ -5422,7 +5633,6 @@ impl String_ {
         }
     }
 
-    // static
     #[inline]
     pub unsafe fn IsInPlaceInternalizableExcludingExternal(instance_type: InstanceType) -> bool {
         Self::IsInPlaceInternalizable(instance_type) && !IsExternalString_InstanceType(instance_type)
@@ -5469,6 +5679,8 @@ impl String_ {
         match Factory::ComputeSharingStrategyForString(Isolate::factory(isolate), flat, &raw mut new_map) {
             string_transition_strategy::kCopy => {}
             string_transition_strategy::kInPlace => {
+                // A relaxed write is sufficient here, because at this point the string
+                // has not yet escaped the current thread.
                 HeapObject::set_map_no_write_barrier(
                     flat.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                     isolate,
@@ -5528,6 +5740,8 @@ impl String_ {
         ) {
             string_transition_strategy::kCopy => {}
             string_transition_strategy::kInPlace => {
+                // A relaxed write is sufficient here, because at this point the string
+                // has not yet escaped the current thread.
                 HeapObject::set_map_no_write_barrier(
                     flat.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
                     isolate,
@@ -5699,6 +5913,10 @@ impl String_ {
                         StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
                     },
                 );
+            } else {
+                // We don't need special handling for the combination InAnyLargeSpace &&
+                // may_contain_recorded_slots, because indirect strings never get that
+                // large.
             }
         }
         if initial_shape.IsExternal() {
@@ -5802,6 +6020,10 @@ impl String_ {
                         StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
                     },
                 );
+            } else {
+                // We don't need special handling for the combination InAnyLargeSpace &&
+                // may_contain_recorded_slots, because indirect strings never get that
+                // large.
             }
         }
         if initial_shape.IsExternal() {
@@ -5891,13 +6113,13 @@ pub unsafe fn ComputeExternalStringMap_1(
 }
 
 impl String_ {
-    // TODO(crbug.com/40096219): Unreachable, see SupportsExternalization().
+    /// TODO(crbug.com/40096219): Unreachable, see SupportsExternalization().
     pub unsafe fn MakeExternalDuringGC_ExternalOneByteStringResource(
         this: *mut Self,
         isolate: *mut Isolate,
         resource: *mut String__ExternalOneByteStringResource,
     ) {
-        let size = HeapObject::Size(&raw const (*this).base.base.base);
+        let size = HeapObject::Size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Morph the string to an external string by replacing the map and
         // reinitializing the fields.  This won't work if the space the existing
         // string occupies is too small for a regular external string.  Instead, we
@@ -5908,6 +6130,7 @@ impl String_ {
             ComputeExternalStringMap_1(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
+        // Shared strings are never indirect.
         if !HeapLayout::InAnyLargeSpace(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base)) {
             Heap::NotifyObjectSizeChange(
                 Isolate::heap(isolate),
@@ -5940,7 +6163,7 @@ impl String_ {
         isolate: *mut Isolate,
         resource: *mut String__ExternalStringResource,
     ) {
-        let size = HeapObject::Size(&raw const (*this).base.base.base);
+        let size = HeapObject::Size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Morph the string to an external string by replacing the map and
         // reinitializing the fields.  This won't work if the space the existing
         // string occupies is too small for a regular external string.  Instead, we
@@ -5951,6 +6174,7 @@ impl String_ {
             ComputeExternalStringMap_0(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
+        // Shared strings are never indirect.
         if !HeapLayout::InAnyLargeSpace(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base)) {
             Heap::NotifyObjectSizeChange(
                 Isolate::heap(isolate),
@@ -5978,7 +6202,6 @@ impl String_ {
         );
     }
 
-    // static
     pub unsafe fn MakeExternal(
         isolate: *mut Isolate,
         string: DirectHandle<Self>,
@@ -5996,7 +6219,6 @@ impl String_ {
         )
     }
 
-    // static
     pub unsafe fn MakeExternal_ExternalOneByteStringResource_ptr(
         isolate: *mut Isolate,
         string: DirectHandle<Self>,
@@ -6012,6 +6234,7 @@ impl String_ {
         )
     }
 
+    /// The non-allocating part of MakeExternal().
     pub unsafe fn MakeExternalWithWrapper(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -6028,7 +6251,9 @@ impl String_ {
                 _of: std::marker::PhantomData,
             },
         );
-        let size = HeapObject::Size(&raw const (*this).base.base.base);
+        // Externalizing twice leaks the external resource, so it's
+        // prohibited by the API.
+        let size = HeapObject::Size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Abort if size does not allow in-place conversion.
         if size < size_of::<UncachedExternalString>() as i32 {
             return false;
@@ -6081,6 +6306,9 @@ impl String_ {
                     StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
                 },
             );
+        } else {
+            // We don't need special handling for the combination InAnyLargeSpace &&
+            // has_pointers, because indirect strings never get that large.
         }
         // The pointer table slots must be initialized before the new map is
         // installed. Otherwise, a GC marking thread may see the new map before the
@@ -6126,7 +6354,9 @@ impl String_ {
                 _of: std::marker::PhantomData,
             },
         );
-        let size = HeapObject::Size(&raw const (*this).base.base.base);
+        // Externalizing twice leaks the external resource, so it's
+        // prohibited by the API.
+        let size = HeapObject::Size(&raw const (*this).base.base.base); // Byte size of the original string.
         // Abort if size does not allow in-place conversion.
         if size < size_of::<UncachedExternalString>() as i32 {
             return false;
@@ -6179,6 +6409,9 @@ impl String_ {
                     StrongAlias::<ClearRecordedSlotsTag, bool>::base_new_T_68e01(false)
                 },
             );
+        } else {
+            // We don't need special handling for the combination InAnyLargeSpace &&
+            // has_pointers, because indirect strings never get that large.
         }
         // The pointer table slots must be initialized before the new map is
         // installed. Otherwise, a GC marking thread may see the new map before the
@@ -6252,6 +6485,13 @@ impl String_ {
         (shape.IsOneByte() as u32) << 3 == encoding
     }
 
+    /// Printing utility functions.
+    /// - PrintUC16 prints the raw string contents to the given stream.
+    ///   Non-printable characters are formatted as hex, but otherwise the string
+    ///   is printed as-is.
+    /// - StringShortPrint and StringPrint have extra formatting: they add a
+    ///   prefix and suffix depending on the string kind, may add other information
+    ///   such as the string heap object address, may truncate long strings, etc.
     pub unsafe fn PrefixForDebugPrint(this: *const Self) -> *const i8 {
         let shape = StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
         if Self::IsTwoByteRepresentation(this) {
@@ -6407,6 +6647,16 @@ impl String_ {
         }
     }
 
+    /// This is used for calculating array indices but differs from an
+    /// Array Index in the regard that this does not support the full
+    /// array index range. This only supports positive numbers less than
+    /// or equal to INT_MAX.
+    ///
+    /// String::AsArrayIndex might be a better fit if you're looking to
+    /// calculate the array index.
+    ///
+    /// if val < 0 or val > INT_MAX, returns -1
+    /// if 0 <= val <= INT_MAX, returns val
     pub unsafe fn ToArrayIndex(addr: usize) -> i32 {
         let key = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_usize_70aa1(addr);
         let mut index: u32 = 0;
@@ -6419,7 +6669,7 @@ impl String_ {
         -1
     }
 
-    // static
+    /// ES6 section 7.1.3.1 ToNumber Applied to the String Type
     pub unsafe fn ToNumber_DirectHandle(isolate: *mut Isolate, subject: DirectHandle<Self>) -> DirectHandle_Number {
         DirectHandle_Number::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewNumber::<0>(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6486,6 +6736,13 @@ impl String_ {
         };
     }
 
+    /// Return a UTF8 representation of this string.
+    ///
+    /// The output string is null terminated and any null characters in the source
+    /// string are replaced with spaces. The length of the output buffer is
+    /// returned in length_output if that is not a null pointer. This string
+    /// should be nearly flat, otherwise the performance of this method may be
+    /// very slow (quadratic in the length).
     pub unsafe fn ToCString_u32(
         this: *mut Self,
         offset: u32,
@@ -6508,6 +6765,7 @@ impl String_ {
         // Third, encode the string into the output buffer.
         StringCharacterStream::Reset(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), offset);
         let pos = StringCharacterStream::WriteUtf8Bytes(stream, length, result, utf8_bytes);
+        // Add an explicit null terminator
         *result.add(pos) = 0;
         unique_ptr_i8_array::new_445(result)
     }
@@ -6532,7 +6790,7 @@ impl String_ {
         core::mem::forget(_result);
     }
 
-    // static
+    /// Helper function for flattening strings.
     pub unsafe fn WriteToFlat_u8(
         source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
         sink: *mut u8,
@@ -6559,7 +6817,6 @@ impl String_ {
         }
     }
 
-    // static
     pub unsafe fn WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
         mut source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
         mut sink: *mut u8,
@@ -7620,15 +7877,15 @@ pub unsafe fn wtf_try_pop(
     false
 }
 
-// Omits repeated flattening of one string (based on pointer identity) by
-// remembering its first flattened position, and simply copying that region
-// when encountering it again.
+/// Omits repeated flattening of one string (based on pointer identity) by
+/// remembering its first flattened position, and simply copying that region
+/// when encountering it again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteToFlat_RepeatOptimizer<SinkCharT> {
-    // Only enable once we've seen a candidate, to reduce overhead.
+    /// Only enable once we've seen a candidate, to reduce overhead.
     pub enabled_: bool,
-    // Maps a Tagged<String>::ptr() to its first flattened occurrence.
+    /// Maps a Tagged<String>::ptr() to its first flattened occurrence.
     pub first_occurrence_:
         __Cr_unordered_map_1adad<usize, *const SinkCharT, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>,
     pub _of: std::marker::PhantomData<SinkCharT>,
@@ -7921,7 +8178,17 @@ pub unsafe fn WriteToFlat2Impl_0_u16(
 }
 
 impl String_ {
-    // static
+    /// Note: this WriteToFlat variant is optimized for the common append-to-end
+    /// string builder pattern. Unlike the more generic WriteToFlat, it supports
+    /// only full string serialization (and *not* substring extraction).
+    ///
+    /// TODO(jgruber): Rename this and helper functions. Change the signature to
+    /// remove src_index and length arguments, which are required to be 0 and
+    /// src->length() due to the implementation.
+    ///
+    /// `src_index` and `length` always refer to the desired substring within
+    /// `src`. `dst` is guaranteed to fit `length`, and is written to
+    /// starting at index 0.
     pub unsafe fn WriteToFlat2_u8(
         dst: *mut u8,
         src: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
@@ -7930,7 +8197,26 @@ impl String_ {
         aguard: *const SharedStringAccessGuardIfNeeded,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        let mut rdst = dst.offset(length as isize);
+        // Limitations of the current implementation, which only supports flattening
+        // the entire string.
+        // See also: https://crbug.com/415407113.
+        // The most common form of cons strings are degenerate unbalanced left-heavy
+        // binary trees (i.e. where `second` is a flat string and `first` another
+        // cons string). This form is created when building a string by appending
+        // repeatedly: `str = "a" + "b" + ... + "z";
+        //
+        // To optimize for this, we flatten in reverse-DFS order, i.e. right-to-left.
+        // This way, the stack never grows beyond size 1. Additionally, we elide the
+        // stack push for the element that will immediately be processed next.
+        // Finally, the iterative algorithm is split into two physically separate
+        // loops - the first is optimized for cases when the cons tree contains only
+        // sequential one-byte strings. The second handles all other cases
+        // generically.
+        //
+        // Note this implementation is highly tuned. Please don't change anything
+        // without watching benchmark scores.
+
+        let mut rdst = dst.offset(length as isize); // Reverse cursor.
         rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
             stack,
@@ -7958,7 +8244,26 @@ impl String_ {
         aguard: *const SharedStringAccessGuardIfNeeded,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
-        let mut rdst = dst.offset(length as isize);
+        // Limitations of the current implementation, which only supports flattening
+        // the entire string.
+        // See also: https://crbug.com/415407113.
+        // The most common form of cons strings are degenerate unbalanced left-heavy
+        // binary trees (i.e. where `second` is a flat string and `first` another
+        // cons string). This form is created when building a string by appending
+        // repeatedly: `str = "a" + "b" + ... + "z";
+        //
+        // To optimize for this, we flatten in reverse-DFS order, i.e. right-to-left.
+        // This way, the stack never grows beyond size 1. Additionally, we elide the
+        // stack push for the element that will immediately be processed next.
+        // Finally, the iterative algorithm is split into two physically separate
+        // loops - the first is optimized for cases when the cons tree contains only
+        // sequential one-byte strings. The second handles all other cases
+        // generically.
+        //
+        // Note this implementation is highly tuned. Please don't change anything
+        // without watching benchmark scores.
+
+        let mut rdst = dst.offset(length as isize); // Reverse cursor.
         rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
             stack,
@@ -7978,7 +8283,6 @@ impl String_ {
         WriteToFlat2Impl_1_u16(&raw mut rdst, &raw mut top, stack, &raw mut ropt, aguard, no_gc);
     }
 
-    // static
     pub unsafe fn WriteUtf8(
         isolate: *mut Isolate,
         mut string: DirectHandle<Self>,
@@ -8018,8 +8322,8 @@ impl String_ {
         encoding_result.bytes_written
     }
 
-    // LINT.IfChange(StringDoesNotContainEscapeCharacters)
-    // static
+    /// LINT.IfChange(StringDoesNotContainEscapeCharacters)
+    /// static
     pub unsafe fn DoesNotContainEscapeCharacters(string: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
         // This method is not optimized. It is only meant to be used in verification
         // code.
@@ -8034,6 +8338,8 @@ impl String_ {
         !requires_escape
     }
 }
+
+// LINT.ThenChange(/src/json/json-stringifier.cc:StringDoesNotContainEscapeCharacters)
 
 pub unsafe fn CalculateLineEndsImpl_u8(
     line_ends: *mut SmallVector_i32_32,
@@ -8141,7 +8447,9 @@ impl String_ {
         Self::CalculateLineEndsVector(ret, src.internal_op_deref_const_6bcd5(), include_ending_line, &raw const no_gc);
     }
 
-    // static
+    /// Like the above, but guaranteed to not allocate on the V8 heap. Instead of
+    /// flattening a non-flat string, its contents are copied into a temporary
+    /// off-heap buffer.
     pub unsafe fn CalculateLineEndsVector(
         ret: *mut SmallVector_i32_32,
         src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
@@ -8365,7 +8673,6 @@ impl String_ {
         )
     }
 
-    // static
     pub unsafe fn SlowEquals_Isolate_ptr(
         isolate: *mut Isolate,
         mut one: DirectHandle<Self>,
@@ -8471,7 +8778,17 @@ impl String_ {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
+    /// String relational comparison, implemented according to ES6 section 7.2.11
+    /// Abstract Relational Comparison (step 5): The comparison of Strings uses a
+    /// simple lexicographic ordering on sequences of code unit values. There is no
+    /// attempt to use the more complex, semantically oriented definitions of
+    /// character or string equality and collating order defined in the Unicode
+    /// specification. Therefore String values that are canonically equal according
+    /// to the Unicode standard could test as unequal. In effect this algorithm
+    /// assumes that both Strings are already in normalized form. Also, note that
+    /// for strings containing supplementary characters, lexicographic ordering on
+    /// sequences of UTF-16 code unit values differs from that on sequences of code
+    /// point values.
     pub unsafe fn Compare(
         isolate: *mut Isolate,
         mut x: DirectHandle<Self>,
@@ -8561,6 +8878,7 @@ pub unsafe fn ToValidIndex(str_: internal_Tagged_c3d49<String_, Tagged_HeapObjec
 }
 
 impl String_ {
+    /// Perform ES6 21.1.3.8, including checking arguments.
     pub unsafe fn IndexOf_DirectHandle_Object(
         isolate: *mut Isolate,
         receiver: DirectHandle<Object>,
@@ -8568,12 +8886,12 @@ impl String_ {
         mut position: DirectHandle<Object>,
     ) -> Tagged_Object {
         if IsNullOrUndefined(receiver.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Self>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCalledOnNullOrUndefined,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -8590,28 +8908,28 @@ impl String_ {
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, receiver)
             .internal_To_T_const_289_0bbc7(&raw mut receiver_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         let mut search_string = DirectHandle::<Self>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, search).internal_To_T_const_289_0bbc7(&raw mut search_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         if !Object::ToInteger_Object_DirectHandle(isolate, position)
             .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
         let index =
@@ -8657,6 +8975,9 @@ pub unsafe fn SearchString_const_u16(
 }
 
 impl String_ {
+    /// Perform string match of pattern on subject, starting at start index.
+    /// Caller must ensure that 0 <= start_index <= sub->length(), as this does not
+    /// check any arguments.
     pub unsafe fn IndexOf(
         isolate: *mut Isolate,
         mut receiver: DirectHandle<Self>,
@@ -8673,7 +8994,7 @@ impl String_ {
         }
         receiver = Self::Flatten_String__DirectHandle(isolate, receiver, allocation_type::kYoung);
         search = Self::Flatten_String__DirectHandle(isolate, search, allocation_type::kYoung);
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new(); // ensure vectors stay valid
         // Extract flattened substrings of cons strings before getting encoding.
         let mut receiver_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(
@@ -8696,6 +9017,12 @@ impl String_ {
         SearchString_const_u16(isolate, &mut { receiver_content }, pat_vector, start_index as i32)
     }
 
+    /// https://tc39.es/ecma262/#sec-getsubstitution
+    /// GetSubstitution(matched, str, position, captures, replacement)
+    /// Expand the $-expressions in the string and return a new string with
+    /// the result.
+    /// A {start_index} can be passed to specify where to start scanning the
+    /// replacement string.
     pub unsafe fn GetSubstitution(
         isolate: *mut Isolate,
         match_: *mut String__Match,
@@ -8733,18 +9060,22 @@ impl String_ {
             let mut continue_from_ix: i32 = -1;
             let peek = Self::Get(replacement.op_arrow().internal_op_arrow_const_e867b().op_arrow(), peek_ix as u32);
             match peek {
+                // $$
                 36 /* '$' */ => {
                     IncrementalStringBuilder::AppendCharacter(builder, b'$');
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
+                // $& - match
                 38 /* '&' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetMatch)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
+                // $` - prefix
                 96 /* '`' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetPrefix)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
                 }
+                // $' - suffix
                 39 /* '\'' */ => {
                     IncrementalStringBuilder::AppendString_DirectHandle_String_(builder, ((**(match_ as *const *const String__Match_vtable)).GetSuffix)(match_));
                     continue_from_ix = peek_ix.wrapping_add(1);
@@ -8779,6 +9110,7 @@ impl String_ {
                     continue_from_ix = peek_ix.wrapping_add(advance);
                 }
                 60 /* '<' */ => 'switch: {
+                    // $<name> - named capture
                     if !((**(match_ as *const *const String__Match_vtable)).HasNamedCaptures)(match_) {
                         IncrementalStringBuilder::AppendCharacter(builder, b'$');
                         continue_from_ix = peek_ix;
@@ -8808,6 +9140,8 @@ impl String_ {
                     continue_from_ix = peek_ix;
                 }
             }
+            // Go the next $ in the replacement.
+            // TODO(jgruber): Single-char lookups could be much more efficient.
             next_dollar_ix = Self::IndexOf(isolate, replacement, dollar_string, continue_from_ix as u32);
             // Return if there are no more $ characters in the replacement. If we
             // haven't reached the end, we need to append the suffix.
@@ -8997,12 +9331,12 @@ impl String_ {
         mut position: DirectHandle<Object>,
     ) -> Tagged_Object {
         if IsNullOrUndefined(receiver.internal_op_deref_const_1a7e3()) {
-            let isolate__ = isolate;
+            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate__,
+                isolate_2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Self>(
-                        Isolate::factory(isolate__),
+                        Isolate::factory(isolate_2),
                         message_template::kCalledOnNullOrUndefined,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -9019,39 +9353,39 @@ impl String_ {
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, receiver)
             .internal_To_T_const_289_0bbc7(&raw mut receiver_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
             );
         }
         let mut search_string = DirectHandle::<Self>::new();
-        let isolate___3 = isolate;
+        let isolate_4 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, search).internal_To_T_const_289_0bbc7(&raw mut search_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
             );
         }
-        let isolate___4 = isolate;
+        let isolate_5 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, position)
             .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate___4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
             );
         }
         let mut start_index: u32 = if IsNaN(position.internal_op_deref_const_1a7e3()) {
             Self::length(receiver_string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         } else {
-            let isolate___5 = isolate;
+            let isolate_6 = isolate;
             if !Object::ToInteger_Object_DirectHandle(isolate, position)
                 .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate___5).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
                 );
             }
             ToValidIndex(receiver_string.internal_op_deref_const_6bcd5(), position.internal_op_deref_const_1a7e3())
@@ -9066,7 +9400,7 @@ impl String_ {
         }
         receiver_string = Self::Flatten_String__DirectHandle(isolate, receiver_string, allocation_type::kYoung);
         search_string = Self::Flatten_String__DirectHandle(isolate, search_string, allocation_type::kYoung);
-        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new(); // ensure vectors stay valid
         let mut receiver_content = rt::room!(String__FlatContent);
         Self::GetFlatContent(
             &raw mut receiver_content,
@@ -9149,7 +9483,7 @@ pub unsafe fn IsIdentifierVector_const_u16(vec: base_Vector_d161b<u16>) -> bool 
 }
 
 impl String_ {
-    // static
+    /// Returns true if the |str| is a valid ECMAScript identifier.
     pub unsafe fn IsIdentifier(isolate: *mut Isolate, mut str_: DirectHandle<Self>) -> bool {
         str_ = Self::Flatten_String__DirectHandle(isolate, str_, allocation_type::kYoung);
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -9223,7 +9557,10 @@ pub unsafe fn HashString_u16(
 
 impl String_ {
     pub unsafe fn ComputeAndSetRawHash(this: *mut Self) -> u32 {
-        Self::ComputeAndSetRawHash_optional_bool_ptr(this, std::ptr::null_mut::<__Cr_optional_15d95<bool>>())
+        Self::ComputeAndSetRawHash_optional_bool_ptr(
+            this,
+            /* out_one_byte_content= */ std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
+        )
     }
 
     pub unsafe fn ComputeAndSetRawHash_optional_bool_ptr(
@@ -9237,9 +9574,10 @@ impl String_ {
 }
 
 impl Name {
-    // This looks like the kind of function we'd put into header files, but it's
-    // only used right below, so putting it here keeps headers leaner and still
-    // allows the compiler to inline it.
+    /// Sets the hash field only if it is empty. Otherwise does nothing.
+    /// This looks like the kind of function we'd put into header files, but it's
+    /// only used right below, so putting it here keeps headers leaner and still
+    /// allows the compiler to inline it.
     pub unsafe fn set_raw_hash_field_if_empty(this: *mut Self, hash: u32) {
         let mut field_value = Name_Hash::new(Self::kEmptyHashField as u32);
         __atomic_base_Hash_0::compare_exchange_strong(
@@ -9248,6 +9586,11 @@ impl Name {
             Name_Hash::new(hash),
             memory_order_seq_cst,
         );
+        // CAS can only fail if the string is shared or we use the forwarding table
+        // for all strings and the hash was already set (by another thread) or it is
+        // a forwarding index (that overwrites the previous hash).
+        // In all cases we don't want overwrite the old value, so we don't handle the
+        // failure case.
     }
 }
 
@@ -9257,6 +9600,12 @@ impl String_ {
         access_guard: *const SharedStringAccessGuardIfNeeded,
         out_one_byte_content: *mut __Cr_optional_15d95<bool>,
     ) -> u32 {
+        // Should only be called if hash code has not yet been computed.
+        //
+        // If in-place internalizable strings are shared, there may be calls to
+        // ComputeAndSetRawHash in parallel. Since only flat strings are in-place
+        // internalizable and their contents do not change, the result hash is the
+        // same. The raw hash field is stored with relaxed ordering.
         // Store the hash code in the object.
         let seed = HashSeed::new_ReadOnlyRoots(
             ReadOnlyHeap::EarlyGetReadOnlyRoots(Tagged_HeapObject::new_HeapObject_ptr(
@@ -9308,13 +9657,16 @@ impl String_ {
             HashString_u16(string, start, Self::length(this), seed, access_guard, out_one_byte_content)
         };
         Name::set_raw_hash_field_if_empty(this as *mut Name, raw_hash_field);
+        // Check the hash code is there (or a forwarding index if the string was
+        // internalized/externalized in parallel).
+        // Ensure that the hash value of 0 is never computed.
         raw_hash_field
     }
 
     pub unsafe fn SlowAsArrayIndex(this: *mut Self, index: *mut u32) -> bool {
         let length = Self::length(this);
         if length <= Name::kMaxCachedArrayIndexLength as u32 {
-            let field = Name::EnsureRawHash(this as *mut Name);
+            let field = Name::EnsureRawHash(this as *mut Name); // Force computation of hash code.
             if !Name::IsIntegerIndex(field) {
                 return false;
             }
@@ -9341,7 +9693,7 @@ impl String_ {
     pub unsafe fn SlowAsIntegerIndex(this: *mut Self, index: *mut usize) -> bool {
         let length = Self::length(this);
         if length <= Name::kMaxCachedArrayIndexLength as u32 {
-            let field = Name::EnsureRawHash(this as *mut Name);
+            let field = Name::EnsureRawHash(this as *mut Name); // Force computation of hash code.
             if !Name::IsIntegerIndex(field) {
                 return false;
             }
@@ -9381,6 +9733,9 @@ impl String_ {
 }
 
 impl SeqString {
+    /// Truncate the string in-place if possible and return the result.
+    /// In case of new_length == 0, the empty string is returned without
+    /// truncating the original string.
     pub unsafe fn Truncate(isolate: *mut Isolate, string: Handle<Self>, new_length: u32) -> Handle<String_> {
         if new_length == 0 {
             return Handle::<String_>::new_T_172::<InternalizedString>(
@@ -9458,6 +9813,7 @@ impl SeqTwoByteString {
 }
 
 impl SeqString {
+    /// Zero out only the padding bytes of this string.
     pub unsafe fn ClearPadding(this: *mut Self) {
         let sz = Self::GetDataAndPaddingSizes(this);
         if sz.padding_size == 0 {
@@ -9497,6 +9853,7 @@ impl ConsString {
         }
     }
 
+    /// Prints the entire cons tree.
     pub unsafe fn PrintTree(this: *mut Self) {
         let mut s: stack_pair_Tagged_String__i32 = {
             let mut t_2 = rt::room!([pair_Tagged_String__i32; 1]);
@@ -9567,7 +9924,7 @@ impl SlicedString {
 }
 
 impl ExternalStringResourceWrapper {
-    // static
+    /// Allocates a wrapper that doesn't own a resource yet.
     pub unsafe fn New(isolate: *mut Isolate) -> *mut Self {
         // The inline API fast paths rely on this layout.
         MakeGarbageCollected_ExternalStringResourceWrapper(CppHeap::GetAllocationHandle(Heap::cpp_heap(Isolate::heap(
@@ -9575,8 +9932,11 @@ impl ExternalStringResourceWrapper {
         ))))
     }
 
+    /// Disposes the resource, if the wrapper still owns one.
     pub unsafe fn dtor(this: *mut Self) { Self::DisposeResource(this); }
 
+    /// Unaccounts the resource from the isolate and disposes it, if the wrapper
+    /// still owns one.
     pub unsafe fn DisposeResource(this: *mut Self) {
         let resource = Self::ReleaseResource(this);
         if resource.is_null() {
@@ -9592,6 +9952,7 @@ impl ExternalStringResourceWrapper {
 }
 
 impl ExternalString {
+    /// Size in bytes of the external payload.
     pub unsafe fn ExternalPayloadSize(this: *const Self) -> i32 {
         let length_multiplier: i32 =
             if String_::IsTwoByteRepresentation(&raw const (*this).base.base) { kShortSize } else { kCharSize };
@@ -9767,6 +10128,7 @@ impl ConsStringIterator {
                     Self::AdjustMaximumDepth(this);
                     let length = String_::length(string.op_arrow());
                     if length == 0 {
+                        // Skip empty left-hand sides of ConsStrings.
                         break;
                     }
                     (*this).consumed_ = (*this).consumed_.wrapping_add(length);
@@ -9783,6 +10145,8 @@ impl ConsStringIterator {
 }
 
 impl String_ {
+    /// Returns the address of the character at an offset into this string.
+    /// Requires: this->IsFlat()
     pub unsafe fn AddressOfCharacterAt(
         this: *mut Self,
         mut start_index: u32,
@@ -9917,17 +10281,17 @@ impl String__AddressOfCharacterAt_Lambda_2469 {
     }
 }
 
-// The characteristics of a string are stored in its map.  Retrieving these
-// few bits of information is moderately expensive, involving two memory
-// loads where the second is dependent on the first.  To improve efficiency
-// the shape of the string is given its own class so that it can be retrieved
-// once and used for several string operations.  A StringShape is small enough
-// to be passed by value and is immutable, but be aware that flattening a
-// string can potentially alter its shape.  Also be aware that a GC caused by
-// something else can alter the shape of a string due to ConsString
-// shortcutting.  Keeping these restrictions in mind has proven to be error-
-// prone and so we no longer put StringShapes in variables unless there is a
-// concrete performance benefit at that particular point in the code.
+/// The characteristics of a string are stored in its map.  Retrieving these
+/// few bits of information is moderately expensive, involving two memory
+/// loads where the second is dependent on the first.  To improve efficiency
+/// the shape of the string is given its own class so that it can be retrieved
+/// once and used for several string operations.  A StringShape is small enough
+/// to be passed by value and is immutable, but be aware that flattening a
+/// string can potentially alter its shape.  Also be aware that a GC caused by
+/// something else can alter the shape of a string due to ConsString
+/// shortcutting.  Keeping these restrictions in mind has proven to be error-
+/// prone and so we no longer put StringShapes in variables unless there is a
+/// concrete performance benefit at that particular point in the code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringShape {
@@ -9962,23 +10326,23 @@ impl String__FlatContent {
 }
 
 impl String__FlatContent {
-    // Returns true if the structure contains one-byte content.
+    /// Returns true if the structure contains one-byte content.
     #[inline]
     pub unsafe fn IsOneByte(this: *const Self) -> bool { (*this).state_ == Self::ONE_BYTE }
 
-    // Returns true if the structure contains two-byte content.
+    /// Returns true if the structure contains two-byte content.
     #[inline]
     pub unsafe fn IsTwoByte(this: *const Self) -> bool { (*this).state_ == Self::TWO_BYTE }
 
-    // Return the one byte content of the string. Only use if IsOneByte()
-    // returns true.
+    /// Return the one byte content of the string. Only use if IsOneByte()
+    /// returns true.
     #[inline]
     pub unsafe fn ToOneByteVector(this: *const Self) -> base_Vector_d161b<u8> {
         base_Vector_d161b::<u8>::new_T_usize((*this).onebyte_start, (*this).length_ as usize)
     }
 
-    // Return the two-byte content of the string. Only use if IsTwoByte()
-    // returns true.
+    /// Return the two-byte content of the string. Only use if IsTwoByte()
+    /// returns true.
     #[inline]
     pub unsafe fn ToUC16Vector(this: *const Self) -> base_Vector_d161b<u16> {
         base_Vector_d161b::<u16>::new_T_usize(*(*this).twobyte_start(), (*this).length_ as usize)
@@ -10013,8 +10377,8 @@ impl String__FlatContent {
     }
 }
 
-// Encapsulates logic related to a match and its capture groups as required
-// by GetSubstitution.
+/// Encapsulates logic related to a match and its capture groups as required
+/// by GetSubstitution.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__Match_vtable {
@@ -10064,8 +10428,8 @@ impl String__Match {
     }
 }
 
-// A named capture can be unmatched (either not specified in the pattern,
-// or specified but unmatched in the current string), or matched.
+/// A named capture can be unmatched (either not specified in the pattern,
+/// or specified but unmatched in the current string), or matched.
 pub type String__Match_CaptureState = u32;
 impl String__Match {
     pub const UNMATCHED: String__Match_CaptureState = 0;
@@ -10082,14 +10446,14 @@ pub mod string__equality_type {
     pub const kNoLengthCheck: i32 = 2;
 }
 
-// Trimming.
+/// Trimming.
 pub type String__TrimMode = u32;
 impl String_ {
     pub const kTrim: String__TrimMode = 0;
     pub const kTrimStart: String__TrimMode = 1;
     pub const kTrimEnd: String__TrimMode = 2;
 
-    // Max char codes.
+    /// Max char codes.
     pub const kMaxOneByteCharCode: i32 = Latin1::kMaxChar as i32;
 
     pub const kMaxOneByteCharCodeU: u32 = Latin1::kMaxChar as u32;
@@ -10100,31 +10464,31 @@ impl String_ {
 
     pub const kMaxCodePoint: u32 = 0x10ffff;
 
-    // Maximal string length.
-    // The max length is different on 32 and 64 bit platforms. Max length for
-    // 32-bit platforms is ~268.4M chars. On 64-bit platforms, max length is
-    // ~536.8M chars.
-    // See include/v8.h for the definition.
+    /// Maximal string length.
+    /// The max length is different on 32 and 64 bit platforms. Max length for
+    /// 32-bit platforms is ~268.4M chars. On 64-bit platforms, max length is
+    /// ~536.8M chars.
+    /// See include/v8.h for the definition.
     pub const kMaxLength: u32 = crate::include::v8_primitive::String_::kMaxLength as u32;
 
-    // Max length for computing hash. For strings longer than this limit the
-    // string length is used as the hash value.
+    /// Max length for computing hash. For strings longer than this limit the
+    /// string length is used as the hash value.
     pub const kMaxHashCalcLength: u32 = 16383;
 
-    // Limit for truncation in short printing.
+    /// Limit for truncation in short printing.
     pub const kMaxShortPrintLength: u32 = 1024;
 }
 
-// Encodes the given string as Utf8 into the provided buffer.
-//
-// This operation will write at most {capacity} bytes into the output buffer
-// but may write fewer bytes. The number of bytes written is returned. If the
-// result should be null terminated, a null terminator will always be
-// written, even if not the entire string could be encoded. As such, when
-// null termination is requested, the capacity must be larger than zero.
-//
-// Note: if the given string is not already flat, it will be flattened by
-// this operation to improve the performance of utf8 encoding.
+/// Encodes the given string as Utf8 into the provided buffer.
+///
+/// This operation will write at most {capacity} bytes into the output buffer
+/// but may write fewer bytes. The number of bytes written is returned. If the
+/// result should be null terminated, a null terminator will always be
+/// written, even if not the entire string could be encoded. As such, when
+/// null termination is requested, the capacity must be larger than zero.
+///
+/// Note: if the given string is not already flat, it will be flattened by
+/// this operation to improve the performance of utf8 encoding.
 pub type String__Utf8EncodingFlag = i32;
 pub mod string__utf8_encoding_flag {
     pub const kNoFlags: i32 = 0;
@@ -10176,6 +10540,8 @@ impl String_ {
     pub unsafe fn IsOneByte(chars: *const u16, length: u32) -> bool { Self::NonOneByteStart(chars, length) >= length }
 }
 
+// clang-format on
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubStringRange {
@@ -10185,7 +10551,7 @@ pub struct SubStringRange {
     pub no_gc_: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 }
 
-// The SeqString abstract class captures sequential string values.
+/// The SeqString abstract class captures sequential string values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SeqString {
@@ -10264,7 +10630,7 @@ pub struct ConsString {
 }
 
 impl ConsString {
-    // Minimum length for a cons string.
+    /// Minimum length for a cons string.
     pub const kMinLength: u32 = 13;
 }
 
@@ -10284,16 +10650,16 @@ pub struct SlicedString {
 }
 
 impl SlicedString {
-    // Minimum length for a sliced string.
+    /// Minimum length for a sliced string.
     pub const kMinLength: u32 = 13;
 }
 
-// Owns the resource of an ExternalString. Being a cppgc object referenced from
-// the string, it disposes the resource when the string dies.
+/// Owns the resource of an ExternalString. Being a cppgc object referenced from
+/// the string, it disposes the resource when the string dies.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringResourceWrapper {
-    // The owned resource; null until attached and once detached or disposed.
+    /// The owned resource; null until attached and once detached or disposed.
     pub resource_: *mut String__ExternalStringResourceBase,
 }
 
@@ -10304,13 +10670,13 @@ impl ExternalStringResourceWrapper {
     #[inline]
     pub unsafe fn resource(this: *const Self) -> *mut String__ExternalStringResourceBase { (*this).resource_ }
 
-    // Takes over the ownership of `resource`.
+    /// Takes over the ownership of `resource`.
     #[inline]
     pub unsafe fn SetResource(this: *mut Self, resource: *mut String__ExternalStringResourceBase) {
         (*this).resource_ = resource;
     }
 
-    // Gives up the ownership of the resource without disposing it.
+    /// Gives up the ownership of the resource without disposing it.
     #[inline]
     pub unsafe fn ReleaseResource(this: *mut Self) -> *mut String__ExternalStringResourceBase {
         let resource = (*this).resource_;
@@ -10345,10 +10711,10 @@ pub struct ExternalTwoByteString {
     pub base: ExternalString,
 }
 
-// A flat string reader provides random access to the contents of a
-// string independent of the character width of the string. The handle
-// must be valid as long as the reader is being used.
-// Not safe to use from concurrent background threads.
+/// A flat string reader provides random access to the contents of a
+/// string independent of the character width of the string. The handle
+/// must be valid as long as the reader is being used.
+/// Not safe to use from concurrent background threads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlatStringReader {
@@ -10395,14 +10761,14 @@ impl FlatStringReader {
     pub unsafe fn length(this: *const Self) -> u32 { (*this).length_ }
 }
 
-// This maintains an off-stack representation of the stack frames required
-// to traverse a ConsString, allowing an entirely iterative and restartable
-// traversal of the entire string
+/// This maintains an off-stack representation of the stack frames required
+/// to traverse a ConsString, allowing an entirely iterative and restartable
+/// traversal of the entire string
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsStringIterator {
-    // Stack must always contain only frames for which right traversal
-    // has not yet been performed.
+    /// Stack must always contain only frames for which right traversal
+    /// has not yet been performed.
     pub frames_: [internal_Tagged_c3d49<ConsString, Tagged_HeapObject>; ConsStringIterator::kStackSize as usize],
     pub root_: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
     pub depth_: i32,
@@ -10415,7 +10781,7 @@ impl ConsStringIterator {
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
             &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-            32usize,
+            rt::len(&raw const (*this).frames_),
             |e_1| *e_1 = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(),
         );
         (*this).root_ = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new();
@@ -10429,7 +10795,7 @@ impl ConsStringIterator {
     ) {
         rt::construct_array(
             &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-            32usize,
+            rt::len(&raw const (*this).frames_),
             |e_1| *e_1 = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(),
         );
         (*this).root_ = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new();
@@ -10450,11 +10816,11 @@ impl ConsStringIterator {
         Self::Initialize(this, cons_string, offset);
     }
 
-    // Returns nullptr when complete. The offset_out parameter will be set to the
-    // offset within the returned segment that the user should start looking at,
-    // to match the offset passed into the constructor or Reset -- this will only
-    // be non-zero immediately after construction or Reset, and only if those had
-    // a non-zero offset.
+    /// Returns nullptr when complete. The offset_out parameter will be set to the
+    /// offset within the returned segment that the user should start looking at,
+    /// to match the offset passed into the constructor or Reset -- this will only
+    /// be non-zero immediately after construction or Reset, and only if those had
+    /// a non-zero offset.
     #[inline]
     pub unsafe fn Next(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         *offset_out = 0;
@@ -10466,7 +10832,7 @@ impl ConsStringIterator {
 
     pub const kStackSize: i32 = 32;
 
-    // Use a mask instead of doing modulo operations for stack wrapping.
+    /// Use a mask instead of doing modulo operations for stack wrapping.
     pub const kDepthMask: i32 = Self::kStackSize - 1;
 
     #[inline]

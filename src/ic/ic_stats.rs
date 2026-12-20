@@ -290,11 +290,11 @@ pub struct ICInfo {
     pub is_constructor: bool,
     pub is_optimized: bool,
     pub state: string,
-    // Address of the map.
+    /// Address of the map.
     pub map: *mut rt::c_void,
-    // Whether map is a dictionary map.
+    /// Whether map is a dictionary map.
     pub is_dictionary_map: bool,
-    // Number of own descriptors.
+    /// Number of own descriptors.
     pub number_of_own_descriptors: u32,
     pub instance_type: string,
 }
@@ -305,9 +305,9 @@ pub struct ICStats {
     pub MAX_IC_INFO: i32,
     pub mutex_: Mutex,
     pub ic_infos_: vector_ICInfo,
-    // Keys are Script pointers; uses raw Address to keep includes light.
+    /// Keys are Script pointers; uses raw Address to keep includes light.
     pub script_name_map_: unordered_map_usize_unique_ptr_i8_array,
-    // Keys are JSFunction pointers; uses raw Address to keep includes light.
+    /// Keys are JSFunction pointers; uses raw Address to keep includes light.
     pub function_name_map_: unordered_map_usize_unique_ptr_i8_array,
     pub pos_: i32,
 }

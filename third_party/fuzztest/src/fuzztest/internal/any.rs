@@ -118,9 +118,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
     type_id_vector_Value, type_id_vector_i32, type_id_vector_u16, type_id_vector_u8,
 };
 
-// Base class for both implementations of Any below, and should not be used
-// directly. The caller to the constructor decides if they want a copy operation
-// or not.
+/// Base class for both implementations of Any below, and should not be used
+/// directly. The caller to the constructor decides if they want a copy operation
+/// or not.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnyBase {
@@ -13449,17 +13449,17 @@ impl AnyBase {
     }
 }
 
-// These classes are similar to `std::any` but we implement our own because:
-//  - We need a move only implementation of it for certain cases (MoveOnlyAny),
-//    and `std::any` requires copyability.
-//  - The implicit conversions of `std::any` are dangerous and easy to use
-//    wrong. The conversions here are explicit and require an
-//    `std::in_place_type<T>` tag.
-//  - `std::any` causes compile time issues when mixed with other generic
-//    types like std::pair/std::tuple/etc, because of their aggressive SFINAE
-//    checks.
-//
-//  To access the object you use Has<T>()/GetAs<T>() instead of any_cast.
+/// These classes are similar to `std::any` but we implement our own because:
+///  - We need a move only implementation of it for certain cases (MoveOnlyAny),
+///    and `std::any` requires copyability.
+///  - The implicit conversions of `std::any` are dangerous and easy to use
+///    wrong. The conversions here are explicit and require an
+///    `std::in_place_type<T>` tag.
+///  - `std::any` causes compile time issues when mixed with other generic
+///    types like std::pair/std::tuple/etc, because of their aggressive SFINAE
+///    checks.
+///
+///  To access the object you use Has<T>()/GetAs<T>() instead of any_cast.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveOnlyAny {

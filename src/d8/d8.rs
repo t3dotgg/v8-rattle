@@ -339,14 +339,17 @@ use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::wasm_serialization::{DeserializeNativeModule, WasmSerializer};
 use crate::third_party::libc__::src::src::string::to_string_i32;
 
-// Set on worker threads to the current Worker instance.
+// gn check complains when not using the v8_fuzzilli or v8_redline arg since the
+// public dep. is added conditionally
+
+/// Set on worker threads to the current Worker instance.
 rt::thread_local! { pub static current_worker_: *mut Worker; }
 
 pub const kInspectorClientTag: u16 = 1;
 
-// Modules declared by all bundles executed in the current run. Worker threads
-// read this map when importing modules, so accesses need to hold
-// bundle_module_files_mutex.
+/// Modules declared by all bundles executed in the current run. Worker threads
+/// read this map when importing modules, so accesses need to hold
+/// bundle_module_files_mutex.
 pub static bundle_module_files_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
 pub static bundle_module_files: rt::Global<unordered_map_string_string> = rt::Global::zeroed();
@@ -356,8 +359,8 @@ pub unsafe fn start_bundle_module_files() {
     rt::at_exit!(bundle_module_files.p());
 }
 
-// Used for naming anonymous bundle entrypoints. Only accessed on the main
-// thread.
+/// Used for naming anonymous bundle entrypoints. Only accessed on the main
+/// thread.
 pub static bundle_anon_module_counter: rt::Global<i32> = rt::Global::new(0);
 
 pub static fuzzilli_reprl: rt::Global<bool> = rt::Global::new(false);
@@ -374,7 +377,7 @@ pub unsafe fn GetDefaultIsolateCreateParams(ret: *mut Isolate_CreateParams) {
     core::mem::forget(_create_params);
 }
 
-// ArrayBuffer allocator that never allocates over 10MB.
+/// ArrayBuffer allocator that never allocates over 10MB.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockArrayBufferAllocator {
@@ -462,8 +465,8 @@ impl MockArrayBufferAllocator {
     }
 }
 
-// ArrayBuffer allocator that can be equipped with a limit to simulate system
-// OOM.
+/// ArrayBuffer allocator that can be equipped with a limit to simulate system
+/// OOM.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockArrayBufferAllocatorWithLimit {
@@ -550,14 +553,14 @@ impl MockArrayBufferAllocatorWithLimit {
     pub unsafe fn MaxAllocationSize(this: *const Self) -> usize { (*this).limit_ }
 }
 
-// This is a mock allocator variant that provides a huge virtual allocation
-// backed by a small real allocation that is repeatedly mapped. If you create an
-// array on memory allocated by this allocator, you will observe that elements
-// will alias each other as if their indices were modulo-divided by the real
-// allocation length.
-// The purpose is to allow stability-testing of huge (typed) arrays without
-// actually consuming huge amounts of physical memory.
-// This is currently only available on Linux because it relies on {mremap}.
+/// This is a mock allocator variant that provides a huge virtual allocation
+/// backed by a small real allocation that is repeatedly mapped. If you create an
+/// array on memory allocated by this allocator, you will observe that elements
+/// will alias each other as if their indices were modulo-divided by the real
+/// allocation length.
+/// The purpose is to allow stability-testing of huge (typed) arrays without
+/// actually consuming huge amounts of physical memory.
+/// This is currently only available on Linux because it relies on {mremap}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultiMappedAllocator {
@@ -653,6 +656,7 @@ impl MultiMappedAllocator {
             if *__errno_location() == 12 {
                 return std::ptr::null_mut::<rt::c_void>();
             }
+            // Other errors may be bugs which we want to learn about.
             V8_Fatal(
                 c"mmap (real) failed with error %d: %s".as_ptr(),
                 rt::va!(*__errno_location(), strerror(*__errno_location())),
@@ -745,7 +749,7 @@ impl MultiMappedAllocator {
         ((**((*this).allocator_ as *const *const ArrayBuffer_Allocator_vtable)).GetPageAllocator)((*this).allocator_)
     }
 
-    // Aiming for a "Huge Page" (2M on Linux x64) to go easy on the TLB.
+    /// Aiming for a "Huge Page" (2M on Linux x64) to go easy on the TLB.
     pub const kChunkSize: usize = 2 * 1024 * 1024;
 }
 
@@ -867,6 +871,7 @@ impl PAInSandboxAllocator {
                 pool_size = pool_size / 2;
             }
         }
+        // The V8 sandbox is guaranteed to be large enough to host the pool.
         rt::check!(pool_base != 0, V8_Fatal, c"pool_base");
         // Call PartitionAddressSpace::Init() first just to make sure metadata
         // region start is initialized and the configurable pool allocations do have
@@ -1099,7 +1104,7 @@ pub unsafe fn CreateTraceConfigFromJSON(isolate: *mut Isolate, json_str: base_Ve
     trace_config
 }
 
-// static variables:
+/// static variables:
 pub static Shell_counter_map_: rt::Global<*mut unordered_map_string_Counter_ptr> = rt::Global::zeroed();
 
 pub static Shell_counter_mutex_: rt::Global<Mutex> = rt::Global::zeroed();
@@ -1332,8 +1337,8 @@ pub static CreateStringFromExternalData_kUtf8Bom: rt::Const<basic_string_view<i8
         _of: std::marker::PhantomData,
     });
 
-// Dummy external source stream which returns the whole source in one go.
-// TODO(leszeks): Also test chunking the data.
+/// Dummy external source stream which returns the whole source in one go.
+/// TODO(leszeks): Also test chunking the data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileSourceStream {
@@ -1378,8 +1383,8 @@ impl CompileSourceStream {
     }
 }
 
-// Dummy external source stream which returns the whole source in one go.
-// TODO(leszeks): Also test chunking the data.
+/// Dummy external source stream which returns the whole source in one go.
+/// TODO(leszeks): Also test chunking the data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DummySourceStream {
@@ -1553,7 +1558,7 @@ impl FileSourceStream {
     pub const kChunkSize: usize = 4096;
 }
 
-// Run a ScriptStreamingTask in a separate thread.
+/// Run a ScriptStreamingTask in a separate thread.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamerThread {
@@ -1869,7 +1874,7 @@ impl Shell {
     }
 }
 
-// For testing.
+/// For testing.
 pub const kHostDefinedOptionsLength: i32 = 2;
 
 pub const kHostDefinedOptionsMagicConstant: u32 = 0xF1F2F3F0;
@@ -1880,28 +1885,29 @@ pub unsafe fn ToSTLString(ret: *mut string, isolate: *mut Isolate, v8_str: Local
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, Local::<Value>::new_T_373::<String_>(v8_str));
     let _utf8 = rt::guard(utf8);
+    // Should not be able to fail since the input is a String.
     rt::check!(!String__Utf8Value::op_deref(utf8).is_null(), V8_Fatal, c"*utf8");
     string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
 }
 
-// Per-context Module data, allowing sharing of module maps
-// across top-level module loads.
+/// Per-context Module data, allowing sharing of module maps
+/// across top-level module loads.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleEmbedderData {
     pub isolate_: *mut Isolate,
-    // Map from (normalized module specifier, module type) pair to Module.
+    /// Map from (normalized module specifier, module type) pair to Module.
     pub module_map: map_16a7,
-    // Map from (normalized module specifier, module type) pair to ModuleSource.
+    /// Map from (normalized module specifier, module type) pair to ModuleSource.
     pub module_source_map: map_c187,
-    // Map from Module to its URL as defined in the ScriptOrigin
+    /// Map from Module to its URL as defined in the ScriptOrigin
     pub module_to_specifier_map: unordered_map_Global_Module_f4b6,
-    // Origin location used for resolving modules when referrer is null.
+    /// Origin location used for resolving modules when referrer is null.
     pub origin: string,
-    // List of compiled JavaScript modules awaiting code cache production.
+    /// List of compiled JavaScript modules awaiting code cache production.
     pub modules_pending_code_cache: vector_85a0,
-    // Modules inserted during the current FetchModuleTree call, for rollback on
-    // failure.
+    /// Modules inserted during the current FetchModuleTree call, for rollback on
+    /// failure.
     pub inserted_modules: vector_3d68,
 }
 
@@ -2075,7 +2081,7 @@ pub const kInspectorClientIndex: Enum = 1;
 
 pub unsafe fn InitializeModuleEmbedderData(context: Local<Context>) -> CppGCManaged_Ptr<ModuleEmbedderData> {
     let i_isolate = crate::src::execution::isolate::Isolate::Current();
-    let kModuleEmbedderDataEstimate = (4i32 * 1024) as usize;
+    let kModuleEmbedderDataEstimate = (4i32 * 1024) as usize; // module map.
     let module_data_managed = DirectHandle::<CppGCManaged<ModuleEmbedderData>>::internal_new_T_674_f08ef(
         CppGCManaged::<ModuleEmbedderData>::Create_shared_ptr_ModuleEmbedderData(
             i_isolate,
@@ -2263,6 +2269,8 @@ impl D8WasmAsyncResolvePromiseTask {
         } else {
             Promise_Resolver::Reject(Local::<Promise_Resolver>::op_arrow(&raw const resolver), context, result)
         };
+        // It's guaranteed that no exceptions will be thrown by these
+        // operations, but execution might be terminating.
         rt::check!(
             if ret_.v8_IsJust_const_90e4f() {
                 Maybe::<bool>::v8_FromJust_const_fc48b(&raw const ret_)
@@ -2337,7 +2345,11 @@ impl RethrowIfNotReportingScope {
 }
 
 impl Shell {
-    // Executes a source within the current v8 context.
+    /// Boolean return values (for any method below) typically denote "success".
+    /// We return `false` on uncaught exceptions, except for termination
+    /// exceptions. For `ExecuteSource`, `kReportExceptions` reports and clears
+    /// caught exceptions, whereas `kNoReportExceptions` rethrows them.
+    /// Executes a source within the current v8 context.
     pub unsafe fn ExecuteSource(
         isolate: *mut Isolate,
         source: *const Shell_Source,
@@ -2592,7 +2604,7 @@ pub unsafe fn GetWorkingDirectory(ret: *mut string) {
     string::ctor_0(ret, curdir as *const i8, rt::zeroed!(allocator<i8>));
 }
 
-// Returns the directory part of path, without the trailing '/'.
+/// Returns the directory part of path, without the trailing '/'.
 pub unsafe fn DirName(ret: *mut string, path: *const string) {
     if !IsAbsolutePath(path) {
         GetWorkingDirectory(ret);
@@ -2602,9 +2614,9 @@ pub unsafe fn DirName(ret: *mut string, path: *const string) {
     string::__Cr_substr_usize_usize_const_bd081(ret, path, 0, last_slash);
 }
 
-// Resolves path to an absolute path if necessary, and does some
-// normalization (eliding references to the current directory
-// and replacing backslashes with slashes).
+/// Resolves path to an absolute path if necessary, and does some
+/// normalization (eliding references to the current directory
+/// and replacing backslashes with slashes).
 pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *const string) {
     rt::local!(absolute_path, string);
     string::ctor(absolute_path);
@@ -2670,11 +2682,11 @@ pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *co
     ostringstream::str__const(ret, os);
 }
 
-// Resolves specifier to an absolute path if necessary, and does some
-// normalization (eliding references to the current directory
-// and replacing backslashes with slashes).
-//
-// If specifier is a data URL or a regular URL, it is returned unchanged.
+/// Resolves specifier to an absolute path if necessary, and does some
+/// normalization (eliding references to the current directory
+/// and replacing backslashes with slashes).
+///
+/// If specifier is a data URL or a regular URL, it is returned unchanged.
 pub unsafe fn NormalizeModuleSpecifier(ret: *mut string, specifier: *const string, dir_name: *const string) {
     if string::starts_with(specifier, kDataURLPrefix.p() as *const i8)
         || string::starts_with(specifier, c"http://".as_ptr())
@@ -2694,6 +2706,7 @@ pub unsafe fn RemoveExtension(ret: *mut string, file_path: *const string) {
         string::__Cr_substr_usize_usize_const_bd081(ret, file_path, 0, last_dot);
         return;
     }
+    // No extension to remove
     string::__Cr_ctor_string_ref_366d5(ret, file_path);
 }
 
@@ -2911,7 +2924,7 @@ impl Shell {
         MaybeLocal::<Object>::v8_new_T_741_65e77(module_source)
     }
 
-    // file_name must be either an absolute path to the filesystem or a data URL.
+    /// file_name must be either an absolute path to the filesystem or a data URL.
     pub unsafe fn FetchModuleTree(
         referrer: Local<Module>,
         context: Local<Context>,
@@ -3393,6 +3406,7 @@ impl Shell {
             ),
             json_value,
         );
+        // Setting the default export should never fail.
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.v8_IsNothing_const_179c1() && Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
@@ -3427,6 +3441,7 @@ impl Shell {
             ),
             text_value,
         );
+        // Setting the default export should never fail.
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.v8_IsNothing_const_179c1() && Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
@@ -3461,6 +3476,7 @@ impl Shell {
             ),
             bytes_value,
         );
+        // Setting the default export should never fail.
         rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
         rt::check!(
             !result.v8_IsNothing_const_179c1() && Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result),
@@ -3483,8 +3499,8 @@ impl Shell {
 #[derive(Clone, Copy)]
 pub struct DynamicImportData {
     pub isolate: *mut Isolate,
-    // The initiating context. It can be the Realm created by d8, or the context
-    // created by ShadowRealm built-in.
+    /// The initiating context. It can be the Realm created by d8, or the context
+    /// created by ShadowRealm built-in.
     pub context: Global<Context>,
     pub referrer: Global<Value>,
     pub specifier: Global<String_>,
@@ -3930,6 +3946,7 @@ pub unsafe fn ChainDynamicImportPromise(
 }
 
 impl Shell {
+    /// Data is of type DynamicImportData* wrapped in v8::External.
     pub unsafe fn DoHostImportModuleDynamically(data: Local<Data>) {
         let current_isolate = crate::src::execution::isolate::Isolate::Current() as *mut Isolate;
         let raw_data = External::Value(
@@ -4416,7 +4433,7 @@ impl Shell {
             }
             rt::local!(parts, pair_cca7);
             Module::GetStalledTopLevelAwaitMessages(parts, Local::<Module>::op_arrow(&raw const root_module), isolate);
-            let unused_ = rt::guard(parts);
+            let _parts = rt::guard(parts);
             let stalled_messages = __Cr_get_T_610_04e97::<LocalVector<Module>, LocalVector<Message>>(parts);
             if LocalVector::<Message>::size(stalled_messages) > 0 {
                 let message = *LocalVector::<Message>::op_index(stalled_messages, 0);
@@ -4435,7 +4452,7 @@ impl Shell {
         true
     }
 
-    // Treat every line as a JSON value and parse it.
+    /// Treat every line as a JSON value and parse it.
     pub unsafe fn LoadJSON(isolate: *mut Isolate, file_name: *const i8) -> bool {
         if basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(file_name)
             .__Cr_starts_with_i8_ptr_const_e23b3(c"data:".as_ptr())
@@ -4550,7 +4567,7 @@ impl PerIsolateData {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        Isolate::SetData((*this).isolate_, 0, std::ptr::null_mut::<rt::c_void>());
+        Isolate::SetData((*this).isolate_, 0, std::ptr::null_mut::<rt::c_void>()); // Not really needed, just to be sure...
         if (*v8_flags.p()).expose_async_hooks.to_bool() {
             if !(*this).async_hooks_wrapper_.is_null() {
                 AsyncHooks::dtor((*this).async_hooks_wrapper_);
@@ -4585,6 +4602,7 @@ impl PerIsolateData {
         if (*this).ignore_unhandled_promises_ {
             return;
         }
+        // Remove handled promises from the list
         let mut it = vector_3df2::begin(&raw mut (*this).unhandled_promises_);
         while !__Cr_op_eq_T_T_bc68b::<tuple_Global_Promise_67ea>(
             it,
@@ -4656,6 +4674,8 @@ impl PerIsolateData {
         i as i32
     }
 
+    /// Keep track of DynamicImportData so we can prevent leaks and unauthorized
+    /// uses.
     pub unsafe fn AddDynamicImportData(this: *mut Self, data: *mut DynamicImportData) {
         let _cmp = CmpEQImpl_6425(
             unordered_set_DynamicImportData_ptr::__Cr_end_58833(&raw mut (*this).import_data_),
@@ -4800,6 +4820,7 @@ impl PerIsolateData {
 impl PerIsolateData_RealmScope {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, context: *const Global<Context>) {
         (*this).data_ = PerIsolateData::Get(isolate);
+        // Verify that we start with a clean microtask queue.
         let _cmp = CmpEQImpl_i32_isize(
             0,
             crate::src::execution::microtask_queue::MicrotaskQueue::size(
@@ -4905,9 +4926,9 @@ impl PerIsolateData {
 }
 
 impl Shell {
-    // GetTimestamp() returns a time stamp as double, measured in milliseconds.
-    // When v8_flags.predictable mode is enabled it returns result of
-    // v8::Platform::MonotonicallyIncreasingTime().
+    /// GetTimestamp() returns a time stamp as double, measured in milliseconds.
+    /// When v8_flags.predictable mode is enabled it returns result of
+    /// v8::Platform::MonotonicallyIncreasingTime().
     pub unsafe fn GetTimestamp() -> f64 {
         if (*v8_flags.p()).predictable.to_bool() {
             let this_1 = (*g_platform.p()).op_arrow();
@@ -4919,6 +4940,8 @@ impl Shell {
     }
 
     pub unsafe fn GetTracingTimestampFromPerformanceTimestamp(performance_timestamp: f64) -> usize {
+        // Don't use this in --predictable mode, predictable timestamps don't
+        // work well with tracing.
         let delta = TimeDelta::FromMillisecondsD(performance_timestamp);
         // See TracingController::CurrentTimestampMicroseconds().
         let internal_value = op_add_TimeTicks_ref(delta, *Shell_kInitialTicks.p()).base.ToInternalValue();
@@ -4968,7 +4991,7 @@ pub unsafe fn SendPerfControlCommand(command: *const i8) -> bool {
 }
 
 impl Shell {
-    // performance.now() returns GetTimestamp().
+    /// performance.now() returns GetTimestamp().
     pub unsafe fn PerformanceNow(info: *const FunctionCallbackInfo<Value>) {
         ReturnValue::<Value>::Set(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -4978,8 +5001,8 @@ impl Shell {
         );
     }
 
-    // performance.mark() records and returns a PerformanceEntry with the current
-    // timestamp.
+    /// performance.mark() records and returns a PerformanceEntry with the current
+    /// timestamp.
     pub unsafe fn PerformanceMark(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5129,8 +5152,8 @@ impl Shell {
         false
     }
 
-    // performance.measure() records and returns a PerformanceEntry with a duration
-    // since a given mark, or since zero.
+    /// performance.measure() records and returns a PerformanceEntry with a duration
+    /// since a given mark, or since zero.
     pub unsafe fn PerformanceMeasure(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5197,45 +5220,45 @@ impl Shell {
                     return;
                 }
             }
-        } else if !Value::IsUndefined(Local::<Value>::op_arrow(&raw const start_mark)) {
-            if !Value::IsObject(Local::<Value>::op_arrow(&raw const start_mark)) {
-                ThrowError_i8_array_ref::<44, 44>(
+        } else if Value::IsUndefined(Local::<Value>::op_arrow(&raw const start_mark)) {
+            // Just use the default start_timestamp = 0;
+        } else if !Value::IsObject(Local::<Value>::op_arrow(&raw const start_mark)) {
+            ThrowError_i8_array_ref::<44, 44>(
+                isolate,
+                c"Invalid 'startMark' argument: Not an Object".as_ptr() as *const [i8; 44],
+            );
+            return;
+        } else if FunctionCallbackInfo::<Value>::Length(info) > 2 {
+            ThrowError_i8_array_ref::<19, 19>(isolate, c"Too many arguments".as_ptr() as *const [i8; 19]);
+            return;
+        } else {
+            // Legacy d8 behavior, not spec-compliant, because we expect a
+            // PerformanceMark-like object here, not the measureOptions argument
+            // as per the spec.
+            let mut start_time_field = Local::<Value>::new();
+            if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::Get_Local_Context_Local_Value(
+                    Local::<Object>::op_arrow(&start_mark.v8_As_const_432_fa655::<Object>()),
+                    context,
+                    Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
+                        isolate,
+                        c"startTime".as_ptr() as *const [i8; 10],
+                        new_string_type::kNormal,
+                    )),
+                ),
+                &raw mut start_time_field,
+            ) {
+                return;
+            }
+            if !Value::IsNumber(Local::<Value>::op_arrow(&raw const start_time_field)) {
+                ThrowError_i8_array_ref::<59, 59>(
                     isolate,
-                    c"Invalid 'startMark' argument: Not an Object".as_ptr() as *const [i8; 44],
+                    c"Invalid 'startMark' argument: No numeric 'startTime' field".as_ptr() as *const [i8; 59],
                 );
                 return;
-            } else if FunctionCallbackInfo::<Value>::Length(info) > 2 {
-                ThrowError_i8_array_ref::<19, 19>(isolate, c"Too many arguments".as_ptr() as *const [i8; 19]);
-                return;
-            } else {
-                // Legacy d8 behavior, not spec-compliant, because we expect a
-                // PerformanceMark-like object here, not the measureOptions argument
-                // as per the spec.
-                let mut start_time_field = Local::<Value>::new();
-                if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
-                    &Object::Get_Local_Context_Local_Value(
-                        Local::<Object>::op_arrow(&start_mark.v8_As_const_432_fa655::<Object>()),
-                        context,
-                        Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
-                            isolate,
-                            c"startTime".as_ptr() as *const [i8; 10],
-                            new_string_type::kNormal,
-                        )),
-                    ),
-                    &raw mut start_time_field,
-                ) {
-                    return;
-                }
-                if !Value::IsNumber(Local::<Value>::op_arrow(&raw const start_time_field)) {
-                    ThrowError_i8_array_ref::<59, 59>(
-                        isolate,
-                        c"Invalid 'startMark' argument: No numeric 'startTime' field".as_ptr() as *const [i8; 59],
-                    );
-                    return;
-                }
-                start_timestamp =
-                    Number::Value(Local::<Number>::op_arrow(&start_time_field.v8_As_const_432_fa655::<Number>()));
             }
+            start_timestamp =
+                Number::Value(Local::<Number>::op_arrow(&start_time_field.v8_As_const_432_fa655::<Number>()));
         }
         if (*Shell_options.p()).trace_enabled.to_bool() {
             let hash = hash_combine_i32_f64_f64(
@@ -5380,8 +5403,8 @@ pub static Shell_PerformanceMeasure_trace_event_unique_atomic2848: rt::Global<is
 pub static Shell_PerformanceMeasure_trace_event_unique_atomic2851: rt::Global<isize> = rt::Global::new(0);
 
 impl Shell {
-    // performance.measureMemory() implements JavaScript Memory API proposal.
-    // See https://github.com/ulan/javascript-agent-memory/blob/master/explainer.md.
+    /// performance.measureMemory() implements JavaScript Memory API proposal.
+    /// See https://github.com/ulan/javascript-agent-memory/blob/master/explainer.md.
     pub unsafe fn PerformanceMeasureMemory(info: *const FunctionCallbackInfo<Value>) {
         let mut mode = measure_memory_mode::kSummary;
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -5424,7 +5447,7 @@ impl Shell {
         );
     }
 
-    // Stub for differential fuzzing.
+    /// Stub for differential fuzzing.
     pub unsafe fn PerformanceStub(info: *const FunctionCallbackInfo<Value>) {
         ReturnValue::<Value>::Set_T::<Primitive>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -5436,7 +5459,7 @@ impl Shell {
         );
     }
 
-    // Realm.current() returns the index of the currently active realm.
+    /// Realm.current() returns the index of the currently active realm.
     pub unsafe fn RealmCurrent(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5454,7 +5477,7 @@ impl Shell {
         );
     }
 
-    // Realm.owner(o) returns the index of the realm that created o.
+    /// Realm.owner(o) returns the index of the realm that created o.
     pub unsafe fn RealmOwner(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5546,8 +5569,8 @@ impl Shell {
         Self::ValidateRealmIndex(isolate, data, index)
     }
 
-    // Realm.global(i) returns the global object of realm i.
-    // (Note that properties of global objects cannot be read/written cross-realm.)
+    /// Realm.global(i) returns the global object of realm i.
+    /// (Note that properties of global objects cannot be read/written cross-realm.)
     pub unsafe fn RealmGlobal(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5561,6 +5584,7 @@ impl Shell {
             isolate,
             &raw const (*vector_Realm::op_index(&raw mut (*data).realms_, index as usize)).context.base,
         )));
+        // Sanity check that v8::Context::Global() returned global proxy.
         rt::check!(
             IsJSGlobalProxy_Tagged_HeapObject(
                 Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const global), false)
@@ -5661,8 +5685,8 @@ impl Shell {
         Isolate::ContextDisposedNotification_ContextDependants(isolate, context_dependants::kSomeDependants);
     }
 
-    // Realm.create() creates a new realm with a distinct security token
-    // and returns its index.
+    /// Realm.create() creates a new realm with a distinct security token
+    /// and returns its index.
     pub unsafe fn RealmCreate(info: *const FunctionCallbackInfo<Value>) {
         // Explicitly check for stack overflows. This method can call into JS
         // code via extensions, and will consume significant stack space before that,
@@ -5724,8 +5748,8 @@ impl Shell {
         Self::CreateRealm(info, -1, MaybeLocal::<Value>::new(), create_own_microtask_queue);
     }
 
-    // Realm.createAllowCrossRealmAccess() creates a new realm with the same
-    // security token as the current realm.
+    /// Realm.createAllowCrossRealmAccess() creates a new realm with the same
+    /// security token as the current realm.
     pub unsafe fn RealmCreateAllowCrossRealmAccess(info: *const FunctionCallbackInfo<Value>) {
         // Explicitly check for stack overflows. This method can call into JS
         // code via extensions, and will consume significant stack space before that,
@@ -5753,8 +5777,8 @@ impl Shell {
         }
     }
 
-    // Realm.navigate(i) creates a new realm with a distinct security token
-    // in place of realm i. The old context is disposed.
+    /// Realm.navigate(i) creates a new realm with a distinct security token
+    /// in place of realm i. The old context is disposed.
     pub unsafe fn RealmNavigate(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5780,9 +5804,9 @@ impl Shell {
         Self::CreateRealm(info, index, MaybeLocal::<Value>::v8_new_T_741_65e77(global), false);
     }
 
-    // Realm.navigateSameOrigin(i) creates a new realm with the same security token
-    // in place of realm i. The old realm's context is left around in detached
-    // state.
+    /// Realm.navigateSameOrigin(i) creates a new realm with the same security token
+    /// in place of realm i. The old realm's context is left around in detached
+    /// state.
     pub unsafe fn RealmNavigateSameOrigin(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5815,7 +5839,7 @@ impl Shell {
         }
     }
 
-    // Realm.detachGlobal(i) detaches the global objects of realm i from realm i.
+    /// Realm.detachGlobal(i) detaches the global objects of realm i from realm i.
     pub unsafe fn RealmDetachGlobal(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5838,7 +5862,7 @@ impl Shell {
         Context::DetachGlobal(Local::<Context>::op_arrow(&raw const realm));
     }
 
-    // Realm.dispose(i) disposes the reference to the realm i.
+    /// Realm.dispose(i) disposes the reference to the realm i.
     pub unsafe fn RealmDispose(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5856,7 +5880,7 @@ impl Shell {
         Self::DisposeRealm(info, index);
     }
 
-    // Realm.switch(i) switches to the realm i for consecutive interactive inputs.
+    /// Realm.switch(i) switches to the realm i for consecutive interactive inputs.
     pub unsafe fn RealmSwitch(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5869,7 +5893,7 @@ impl Shell {
         (*data).realm_switch_ = index;
     }
 
-    // Realm.eval(i, s) evaluates s in realm i and returns the result.
+    /// Realm.eval(i, s) evaluates s in realm i and returns the result.
     pub unsafe fn RealmEval(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -5962,7 +5986,7 @@ impl Shell {
         Self::RealmSharedGet(rt::same_bytes(p0), p1)
     }
 
-    // Realm.shared is an accessor for a single shared value across realms.
+    /// Realm.shared is an accessor for a single shared value across realms.
     pub unsafe fn RealmSharedGet(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
             { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -6179,6 +6203,7 @@ impl Shell {
                 &raw mut offset_iterator,
                 &mut rt::scoped(make_unique_BytecodeOffsetIterator_0(bytecode_offsets, bytecodes)).0,
             );
+            // A freshly initiated BytecodeOffsetIterator points to the prologue.
             BytecodeOffsetIterator::Advance(offset_iterator.op_arrow());
         }
         while !BytecodeArrayIterator::done(bytecode_iterator) {
@@ -6242,8 +6267,8 @@ impl Shell {
         Isolate::InstallConditionalFeatures(isolate, Isolate::GetCurrentContext(isolate));
     }
 
-    // async_hooks.createHook() registers functions to be called for different
-    // lifetime events of each async operation.
+    /// async_hooks.createHook() registers functions to be called for different
+    /// lifetime events of each async operation.
     pub unsafe fn AsyncHooksCreateHook(info: *const FunctionCallbackInfo<Value>) {
         let wrap = AsyncHooks::CreateHook(
             PerIsolateData::GetAsyncHooks(PerIsolateData::Get(FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -6259,8 +6284,8 @@ impl Shell {
         );
     }
 
-    // async_hooks.executionAsyncId() returns the asyncId of the current execution
-    // context.
+    /// async_hooks.executionAsyncId() returns the asyncId of the current execution
+    /// context.
     pub unsafe fn AsyncHooksExecutionAsyncId(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -6704,6 +6729,8 @@ impl Shell {
                 )
                 .internal_ToHandle_T_const_282_87837(&raw mut module_object)
             } {
+                // Compilation can still fail if compile-time imports do not match;
+                // `thrower` schedules the exception on destruction.
                 rt::check!(ErrorThrower::error(thrower), V8_Fatal, c"thrower.error()");
                 return;
             }
@@ -6775,6 +6802,7 @@ impl Shell_WasmDeserializeModule_Lambda {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"length == wire_bytes_view->CopyContents(vec.data(), length)");
+        // `UniqueArray<uint8_t>` to `UniqueArray<const uint8_t>`.
         core::mem::forget(_vec);
     }
 }
@@ -6855,6 +6883,8 @@ impl Shell {
         }
     }
 
+    /// Best-effort undo of state leaked by previous REPRL executions. Also used by
+    /// --bundle-reprl, which is available in all builds.
     pub unsafe fn ResetIsolateStateForReprl(isolate: *mut Isolate) {
         // A testcase can terminate itself, for example with %TerminateExecution().
         // Shell::ExecuteSource then keeps the termination requested, which would
@@ -6988,15 +7018,15 @@ impl Shell {
 
     pub unsafe fn WriteStdout(info: *const FunctionCallbackInfo<Value>) { WriteToFile(*stdout.p(), info, 0); }
 
-    // There are two overloads of writeFile().
-    //
-    // The first parameter is always the filename.
-    //
-    // If there are exactly 2 arguments, and the second argument is an ArrayBuffer
-    // or an ArrayBufferView, write the binary contents into the file.
-    //
-    // Otherwise, convert arguments to UTF-8 strings, and write them to the file,
-    // separated by space.
+    /// There are two overloads of writeFile().
+    ///
+    /// The first parameter is always the filename.
+    ///
+    /// If there are exactly 2 arguments, and the second argument is an ArrayBuffer
+    /// or an ArrayBufferView, write the binary contents into the file.
+    ///
+    /// Otherwise, convert arguments to UTF-8 strings, and write them to the file,
+    /// separated by space.
     pub unsafe fn WriteFile(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -7397,6 +7427,7 @@ impl Shell {
         );
     }
 
+    /// Returns false if any exception occurred. Otherwise returns true.
     pub unsafe fn ReadCodeTypeAndArguments(
         info: *const FunctionCallbackInfo<Value>,
         index: i32,
@@ -7576,9 +7607,9 @@ impl Shell {
         true
     }
 
-    // ReadSource() supports reading source code through `info[index]` as specified
-    // by the `default_type` or an optional options bag provided in `info[index+1]`
-    // (e.g. `options={type: 'code_type', arguments:[...]}`).
+    /// ReadSource() supports reading source code through `info[index]` as specified
+    /// by the `default_type` or an optional options bag provided in `info[index+1]`
+    /// (e.g. `options={type: 'code_type', arguments:[...]}`).
     pub unsafe fn ReadSource(
         info: *const FunctionCallbackInfo<Value>,
         index: i32,
@@ -7745,7 +7776,7 @@ impl Shell {
             let mut worker = make_shared_Worker_Isolate_ptr_ref_i8_ptr_0(isolate, String__Utf8Value::op_deref(script));
             let _worker = rt::guard(&raw mut worker);
             let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
-            let kWorkerSizeEstimate = (4i32 * 1024 * 1024) as usize;
+            let kWorkerSizeEstimate = (4i32 * 1024 * 1024) as usize; // stack + heap.
             let managed = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<
                 CppGCManaged<Worker>,
             >(CppGCManaged::<Worker>::Create(
@@ -7856,7 +7887,7 @@ impl Shell {
     }
 }
 
-// Task processing one onmessage event received from a Worker.
+/// Task processing one onmessage event received from a Worker.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnMessageFromWorkerTask {
@@ -7967,10 +7998,10 @@ impl OnMessageFromWorkerTask {
     }
 }
 
-// Check, on the main thread, whether a worker has any enqueued any message
-// events. Workers post this task when posting a message, instead of posting
-// OnMessageFromWorkerTask directly, to avoid races between message posting
-// and onmessage subscription.
+/// Check, on the main thread, whether a worker has any enqueued any message
+/// events. Workers post this task when posting a message, instead of posting
+/// OnMessageFromWorkerTask directly, to avoid races between message posting
+/// and onmessage subscription.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckMessageFromWorkerTask {
@@ -8065,10 +8096,10 @@ impl CheckMessageFromWorkerTask {
     }
 }
 
-// Unregister the given isolate from message events from the given worker.
-// This must be done before the isolate or worker are destroyed, so that the
-// global handles for context and callback are cleaned up correctly -- thus the
-// event loop blocks until all workers are unregistered.
+/// Unregister the given isolate from message events from the given worker.
+/// This must be done before the isolate or worker are destroyed, so that the
+/// global handles for context and callback are cleaned up correctly -- thus the
+/// event loop blocks until all workers are unregistered.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CleanUpWorkerTask {
@@ -8605,7 +8636,9 @@ impl Counter {
 
 impl CounterCollection {
     pub unsafe fn ctor(this: *mut Self) {
-        rt::construct_array(&raw mut (*this).counters_ as *mut Counter, 512usize, |e_1| *e_1 = Counter::new());
+        rt::construct_array(&raw mut (*this).counters_ as *mut Counter, rt::len(&raw const (*this).counters_), |e_1| {
+            *e_1 = Counter::new()
+        });
         (*this).magic_number_ = 0xDEADFACE;
         (*this).max_counters_ = Self::kMaxCounters;
         (*this).max_name_size_ = Counter::kMaxNameSize as u32;
@@ -8702,7 +8735,7 @@ impl Shell {
         Counter::AddSample(counter, sample);
     }
 
-    // Turn a value into a human-readable string.
+    /// Turn a value into a human-readable string.
     pub unsafe fn Stringify(isolate: *mut Isolate, value: Local<Value>) -> Local<String_> {
         let context = Local::<Context>::v8_New_Isolate_ptr_T_4951b(
             isolate,
@@ -8781,6 +8814,7 @@ impl Shell {
 
 pub type JSApiInstanceType = u16;
 pub mod js_api_instance_type {
+    /// FunctionTemplateInfo::kNoJSApiObjectType.
     pub const kGenericApiObject: u16 = 0;
     pub const kEventTarget: u16 = 1;
     pub const kNode: u16 = 2;
@@ -8858,8 +8892,8 @@ impl Shell {
         div_element
     }
 
-    // Note: the result is cached per isolate (see GetOrCreateGlobalTemplate), so
-    // it must not depend on the context or on state that changes after startup.
+    /// Note: the result is cached per isolate (see GetOrCreateGlobalTemplate), so
+    /// it must not depend on the context or on state that changes after startup.
     pub unsafe fn CreateGlobalTemplate(isolate: *mut Isolate) -> Local<ObjectTemplate> {
         let global_template = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::Set(
@@ -9168,6 +9202,8 @@ impl Shell {
         PersistentBase::<ObjectTemplate>::Get(&raw const (*data).global_template_.base, isolate)
     }
 
+    /// os.chdir(dir) changes directory to the given directory.  Throws an
+    /// exception/ on error.
     pub unsafe fn ChangeDirectoryCallback(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -9192,7 +9228,7 @@ impl Shell {
         if {
             rt::temp!(t_1, string);
             string::ctor_0(t_1.p(), SafeUtf8Value::op_deref(directory), rt::zeroed!(allocator<i8>));
-            !Self::ChangeWorkingDirectory(t_1.live(), false)
+            !Self::ChangeWorkingDirectory(t_1.live(), /* print_error= */ false)
         } {
             ThrowError_i8_array_ref::<39, 39>(
                 isolate,
@@ -9858,11 +9894,11 @@ impl Shell {
     }
 }
 
-// Getter helper for lazily created function template properties: instantiates
-// `templ` in the creation context of the holder, i.e. in the same context in
-// which an eagerly instantiated template property would have been created.
-// This is not necessarily the current context, e.g. when another realm
-// accesses the property first.
+/// Getter helper for lazily created function template properties: instantiates
+/// `templ` in the creation context of the holder, i.e. in the same context in
+/// which an eagerly instantiated template property would have been created.
+/// This is not necessarily the current context, e.g. when another realm
+/// accesses the property first.
 pub unsafe fn ReturnLazyTemplateFunction(info: *const PropertyCallbackInfo<Value>, templ: Local<FunctionTemplate>) {
     let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
         { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
@@ -11188,7 +11224,8 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
 }
 
 impl Shell {
-    // Write coverage data in LCOV format. See man page for geninfo(1).
+    /// Append LCOV coverage data to file.
+    /// Write coverage data in LCOV format. See man page for geninfo(1).
     pub unsafe fn WriteLcovData(isolate: *mut Isolate, file: *const i8) {
         if file.is_null() {
             return;
@@ -11401,6 +11438,8 @@ impl Shell {
                 ),
                 Some(endl_i8_char_traits_i8),
             );
+            // TODO(jdapena): call rusage platform independent call, and extract peak
+            // memory usage to print it
         }
         // Only delete the counters if we are done executing; after calling `quit`,
         // other isolates might still be running and accessing that memory. This is a
@@ -11704,7 +11743,10 @@ impl FuzzerMonitor {
     }
 
     #[inline(never)]
-    pub unsafe fn Fatal() { rt::fatal!(V8_Fatal, c"Fake error.") }
+    pub unsafe fn Fatal() {
+        // Caught in all build types.
+        rt::fatal!(V8_Fatal, c"Fake error.")
+    }
 
     #[inline(never)]
     pub unsafe fn ObservableDifference() {
@@ -11730,7 +11772,11 @@ impl FuzzerMonitor {
     }
 
     #[inline(never)]
-    pub unsafe fn UseOfUninitializedValue() { let uninitialized = rt::room!([i32; 1]); }
+    pub unsafe fn UseOfUninitializedValue() {
+        // Use-of-uninitialized-value caught by MSAN.
+
+        let uninitialized = rt::room!([i32; 1]);
+    }
 }
 
 impl Shell {
@@ -11799,7 +11845,7 @@ impl Shell {
             getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, line, b'\n' as i8),
             -3,
         )) {
-            vector_string::__Cr_emplace_back_string_ref_string_ref_1088_90317(&raw mut lines, line);
+            vector_string::__Cr_emplace_back_string_ref_string_ref_1091_90317(&raw mut lines, line);
         }
         // Create a Local<PrimitiveArray> off the read lines.
         let size = checked_cast_i32_CheckOnFailure_usize(vector_string::size(&raw const lines));
@@ -11901,6 +11947,8 @@ impl Shell {
             >(info)),
             &raw mut input,
         ) {
+            // In case of an error or EOF, the empty handle will set the default return
+            // value.
             rt::check!(input.base.base.IsEmpty(), V8_Fatal, c"input.IsEmpty()");
         }
         ReturnValue::<Value>::Set_T::<String_>(
@@ -11911,7 +11959,7 @@ impl Shell {
         );
     }
 
-    // Reads a file into a memory blob.
+    /// Reads a file into a memory blob.
     pub unsafe fn ReadFileData(
         isolate: *mut Isolate,
         name: *const i8,
@@ -11938,7 +11986,7 @@ impl Shell {
         unique_ptr_MemoryMappedFile::new(&raw mut file)
     }
 
-    // Reads a file into a v8 string.
+    /// Reads a file into a v8 string.
     pub unsafe fn ReadFile_Isolate_ptr(
         isolate: *mut Isolate,
         name: *const i8,
@@ -11960,7 +12008,8 @@ impl Shell {
         CreateStringFromExternalData(isolate, basic_string_view::<i8, char_traits_i8>::new_T(chars, size as usize))
     }
 
-    // Reads a file into a std::string.
+    /// Returns std::nullopt if the file cannot be read.
+    /// Reads a file into a std::string.
     pub unsafe fn ReadFileToString(
         ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
         name: *const i8,
@@ -12738,8 +12787,8 @@ pub static kBundleMarkerPrefix: rt::Const<[i8; 14]> = rt::Const::new(rt::chars(b
 
 pub static kBundleScriptMarker: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b"// JS_BUNDLE_SCRIPT"));
 
-// One part of a bundle: the marker line (without the line break) and the
-// content up to the next marker.
+/// One part of a bundle: the marker line (without the line break) and the
+/// content up to the next marker.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BundlePart {
@@ -12766,7 +12815,7 @@ impl BundlePart {
     }
 }
 
-// Splits a bundle into its parts. Returns false if the content is not a bundle.
+/// Splits a bundle into its parts. Returns false if the content is not a bundle.
 pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart) -> bool {
     // Find the first // JS_BUNDLE_ comment. It's either
     // "// JS_BUNDLE_SCRIPT", "// JS_BUNDLE_MODULE:filename.mjs", or "//
@@ -13035,6 +13084,7 @@ pub unsafe fn TryExecuteBundle(
             }
         }
     }
+    // Bundle handled successfully (even if execution failed)
     true
 }
 
@@ -13068,6 +13118,9 @@ impl TryExecuteBundle_ExecutionItem {
 }
 
 impl SourceGroup {
+    /// For --bundle-reprl: reads the script parts of the bundle file of this
+    /// group. Returns false and prints an error if the group does not have
+    /// exactly one bundle file with only script parts.
     pub unsafe fn ReadBundleReprlScripts(this: *mut Self, scripts: *mut vector_string) -> bool {
         let mut file_name: *const i8 = std::ptr::null::<i8>();
         let mut i = (*this).begin_offset_;
@@ -13133,6 +13186,7 @@ impl SourceGroup {
         true
     }
 
+    /// Returns true on success, false if an uncaught exception was thrown.
     pub unsafe fn Execute(this: *mut Self, isolate: *mut Isolate) -> bool {
         let mut success = true;
         let mut i = (*this).begin_offset_;
@@ -13488,6 +13542,7 @@ impl Worker {
             == worker_state::kRunning
     }
 
+    /// Start running the given worker in another thread.
     pub unsafe fn StartWorkerThread(
         requester: *mut Isolate,
         mut worker: shared_ptr<Self, *mut Self>,
@@ -13641,6 +13696,9 @@ impl ProcessMessageTask {
 }
 
 impl Worker {
+    /// Post a message to the worker. The worker will take ownership of the
+    /// SerializationData. This function should only be called by the thread that
+    /// created the Worker.
     pub unsafe fn PostMessage(this: *mut Self, mut data: unique_ptr_SerializationData) {
         let _data = rt::guard(&raw mut data);
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).worker_mutex_));
@@ -13748,6 +13806,11 @@ impl TerminateTask {
 }
 
 impl Worker {
+    /// Synchronously retrieve messages from the worker's outgoing message queue.
+    /// If there is no message in the queue, block until a message is available.
+    /// If there are no messages in the queue and the worker is no longer running,
+    /// return nullptr.
+    /// This function should only be called by the thread that created the Worker.
     pub unsafe fn GetMessage(this: *mut Self, requester: *mut Isolate) -> unique_ptr_SerializationData {
         let mut result = unique_ptr_SerializationData::new_157();
         let _result = rt::guard(&raw mut result);
@@ -13772,6 +13835,10 @@ impl Worker {
         result
     }
 
+    /// Synchronously retrieve messages from the worker's outgoing message queue.
+    /// If there is no message in the queue, or the worker is no longer running,
+    /// return nullptr.
+    /// This function should only be called by the thread that created the Worker.
     pub unsafe fn TryGetMessage(this: *mut Self) -> unique_ptr_SerializationData {
         let mut result = unique_ptr_SerializationData::new_157();
         let _result = rt::guard(&raw mut result);
@@ -13781,6 +13848,8 @@ impl Worker {
         unique_ptr_SerializationData::new(&raw mut result)
     }
 
+    /// Terminate and join the thread.
+    /// This function can be called by any thread.
     pub unsafe fn TerminateAndWaitForThread(this: *mut Self, parked: *const ParkedScope) {
         Self::Terminate(this);
         {
@@ -13794,6 +13863,9 @@ impl Worker {
         Thread::Join((*this).thread_);
     }
 
+    /// Terminate the worker's event loop. Messages from the worker that have been
+    /// queued can still be read via GetMessage().
+    /// This function can be called by any thread.
     pub unsafe fn Terminate(this: *mut Self) {
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).worker_mutex_));
         let mut expected = worker_state::kRunning;
@@ -13824,6 +13896,7 @@ impl Worker {
         Isolate::TerminateExecution((*this).isolate_);
     }
 
+    /// Enters State::kTerminated for the Worker and resets the task runner.
     pub unsafe fn EnterTerminatedState(this: *mut Self) {
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).worker_mutex_));
         __atomic_base_i32_0::store(&raw mut (*this).state_.base, worker_state::kTerminated, memory_order_seq_cst);
@@ -13924,19 +13997,18 @@ impl Worker {
         }
     }
 
-    // static
     pub unsafe fn SetCurrentWorker(worker: *mut Self) {
         rt::check!((*current_worker_.p()).is_null(), V8_Fatal, c"(current_worker_) == nullptr");
         *current_worker_.p() = worker;
     }
 }
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kWorkerTag: u16 = 8;
 
 impl Worker {
-    // static
+    /// Returns the Worker instance for this thread.
     pub unsafe fn GetCurrentWorker() -> *mut Self { *current_worker_.p() }
 
     pub unsafe fn ExecuteInThread(this: *mut Self) {
@@ -14273,10 +14345,10 @@ impl Worker {
     }
 }
 
-// Match `arg` against `flag`, normalizing '_' to '-' and accepting both '-'
-// and '--' for long flags (as well as "--nofoo" for "--no-foo"), matching
-// FlagList::SetFlagsFromCommandLine. Returns a pointer to the remainder of
-// `arg` after the matched flag name, or nullptr on mismatch.
+/// Match `arg` against `flag`, normalizing '_' to '-' and accepting both '-'
+/// and '--' for long flags (as well as "--nofoo" for "--no-foo"), matching
+/// FlagList::SetFlagsFromCommandLine. Returns a pointer to the remainder of
+/// `arg` after the matched flag name, or nullptr on mismatch.
 pub unsafe fn MatchFlagPrefix(mut arg: *mut i8, mut flag: *const i8) -> *mut i8 {
     if arg.is_null() || *arg.add(0) as u8 != b'-' {
         return std::ptr::null_mut::<i8>();
@@ -14457,6 +14529,7 @@ impl Shell {
                             *exit_on_flag_contradictions.p() = false;
                         }
                     }
+                    // LINT.IfChange(FuzzingImplications)
                 } else if FlagMatches(
                     c"--fuzzing".as_ptr(),
                     argv.offset(i as isize),
@@ -14483,6 +14556,7 @@ impl Shell {
                     if !flag_processing_mode_explicitly_set {
                         *check_d8_flag_contradictions.p() = false;
                     }
+                    // LINT.ThenChange(/src/flags/flag-definitions.h:FuzzingImplications)
                 } else if FlagMatches(
                     c"--run-as-security-poc".as_ptr(),
                     argv.offset(i as isize),
@@ -15245,17 +15319,17 @@ impl Shell {
                 SourceGroup::End(current, i);
                 current = current.add(1);
                 SourceGroup::Begin(current, argv, i.wrapping_add(1));
-            } else if !(strcmp(str_, c"--module".as_ptr()) == 0 || strcmp(str_, c"--json".as_ptr()) == 0) {
-                if strncmp(str_, c"--".as_ptr(), 2) == 0 {
-                    if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
-                        ReportFlagWarning(c"unknown flag %s.\nTry --help for options".as_ptr(), rt::va!(str_));
-                    }
-                } else if strcmp(str_, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < argc {
-                    Self::set_script_executed();
-                } else if strncmp(str_, c"-".as_ptr(), 1) != 0 {
-                    // Not a flag, so it must be a script to execute.
-                    Self::set_script_executed();
+            } else if strcmp(str_, c"--module".as_ptr()) == 0 || strcmp(str_, c"--json".as_ptr()) == 0 {
+                // Pass on to SourceGroup, which understands these options.
+            } else if strncmp(str_, c"--".as_ptr(), 2) == 0 {
+                if !(*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
+                    ReportFlagWarning(c"unknown flag %s.\nTry --help for options".as_ptr(), rt::va!(str_));
                 }
+            } else if strcmp(str_, c"-e".as_ptr()) == 0 && i.wrapping_add(1) < argc {
+                Self::set_script_executed();
+            } else if strncmp(str_, c"-".as_ptr(), 1) != 0 {
+                // Not a flag, so it must be a script to execute.
+                Self::set_script_executed();
             }
             i = i.wrapping_add(1);
         }
@@ -15424,6 +15498,8 @@ impl JoinAllWorkerAndIsolateThreads_Lambda {
 }
 
 impl Shell {
+    /// With `reprl_script`, runs that script instead of the source group of the
+    /// main isolate (--bundle-reprl).
     pub unsafe fn RunMain(isolate: *mut Isolate, last_run: bool, reprl_script: optional_string_view) -> i32 {
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let mut i: i32 = 1;
@@ -15540,10 +15616,10 @@ impl Shell {
 pub const Shell_RunMain_kClearRecompilableData: bool = true;
 
 impl Shell {
-    // Runs each script part of a bundle in the same way as the REPRL loop of a
-    // fuzzer runs one testcase: reset the isolate state, then run the part in a new
-    // context. Thus a crash that occurs only after the earlier testcases of a REPRL
-    // session can be reproduced from one file. Returns the result of the last part.
+    /// Runs each script part of a bundle in the same way as the REPRL loop of a
+    /// fuzzer runs one testcase: reset the isolate state, then run the part in a new
+    /// context. Thus a crash that occurs only after the earlier testcases of a REPRL
+    /// session can be reproduced from one file. Returns the result of the last part.
     pub unsafe fn RunBundleReprl(isolate: *mut Isolate) -> i32 {
         let mut scripts = vector_string::new();
         let _scripts = rt::guard(&raw mut scripts);
@@ -15562,13 +15638,13 @@ impl Shell {
         let mut result: i32 = 0;
         for script in rt::each(vector_string::begin(&raw mut scripts).__i_, vector_string::end(&raw mut scripts).__i_) {
             Self::ResetIsolateStateForReprl(isolate);
-            result = Self::RunMain(isolate, true, optional_string_view::new_string_ref_0(script));
+            result = Self::RunMain(isolate, /* last_run= */ true, optional_string_view::new_string_ref_0(script));
         }
         result
     }
 
-    // Runs one script part of a --bundle-reprl bundle in the same way as the REPRL
-    // branch of SourceGroup::Execute runs one testcase.
+    /// Runs one script part of a --bundle-reprl bundle in the same way as the REPRL
+    /// branch of SourceGroup::Execute runs one testcase.
     pub unsafe fn ExecuteReprlScript(isolate: *mut Isolate, script: basic_string_view<i8, char_traits_i8>) -> bool {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         if script.size() > String_::kMaxLength as usize {
@@ -15614,6 +15690,9 @@ impl Shell {
             &Self::CreateEvaluationContext(isolate),
             &raw mut context,
         ) {
+            // We must not exit early here in REPRL mode as that would cause the next
+            // testcase sent by Fuzzilli to be skipped, which will desynchronize the
+            // communication between d8 and Fuzzilli, leading to a crash.
             return true;
         }
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
@@ -15689,10 +15768,10 @@ impl Shell {
     }
 }
 
-// Concurrent compilation doesn't post a task when a job finishes; instead it
-// requests an interrupt which finalizes the job the next time JavaScript runs.
-// Since we might not run any JavaScript any more, wait for the jobs and install
-// their code explicitly. Returns true if any job was finalized.
+/// Concurrent compilation doesn't post a task when a job finishes; instead it
+/// requests an interrupt which finalizes the job the next time JavaScript runs.
+/// Since we might not run any JavaScript any more, wait for the jobs and install
+/// their code explicitly. Returns true if any job was finalized.
 pub unsafe fn FinalizeBackgroundCompilationJobs(i_isolate: *mut crate::src::execution::isolate::Isolate) -> bool {
     crate::src::execution::isolate::Isolate::WaitForConcurrentOptimizationJobs(i_isolate);
     // Note that we must not handle the interrupts instead: we're not running
@@ -15722,6 +15801,9 @@ pub unsafe fn ProcessMessages(
     behavior: *const function_fn,
     wait_for_background_tasks: bool,
 ) -> bool {
+    // TODO(marja): now we need to pass the MessageLoopBehavior and
+    // wait_for_background_tasks separately - can they be merged?
+
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     rt::local!(saved_context, SaveAndSwitchContext);
     SaveAndSwitchContext::ctor(
@@ -15929,7 +16011,7 @@ impl Shell {
 #[derive(Clone, Copy)]
 pub struct Serializer {
     pub base: ValueSerializer_Delegate,
-    // This must come before ValueSerializer as it caches this value.
+    /// This must come before ValueSerializer as it caches this value.
     pub isolate_: *mut Isolate,
     pub serializer_: ValueSerializer,
     pub data_: unique_ptr_SerializationData,
@@ -16077,7 +16159,7 @@ impl Serializer {
         unique_ptr_SerializationData::new(&raw mut (*this).data_)
     }
 
-    // Implements ValueSerializer::Delegate.
+    /// Implements ValueSerializer::Delegate.
     #[inline]
     pub unsafe fn ThrowDataCloneError(this: *mut Self, message: Local<String_>) {
         ThrowException((*this).isolate_, Exception::Error(message, Local::<Value>::new()));
@@ -16099,7 +16181,7 @@ impl Serializer {
             }
         }
         let index = vector_Global_SharedArrayBuffer::size(&raw const (*this).shared_array_buffers_);
-        vector_Global_SharedArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
+        vector_Global_SharedArrayBuffer::emplace_back_Isolate_ptr_ref_T_1091(
             &raw mut (*this).shared_array_buffers_,
             &raw mut (*this).isolate_,
             &raw mut shared_array_buffer,
@@ -16130,7 +16212,7 @@ impl Serializer {
             }
         }
         let index = vector_Global_WasmModuleObject::size(&raw const (*this).wasm_modules_);
-        vector_Global_WasmModuleObject::emplace_back_Isolate_ptr_ref_T_1088(
+        vector_Global_WasmModuleObject::emplace_back_Isolate_ptr_ref_T_1091(
             &raw mut (*this).wasm_modules_,
             &raw mut (*this).isolate_,
             &raw mut module,
@@ -16224,7 +16306,7 @@ impl Serializer {
                         vector_Global_ArrayBuffer::size(&raw const (*this).array_buffers_) as u32,
                         array_buffer,
                     );
-                    vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1088(
+                    vector_Global_ArrayBuffer::emplace_back_Isolate_ptr_ref_T_1091(
                         &raw mut (*this).array_buffers_,
                         &raw mut (*this).isolate_,
                         &raw mut array_buffer,
@@ -16477,7 +16559,7 @@ impl Shell {
 
     pub unsafe fn AddRunningWorker(mut worker: shared_ptr<Worker, *mut Worker>) {
         let _worker = rt::guard(&raw mut worker);
-        Mutex::AssertHeld(LazyMutex::base_Pointer_929a2(Shell_workers_mutex_.p()));
+        Mutex::AssertHeld(LazyMutex::base_Pointer_929a2(Shell_workers_mutex_.p())); // caller should hold the mutex.
         unordered_set_shared_ptr_Worker::__Cr_insert_T_e7eb7(Shell_running_workers_.p(), &raw const worker);
     }
 
@@ -16558,11 +16640,11 @@ pub unsafe fn ConfigurePartitionAllocIfEnabled() {
     );
 }
 
-// Use the same limits Chrome uses for the foreground mode.
+/// Use the same limits Chrome uses for the foreground mode.
 pub const ConfigurePartitionAllocIfEnabled_kThreadCacheLargeSizeThreshold: usize = 1 << 15;
 
-// Adjust slot span ring size to 1024. Keep it aligned with constants in
-// partition_alloc_constants.h
+/// Adjust slot span ring size to 1024. Keep it aligned with constants in
+/// partition_alloc_constants.h
 pub const ConfigurePartitionAllocIfEnabled_kForegroundMaxEmptySlotSpansDirtyBytesShift: i32 = 2;
 
 pub const ConfigurePartitionAllocIfEnabled_kSlotSpanRingSize: i32 = 1 << 10;
@@ -16620,6 +16702,8 @@ impl Shell {
                 &mut rt::scoped(make_unique_TracingController_0()).0,
             );
             if !(*Shell_options.p()).enable_etw_stack_walking.to_bool() {
+                // Default to protobuf format when Perfetto is used and without json
+                // export.
                 let trace_path: *const i8 = if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
                     &raw const (*Shell_options.p()).trace_path,
                 )
@@ -16945,6 +17029,7 @@ impl Shell {
                         ),
                         Shell_Main_Lambda { result: &raw mut result },
                     );
+                    // Change the options to consume cache
                     ShellOptions_DisallowReassignment::<u32, true>::Overwrite(
                         &raw mut (*Shell_options.p()).compile_options,
                         ScriptCompiler::kConsumeCodeCache,
@@ -16955,7 +17040,11 @@ impl Shell {
                     );
                     rt::printf(c"============ Run: Consume code cache ============\n".as_ptr(), rt::va!());
                     // Second run to consume the cache in current isolate
-                    result = Self::RunMain(isolate, true, optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt));
+                    result = Self::RunMain(
+                        isolate,
+                        /* last_run= */ true,
+                        optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    );
                     ShellOptions_DisallowReassignment::<u32, true>::Overwrite(
                         &raw mut (*Shell_options.p()).compile_options,
                         ScriptCompiler::kNoCompileOptions,
@@ -16963,7 +17052,11 @@ impl Shell {
                 } else if (*Shell_options.p()).bundle_reprl.to_bool() && !*fuzzilli_reprl.p() {
                     result = Self::RunBundleReprl(isolate);
                 } else {
-                    result = Self::RunMain(isolate, true, optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt));
+                    result = Self::RunMain(
+                        isolate,
+                        /* last_run= */ true,
+                        optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    );
                 }
                 // Run interactive shell if explicitly requested or if no script has been
                 // executed, but never on --test
@@ -17038,7 +17131,11 @@ impl Shell_Main_Lambda {
             rt::local!(data2, PerIsolateData);
             PerIsolateData::ctor(data2, isolate2);
             let _data2 = rt::guard(data2);
-            *(*this).result = Shell::RunMain(isolate2, false, optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt));
+            *(*this).result = Shell::RunMain(
+                isolate2,
+                /* last_run= */ false,
+                optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt),
+            );
             Shell::ResetOnProfileEndListener(isolate2);
         }
         // D8WasmAsyncResolvePromiseTask may be still in the runner at
@@ -17051,6 +17148,8 @@ impl Shell_Main_Lambda {
 }
 
 pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 { Shell::Main(argc, argv) }
+
+// For V8_ENABLE_HARDWARE_WATCHPOINT_SUPPORT.
 
 #[inline]
 pub unsafe fn ThrowError_i8_array_ref<const N: usize, const N_2: i32>(
@@ -17110,9 +17209,9 @@ pub unsafe fn ThrowException(isolate: *mut Isolate, exception: Local<Value>) -> 
     Isolate::ThrowException(isolate, exception)
 }
 
-// Converts a v8::Value to a UTF-8 string safely.
-// Unlike v8::String::Utf8Value, this does not swallow user exceptions or
-// terminate silently on string conversion failure.
+/// Converts a v8::Value to a UTF-8 string safely.
+/// Unlike v8::String::Utf8Value, this does not swallow user exceptions or
+/// terminate silently on string conversion failure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafeUtf8Value {
@@ -17210,7 +17309,7 @@ pub mod module_type {
     pub const kInvalid: i32 = 5;
 }
 
-// A single counter in a counter collection.
+/// A single counter in a counter collection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counter {
@@ -17233,7 +17332,7 @@ impl Counter {
 
     pub const kMaxNameSize: i32 = 64;
 
-    // TODO(12482): Return pointer to an atomic.
+    /// TODO(12482): Return pointer to an atomic.
     #[inline]
     pub unsafe fn ptr(this: *mut Self) -> *mut i32 { &raw mut (*this).count_ as *mut i32 }
 
@@ -17257,9 +17356,9 @@ impl Counter {
     pub unsafe fn is_histogram(this: *const Self) -> bool { (*this).is_histogram_ }
 }
 
-// A set of counters and associated information.  An instance of this
-// class is stored directly in the memory-mapped counters file if
-// the --map-counters options is used
+/// A set of counters and associated information.  An instance of this
+/// class is stored directly in the memory-mapped counters file if
+/// the --map-counters options is used
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CounterCollection {
@@ -17471,20 +17570,20 @@ pub struct Worker {
     pub script_: *mut i8,
     pub state_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
     pub is_joined_: bool,
-    // For signalling that the worker has started.
+    /// For signalling that the worker has started.
     pub started_semaphore_: ParkingSemaphore,
-    // For posting tasks to the worker
+    /// For posting tasks to the worker
     pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub task_manager_: *mut CancelableTaskManager,
-    // Protects reading / writing task_runner_. (The TaskRunner itself doesn't
-    // need locking, but accessing the Worker's data member does.)
+    /// Protects reading / writing task_runner_. (The TaskRunner itself doesn't
+    /// need locking, but accessing the Worker's data member does.)
     pub worker_mutex_: Mutex,
-    // The isolate should only be accessed by the worker itself, or when holding
-    // the worker_mutex_ and after checking the worker state.
+    /// The isolate should only be accessed by the worker itself, or when holding
+    /// the worker_mutex_ and after checking the worker state.
     pub isolate_: *mut Isolate,
     pub parent_isolate_: *mut Isolate,
     pub parent_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
-    // Only accessed by the worker thread.
+    /// Only accessed by the worker thread.
     pub context_: Global<Context>,
 }
 
@@ -17595,15 +17694,15 @@ pub struct PerIsolateData {
     pub import_data_: unordered_set_DynamicImportData_ptr,
     pub test_api_object_ctor_: Global<FunctionTemplate>,
     pub dom_node_ctor_: Global<FunctionTemplate>,
-    // See Shell::GetOrCreateLeafInterfaceTypeTemplate.
+    /// See Shell::GetOrCreateLeafInterfaceTypeTemplate.
     pub leaf_interface_type_template_: Global<FunctionTemplate>,
-    // The template of the global object of all contexts that d8 creates in this
-    // isolate, see Shell::GetOrCreateGlobalTemplate.
+    /// The template of the global object of all contexts that d8 creates in this
+    /// isolate, see Shell::GetOrCreateGlobalTemplate.
     pub global_template_: Global<ObjectTemplate>,
-    // Track workers and their callbacks separately, so that we know both which
-    // workers are still registered, and which of them have callbacks. We can't
-    // rely on Shell::running_workers_ or worker.IsTerminated(), because these are
-    // set concurrently and may race with callback subscription.
+    /// Track workers and their callbacks separately, so that we know both which
+    /// workers are still registered, and which of them have callbacks. We can't
+    /// rely on Shell::running_workers_ or worker.IsTerminated(), because these are
+    /// set concurrently and may race with callback subscription.
     pub registered_workers_: set_shared_ptr_Worker,
     pub worker_message_callbacks_: map_fd8b,
     pub performance_mark_map_: unordered_map_string_f64,
@@ -17630,8 +17729,8 @@ impl rt::Destroy for PerIsolateData_RealmScope {
     unsafe fn destroy(this: *mut PerIsolateData_RealmScope) { PerIsolateData_RealmScope::dtor(this) }
 }
 
-// Contrary to RealmScope (which creates a new Realm), ExplicitRealmScope
-// allows for entering an existing Realm, as specified by its index.
+/// Contrary to RealmScope (which creates a new Realm), ExplicitRealmScope
+/// allows for entering an existing Realm, as specified by its index.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerIsolateData_ExplicitRealmScope {
@@ -17687,9 +17786,9 @@ pub struct ShellOptions {
     pub dump_counters_nvp: ShellOptions_DisallowReassignment<bool, true>,
     pub dump_system_memory_stats: ShellOptions_DisallowReassignment<bool, true>,
     pub ignore_unhandled_promises: ShellOptions_DisallowReassignment<bool, true>,
-    // This flag enables a bare-bones InspectorClient implementation in the shell.
-    // It is only a harness for basic tests in `test/debugger`, and not shipped
-    // in production. `test/inspector` uses the `inspector-test` binary instead.
+    /// This flag enables a bare-bones InspectorClient implementation in the shell.
+    /// It is only a harness for basic tests in `test/debugger`, and not shipped
+    /// in production. `test/inspector` uses the `inspector-test` binary instead.
     pub enable_inspector: ShellOptions_DisallowReassignment<bool, true>,
     pub num_isolates: i32,
     pub compile_options: ShellOptions_DisallowReassignment<u32, true>,
@@ -17703,8 +17802,8 @@ pub struct ShellOptions {
     pub trace_path: ShellOptions_DisallowReassignment<*const i8, false>,
     pub trace_config: ShellOptions_DisallowReassignment<*const i8, false>,
     pub lcov_file: ShellOptions_DisallowReassignment<*const i8, false>,
-    // Allow linux perf to be started and stopped by performance.mark and
-    // performance.measure, respectively.
+    /// Allow linux perf to be started and stopped by performance.mark and
+    /// performance.measure, respectively.
     pub scope_linux_perf_to_mark_measure: ShellOptions_DisallowReassignment<bool, true>,
     pub perf_ctl_fd: ShellOptions_DisallowReassignment<i32, false>,
     pub perf_ack_fd: ShellOptions_DisallowReassignment<i32, false>,
@@ -17721,7 +17820,7 @@ pub struct ShellOptions {
     pub fuzzy_module_file_extensions: ShellOptions_DisallowReassignment<bool, true>,
     pub enable_system_instrumentation: ShellOptions_DisallowReassignment<bool, true>,
     pub enable_etw_stack_walking: ShellOptions_DisallowReassignment<bool, true>,
-    // Applies to JSON deserialization.
+    /// Applies to JSON deserialization.
     pub stress_deserialize: ShellOptions_DisallowReassignment<bool, true>,
     pub compile_only: ShellOptions_DisallowReassignment<bool, true>,
     pub repeat_compile: ShellOptions_DisallowReassignment<i32, false>,
@@ -17863,8 +17962,7 @@ impl ShellOptions {
             &raw const (*this).isolate_sources,
         );
         if !p_1.is_null() {
-            let n_2 = rt::array_count(p_1);
-            rt::destroy_array(p_1, n_2);
+            rt::destroy_array(p_1, rt::array_count(p_1));
             rt::operator_delete(rt::array_room(p_1));
         }
         vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).arguments);
@@ -17872,10 +17970,10 @@ impl ShellOptions {
     }
 }
 
-// In analogy to Flag::CheckFlagChange() in src/flags/flag.cc, only allow
-// repeated flags for identical boolean values. We allow exceptions for flags
-// with enum-like arguments since their conflicts can also be specified
-// completely.
+/// In analogy to Flag::CheckFlagChange() in src/flags/flag.cc, only allow
+/// repeated flags for identical boolean values. We allow exceptions for flags
+/// with enum-like arguments since their conflicts can also be specified
+/// completely.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShellOptions_DisallowReassignment<T, const kAllowIdenticalAssignment: bool> {

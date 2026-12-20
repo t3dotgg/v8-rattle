@@ -21,6 +21,10 @@ pub static TracingFlags_ic_stats: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomi
 pub static TracingFlags_zone_stats: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
     rt::Global::zeroed();
 
+// This struct contains a set of flags that can be modified from multiple
+// threads at runtime unlike the normal v8_flags.-like flags which are not
+// modified after V8 instance is initialized.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingFlags {

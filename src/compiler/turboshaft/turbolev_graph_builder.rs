@@ -361,24 +361,24 @@ pub unsafe fn MachineTypeFor(repr: ValueRepresentation) -> MachineType {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// This reducer tracks the Maglev origin of the Turboshaft blocks that we build
-// during the translation. This is then used when reordering Phi inputs.
+/// This reducer tracks the Maglev origin of the Turboshaft blocks that we build
+/// during the translation. This is then used when reordering Phi inputs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockOriginTrackingReducer_7550 {
     pub base: TurbolevEarlyLoweringReducer_bb5c,
     pub maglev_input_block_: *const BasicBlock,
     pub turboshaft_block_origins_: GrowingBlockSidetable<*const BasicBlock>,
-    // {exception_phi_input_table_} maps each exception phi's owner register to
-    // the Maglev node that flows into it, tracked per predecessor. It is used
-    // when translating exception phis, which might need to be re-tagged depending
-    // on the Maglev ValueRepresentation of their input (e.g. to distinguish Int32
-    // from Uint32, or Float64 from HoleyFloat64). We can't key this on the
-    // Turboshaft OpIndex of the value, because reducers can collapse Maglev nodes
-    // with distinct representations to a single OpIndex; the Maglev node, on the
-    // other hand, uniquely determines the representation. Because the value can
-    // differ per throwing predecessor, we snapshot the table in lockstep with
-    // block binds (like VariableReducer does for Variables).
+    /// {exception_phi_input_table_} maps each exception phi's owner register to
+    /// the Maglev node that flows into it, tracked per predecessor. It is used
+    /// when translating exception phis, which might need to be re-tagged depending
+    /// on the Maglev ValueRepresentation of their input (e.g. to distinguish Int32
+    /// from Uint32, or Float64 from HoleyFloat64). We can't key this on the
+    /// Turboshaft OpIndex of the value, because reducers can collapse Maglev nodes
+    /// with distinct representations to a single OpIndex; the Maglev node, on the
+    /// other hand, uniquely determines the representation. Because the value can
+    /// differ per throwing predecessor, we snapshot the table in lockstep with
+    /// block binds (like VariableReducer does for Variables).
     pub exception_phi_input_table_: SnapshotTable_const_ValueNode_ptr,
     pub register_to_exception_phi_input_key_: ZoneUnorderedMap_i32_b2e1,
     pub block_to_exception_phi_input_snapshot_: GrowingBlockSidetable_MaybeSnapshot,
@@ -437,10 +437,10 @@ impl BlockOriginTrackingReducer_7550 {
         Self::StartExceptionPhiInputSnapshot(this, block);
     }
 
-    // Seals the previously bound block's Maglev-node snapshot and starts
-    // {block}'s by resetting the table to its predecessors, so that
-    // GetExceptionPhiInput resolves the exception-phi input as recorded by
-    // its (single) throwing predecessor.
+    /// Seals the previously bound block's Maglev-node snapshot and starts
+    /// {block}'s by resetting the table to its predecessors, so that
+    /// GetExceptionPhiInput resolves the exception-phi input as recorded by
+    /// its (single) throwing predecessor.
     #[inline]
     pub unsafe fn StartExceptionPhiInputSnapshot(this: *mut Self, block: *mut Block) {
         if !SnapshotTable_const_ValueNode_ptr::IsSealed(&raw mut (*this).exception_phi_input_table_) {
@@ -519,8 +519,8 @@ impl BlockOriginTrackingReducer_7550 {
     #[inline]
     pub unsafe fn GetSourcePositionFor(this: *mut Self, index: OpIndex) -> SourcePosition { SourcePosition::Unknown() }
 
-    // Returns the (lazily created) SnapshotTable key tracking the Maglev node of
-    // {reg}'s exception phi.
+    /// Returns the (lazily created) SnapshotTable key tracking the Maglev node of
+    /// {reg}'s exception phi.
     #[inline]
     pub unsafe fn ExceptionPhiInputKeyFor(
         this: *mut Self,
@@ -553,15 +553,15 @@ impl BlockOriginTrackingReducer_7550 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratorAnalyzer {
-    // Map from blocks inside loops to the header of said loops.
+    /// Map from blocks inside loops to the header of said loops.
     pub block_to_header_: ZoneAbslFlatHashMap_43e4,
-    // Map from jump target to the innermost header they bypass.
+    /// Map from jump target to the innermost header they bypass.
     pub block_to_innermost_bypassed_header_: unordered_map_53e1,
-    // Set of headers that are bypassed because of generator resumes.
+    /// Set of headers that are bypassed because of generator resumes.
     pub bypassed_headers_: unordered_set_const_BasicBlock_ptr,
-    // {visit_queue_} is used in FindLoopBody to store nodes that still need to be
-    // visited. It is an instance variable in order to reuse its memory more
-    // efficiently.
+    /// {visit_queue_} is used in FindLoopBody to store nodes that still need to be
+    /// visited. It is an instance variable in order to reuse its memory more
+    /// efficiently.
     pub visit_queue_: ZoneVector<*const BasicBlock>,
 }
 
@@ -572,6 +572,141 @@ impl GeneratorAnalyzer {
         unordered_map_53e1::__Cr_dtor_0fbf7(&raw mut (*this).block_to_innermost_bypassed_header_);
         ZoneAbslFlatHashMap_43e4::internal_dtor_7684b(&raw mut (*this).block_to_header_);
     }
+
+    // A document explaning how generators are handled by the translation can be
+    // found here:
+    //
+    //     https://docs.google.com/document/d/1-iFoVuvpIEjA9dtSsOjmKL5vAzzvf0cKI6f4zaObiV8/edit?usp=sharing
+    //
+    //
+    // Because of generator resumes, Maglev graphs can have edges that bypass loop
+    // headers. This actually happens everytime a loop contains a `yield`.
+    // In Turboshaft, however, the loop header must always dominate every block in
+    // the loop, and thus does not allow such edges that bypass the loop header.
+    // For instance,
+    //
+    //     function* foo() {
+    //       for (let i = 0; i < 10; i++) {
+    //         if (i % 2 == 0) {
+    //           yield i;
+    //         }
+    //       }
+    //     }
+    //
+    // The corresponding Maglev graph will look something like (this is a little
+    // bit simplified since details don't matter much for this high level
+    // explanation; the drawing in FindLoopHeaderBypasses below gives a more
+    // precise view of what the Maglev graph looks like):
+    //
+    //                       + 1 ------+
+    //                       | Switch  |
+    //                       +---------+
+    //                        /      \
+    //                      /          \      |----------------------|
+    //                    /              \    |                      |
+    //                  /                 v   v                      |
+    //                /              + 2 --------+                   |
+    //              /                | Loop      |                   |
+    //             |                 +-----------+                   |
+    //             |                      |                          |
+    //             |                      |                          |
+    //             v                      v                          |
+    //        + 4 ------+             + 3 --------------+            |
+    //        | Resume  |             | Branch(i%2==0)  |            |
+    //        +---------+             +-----------------+            |
+    //            |                     /        \                   |
+    //            |                    /          \                  |
+    //            |                   /            \                 |
+    //            |             + 5 -------+        |                |
+    //            |             | yield i  |        |                |
+    //            |             +----------+        |                |
+    //            |                                 |                |
+    //            |----------------------------|    |                |
+    //                                         |    |                |
+    //                                         v    v                |
+    //                                    + 6 ----------+            |
+    //                                    | i++         |            |
+    //                                    | backedge    |            |
+    //                                    +-------------+            |
+    //                                           |                   |
+    //                                           |-------------------|
+    //
+    // In this graph, the edge from block 4 to block 6 bypasses the loop header.
+    //
+    //
+    // Note that it's even possible that the graph contains no forward path from
+    // the loop header to the backedge. This happens for instance when the loop
+    // body always unconditionally yields. In such cases, the backedge is always
+    // reached through the main resume switch. For instance:
+    //
+    //     function* foo() {
+    //       for (let i = 0; i < 10; i++) {
+    //         yield i;
+    //       }
+    //     }
+    //
+    // Will produce the following graph:
+    //
+    //                       + 1 ------+
+    //                       | Switch  |
+    //                       +---------+
+    //                        /      \
+    //                      /          \      |-------------|
+    //                    /              \    |             |
+    //                  /                 v   v             |
+    //                /              + 2 --------+          |
+    //              /                | Loop      |          |
+    //             |                 +-----------+          |
+    //             |                      |                 |
+    //             |                      |                 |
+    //             v                      v                 |
+    //        + 4 ------+             + 3 -------+          |
+    //        | Resume  |             | yield i  |          |
+    //        +---------+             +----------+          |
+    //             |                                        |
+    //             |                                        |
+    //             |----------------------------------------|
+    //
+    //
+    // GeneratorAnalyzer finds the loop in the Maglev graph, and finds the
+    // generator resume edges that bypass loops headers. The GraphBuilder then
+    // uses this information to re-route such edges to loop headers and insert
+    // secondary switches. For instance, the graph right above will be transformed
+    // to something like this:
+    //
+    //                       + 1 ------+
+    //                       | Switch  |
+    //                       +---------+
+    //                          |  |
+    //                          |  |
+    //                          v  v
+    //                     + 2 --------+
+    //                     | p1 = phi  |
+    //                     +-----------+
+    //                          |
+    //                          |    |-----------------------|
+    //                          |    |                       |
+    //                          v    v                       |
+    //                     + 3 -----------------+            |
+    //                     | Loop               |            |
+    //                     | p2 = phi(p1,...)   |            |
+    //                     +--------------------+            |
+    //                           |                           |
+    //                           |                           |
+    //                           v                           |
+    //                     + 4 -----------+                  |
+    //                     | Switch(p2)   |                  |
+    //                     +--------------+                  |
+    //                       /       \                       |
+    //                     /           \                     |
+    //                   /               \                   |
+    //                 v                   v                 |
+    //           + 5 --------+        + 6 --------+          |
+    //           | Resume    |        | yield i   |          |
+    //           +-----------+        +-----------+          |
+    //                 |                                     |
+    //                 |                                     |
+    //                 |-------------------------------------|
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, phase_zone: *mut Zone) {
@@ -645,14 +780,16 @@ impl GeneratorAnalyzer {
         !unordered_set_const_BasicBlock_ptr::empty(&raw const (*this).bypassed_headers_)
     }
 
-    // We consider that every block in between the loop header and the backedge
-    // belongs to the loop. This is a little bit more conservative than necessary
-    // and might include blocks that in fact cannot reach the backedge, but it
-    // makes dealing with exception blocks easier (because they have no explicit
-    // predecessors in Maglev).
+    /// We consider that every block in between the loop header and the backedge
+    /// belongs to the loop. This is a little bit more conservative than necessary
+    /// and might include blocks that in fact cannot reach the backedge, but it
+    /// makes dealing with exception blocks easier (because they have no explicit
+    /// predecessors in Maglev).
     #[inline]
     pub unsafe fn FindLoopBody(this: *mut Self, mut it: reverse_iterator<*const *mut BasicBlock>) {
         let mut header = *it.__Cr_op_deref_const_6831b() as *const BasicBlock;
+        // Skipping the header, since we consider its loop header to be the
+        // header of their outer loop (if any).
         reverse_iterator::<*const *mut BasicBlock>::__Cr_op_dec_bd158(&raw mut it);
         let mut backedge_block = BasicBlock::backedge_predecessor(header) as *const BasicBlock;
         if backedge_block == header {
@@ -680,13 +817,47 @@ impl GeneratorAnalyzer {
 
     #[inline]
     pub unsafe fn FindLoopHeaderBypasses(this: *mut Self, graph: *mut Graph) {
+        // As mentioned earlier, Maglev graphs for resumable generator functions
+        // always start with a main dispatch switch in the 3rd block:
+        //
+        //
+        //                       + 1 -----------------+
+        //                       | InitialValues...   |
+        //                       | Jump               |
+        //                       +--------------------+
+        //                                  |
+        //                                  |
+        //                                  v
+        //                       + 2 --------------------+
+        //                       | BranchIfRootConstant  |
+        //                       +-----------------------+
+        //                          /                  \
+        //                         /                     \
+        //                        /                        \
+        //                       /                           \
+        //                      v                              v
+        //              + 3 ----------+                  + 4 --------------+
+        //              | Load state  |                  | Initial setup   |
+        //              | Switch      |                  | return          |
+        //              +-------------+                  +-----------------+
+        //                /    |    \
+        //               /     |     \
+        //              v      v      v
+        //          Resuming in various places
+        //
+        //
+        //
+        // In order to find loop header bypasses, we are looking for cases where
+        // the destination of the dispatch switch (= the successors of block 3) are
+        // inside a loop.
+
         let kGeneratorSwitchBLockIndex: i32 = 2;
         let generator_switch_block =
             *ZoneVector::<*mut BasicBlock>::op_index(Graph::blocks(graph), kGeneratorSwitchBLockIndex as usize);
         {
             rt::local!(range_1, SmallVector_BasicBlock_ptr_2);
             BasicBlock::successors(range_1, generator_switch_block);
-            let ___range3 = rt::guard(range_1);
+            let _range_1 = rt::guard(range_1);
             for target in
                 rt::values(SmallVector_BasicBlock_ptr_2::begin(range_1), SmallVector_BasicBlock_ptr_2::end(range_1))
             {
@@ -731,6 +902,31 @@ pub unsafe fn TooManyArgumentsForCall(arguments_count: usize) -> bool {
     arguments_count.wrapping_add(kCalleeCount as usize).wrapping_add(kFrameStateCount as usize) > u16::MAX as usize
 }
 
+// TODO(dmercadier): LazyDeoptOnThrow is currently not very cleanly dealt with.
+// In Maglev, it is a property of the ExceptionHandlerInfo, which is use by all
+// throwing nodes and is created in a single place
+// (MaglevGraphBuilder::AttachExceptionHandlerInfo). However, during the
+// translation, we create different kind of calls from different places (Call,
+// CallBuiltin_XXX, CallRuntime_XXX), and non-call nodes can also
+// LazyDeoptOnThrow (such as GenericBinop) and we always have to manually
+// remember to pass ShouldLazyDeoptOnThrow, which is easy to forget, which can
+// then easily lead to bugs. A few ideas come to mind:
+//
+//  - Make ShouldLazyDeoptOnThrow non-optional on all throwing nodes. This is a
+//    bit verbose, but at least we won't forget it.
+//
+//  - Make ThrowingScope automatically annotate all throwing nodes that are
+//    emitted while the scope is active. The Assembler would be doing most of
+//    the work: it would have a "LazyDeoptOnThrowScope" or something similar,
+//    and any throwing node emitted during this scope would have the
+//    LazyDeoptOnThrow property added as needed. All throwing nodes have a
+//    {lazy_deopt_on_throw} field defined by THROWING_OP_BOILERPLATE (except
+//    calls, but we could add it), so it shouldn't be very hard for the
+//    Assembler to deal with this in a unified way.
+//    The downside of this approach is that the interaction between this and
+//    {current_catch_block} (in particular with nested scopes) might introduce
+//    even more complexity and magic in the assembler.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphBuildingNodeProcessor {
@@ -746,77 +942,77 @@ pub struct GraphBuildingNodeProcessor {
     pub block_mapping_: ZoneUnorderedMap_const_BasicBlock_ptr_Block_ptr,
     pub regs_to_vars_: ZoneUnorderedMap_i32_Variable,
     pub undefined_value_: V<HeapObject>,
-    // The {deduplicator_} is used when building frame states containing escaped
-    // objects. It could be a local object in `BuildFrameState`, but it's instead
-    // defined here to recycle its memory.
+    /// The {deduplicator_} is used when building frame states containing escaped
+    /// objects. It could be a local object in `BuildFrameState`, but it's instead
+    /// defined here to recycle its memory.
     pub deduplicator_: GraphBuildingNodeProcessor_Deduplicator,
-    // In Turboshaft, exception blocks start with a CatchBlockBegin. In Maglev,
-    // there is no such operation, and the exception is instead populated into the
-    // accumulator by the throwing code, and is then loaded in Maglev through an
-    // exception phi. When emitting a Turboshaft exception block, we thus store
-    // the CatchBlockBegin in {catch_block_begin_}, which we then use when trying
-    // to map the exception phi corresponding to the accumulator.
+    /// In Turboshaft, exception blocks start with a CatchBlockBegin. In Maglev,
+    /// there is no such operation, and the exception is instead populated into the
+    /// accumulator by the throwing code, and is then loaded in Maglev through an
+    /// exception phi. When emitting a Turboshaft exception block, we thus store
+    /// the CatchBlockBegin in {catch_block_begin_}, which we then use when trying
+    /// to map the exception phi corresponding to the accumulator.
     pub catch_block_begin_: V<Object>,
-    // Maglev generator loops can be entered through resume jumps that bypass
-    // their header, while a Turboshaft loop should only have a single forward
-    // edge. For those loops we create an additional Turboshaft block before
-    // (which we record in {loop_single_edge_predecessors_}), and jumps to the
-    // loop will instead go to this additional block, which will become the only
-    // forward predecessor of the loop.
+    /// Maglev generator loops can be entered through resume jumps that bypass
+    /// their header, while a Turboshaft loop should only have a single forward
+    /// edge. For those loops we create an additional Turboshaft block before
+    /// (which we record in {loop_single_edge_predecessors_}), and jumps to the
+    /// loop will instead go to this additional block, which will become the only
+    /// forward predecessor of the loop.
     pub loop_single_edge_predecessors_: ZoneUnorderedMap_const_BasicBlock_ptr_Block_ptr,
-    // When we create an additional loop predecessor for such loops, we store the
-    // newly created phis in {loop_phis_first_input_}, so that we can then use
-    // them as the first input of the original loop phis.
-    // {loop_phis_first_input_index_} is used as an index in
-    // {loop_phis_first_input_} in VisitPhi so that we know where to find the
-    // first input for the current loop phi.
+    /// When we create an additional loop predecessor for such loops, we store the
+    /// newly created phis in {loop_phis_first_input_}, so that we can then use
+    /// them as the first input of the original loop phis.
+    /// {loop_phis_first_input_index_} is used as an index in
+    /// {loop_phis_first_input_} in VisitPhi so that we know where to find the
+    /// first input for the current loop phi.
     pub loop_phis_first_input_: SmallVector_OpIndex_16,
     pub loop_phis_first_input_index_: i32,
-    // Magle doesn't have projections. Instead, after nodes that return multiple
-    // values (currently, only maglev::ForInPrepare and maglev::CallBuiltin for
-    // some builtins), Maglev inserts a GetSecondReturnedValue node, which
-    // basically just binds kReturnRegister1 to a ValueNode. In the
-    // Maglev->Turboshaft translation, when we emit a builtin call with multiple
-    // return values, we set {second_return_value_} to the 2nd projection, and
-    // then use it when translating GetSecondReturnedValue.
+    /// Magle doesn't have projections. Instead, after nodes that return multiple
+    /// values (currently, only maglev::ForInPrepare and maglev::CallBuiltin for
+    /// some builtins), Maglev inserts a GetSecondReturnedValue node, which
+    /// basically just binds kReturnRegister1 to a ValueNode. In the
+    /// Maglev->Turboshaft translation, when we emit a builtin call with multiple
+    /// return values, we set {second_return_value_} to the 2nd projection, and
+    /// then use it when translating GetSecondReturnedValue.
     pub second_return_value_: V<Object>,
     pub generator_analyzer_: GeneratorAnalyzer,
-    // {is_visiting_generator_main_switch_} is true if the function is a resumable
-    // generator, and the current input block is the main dispatch switch for
-    // resuming the generator.
+    /// {is_visiting_generator_main_switch_} is true if the function is a resumable
+    /// generator, and the current input block is the main dispatch switch for
+    /// resuming the generator.
     pub is_visiting_generator_main_switch_: bool,
-    // {on_generator_switch_loop_} is true if the current input block is a loop
-    // that used to be bypassed by generator resumes, and thus that needs a
-    // secondary generator dispatch switch.
+    /// {on_generator_switch_loop_} is true if the current input block is a loop
+    /// that used to be bypassed by generator resumes, and thus that needs a
+    /// secondary generator dispatch switch.
     pub on_generator_switch_loop_: bool,
-    // {header_switch_input_} is the value on which secondary generator switches
-    // should switch.
+    /// {header_switch_input_} is the value on which secondary generator switches
+    /// should switch.
     pub header_switch_input_:
         SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    // When secondary dispatch switches for generators are created,
-    // {loop_default_generator_value_} is used as the default inputs for
-    // {header_switch_input_} for edges that weren't manually inserted in the
-    // translation for generators.
+    /// When secondary dispatch switches for generators are created,
+    /// {loop_default_generator_value_} is used as the default inputs for
+    /// {header_switch_input_} for edges that weren't manually inserted in the
+    /// translation for generators.
     pub loop_default_generator_value_: V<WordWithBits<32>>,
-    // If the main generator switch bypasses some loop headers, we'll need to
-    // add an additional predecessor to these loop headers to get rid of the
-    // bypass. If we do so, we'll need a dummy input for the loop Phis, which
-    // we create here.
+    /// If the main generator switch bypasses some loop headers, we'll need to
+    /// add an additional predecessor to these loop headers to get rid of the
+    /// bypass. If we do so, we'll need a dummy input for the loop Phis, which
+    /// we create here.
     pub dummy_object_input_: V<Object>,
     pub dummy_word32_input_: V<WordWithBits<32>>,
     pub dummy_word64_input_: V<WordWithBits<64>>,
     pub dummy_float64_input_: V<FloatWithBits<64>>,
-    // {maglev_generator_context_node_} is the 1st Maglev node that load the
-    // context from the generator. Because of the removal of loop header bypasses,
-    // we can end up using this node in place that's not dominated by the block
-    // defining this node. To fix this problem, when loading the context from the
-    // generator for the 1st time, we set {generator_context_}, and in `Map`, we
-    // always check whether we're trying to get the generator context (=
-    // {maglev_generator_context_node_}): if so, then we get the value from
-    // {generator_context_} instead. Note that {generator_context_} is initialized
-    // with a dummy value (NoContextConstant) so that valid Phis get inserted
-    // where needed, but by construction, we'll never actually use this dummy
-    // value.
+    /// {maglev_generator_context_node_} is the 1st Maglev node that load the
+    /// context from the generator. Because of the removal of loop header bypasses,
+    /// we can end up using this node in place that's not dominated by the block
+    /// defining this node. To fix this problem, when loading the context from the
+    /// generator for the 1st time, we set {generator_context_}, and in `Map`, we
+    /// always check whether we're trying to get the generator context (=
+    /// {maglev_generator_context_node_}): if so, then we get the value from
+    /// {generator_context_} instead. Note that {generator_context_} is initialized
+    /// with a dummy value (NoContextConstant) so that valid Phis get inserted
+    /// where needed, but by construction, we'll never actually use this dummy
+    /// value.
     pub maglev_generator_context_node_: *mut NodeBase,
     pub generator_context_:
         SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
@@ -1128,8 +1324,8 @@ impl GraphBuildingNodeProcessor {
         }
     }
 
-    // The Maglev graph for resumable generator functions always has the main
-    // dispatch Switch in the same block.
+    /// The Maglev graph for resumable generator functions always has the main
+    /// dispatch Switch in the same block.
     #[inline]
     pub unsafe fn IsMaglevMainGeneratorSwitchBlock(this: *mut Self, maglev_block: *const BasicBlock) -> bool {
         if !GeneratorAnalyzer::has_header_bypasses(&raw const (*this).generator_analyzer_) {
@@ -1147,6 +1343,9 @@ impl GraphBuildingNodeProcessor {
 
     #[inline]
     pub unsafe fn PreProcessBasicBlock(this: *mut Self, maglev_block: *mut BasicBlock) -> BlockProcessResult {
+        // Note that it's important to call SetMaglevInputBlock before calling Bind,
+        // so that BlockOriginTrackingReducer::Bind records the correct predecessor
+        // for the current block.
         BlockOriginTrackingReducer_7550::SetMaglevInputBlock(
             &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550,
             maglev_block,
@@ -1154,6 +1353,15 @@ impl GraphBuildingNodeProcessor {
         (*this).is_visiting_generator_main_switch_ = Self::IsMaglevMainGeneratorSwitchBlock(this, maglev_block);
         let turboshaft_block = Self::Map(this, maglev_block);
         if !Assembler_728f::current_block(Self::Asm(this)).is_null() {
+            // We must be in the first block of the graph, inserted by Turboshaft in
+            // PreProcessGraph so that constants can be bound in a block. No need to
+            // do anything else: we don't emit a Goto so that the actual 1st block of
+            // the Maglev graph gets inlined into this first block of the Turboshaft
+            // graph, which, in addition to saving a Goto, saves the need to clone the
+            // destination into the current block later, and also ensures that
+            // Parameters are always in the 1st block.
+            // maglev_input_block should have been set by calling SetMaglevInputBlock
+            // in PreProcessGraph.
             return block_process_result::kContinue;
         }
         if BasicBlock::is_loop(maglev_block)
@@ -1165,6 +1373,8 @@ impl GraphBuildingNodeProcessor {
             Self::StartExceptionBlock(this, maglev_block);
             return block_process_result::kContinue;
         }
+        // SetMaglevInputBlock should have been called before calling Bind, and the
+        // current `maglev_input_block` should thus already be `maglev_block`.
         if !Assembler_728f::Bind(Self::Asm(this), turboshaft_block, SourceLocation::CurrentIfDebug()) {
             // The current block is not reachable.
             return block_process_result::kContinue;
@@ -1189,6 +1399,10 @@ impl GraphBuildingNodeProcessor {
         // predecessor index to Turboshaft predecessor index, and we'll use this
         // later when emitting Phis to reorder their inputs.
         SmallVector_i32_16::base_clear_85319(&raw mut (*this).predecessor_permutation_);
+        // We ignore this for exception phis since they have no inputs in Maglev
+        // anyways, and in Turboshaft we rely on {regs_to_vars_} to populate
+        // their inputs (and also, Maglev exception blocks have no
+        // predecessors).
         if BasicBlock::has_phi(maglev_block) && !BasicBlock::is_exception_handler_block(maglev_block) {
             Self::ComputePredecessorPermutations(this, maglev_block, turboshaft_block);
         }
@@ -1262,23 +1476,23 @@ impl GraphBuildingNodeProcessor {
         }
     }
 
-    // Exceptions Phis are a bit special in Maglev: they have no predecessors, and
-    // get populated on Throw based on values in the FrameState, which can be raw
-    // Int32/Float64. However, they are always Tagged, which means that retagging
-    // happens when they are populated. This can lead to exception Phis having a
-    // mix of tagged and untagged predecessors (the latter would be automatically
-    // retagged). When this happens, we need to manually retag all of the
-    // predecessors of the exception Phis. To do so:
-    //
-    //   - If {block} has a single predecessor, it means that it won't have
-    //     exception "phis" per se, but just values that have to retag.
-    //
-    //   - If {block} has multiple predecessors, then we need to do the retagging
-    //     in the predecessors. It's a bit annoying because we've already bound
-    //     and finalized all of the predecessors by now. So, we create new
-    //     predecessor blocks in which we insert the taggings, patch the old
-    //     predecessors to point to the new ones, and update the predecessors of
-    //     {block}.
+    /// Exceptions Phis are a bit special in Maglev: they have no predecessors, and
+    /// get populated on Throw based on values in the FrameState, which can be raw
+    /// Int32/Float64. However, they are always Tagged, which means that retagging
+    /// happens when they are populated. This can lead to exception Phis having a
+    /// mix of tagged and untagged predecessors (the latter would be automatically
+    /// retagged). When this happens, we need to manually retag all of the
+    /// predecessors of the exception Phis. To do so:
+    ///
+    ///   - If {block} has a single predecessor, it means that it won't have
+    ///     exception "phis" per se, but just values that have to retag.
+    ///
+    ///   - If {block} has multiple predecessors, then we need to do the retagging
+    ///     in the predecessors. It's a bit annoying because we've already bound
+    ///     and finalized all of the predecessors by now. So, we create new
+    ///     predecessor blocks in which we insert the taggings, patch the old
+    ///     predecessors to point to the new ones, and update the predecessors of
+    ///     {block}.
     #[inline]
     pub unsafe fn StartExceptionBlock(this: *mut Self, maglev_catch_handler: *mut BasicBlock) {
         let turboshaft_catch_handler = Self::Map(this, maglev_catch_handler);
@@ -1300,6 +1514,9 @@ impl GraphBuildingNodeProcessor {
         maglev_catch_handler: *mut BasicBlock,
         turboshaft_catch_handler: *mut Block,
     ) {
+        // Binding the catch handler should always succeed since
+        // StartExceptionBlock should have already bailed out if the current block
+        // isn't reachable (which is the only reason for which a Bind could fail).
         Assembler_728f::BindReachable(Self::Asm(this), turboshaft_catch_handler);
         (*this).catch_block_begin_ =
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_CatchBlockBegin_338cb(
@@ -1322,10 +1539,10 @@ impl GraphBuildingNodeProcessor {
         Self::InsertTaggingForPhis(this, maglev_catch_handler);
     }
 
-    // InsertTaggingForPhis makes sure that all of the inputs of the exception
-    // phis of {maglev_catch_handler} are tagged. If some aren't tagged, it
-    // inserts a tagging node in the current block and updates the corresponding
-    // Variable.
+    /// InsertTaggingForPhis makes sure that all of the inputs of the exception
+    /// phis of {maglev_catch_handler} are tagged. If some aren't tagged, it
+    /// inserts a tagging node in the current block and updates the corresponding
+    /// Variable.
     #[inline]
     pub unsafe fn InsertTaggingForPhis(this: *mut Self, maglev_catch_handler: *mut BasicBlock) {
         Self::turboshaft_IterCatchHandlerPhis_Lambda_BasicBlock_ptr_Lambda_ref_7080_78a49(
@@ -1360,6 +1577,7 @@ impl GraphBuildingNodeProcessor_InsertTaggingForPhis_Lambda {
         ));
         match ValueNode::value_representation(maglev_value) {
             value_representation::kTagged => {
+                // Already tagged, we just forward the value into the phi's Variable.
                 VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(
                     &raw mut (*GraphBuildingNodeProcessor::Asm((*this).this_))
                         .base_BlockOriginTrackingReducer_7550
@@ -1478,6 +1696,12 @@ impl GraphBuildingNodeProcessor {
         turboshaft_catch_handler: *mut Block,
     ) {
         if !BasicBlock::has_phi(maglev_catch_handler) {
+            // The very simple case: the catch handler didn't have any Phis, we don't
+            // have to do anything complex.
+
+            // Binding the catch handler should always succeed since
+            // StartExceptionBlock should have already bailed out if the current block
+            // isn't reachable (which is the only reason for which a Bind could fail).
             Assembler_728f::BindReachable(Self::Asm(this), turboshaft_catch_handler);
             (*this).catch_block_begin_ =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_CatchBlockBegin_338cb(
@@ -1512,6 +1736,8 @@ impl GraphBuildingNodeProcessor {
             SmallVector_V_Object_16::push_back(catch_block_begins, catch_begin);
             Self::TagExceptionPhiInputsForBlock(this, predecessor, maglev_catch_handler, turboshaft_catch_handler);
         }
+        // Finally binding the catch handler (should always succeeds since
+        // StartExceptionBlock bails out if the catch handler isn't reachable).
         Assembler_728f::BindReachable(Self::Asm(this), turboshaft_catch_handler);
         // We now need to insert a Phi for the CatchBlockBegins of the
         // predecessors (usually, we would just call `__ CatchBlockbegin`, which
@@ -1543,11 +1769,13 @@ impl GraphBuildingNodeProcessor {
                 &raw const (*old_goto).base.base.base,
             ),
             new_block,
-            false,
+            /* is_backedge */ false,
         );
         Assembler_728f::AddPredecessor(Self::Asm(this), old_block, new_block, false);
+        // Now, we bind the new block and insert the taggings
         Assembler_728f::BindReachable(Self::Asm(this), new_block);
         Self::InsertTaggingForPhis(this, maglev_catch_handler);
+        // Finally, we just go from this block to the catch handler.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Goto_Block_ptr_c1271(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -1658,6 +1886,7 @@ impl GraphBuildingNodeProcessor {
                         additional_input = V::<Any>::new_T::<FloatWithBits<64>>((*this).dummy_float64_input_);
                     }
                     value_representation::kIntPtr | value_representation::kRawPtr | value_representation::kNone => {
+                        // Maglev doesn't have IntPtr / RawPtr Phis.
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     _ => {}
@@ -1688,8 +1917,11 @@ impl GraphBuildingNodeProcessor {
             input_count_without_generator as usize,
             &raw const (*this).loop_default_generator_value_.base,
         );
+        // And we insert the "true" input for the generator predecessor (which is
+        // {pred_for_generator} above).
         SmallVector_OpIndex_16::push_back(inputs, switch_var_first_input.base);
         VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base, (*this).header_switch_input_, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Phi_Vector_const_OpIndex_RegisterRepresentation_98720(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, base_VectorOf_T_256_5c07f::<OpIndex, 16, 64>(inputs).to_Vector_const_OpIndex_OpIndex(), RegisterRepresentation::Word32()));
+        // Actually jumping to the loop.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Goto_Block_ptr_c1271(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -1709,6 +1941,63 @@ impl GraphBuildingNodeProcessor {
 
     #[inline]
     pub unsafe fn PostPhiProcessing(this: *mut Self) {
+        // Loop headers that are bypassed because of generators need to be turned
+        // into secondary generator switches (so as to not be bypassed anymore).
+        // Concretely, we split the loop headers in half by inserting a Switch right
+        // after the loop phis have been emitted. Here is a visual representation of
+        // what's happening:
+        //
+        // Before:
+        //
+        //              |         ----------------------------
+        //              |         |                          |
+        //              |         |                          |
+        //              v         v                          |
+        //      +------------------------+                   |
+        //      | phi_1(...)             |                   |
+        //      | ...                    |                   |
+        //      | phi_k(...)             |                   |
+        //      | <some op 1>            |                   |
+        //      | ...                    |                   |
+        //      | <some op n>            |                   |
+        //      | Branch                 |                   |
+        //      +------------------------+                   |
+        //                 |                                 |
+        //                 |                                 |
+        //                 v                                 |
+        //
+        //
+        // After:
+        //
+        //
+        //              |         -----------------------------------
+        //              |         |                                 |
+        //              |         |                                 |
+        //              v         v                                 |
+        //      +------------------------+                          |
+        //      | phi_1(...)             |                          |
+        //      | ...                    |                          |
+        //      | phi_k(...)             |                          |
+        //      | Switch                 |                          |
+        //      +------------------------+                          |
+        //        /   |     |      \                                |
+        //       /    |     |       \                               |
+        //      /     |     |        \                              |
+        //     v      v     v         v                             |
+        //                        +------------------+              |
+        //                        | <some op 1>      |              |
+        //                        | ...              |              |
+        //                        | <some op n>      |              |
+        //                        | Branch           |              |
+        //                        +------------------+              |
+        //                                 |                        |
+        //                                 |                        |
+        //                                 v                        |
+        //
+        //
+        // Since `PostPhiProcessing` is called right after all phis have been
+        // emitted, now is thus the time to split the loop header.
+
         if (*this).on_generator_switch_loop_ {
             let maglev_loop_header = BlockOriginTrackingReducer_7550::maglev_input_block(
                 &raw const (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550,
@@ -1732,6 +2021,9 @@ impl GraphBuildingNodeProcessor {
             }
             let default_block = Assembler_728f::NewBlock(Self::Asm(this));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Switch_V_Word32_Vector_Case_Block_ptr_BranchHint_f3582(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(VariableReducer_44b5::GetVariable(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base, (*this).header_switch_input_)), base_VectorOf_T_usize_249_a1b3f::<SwitchOp_Case>(cases, vector_GeneratorSplitEdge::size(generator_preds)), default_block, branch_hint::kNone);
+            // We now bind {default_block}. It will contain the rest of the loop
+            // header. The MaglevGraphProcessor will continue to visit the header's
+            // body as if nothing happened.
             Assembler_728f::Bind(Self::Asm(this), default_block, SourceLocation::CurrentIfDebug());
         }
         (*this).on_generator_switch_loop_ = false;
@@ -2094,6 +2386,9 @@ impl GraphBuildingNodeProcessor {
                         var,
                     )),
                 );
+                // {var} won't be used anymore once we've created the mapping from
+                // {node} to its value. We thus reset it, in order to avoid Phis being
+                // created for {var} at later merge points.
                 VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(
                     &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base,
                     var,
@@ -2106,6 +2401,10 @@ impl GraphBuildingNodeProcessor {
             let first_phi_input: OpIndex;
             if GeneratorAnalyzer::HeaderIsBypassed(&raw mut (*this).generator_analyzer_, ProcessingState::block(state))
             {
+                // Resume jumps enter this loop without going through its header, so we
+                // should have created an intermediate block in Turboshaft, which will
+                // be the only predecessor of the Turboshaft loop, and from which we'll
+                // find the first input for this loop phi.
                 first_phi_input = *SmallVector_OpIndex_16::op_index(
                     &raw mut (*this).loop_phis_first_input_,
                     (*this).loop_phis_first_input_index_ as usize,
@@ -2264,8 +2563,8 @@ impl GraphBuildingNodeProcessor {
         process_result::kContinue
     }
 
-    // Returns nullptr if not inlining the wrapper. Also outputs trace
-    // information.
+    /// Returns nullptr if not inlining the wrapper. Also outputs trace
+    /// information.
     #[inline]
     pub unsafe fn TryInlineWasmWrapper(
         this: *mut Self,
@@ -2421,27 +2720,25 @@ impl GraphBuildingNodeProcessor {
             return std::ptr::null_mut::<JSWasmCallParameters>();
         }
         let shared = CallKnownJSFunction::shared_function_info(node);
-        let this_7 = Self::graph_zone(this);
-        let a_8 = JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<WasmInternalFunction>(
-            (*this).broker_,
-            WasmFunctionData::internal(function_data.op_arrow() as *const WasmFunctionData),
-        );
         let wasm_call_params = Zone::New_JSWasmCallParameters(
-            this_7,
+            Self::graph_zone(this),
             native_module,
             wasm_function_index,
             shared,
             &raw const feedback,
-            a_8,
+            JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<WasmInternalFunction>(
+                (*this).broker_,
+                WasmFunctionData::internal(function_data.op_arrow() as *const WasmFunctionData),
+            ),
         );
         PipelineData::set_turbolev_graph_has_inlineable_wasm_calls(Assembler_728f::data(Self::Asm(this)));
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
-                rt::temp!(t_9, StdoutStream);
-                StdoutStream::ctor(t_9.p());
+                rt::temp!(t_7, StdoutStream);
+                StdoutStream::ctor(t_7.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 19>(
-                        t_9.live(),
+                        t_7.live(),
                         c"- inlining wrapper".as_ptr() as *const [i8; 19],
                     ) as *mut ostream,
                     Some(endl_i8_char_traits_i8),
@@ -2849,6 +3146,12 @@ impl GraphBuildingNodeProcessor {
         }
         let frame_state = _maybe_frame_state.value();
         if CallKnownApiFunction::inline_builtin(node) {
+            // TODO(dmercadier, 40912714, 42203760): The flag maglev_inline_api_calls
+            // is currently experimental, and it's not clear at this point if it will
+            // even become non-experimental, so we currently don't support it in the
+            // Maglev->Turboshaft translation. Note that a quick-fix would be to treat
+            // kNoProfilingInlined like kNoProfiling, although this would be slower
+            // than desired.
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
         }
         let target = V::<Object>::new_T::<HeapObject>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_HeapObject_Handle_HeapObject_2471_54532(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, HeapObjectRef::object(&ObjectRef::AsHeapObject(&CallKnownApiFunction::function_template_info(node).base.base))));
@@ -2921,6 +3224,7 @@ impl GraphBuildingNodeProcessor {
                 builtin = builtin::CallApiCallbackOptimizedNoProfiling;
             }
             CallKnownApiFunction::kNoProfilingInlined => {
+                // Handled earlier when checking `node->inline_builtin()`.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             CallKnownApiFunction::kGeneric => {
@@ -2928,6 +3232,7 @@ impl GraphBuildingNodeProcessor {
             }
             _ => {}
         }
+        // implicit receiver
         let stack_arg_count =
             VarargsNodeTMixin_1_260e::maglev_num_args_const_693f5::<{ maglev_kFixedInputCount_da004 }>(
                 node as *const VarargsNodeTMixin_1_260e,
@@ -3091,14 +3396,14 @@ impl GraphBuildingNodeProcessor {
             // 3. Feedback slot and vector are on stack.
             let slot_index = CallBuiltin::InputCountWithoutContext(node);
             let vector_index = slot_index.wrapping_add(1);
-            if vector_index >= descriptor.GetRegisterParameterCount() {
-                if vector_index == descriptor.GetRegisterParameterCount() {
-                    // feedback vector is on the stack
-                    stack_arg_count = stack_arg_count.wrapping_add(1);
-                } else {
-                    // feedback slot and vector on the stack
-                    stack_arg_count = stack_arg_count.wrapping_add(2);
-                }
+            if vector_index < descriptor.GetRegisterParameterCount() {
+                // stack_arg_count is already correct.
+            } else if vector_index == descriptor.GetRegisterParameterCount() {
+                // feedback vector is on the stack
+                stack_arg_count = stack_arg_count.wrapping_add(1);
+            } else {
+                // feedback slot and vector on the stack
+                stack_arg_count = stack_arg_count.wrapping_add(2);
             }
         }
         if TooManyArgumentsForCall(SmallVector_OpIndex_16::size(arguments)) {
@@ -3341,6 +3646,10 @@ impl GraphBuildingNodeProcessor {
                     }
                     let frame_state = _maybe_frame_state.value();
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::CallRuntime_9df7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state), V::<Context>::new_T::<NativeContext>(Self::native_context(this)), &runtime_ThrowAccessedUninitializedVariable_Arguments { object: V::<Object>::new_T::<Name>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<Name>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, NameRef::object(&ThrowReferenceErrorIfTdzHole::name(node)))) }, Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base));
+                    // TODO(dmercadier): use RuntimeAbort here instead of Unreachable.
+                    // However, before doing so, RuntimeAbort should be changed so that 1)
+                    // it's a block terminator and 2) it doesn't call the runtime when
+                    // v8_flags.trap_on_abort is true.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
@@ -3444,6 +3753,10 @@ impl GraphBuildingNodeProcessor {
                         },
                         Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base),
                     );
+                    // TODO(dmercadier): use RuntimeAbort here instead of Unreachable.
+                    // However, before doing so, RuntimeAbort should be changed so that 1)
+                    // it's a block terminator and 2) it doesn't call the runtime when
+                    // v8_flags.trap_on_abort is true.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
@@ -3517,6 +3830,10 @@ impl GraphBuildingNodeProcessor {
                         &CallDescriptorBuilder_NoArguments { _empty: 0 },
                         Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base),
                     );
+                    // TODO(dmercadier): use RuntimeAbort here instead of Unreachable.
+                    // However, before doing so, RuntimeAbort should be changed so that 1)
+                    // it's a block terminator and 2) it doesn't call the runtime when
+                    // v8_flags.trap_on_abort is true.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
@@ -3590,6 +3907,10 @@ impl GraphBuildingNodeProcessor {
                         &CallDescriptorBuilder_NoArguments { _empty: 0 },
                         Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base),
                     );
+                    // TODO(dmercadier): use RuntimeAbort here instead of Unreachable.
+                    // However, before doing so, RuntimeAbort should be changed so that 1)
+                    // it's a block terminator and 2) it doesn't call the runtime when
+                    // v8_flags.trap_on_abort is true.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
@@ -3664,6 +3985,10 @@ impl GraphBuildingNodeProcessor {
                         &runtime_ThrowCalledNonCallable_Arguments { value },
                         Self::ShouldLazyDeoptOnThrow(this, &raw mut (*node).base.base.base.base.base),
                     );
+                    // TODO(dmercadier): use RuntimeAbort here instead of Unreachable.
+                    // However, before doing so, RuntimeAbort should be changed so that 1)
+                    // it's a block terminator and 2) it doesn't call the runtime when
+                    // v8_flags.trap_on_abort is true.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
                         &raw mut (*Self::Asm(this))
                             .base_BlockOriginTrackingReducer_7550
@@ -4192,16 +4517,16 @@ impl GraphBuildingNodeProcessor {
     }
 }
 
-// Construct_WithFeedback can't be called from Turboshaft when stack
-// alignment is enforced, because of the stack alignment requirements:
-// the feedback vector is dropped by Construct_WithFeedback while the other
-// arguments are passed through to Construct. As a result, when the feedback
-// vector is pushed on the stack, it should be padded to 16-bytes, but there
-// is no way to express this in Turboshaft.
-// Anyways, long-term we'll want to feedback-specialize Construct in the
-// frontend (ie, probably in Maglev), so we don't really need to adapt
-// Turboshaft to be able to call Construct_WithFeedback when stack alignment
-// is enforced.
+/// Construct_WithFeedback can't be called from Turboshaft when stack
+/// alignment is enforced, because of the stack alignment requirements:
+/// the feedback vector is dropped by Construct_WithFeedback while the other
+/// arguments are passed through to Construct. As a result, when the feedback
+/// vector is pushed on the stack, it should be padded to 16-bytes, but there
+/// is no way to express this in Turboshaft.
+/// Anyways, long-term we'll want to feedback-specialize Construct in the
+/// frontend (ie, probably in Maglev), so we don't really need to adapt
+/// Turboshaft to be able to call Construct_WithFeedback when stack alignment
+/// is enforced.
 pub const GraphBuildingNodeProcessor_Process_kFeedbackVector: i32 = 1;
 
 impl GraphBuildingNodeProcessor {
@@ -5780,6 +6105,9 @@ impl GraphBuildingNodeProcessor {
                 frame_state,
             )),
         );
+        // Ensure WasmInJSInliningPhase runs to strip ProcessWasmArgumentOp
+        // even when the corresponding Call lacks js_wasm_call_parameters
+        // (e.g. because speculation was disallowed for that call site).
         PipelineData::set_turbolev_graph_has_inlineable_wasm_calls(Assembler_728f::data(Self::Asm(this)));
         process_result::kContinue
     }
@@ -6717,6 +7045,7 @@ impl GraphBuildingNodeProcessor {
             )
             .base;
             if AnyMapIsHeapNumber(maps) {
+                // Smis count as matching the HeapNumber map, so we're done.
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new_OpIndex(is_smi, branch_hint::kNone), done, rt::zeroed!(__Cr_tuple_ae173));
             } else {
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_638d5(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(is_smi), frame_state, deoptimize_reason::kWrongMap, feedback);
@@ -6814,7 +7143,7 @@ impl GraphBuildingNodeProcessor {
                 NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *const DeoptInfo
             ),
             &ZoneCompactSet::<MapRef>::Clone_(CheckMapsWithAlreadyLoadedMap::maps(node), Self::graph_zone(this)),
-            false,
+            /* check_heap_object */ false,
             Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
         );
         process_result::kContinue
@@ -7495,6 +7824,8 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
+        // Note that {length} cannot be negative (Maglev inserts a check before
+        // AllocateElementsArray to ensure this).
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_411a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_238b8(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(length), ConstOrV_Word32_u32::new(JSArray::kInitialMaxFastElementArray as u32)), frame_state, deoptimize_reason::kGreaterThanMaxFastElementArray, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *const DeoptInfo));
         if Assembler_728f::generating_unreachable_operations(Self::Asm(this)) {
             return process_result::kContinue;
@@ -7632,6 +7963,7 @@ impl GraphBuildingNodeProcessor {
             &CallDescriptorBuilder_NoArguments { _empty: 0 },
             Self::ShouldLazyDeoptOnThrow(this, node as *mut NodeBase),
         );
+        // We should not return from Throw.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -8277,6 +8609,8 @@ impl GraphBuildingNodeProcessor {
             )
             && LoadContextSlotNoCells::offset(node) as usize == offset_of!(JSGeneratorObject, context_)
         {
+            // This is loading the context of a generator for the 1st time. We save it
+            // in {generator_context_} for later use.
             VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(
                 &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base,
                 (*this).generator_context_,
@@ -8306,6 +8640,8 @@ impl GraphBuildingNodeProcessor {
             )
             && LoadTaggedField::offset(node) as usize == offset_of!(JSGeneratorObject, context_)
         {
+            // This is loading the context of a generator for the 1st time. We save it
+            // in {generator_context_} for later use.
             VariableReducer_44b5::turboshaft_SetVariable_Variable_OpIndex_effb8(
                 &raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base,
                 (*this).generator_context_,
@@ -8328,6 +8664,8 @@ impl GraphBuildingNodeProcessor {
             Self::TaggedMemoryRepresentation_NodeType(this, LoadTaggedField::type_(node)),
         );
         if LoadTaggedField::stable_field_map(node).has_value() {
+            // Propagate the field's stable map so that LateLoadElimination knows
+            // the map of the loaded value.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_AssumeMap_V_HeapObject_ZoneCompactSet_MapRef_ref_80d5b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<HeapObject>::new_OpIndex(Self::Map_NodeBase_ptr(this, &raw const (*node).base.base, true)), ZoneCompactSet::<MapRef>::new_MapRef(LoadTaggedField::stable_field_map(node).compiler_value_const_c8d05()));
         }
         result
@@ -8538,8 +8876,8 @@ impl GraphBuildingNodeProcessor {
         process_result::kContinue
     }
 
-    // Maps a maglev static type to the memory representation of a tagged
-    // field access.
+    /// Maps a maglev static type to the memory representation of a tagged
+    /// field access.
     #[inline]
     pub unsafe fn TaggedMemoryRepresentation_NodeType(this: *mut Self, type_: NodeType) -> MemoryRepresentation {
         if NodeTypeIs(type_, node_type::kSmi, node_type_is_variant::kAllowNone) {
@@ -8556,10 +8894,10 @@ impl GraphBuildingNodeProcessor {
         Self::TaggedMemoryRepresentation_NodeType(this, ValueNode::GetStaticType(input.node(), (*this).broker_))
     }
 
-    // Write barrier kind for tagged stores for which we already established
-    // that no write barrier is needed. With write barrier verification enabled,
-    // such stores are marked as "skipped" rather than as "no barrier", which
-    // makes the backend emit a runtime check.
+    /// Write barrier kind for tagged stores for which we already established
+    /// that no write barrier is needed. With write barrier verification enabled,
+    /// such stores are marked as "skipped" rather than as "no barrier", which
+    /// makes the backend emit a runtime check.
     #[inline]
     pub unsafe fn ElidedWriteBarrierKind(this: *mut Self, value_input: Input) -> WriteBarrierKind {
         if !FlagValues::verify_write_barriers.to_bool()
@@ -8841,7 +9179,7 @@ impl GraphBuildingNodeProcessor {
         node: *mut StoreMap,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Self::Map_Input_bool(this, StoreMap::ValueInput(node), true), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<Map>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, MapRef::object(&StoreMap::map(node))).base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), kMapWriteBarrier, offset_of!(HeapObject, map_) as i32, true, kTrustedPointerNullTag);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Self::Map_Input_bool(this, StoreMap::ValueInput(node), true), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<Map>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, MapRef::object(&StoreMap::map(node))).base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), kMapWriteBarrier, offset_of!(HeapObject, map_) as i32, /* maybe_initializing_or_transitioning */ true, kTrustedPointerNullTag);
         process_result::kContinue
     }
 
@@ -8865,7 +9203,7 @@ impl GraphBuildingNodeProcessor {
         process_result::kContinue
     }
 
-    // For-in specific operations.
+    /// For-in specific operations.
     #[inline]
     pub unsafe fn Process_LoadEnumCacheLength_ptr(
         this: *mut Self,
@@ -8892,6 +9230,8 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
+        // If the cache length is zero, we don't have any indices, so we know this
+        // is ok even though the indices are the empty array.
         {
             let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_dc6c>>);
             let mut iteration: i32 = 0;
@@ -9003,6 +9343,9 @@ impl GraphBuildingNodeProcessor {
     ) -> ProcessResult {
         let data_view = Self::Map_Input_bool_7133::<JSDataView>(this, LoadDataViewDataPointer::ValueInput(node), true);
         Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<WordWithBits<64>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadField_V_Object_FieldAccess_ref_3168_db10b::<WordWithBits<64>>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_T::<JSDataView>(data_view), &AccessBuilder::ForJSDataViewDataPointer())));
+        // We need to keep the {object} (either the JSArrayBuffer or the JSDataView)
+        // alive so that the GC will not release the JSArrayBuffer (if there's any)
+        // as long as we are still operating on it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Retain_V_Object_74744(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -9288,6 +9631,12 @@ impl GraphBuildingNodeProcessor {
             Self::Map_Input_bool_7133::<WordWithBits<64>>(this, CheckJSDataViewBounds::ByteLengthInput(node), true);
         let element_size = ExternalArrayElementSize(CheckJSDataViewBounds::element_type(node));
         if element_size > 1 {
+            // For element_size larger than 1, we need to make sure that {index} is
+            // less than {byte_length}, but also that {index+element_size} is less
+            // than {byte_length}. We do this by subtracting {element_size-1} from
+            // {byte_length}: if the resulting length is greater than 0, then we can
+            // just treat {element_size} as 1 and check if {index} is less than this
+            // new {byte_length}.
             byte_length = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrSub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_dee8d(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(byte_length), ConstOrV_Word64_usize::new(element_size.wrapping_sub(1) as usize));
             AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_638d5(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_IntPtrLessThan_ConstOrV_Word64_usize_ConstOrV_Word64_usize_6e18a(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(byte_length), ConstOrV_Word64_usize::new(0)), frame_state, deoptimize_reason::kOutOfBounds, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *const DeoptInfo));
         }
@@ -9682,7 +10031,7 @@ impl GraphBuildingNodeProcessor {
         node: *mut TaggedNotEqual,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d3235(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_OpIndex(Self::Map_Input_bool(this, TaggedNotEqual::LeftInput(node), true)), V::<MaybeObject>::new_OpIndex(Self::Map_Input_bool(this, TaggedNotEqual::RightInput(node), true))), true)));
+        Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TaggedEqual_V_MaybeObject_V_MaybeObject_d3235(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<MaybeObject>::new_OpIndex(Self::Map_Input_bool(this, TaggedNotEqual::LeftInput(node), true)), V::<MaybeObject>::new_OpIndex(Self::Map_Input_bool(this, TaggedNotEqual::RightInput(node), true))), /* flip */ true)));
         process_result::kContinue
     }
 
@@ -9740,6 +10089,7 @@ impl GraphBuildingNodeProcessor {
                 result = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Select_ConstOrV_Word32_u32_T_T_RegisterRepresentation__64bd5::<True, Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ObjectIs_V_Object_Kind_InputAssumptions_c36dd(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, input, object_is_op_kind::kNonCallable, object_is_op_input_assumptions::kNone)), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<True>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, FactoryBase::<LocalFactory>::internal_true_value_e5a3a((*this).local_factory_ as *mut FactoryBase<LocalFactory>)), Self::ConvertWord32ToJSBool(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::RootEqual(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, input, root_index::kNullValue, (*this).isolate_), false), RegisterRepresentation::Tagged(), branch_hint::kNone, select_op_implementation::kForceBranch);
             }
             test_type_of_flags_literal_flag::kOther => {
+                // Should never be emitted.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -10189,6 +10539,10 @@ impl GraphBuildingNodeProcessor {
         state: *const ProcessingState,
     ) -> ProcessResult {
         if (*this).is_visiting_generator_main_switch_ {
+            // This is the main resume-switch for a generator, and some of its target
+            // bypass loop headers. We need to re-route the destinations to the
+            // bypassed loop headers, where secondary switches will be inserted.
+
             let cases = Zone::AllocateArray::<SwitchOp_Case>(
                 crate::src::compiler::turboshaft::graph::Graph::graph_zone(Assembler_728f::output_graph(Self::Asm(
                     this,
@@ -12925,7 +13279,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, condition, true)),
+            V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, condition, /* flip */ true)),
         );
         process_result::kContinue
     }
@@ -12946,7 +13300,7 @@ impl GraphBuildingNodeProcessor {
         Self::SetMap(
             this,
             &raw mut (*node).base.base.base.base.base.base,
-            V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, condition, true)),
+            V::<Any>::new_T::<Boolean>(Self::ConvertWord32ToJSBool(this, condition, /* flip */ true)),
         );
         process_result::kContinue
     }
@@ -13216,8 +13570,8 @@ impl GraphBuildingNodeProcessor {
         process_result::kContinue
     }
 
-    // The narrowest kind that still admits everything the conversion is allowed
-    // to assume about its input.
+    /// The narrowest kind that still admits everything the conversion is allowed
+    /// to assume about its input.
     #[inline]
     pub unsafe fn JSPrimitiveKindFor(
         assumed_input_type: NodeType,
@@ -13264,6 +13618,7 @@ impl GraphBuildingNodeProcessor {
         }
         let frame_state = _maybe_frame_state.value();
         let kind = Self::JSPrimitiveKindFor(CheckedNumberOrOddballToHoleyFloat64::assumed_input_type(node));
+        // V8_ENABLE_UNDEFINED_DOUBLE
         Self::SetMap(this, &raw mut (*node).base.base, V::<Any>::new_T::<UntaggedUnion<Word, Float>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ConvertJSPrimitiveToUntaggedOrDeopt_V_Object_V_EagerFrameState_JSPrimitiveKind_Unta_2660a(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<Object>::new_OpIndex(Self::Map_Input_bool(this, CheckedNumberOrOddballToHoleyFloat64::ValueInput(node), true)), frame_state, kind, convert_js_primitive_to_untagged_or_deopt_op_untagged_kind::kHoleyFloat64, check_for_minus_zero_mode::kCheckForMinusZero, *DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *const DeoptInfo))));
         process_result::kContinue
     }
@@ -13382,6 +13737,8 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
+        // TODO(388844115): Rename the IntPtr in Maglev to make it clear it's
+        // non-negative.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_411a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_UintPtrLessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_095ba(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::Map_Input_bool(this, CheckedIntPtrToInt32::ValueInput(node), true)), ConstOrV_Word64_usize::new(i32::MAX as usize)), frame_state, deoptimize_reason::kNotInt32, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *const DeoptInfo));
         Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TruncateWordPtrToWord32_ConstOrV_Word64_usize_515ec(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::Map_Input_bool(this, CheckedIntPtrToInt32::ValueInput(node), true)))));
         process_result::kContinue
@@ -13401,6 +13758,8 @@ impl GraphBuildingNodeProcessor {
             return process_result::kAbort;
         }
         let frame_state = _maybe_frame_state.value();
+        // TODO(388844115): Rename the IntPtr in Maglev to make it clear it's
+        // non-negative.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_411a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_UintPtrLessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_095ba(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::Map_Input_bool(this, CheckedIntPtrToUint32::ValueInput(node), true)), ConstOrV_Word64_usize::new(u32::MAX as usize)), frame_state, deoptimize_reason::kNotUint32, DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *const DeoptInfo));
         Self::SetMap(this, &raw mut (*node).base.base.base.base.base.base, V::<Any>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TruncateWordPtrToWord32_ConstOrV_Word64_usize_515ec(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::turboshaft_new_OpIndex_OpIndex_887_34915(Self::Map_Input_bool(this, CheckedIntPtrToUint32::ValueInput(node), true)))));
         process_result::kContinue
@@ -13823,6 +14182,8 @@ impl GraphBuildingNodeProcessor {
         node: *mut TruncateFloat64AsSafeIntToInt32,
         state: *const ProcessingState,
     ) -> ProcessResult {
+        // HoleyFloat64 shares the Float64 machine representation; the hole is a NaN
+        // pattern which fails the AdditiveSafeInteger check and deopts.
         let _maybe_frame_state =
             Self::BuildFrameState_EagerDeoptInfo_ptr(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
         if !_maybe_frame_state.base.has_value() {
@@ -13842,6 +14203,8 @@ impl GraphBuildingNodeProcessor {
         node: *mut TruncateHoleyFloat64AsSafeIntToInt32,
         state: *const ProcessingState,
     ) -> ProcessResult {
+        // HoleyFloat64 shares the Float64 machine representation; the hole is a NaN
+        // pattern which fails the AdditiveSafeInteger check and deopts.
         let _maybe_frame_state =
             Self::BuildFrameState_EagerDeoptInfo_ptr(this, NodeBase::eager_deopt_info(node as *mut NodeBase));
         if !_maybe_frame_state.base.has_value() {
@@ -14910,6 +15273,8 @@ impl GraphBuildingNodeProcessor {
         p1: *mut DeadValue,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // `DeadValue` is a frame-state-only placeholder that must never be
+        // translated into a real operation.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -14938,6 +15303,8 @@ impl GraphBuildingNodeProcessor {
 
     #[inline]
     pub unsafe fn Process_GapMove_ptr(this: *mut Self, p1: *mut GapMove, p2: *const ProcessingState) -> ProcessResult {
+        // GapMove nodes are created by Maglev's register allocator, which
+        // doesn't run when using Maglev as a frontend for Turboshaft.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -14947,6 +15314,8 @@ impl GraphBuildingNodeProcessor {
         p1: *mut ConstantGapMove,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // ConstantGapMove nodes are created by Maglev's register allocator, which
+        // doesn't run when using Maglev as a frontend for Turboshaft.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -14956,6 +15325,7 @@ impl GraphBuildingNodeProcessor {
         p1: *mut VirtualObject,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // VirtualObjects should never be part of the Maglev graph.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -14965,6 +15335,7 @@ impl GraphBuildingNodeProcessor {
         p1: *mut ReturnedValue,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // ReturnedValue should be removed before TS graph building.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -14998,6 +15369,8 @@ impl GraphBuildingNodeProcessor {
         node: *mut ReduceInterruptBudgetForLoop,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // ReduceInterruptBudgetForLoop nodes are not emitted by Maglev when it is
+        // used as a frontend for Turboshaft.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -15201,6 +15574,9 @@ impl GraphBuildingNodeProcessor {
         p1: *mut CallSelf,
         p2: *const ProcessingState,
     ) -> ProcessResult {
+        // CallSelf nodes are only created when Maglev is the top-tier compiler
+        // (which can't be the case here, since we're currently compiling for
+        // Turboshaft).
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
@@ -15745,6 +16121,8 @@ impl GraphBuildingNodeProcessor {
         mut node: *const ValueNode,
     ) {
         node = ValueNode::UnwrapIdentities_const(node);
+        // Maglev FrameStates should contain InlinedAllocations instead of
+        // VirtualObjects.
         let alloc_ = NodeBase::TryCast_const::<InlinedAllocation, { NodeBase::opcode_of_InlinedAllocation }>(
             &raw const (*node).base.base,
         );
@@ -15783,6 +16161,7 @@ impl GraphBuildingNodeProcessor {
             FrameStateData_Builder::AddDematerializedObjectReference(builder, dup_id.id);
             return;
         }
+        // TODO(olivf): Support elided maglev cons strings in turbolev.
         let fields = VirtualObject::slot_count(vobj);
         FrameStateData_Builder::AddDematerializedObject(builder, dup_id.id, fields as u32);
         VirtualObject::maglev_ForEachSlot_Lambda_Lambda_ref_ForEachSlotIterationMode_const_5862_79af4(
@@ -16116,7 +16495,7 @@ impl GraphBuildingNodeProcessor {
         let bytecode_array = BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(
             ConstructInvokeStubDeoptFrame::unit(maglev_frame),
         ));
-        let kParameterCount: u16 = 1;
+        let kParameterCount: u16 = 1; // Only 1 parameter: the receiver.
         let kMaxArguments: u16 = 0;
         let kLocalCount: i32 = 0;
         let info = Zone::internal_New_T_102_41a51::<FrameStateFunctionInfo>(
@@ -16472,6 +16851,8 @@ impl GraphBuildingNodeProcessor {
         index: V<WordWithBits<32>>,
         kind: ElementsKind,
     ) -> V_Untagged {
+        // Using the 0 as the base pointer is fine, since the typed array is not on
+        // the heap.
         V_Untagged::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_LoadTypedElement_OpIndex_V_Object_V_Word64_V_Word64_ExternalArra_ac999(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<JSTypedArray>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, JSTypedArrayRef::object(&raw const typed_array)).base, V::<Object>::new_T::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_SmiConstant_Tagged_Smi_dd308(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Smi::zero())), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrConstant_usize_c1ae3(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, JSTypedArrayRef::data_ptr(&raw const typed_array) as usize), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), GetArrayTypeFromElementsKind(kind)))
     }
 
@@ -16497,6 +16878,8 @@ impl GraphBuildingNodeProcessor {
         value: V_Untagged,
         kind: ElementsKind,
     ) {
+        // Using the 0 as the base pointer is fine, since the typed array is not on
+        // the heap.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_StoreTypedElement_OpIndex_V_Object_V_Word64_V_Word64_OpIndex_Exte_ec1e7(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<JSTypedArray>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, JSTypedArrayRef::object(&raw const typed_array)).base, V::<Object>::new_T::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_SmiConstant_Tagged_Smi_dd308(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, Smi::zero())), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrConstant_usize_c1ae3(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, JSTypedArrayRef::data_ptr(&raw const typed_array) as usize), AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_8e66b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index)), value.base, GetArrayTypeFromElementsKind(kind));
     }
 
@@ -16534,6 +16917,9 @@ impl GraphBuildingNodeProcessor {
         );
         let _done = rt::guard(done);
         if conversion_mode == number_conversion_mode::kCanonicalizeSmi {
+            // ConvertUntaggedToJSPrimitive cannot at the same time canonicalize smis
+            // and handle holes. We thus manually insert a smi check when the
+            // conversion_mode is CanonicalizeSmi.
             {
                 let mut state =
                     rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_dc6c>>);
@@ -16560,6 +16946,7 @@ impl GraphBuildingNodeProcessor {
                 }
             }
         }
+        // V8_ENABLE_UNDEFINED_DOUBLE
         let as_obj = V::<Union_Smi_HeapNumber_Undefined>::Cast_T::<JSPrimitive>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_47f0b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V_Untagged::new_T::<FloatWithBits<64>>(input), convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumberOrUndefined, RegisterRepresentation::Float64(), convert_untagged_to_js_primitive_op_input_interpretation::kDoubleOrUndefinedOrHole, check_for_minus_zero_mode::kCheckForMinusZero));
         if turboshaft_LabelBase_e0b1d::<false, Union_Smi_HeapNumber_Undefined>::has_incoming_jump(
             done as *const turboshaft_LabelBase_e0b1d<false, Union_Smi_HeapNumber_Undefined>,
@@ -16665,14 +17052,14 @@ impl GraphBuildingNodeProcessor {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // TODO(dmercadier): Using a Branch would open more optimization opportunities
-    // for BranchElimination compared to using a Select. However, in most cases,
-    // Maglev should avoid materializing JS booleans, so there is a good chance
-    // that it we actually need to do it, it's because we have to, and
-    // BranchElimination probably cannot help. Thus, using a Select rather than a
-    // Branch leads to smaller graphs, which is generally beneficial. Still, once
-    // the graph builder is finished, we should evaluate whether Select or Branch
-    // is the best choice here.
+    /// TODO(dmercadier): Using a Branch would open more optimization opportunities
+    /// for BranchElimination compared to using a Select. However, in most cases,
+    /// Maglev should avoid materializing JS booleans, so there is a good chance
+    /// that it we actually need to do it, it's because we have to, and
+    /// BranchElimination probably cannot help. Thus, using a Select rather than a
+    /// Branch leads to smaller graphs, which is generally beneficial. Still, once
+    /// the graph builder is finished, we should evaluate whether Select or Branch
+    /// is the best choice here.
     #[inline]
     pub unsafe fn ConvertWord32ToJSBool(this: *mut Self, b: V<WordWithBits<32>>, flip: bool) -> V<Boolean> {
         let mut true_idx = V::<Boolean>::new_T::<True>(
@@ -16765,7 +17152,7 @@ impl GraphBuildingNodeProcessor {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Select_ConstOrV_Word32_u32_T_T_RegisterRepresentation__64bd5::<Boolean, Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_WordPtrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_38aca(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(b), ConstOrV_Word64_usize::new(0))), false_idx, true_idx, RegisterRepresentation::Tagged(), branch_hint::kNone, select_op_implementation::kForceBranch)
     }
 
-    // This function corresponds to MaglevAssembler::ToBoolean.
+    /// This function corresponds to MaglevAssembler::ToBoolean.
     #[inline]
     pub unsafe fn ToBit(
         this: *mut Self,
@@ -16786,8 +17173,8 @@ impl GraphBuildingNodeProcessor {
         V::<WordWithBits<32>>::Cast_T::<Word>(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TruncateJSPrimitiveToUntagged_V_JSPrimitive_UntaggedKind_InputAssumptions_7dd6b(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, V::<JSPrimitive>::new_OpIndex(Self::Map_NodeBase_ptr(this, &raw const (*input.node()).base.base, true)), truncate_js_primitive_to_untagged_op_untagged_kind::kBit, assumptions))
     }
 
-    // Converts a Float64 to a Word32 boolean, correctly producing 0 for NaN, by
-    // relying on the fact that "0.0 < abs(x)" is only false for NaN and 0.
+    /// Converts a Float64 to a Word32 boolean, correctly producing 0 for NaN, by
+    /// relying on the fact that "0.0 < abs(x)" is only false for NaN and 0.
     #[inline]
     pub unsafe fn Float64ToBit(this: *mut Self, input: V<FloatWithBits<64>>) -> V<WordWithBits<32>> {
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_aa45c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(0.0), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Float64Abs_ConstOrV_Float64_f64_2e795(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input))))
@@ -16824,6 +17211,21 @@ impl rt::Destroy for GraphBuildingNodeProcessor_ThrowingScope {
 }
 
 impl GraphBuildingNodeProcessor_ThrowingScope {
+    // In Maglev, exception handlers have no predecessors, and their Phis are a
+    // bit special: they all correspond to interpreter registers, and get
+    // eventually initialized with the value that their predecessors have for
+    // the corresponding interpreter registers.
+
+    // In Turboshaft, exception handlers have predecessors and contain regular
+    // phis. Creating a ThrowingScope takes care of recording in Variables
+    // the current value of interpreter registers (right before emitting a node
+    // that can throw), and sets the current_catch_block of the Assembler.
+    // Throwing operations that are emitted while the scope is active will
+    // automatically be wired to the catch handler. Then, when calling
+    // Process(Phi) on exception phis (= when processing the catch handler),
+    // these Phis will be mapped to the Variable corresponding to their owning
+    // intepreter register.
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, builder: *mut GraphBuildingNodeProcessor, throwing_node: *mut NodeBase) {
         (*this).builder_ = builder;
@@ -16842,6 +17244,9 @@ impl GraphBuildingNodeProcessor_ThrowingScope {
             Self::Asm(this),
             GraphBuildingNodeProcessor::Map((*this).builder_, (*this).catch_block_),
         );
+        // We now need to prepare recording the inputs for the exception phis of
+        // the catch handler.
+
         if !BasicBlock::has_phi((*this).catch_block_) {
             // Catch handler doesn't have any Phis, no need to do anything else.
             return;
@@ -16887,6 +17292,11 @@ impl GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda {
         if !vobj.is_null() {
             maglev_value = &raw const (*VirtualObject::allocation(vobj)).base.base.base.base;
         }
+        // Record the Maglev node (rather than its Turboshaft OpIndex): the
+        // OpIndex can be shared by nodes of distinct representations, but
+        // the Maglev node uniquely determines the representation used to
+        // re-tag the exception phi. The phi's Turboshaft value is set
+        // later, when binding the catch handler, in InsertTaggingForPhis.
         BlockOriginTrackingReducer_7550::SetExceptionPhiInput(
             &raw mut (*GraphBuildingNodeProcessor_ThrowingScope::Asm((*this).this_))
                 .base_BlockOriginTrackingReducer_7550,
@@ -16899,6 +17309,12 @@ impl GraphBuildingNodeProcessor_ThrowingScope_ctor_Lambda {
 impl GraphBuildingNodeProcessor_ThrowingScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // Resetting the catch handler. It is always set on a case-by-case basis
+        // before emitting a throwing node, so there is no need to "reset the
+        // previous catch handler" or something like that, since there is no
+        // previous handler (there is a DCHECK in the ThrowingScope constructor
+        // checking that the current_catch_block is indeed nullptr when the scope
+        // is created).
         Assembler_728f::set_current_catch_block(Self::Asm(this), std::ptr::null_mut::<Block>());
     }
 
@@ -17097,6 +17513,12 @@ impl GraphBuildingNodeProcessor {
             { OperationT::<MakeTupleOp>::turboshaft_opcode_59994 },
         >(op);
         if !tuple.is_null() {
+            // If the call returned multiple values, then in Maglev, {node} is
+            // used as the 1st returned value, and a GetSecondReturnedValue node is
+            // used to access the 2nd value. We thus call `SetMap` with the 1st
+            // projection of the call, and record the 2nd projection in
+            // {second_return_value_}, which we'll use when translating
+            // GetSecondReturnedValue.
             Self::SetMap(
                 this,
                 node,
@@ -17126,9 +17548,9 @@ pub struct GraphBuildingNodeProcessor_GeneratorSplitEdge {
     pub switch_value: i32,
 }
 
-// A wrapper around GraphBuildingNodeProcessor that takes care of
-//  - skipping nodes when we are in Unreachable code.
-//  - recording source positions.
+/// A wrapper around GraphBuildingNodeProcessor that takes care of
+///  - skipping nodes when we are in Unreachable code.
+///  - recording source positions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeProcessorBase {

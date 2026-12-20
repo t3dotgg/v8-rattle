@@ -67,6 +67,8 @@ pub unsafe fn __Cr_next_T_isize_28_aeee3<T: Copy>(
     __x
 }
 
+// [range.iter.op.next]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __next {

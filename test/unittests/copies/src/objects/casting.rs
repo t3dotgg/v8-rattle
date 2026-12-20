@@ -34,26 +34,24 @@ use crate::src::objects::casting::{
     internal_Is_T_202_98d49, internal_Is_T_202_aa0d9, internal_Is_T_202_d0317, internal_Is_T_202_d31bb,
     internal_Is_T_202_d4289, internal_Is_T_202_e23b9, internal_Is_T_202_e5513, internal_Is_T_202_e82f9,
     internal_Is_T_202_f305f, internal_Is_T_202_fc17d, internal_Is_T_202_fcde9,
-    internal_Is_Tagged_ClearedWeakValue_202_846eb, internal_Is_Tagged_ClearedWeakValue_202_d3345,
-    internal_NullOrIs_BasePage_ptr_356_7a8f5, internal_NullOrIs_BasePage_ptr_356_94d3b,
-    internal_NullOrIs_BasePage_ptr_356_ae57f, internal_NullOrIs_BasePage_ptr_356_cbac3,
-    internal_NullOrIs_BasePage_ref_352_16bcd, internal_NullOrIs_BasePage_ref_352_76d3d,
-    internal_NullOrIs_BasePage_ref_352_d2701, internal_NullOrIs_T_329_08fcd, internal_NullOrIs_T_329_969ff,
-    internal_NullOrIs_T_329_bcaef, internal_NullOrIs_Tagged_ClearedWeakValue_329_d39cb,
-    internal_NullOrIs_Tagged_ClearedWeakValue_329_ed4e5, internal_UncheckedCast_T_244_2c27b,
-    internal_UncheckedCast_T_244_2e9d3, internal_UncheckedCast_T_244_36835, internal_UncheckedCast_T_244_3f9b3,
-    internal_UncheckedCast_T_244_43efd, internal_UncheckedCast_T_244_45601, internal_UncheckedCast_T_244_4cac1,
-    internal_UncheckedCast_T_244_53fdb, internal_UncheckedCast_T_244_581f7, internal_UncheckedCast_T_244_5d641,
-    internal_UncheckedCast_T_244_64927, internal_UncheckedCast_T_244_7bf55, internal_UncheckedCast_T_244_93bb3,
-    internal_UncheckedCast_T_244_9502f, internal_UncheckedCast_T_244_a746d, internal_UncheckedCast_T_244_b508f,
-    internal_UncheckedCast_T_244_bf3e3, internal_UncheckedCast_T_244_e8fe1, internal_UncheckedCast_T_244_f51f7,
-    internal_UncheckedCast_Tagged_ClearedWeakValue_244_0b6e9, internal_UncheckedCast_Tagged_ClearedWeakValue_244_163bd,
-    internal_UncheckedCast_Tagged_HeapObject_244_7da1b, internal_UncheckedCast_Tagged_HeapObject_244_c5a15,
-    internal_UncheckedCast_Tagged_HeapObject_244_eea31, internal_UncheckedCast_Tagged_HeapObject_244_f03b9,
-    internal_UncheckedCast_Tagged_HeapObject_244_f6b67, internal_UncheckedCast_Tagged_Object_244_56155,
-    internal_UncheckedCast_Tagged_Object_244_822fb, internal_UncheckedCast_Tagged_Object_244_8da91,
-    internal_UncheckedCast_Tagged_Object_244_cfdf5, internal_UncheckedCast_Tagged_Object_244_d91a7,
-    internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2abf1,
+    internal_Is_Tagged_ClearedWeakValue_202_846eb, internal_NullOrIs_BasePage_ptr_356_7a8f5,
+    internal_NullOrIs_BasePage_ptr_356_94d3b, internal_NullOrIs_BasePage_ptr_356_ae57f,
+    internal_NullOrIs_BasePage_ptr_356_cbac3, internal_NullOrIs_BasePage_ref_352_16bcd,
+    internal_NullOrIs_BasePage_ref_352_76d3d, internal_NullOrIs_BasePage_ref_352_d2701, internal_NullOrIs_T_329_08fcd,
+    internal_NullOrIs_T_329_969ff, internal_NullOrIs_T_329_bcaef, internal_NullOrIs_Tagged_ClearedWeakValue_329_d39cb,
+    internal_UncheckedCast_T_244_2c27b, internal_UncheckedCast_T_244_2e9d3, internal_UncheckedCast_T_244_36835,
+    internal_UncheckedCast_T_244_3f9b3, internal_UncheckedCast_T_244_43efd, internal_UncheckedCast_T_244_45601,
+    internal_UncheckedCast_T_244_4cac1, internal_UncheckedCast_T_244_53fdb, internal_UncheckedCast_T_244_581f7,
+    internal_UncheckedCast_T_244_5d641, internal_UncheckedCast_T_244_64927, internal_UncheckedCast_T_244_7bf55,
+    internal_UncheckedCast_T_244_93bb3, internal_UncheckedCast_T_244_9502f, internal_UncheckedCast_T_244_a746d,
+    internal_UncheckedCast_T_244_b508f, internal_UncheckedCast_T_244_bf3e3, internal_UncheckedCast_T_244_e8fe1,
+    internal_UncheckedCast_T_244_f51f7, internal_UncheckedCast_Tagged_ClearedWeakValue_244_0b6e9,
+    internal_UncheckedCast_Tagged_ClearedWeakValue_244_163bd, internal_UncheckedCast_Tagged_HeapObject_244_7da1b,
+    internal_UncheckedCast_Tagged_HeapObject_244_c5a15, internal_UncheckedCast_Tagged_HeapObject_244_eea31,
+    internal_UncheckedCast_Tagged_HeapObject_244_f03b9, internal_UncheckedCast_Tagged_HeapObject_244_f6b67,
+    internal_UncheckedCast_Tagged_Object_244_56155, internal_UncheckedCast_Tagged_Object_244_822fb,
+    internal_UncheckedCast_Tagged_Object_244_8da91, internal_UncheckedCast_Tagged_Object_244_cfdf5,
+    internal_UncheckedCast_Tagged_Object_244_d91a7, internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2abf1,
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2b889,
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_6e633,
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_d7d99,
@@ -139,7 +137,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -162,7 +160,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -188,7 +186,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -209,7 +207,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -235,7 +233,7 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -275,7 +273,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -298,7 +296,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -326,7 +324,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -347,7 +345,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -373,7 +371,7 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -418,7 +416,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -441,7 +439,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -469,7 +467,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -490,7 +488,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -516,7 +514,7 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -537,7 +535,7 @@ impl internal_CastTraitsImpl_c3f95<FieldType> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -556,7 +554,7 @@ impl internal_CastTraitsImpl_c3f95<FieldType> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -598,7 +596,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -621,7 +619,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -649,7 +647,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -670,7 +668,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -696,7 +694,7 @@ impl internal_CastTraitsImpl_c3f95<FixedArray> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -731,7 +729,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -754,7 +752,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -775,7 +773,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -796,7 +794,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -822,7 +820,7 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -852,7 +850,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -875,7 +873,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -896,7 +894,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -917,7 +915,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -943,7 +941,7 @@ impl internal_CastTraitsImpl_c3f95<HeapObject> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -983,7 +981,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1006,7 +1004,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1027,7 +1025,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1048,7 +1046,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1074,7 +1072,7 @@ impl internal_CastTraitsImpl_c3f95<JSReceiver> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1109,7 +1107,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1132,7 +1130,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1158,7 +1156,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1179,7 +1177,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1205,7 +1203,7 @@ impl internal_CastTraitsImpl_c3f95<Null> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1250,7 +1248,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1273,7 +1271,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1301,7 +1299,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1322,7 +1320,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1348,7 +1346,7 @@ impl internal_CastTraitsImpl_c3f95<Object> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1397,7 +1395,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1420,7 +1418,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1448,7 +1446,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1471,7 +1469,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1497,7 +1495,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1546,7 +1544,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1569,7 +1567,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1597,7 +1595,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1620,7 +1618,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1646,7 +1644,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1695,7 +1693,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1718,7 +1716,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1746,7 +1744,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1769,7 +1767,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1795,7 +1793,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1862,7 +1860,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1885,7 +1883,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1913,7 +1911,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1934,7 +1932,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1960,7 +1958,7 @@ impl internal_CastTraitsImpl_c3f95<String_> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -1995,7 +1993,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2018,7 +2016,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2044,7 +2042,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2065,7 +2063,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2091,7 +2089,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2133,7 +2131,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2156,7 +2154,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2184,7 +2182,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2205,7 +2203,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2231,7 +2229,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
         // U is maybe-weak: Weak<X> or a Union with a weak member (e.g.
         // MaybeWeak<X>, MaybeObject). T, on the other hand, is a strong target,
         // so a weak reference is never a T.
-        if !value.base.IsStrongOrSmi() {
+        if !value.base.IsStrongOrSmi::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
             return false;
         }
         // Re-type the now strong value as StrongOf<U>, e.g.
@@ -2246,7 +2244,7 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
     }
 }
 
-// `Is<T>(value)` checks membership in T, including reference strength.
+/// `Is<T>(value)` checks membership in T, including reference strength.
 #[inline]
 pub unsafe fn Is_AllocationSite_HeapObject(value: Tagged_HeapObject) -> bool {
     internal_CastTraitsImpl_c3f95::<AllocationSite>::internal_AllowFrom_HeapObject_Tagged_HeapObject_166_f1f47(value)
@@ -3675,11 +3673,6 @@ pub unsafe fn Is_f7af(value: Tagged_Weak_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_1378(value: Tagged_ClearedWeakValue) -> bool {
-    internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_ClearedWeakValue_Tagged_ClearedWeakValue_622_e2630(value)
-}
-
-#[inline]
 pub unsafe fn Is_9741(value: Tagged_Union_FixedArray_Weak_FixedArray) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_Union_FixedArray_Weak_FixedArray_Tagged_Union_FixedArray_Weak_FixedArray_622_9e95b(value)
 }
@@ -3755,8 +3748,8 @@ pub unsafe fn Is_const_ReadOnlyPage_BasePage(value: *const BasePage) -> bool {
     !value.is_null() && internal_Is_BasePage_ref_222_0b559(value)
 }
 
-// `UncheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
-// without checking the type of value.
+/// `UncheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
+/// without checking the type of value.
 #[inline]
 pub unsafe fn UncheckedCast_ClearedWeakValue_663a(value: Tagged_ClearedWeakValue) -> Tagged_ClearedWeakValue {
     Tagged_ClearedWeakValue::new(value.base.ptr())
@@ -3957,9 +3950,9 @@ pub unsafe fn UncheckedCast_Weak_HeapObject_Weak_HeapObject(value: Tagged_Weak_H
     Tagged_Weak_HeapObject::new(value.base.ptr())
 }
 
-// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
-// writes the value to `out`, returning true if the cast succeeded and false if
-// it failed.
+/// `TryCast<T>(value, &out)` casts `value` to a tagged object of type `T` and
+/// writes the value to `out`, returning true if the cast succeeded and false if
+/// it failed.
 #[inline]
 pub unsafe fn TryCast_AllocationSite_HeapObject_Tagged(
     value: Tagged_HeapObject,
@@ -6382,7 +6375,7 @@ pub unsafe fn TryCast_7130(value: Tagged_Weak_HeapObject, out: *mut Tagged_Union
 #[inline]
 pub unsafe fn TryCast_9d21(value: Tagged_ClearedWeakValue, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !Is_1378(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_ClearedWeakValue, true>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_ClearedWeakValue_244_163bd::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6392,7 +6385,7 @@ pub unsafe fn TryCast_9d21(value: Tagged_ClearedWeakValue, out: *mut Tagged_6c12
 #[inline]
 pub unsafe fn TryCast_e146(value: Tagged_HeapObject, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<Tagged_HeapObject>(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_HeapObject, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_HeapObject_244_7da1b::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6402,7 +6395,7 @@ pub unsafe fn TryCast_e146(value: Tagged_HeapObject, out: *mut Tagged_6c12) -> b
 #[inline]
 pub unsafe fn TryCast_6008(value: Tagged_Object, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<Tagged_Object>(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_Object, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Object_244_cfdf5::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6412,7 +6405,7 @@ pub unsafe fn TryCast_6008(value: Tagged_Object, out: *mut Tagged_6c12) -> bool 
 #[inline]
 pub unsafe fn TryCast_7a0b(value: Tagged_ReadOnly_HeapObject, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<Tagged_ReadOnly_HeapObject>(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_ReadOnly_HeapObject, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2abf1::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6422,7 +6415,7 @@ pub unsafe fn TryCast_7a0b(value: Tagged_ReadOnly_HeapObject, out: *mut Tagged_6
 #[inline]
 pub unsafe fn TryCast_023f(value: Tagged_Smi, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<Tagged_Smi>(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_Smi, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Smi_244_3bf1d::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6444,7 +6437,7 @@ pub unsafe fn TryCast_35fb(value: Tagged_Union_FixedArray_Weak_FixedArray, out: 
 #[inline]
 pub unsafe fn TryCast_a6ad(value: Tagged_Union_Smi_FixedArray, out: *mut Tagged_6c12) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<Tagged_Union_Smi_FixedArray>(value) {
+    if !internal_Is_T_202_4e93d::<Tagged_Union_Smi_FixedArray, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_d768f::<Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -6555,7 +6548,7 @@ pub unsafe fn TryCast_Weak_FixedArray_c646(
 #[inline]
 pub unsafe fn TryCast_Weak_HeapObject_f3ec(value: Tagged_ClearedWeakValue, out: *mut Tagged_Weak_HeapObject) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_Tagged_ClearedWeakValue_202_d3345::<HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, HeapObject, true>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_ClearedWeakValue(value);
@@ -6565,7 +6558,7 @@ pub unsafe fn TryCast_Weak_HeapObject_f3ec(value: Tagged_ClearedWeakValue, out: 
 #[inline]
 pub unsafe fn TryCast_Weak_HeapObject_f37c(value: Tagged_HeapObject, out: *mut Tagged_Weak_HeapObject) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject, false>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_HeapObject(value);
@@ -6575,7 +6568,7 @@ pub unsafe fn TryCast_Weak_HeapObject_f37c(value: Tagged_HeapObject, out: *mut T
 #[inline]
 pub unsafe fn TryCast_Weak_HeapObject_Object_Tagged(value: Tagged_Object, out: *mut Tagged_Weak_HeapObject) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Object, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Object, HeapObject, false>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_Object(value);
@@ -6588,7 +6581,7 @@ pub unsafe fn TryCast_Weak_HeapObject_38fb(
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject, false>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_e4ce(value);
@@ -6598,7 +6591,7 @@ pub unsafe fn TryCast_Weak_HeapObject_38fb(
 #[inline]
 pub unsafe fn TryCast_Weak_HeapObject_Smi_Tagged(value: Tagged_Smi, out: *mut Tagged_Weak_HeapObject) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject, false>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_Smi(value);
@@ -6624,7 +6617,7 @@ pub unsafe fn TryCast_Weak_HeapObject_9884(
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject>(value) {
+    if !internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject, false>(value) {
         return false;
     }
     *out = UncheckedCast_Weak_HeapObject_a413(value);
@@ -6867,8 +6860,8 @@ pub unsafe fn TryCast_ReadOnlyPage_BasePage(value: *mut BasePage, out: *mut *mut
     true
 }
 
-// Check if a value holder is null -- used for Cast DCHECKs, so that null
-// handles pass the check.
+/// Check if a value holder is null -- used for Cast DCHECKs, so that null
+/// handles pass the check.
 #[inline]
 pub unsafe fn NullOrIs_ByteArray_HeapObject(value: Tagged_HeapObject) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
@@ -8136,12 +8129,6 @@ pub unsafe fn NullOrIs_e456(value: Tagged_Weak_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_1d25(value: Tagged_ClearedWeakValue) -> bool {
-    // Raw tagged values are not allowed to be null, just check Is<T>.
-    Is_1378(value)
-}
-
-#[inline]
 pub unsafe fn NullOrIs_6d16(value: Tagged_Union_FixedArray_Weak_FixedArray) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_9741(value)
@@ -8264,11 +8251,11 @@ pub unsafe fn NullOrIs_58ab(value: *const BasePage) -> bool {
     value.is_null() || internal_Is_BasePage_ref_222_0b559(value)
 }
 
-// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
-// with a sandbox-only dynamic type check ensuring that `value` is a tagged
-// object of type `T`. This is required for security when the object was
-// obtained from an untrusted source AND the TPT tag is shared among multiple
-// types (1:N mapping). Null-valued holders are allowed.
+/// `SbxCast<T>(value)` casts `value` to a tagged object of trusted type `T`,
+/// with a sandbox-only dynamic type check ensuring that `value` is a tagged
+/// object of type `T`. This is required for security when the object was
+/// obtained from an untrusted source AND the TPT tag is shared among multiple
+/// types (1:N mapping). Null-valued holders are allowed.
 #[inline]
 pub unsafe fn SbxCast_TrustedByteArray_905a(
     value: DirectHandle<TrustedObject>,
@@ -8341,10 +8328,10 @@ pub unsafe fn SbxCast_TrustedByteArray_c5f6(
     crate::src::handles::maybe_handles::UncheckedCast::<TrustedObject, TrustedByteArray>(value)
 }
 
-// `OutsideSandboxCast<T>(value)` casts `value` from an untrusted static type to
-// a tagged object of trusted type `T`, with a sandbox-only check that `value`
-// lives outside of the sandbox followed by a dynamic type check ensuring that
-// `value` is of type `T`. Null-valued holders are allowed.
+/// `OutsideSandboxCast<T>(value)` casts `value` from an untrusted static type to
+/// a tagged object of trusted type `T`, with a sandbox-only check that `value`
+/// lives outside of the sandbox followed by a dynamic type check ensuring that
+/// `value` is of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn OutsideSandboxCast_TrustedByteArray_1f31(
     value: DirectHandle<HeapObject>,
@@ -8400,6 +8387,7 @@ pub unsafe fn OutsideSandboxCast_TrustedByteArray_554d(
     value: Tagged_HeapObject,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+    // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_TrustedByteArray_HeapObject(value), V8_Fatal, c"Is<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedByteArray>(value)
@@ -8424,6 +8412,7 @@ pub unsafe fn OutsideSandboxCast_TrustedByteArray_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
 ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+    // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_TrustedByteArray_Object(value), V8_Fatal, c"Is<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<TrustedByteArray>(value)
@@ -8549,9 +8538,9 @@ pub unsafe fn SbxCast_ReadOnlyPage_BasePage(from: *mut BasePage, loc: SourceLoca
     from as *mut ReadOnlyPage
 }
 
-// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
-// with a always-on dynamic type check ensuring that `value` is a tagged object
-// of type `T`. Null-valued holders are allowed.
+/// `CheckedCast<T>(value)` casts `value` to a tagged object of type `T`,
+/// with a always-on dynamic type check ensuring that `value` is a tagged object
+/// of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn CheckedCast_ByteArray_HeapObject_Tagged(
     value: Tagged_HeapObject,
@@ -10266,31 +10255,35 @@ pub unsafe fn CheckedCast_e993(
 
 #[inline]
 pub unsafe fn CheckedCast_56ad(value: Tagged_ClearedWeakValue, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(NullOrIs_1d25(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_ClearedWeakValue, true>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_163bd::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_7047(value: Tagged_HeapObject, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_HeapObject>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_HeapObject, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_7da1b::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_8713(value: Tagged_Object, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_Object>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_Object, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_cfdf5::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_b5ff(value: Tagged_ReadOnly_HeapObject, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_ReadOnly_HeapObject>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_bcaef::<Tagged_ReadOnly_HeapObject, false>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2abf1::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_6c99(value: Tagged_Smi, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_Smi>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_Smi, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Smi_244_3bf1d::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
@@ -10302,7 +10295,11 @@ pub unsafe fn CheckedCast_28ce(value: Tagged_Union_FixedArray_Weak_FixedArray, l
 
 #[inline]
 pub unsafe fn CheckedCast_dd8a(value: Tagged_Union_Smi_FixedArray, loc: SourceLocation) -> Tagged_6c12 {
-    rt::check!(internal_NullOrIs_T_329_bcaef::<Tagged_Union_Smi_FixedArray>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_bcaef::<Tagged_Union_Smi_FixedArray, false>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_d768f::<Weak<FixedArray>, Weak<ByteArray>>(value)
 }
 
@@ -10380,7 +10377,7 @@ pub unsafe fn CheckedCast_Weak_HeapObject_3b75(
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_Tagged_ClearedWeakValue_329_ed4e5::<HeapObject>(value),
+        internal_NullOrIs_T_329_08fcd::<Tagged_ClearedWeakValue, HeapObject, true>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -10392,7 +10389,11 @@ pub unsafe fn CheckedCast_Weak_HeapObject_688f(
     value: Tagged_HeapObject,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_HeapObject, HeapObject>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_08fcd::<Tagged_HeapObject, HeapObject, false>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     UncheckedCast_Weak_HeapObject_HeapObject(value)
 }
 
@@ -10401,7 +10402,11 @@ pub unsafe fn CheckedCast_Weak_HeapObject_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Object, HeapObject>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(
+        internal_NullOrIs_T_329_08fcd::<Tagged_Object, HeapObject, false>(value),
+        V8_Fatal,
+        c"NullOrIs<To>(value)"
+    );
     UncheckedCast_Weak_HeapObject_Object(value)
 }
 
@@ -10411,7 +10416,7 @@ pub unsafe fn CheckedCast_Weak_HeapObject_0f57(
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<Tagged_ReadOnly_HeapObject, HeapObject>(value),
+        internal_NullOrIs_T_329_08fcd::<Tagged_ReadOnly_HeapObject, HeapObject, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -10420,7 +10425,7 @@ pub unsafe fn CheckedCast_Weak_HeapObject_0f57(
 
 #[inline]
 pub unsafe fn CheckedCast_Weak_HeapObject_Smi_Tagged(value: Tagged_Smi, loc: SourceLocation) -> Tagged_Weak_HeapObject {
-    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Smi, HeapObject>(value), V8_Fatal, c"NullOrIs<To>(value)");
+    rt::check!(internal_NullOrIs_T_329_08fcd::<Tagged_Smi, HeapObject, false>(value), V8_Fatal, c"NullOrIs<To>(value)");
     UncheckedCast_Weak_HeapObject_Smi(value)
 }
 
@@ -10439,7 +10444,7 @@ pub unsafe fn CheckedCast_Weak_HeapObject_0d00(
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<Tagged_Union_Smi_FixedArray, HeapObject>(value),
+        internal_NullOrIs_T_329_08fcd::<Tagged_Union_Smi_FixedArray, HeapObject, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -10624,9 +10629,9 @@ pub unsafe fn CheckedCast_ReadOnlyPage_BasePage(from: *mut BasePage, loc: Source
     from as *mut ReadOnlyPage
 }
 
-// `Cast<T>(value)` casts `value` to a tagged object of type `T`, with a debug
-// check that `value` is a tagged object of type `T`. Null-valued holders are
-// allowed. Down-casts to trusted objects are not allowed to prevent mistakes.
+/// `Cast<T>(value)` casts `value` to a tagged object of type `T`, with a debug
+/// check that `value` is a tagged object of type `T`. Null-valued holders are
+/// allowed. Down-casts to trusted objects are not allowed to prevent mistakes.
 #[inline]
 pub unsafe fn Cast_ClearedWeakValue_6d6a(
     value: Tagged_ClearedWeakValue,
@@ -11233,24 +11238,25 @@ impl internal_CastTraitsImpl_6e083<Union_ReadOnly_FixedArray_ByteArray> {
 impl internal_CastTraitsImpl_6e083<Union_2cbb> {
     #[inline]
     pub unsafe fn internal_AllowFrom_HeapObject_Tagged_HeapObject_622_ec0cc(value: Tagged_HeapObject) -> bool {
-        Is_ReadOnly_FixedArray_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, ByteArray>(value)
+        Is_ReadOnly_FixedArray_HeapObject(value)
+            || internal_Is_T_202_67b8d::<Tagged_HeapObject, ByteArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Object_Tagged_Object_622_b10ba(value: Tagged_Object) -> bool {
-        Is_ReadOnly_FixedArray_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, ByteArray>(value)
+        Is_ReadOnly_FixedArray_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, ByteArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_ReadOnly_HeapObject_Tagged_ReadOnly_HeapObject_622_cf175(
         value: Tagged_ReadOnly_HeapObject,
     ) -> bool {
-        Is_4725(value) || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, ByteArray>(value)
+        Is_4725(value) || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, ByteArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Smi_Tagged_Smi_622_a981d(value: Tagged_Smi) -> bool {
-        Is_ReadOnly_FixedArray_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, ByteArray>(value)
+        Is_ReadOnly_FixedArray_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, ByteArray, false>(value)
     }
 
     #[inline]
@@ -11271,7 +11277,7 @@ impl internal_CastTraitsImpl_6e083<Union_2cbb> {
     pub unsafe fn internal_AllowFrom_Union_Smi_FixedArray_Tagged_Union_Smi_FixedArray_622_71b5e(
         value: Tagged_Union_Smi_FixedArray,
     ) -> bool {
-        Is_0d47(value) || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, ByteArray>(value)
+        Is_0d47(value) || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, ByteArray, false>(value)
     }
 
     #[inline]
@@ -11713,19 +11719,20 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
     ) -> bool {
         internal_Is_Tagged_ClearedWeakValue_202_846eb::<Smi>(value)
             || (internal_Is_Tagged_ClearedWeakValue_202_846eb::<HeapObject>(value)
-                || internal_Is_Tagged_ClearedWeakValue_202_d3345::<HeapObject>(value))
+                || internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, HeapObject, true>(value))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_HeapObject_Tagged_HeapObject_622_7362c(value: Tagged_HeapObject) -> bool {
         Is_Smi_HeapObject(value)
-            || (Is_HeapObject_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject>(value))
+            || (Is_HeapObject_HeapObject(value)
+                || internal_Is_T_202_67b8d::<Tagged_HeapObject, HeapObject, false>(value))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Object_Tagged_Object_622_fc2f3(value: Tagged_Object) -> bool {
         Is_Smi_Object(value)
-            || (Is_HeapObject_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, HeapObject>(value))
+            || (Is_HeapObject_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, HeapObject, false>(value))
     }
 
     #[inline]
@@ -11734,12 +11741,13 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
     ) -> bool {
         Is_Smi_ReadOnly_HeapObject(value)
             || (Is_HeapObject_ReadOnly_HeapObject(value)
-                || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject>(value))
+                || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, HeapObject, false>(value))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Smi_Tagged_Smi_622_d28f7(value: Tagged_Smi) -> bool {
-        Is_Smi_Smi(value) || (Is_HeapObject_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject>(value))
+        Is_Smi_Smi(value)
+            || (Is_HeapObject_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, HeapObject, false>(value))
     }
 
     #[inline]
@@ -11764,7 +11772,7 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
     ) -> bool {
         internal_Is_T_202_e82f9::<internal_Union_e13b5<Smi, FixedArray>>(value)
             || (internal_Is_T_202_aa0d9::<internal_Union_e13b5<Smi, FixedArray>>(value)
-                || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject>(value))
+                || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, HeapObject, false>(value))
     }
 
     #[inline]
@@ -11864,24 +11872,25 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_ReadOnly_FixedArray> {
 impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
     #[inline]
     pub unsafe fn internal_AllowFrom_HeapObject_Tagged_HeapObject_622_fa2bb(value: Tagged_HeapObject) -> bool {
-        Is_Smi_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray>(value)
+        Is_Smi_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Object_Tagged_Object_622_dea3d(value: Tagged_Object) -> bool {
-        Is_Smi_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, FixedArray>(value)
+        Is_Smi_Object(value) || internal_Is_T_202_67b8d::<Tagged_Object, FixedArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_ReadOnly_HeapObject_Tagged_ReadOnly_HeapObject_622_860a8(
         value: Tagged_ReadOnly_HeapObject,
     ) -> bool {
-        Is_Smi_ReadOnly_HeapObject(value) || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray>(value)
+        Is_Smi_ReadOnly_HeapObject(value)
+            || internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Smi_Tagged_Smi_622_09db7(value: Tagged_Smi) -> bool {
-        Is_Smi_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray>(value)
+        Is_Smi_Smi(value) || internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray, false>(value)
     }
 
     #[inline]
@@ -11896,7 +11905,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
         value: Tagged_Union_Smi_FixedArray,
     ) -> bool {
         internal_Is_T_202_e82f9::<internal_Union_e13b5<Smi, FixedArray>>(value)
-            || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray>(value)
+            || internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray, false>(value)
     }
 
     #[inline]
@@ -11917,31 +11926,31 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
     pub unsafe fn internal_AllowFrom_ClearedWeakValue_Tagged_ClearedWeakValue_622_77bdf(
         value: Tagged_ClearedWeakValue,
     ) -> bool {
-        internal_Is_Tagged_ClearedWeakValue_202_d3345::<FixedArray>(value)
+        internal_Is_T_202_67b8d::<Tagged_ClearedWeakValue, FixedArray, true>(value)
             || internal_Is_Tagged_ClearedWeakValue_202_846eb::<ByteArray>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_HeapObject_Tagged_HeapObject_622_a9f62(value: Tagged_HeapObject) -> bool {
-        internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray>(value) || Is_ByteArray_HeapObject(value)
+        internal_Is_T_202_67b8d::<Tagged_HeapObject, FixedArray, false>(value) || Is_ByteArray_HeapObject(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Object_Tagged_Object_622_8576e(value: Tagged_Object) -> bool {
-        internal_Is_T_202_67b8d::<Tagged_Object, FixedArray>(value) || Is_ByteArray_Object(value)
+        internal_Is_T_202_67b8d::<Tagged_Object, FixedArray, false>(value) || Is_ByteArray_Object(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_ReadOnly_HeapObject_Tagged_ReadOnly_HeapObject_622_62718(
         value: Tagged_ReadOnly_HeapObject,
     ) -> bool {
-        internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray>(value)
+        internal_Is_T_202_67b8d::<Tagged_ReadOnly_HeapObject, FixedArray, false>(value)
             || Is_ByteArray_ReadOnly_HeapObject(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_Smi_Tagged_Smi_622_61b59(value: Tagged_Smi) -> bool {
-        internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray>(value) || Is_ByteArray_Smi(value)
+        internal_Is_T_202_67b8d::<Tagged_Smi, FixedArray, false>(value) || Is_ByteArray_Smi(value)
     }
 
     #[inline]
@@ -11962,7 +11971,7 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
     pub unsafe fn internal_AllowFrom_Union_Smi_FixedArray_Tagged_Union_Smi_FixedArray_622_57115(
         value: Tagged_Union_Smi_FixedArray,
     ) -> bool {
-        internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray>(value)
+        internal_Is_T_202_67b8d::<Tagged_Union_Smi_FixedArray, FixedArray, false>(value)
             || Is_ByteArray_Union_Smi_FixedArray(value)
     }
 
@@ -11993,14 +12002,6 @@ impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
 }
 
 impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_Weak_ByteArray> {
-    #[inline]
-    pub unsafe fn internal_AllowFrom_ClearedWeakValue_Tagged_ClearedWeakValue_622_e2630(
-        value: Tagged_ClearedWeakValue,
-    ) -> bool {
-        internal_Is_Tagged_ClearedWeakValue_202_d3345::<FixedArray>(value)
-            || internal_Is_Tagged_ClearedWeakValue_202_d3345::<ByteArray>(value)
-    }
-
     #[inline]
     pub unsafe fn internal_AllowFrom_Union_FixedArray_Weak_FixedArray_Tagged_Union_FixedArray_Weak_FixedArray_622_9e95b(
         value: Tagged_Union_FixedArray_Weak_FixedArray,
@@ -12061,7 +12062,7 @@ impl CastTraitsImpl_ClearedWeakValue {
 impl CastTraits<ReadOnly<ByteArray>> {
     #[inline]
     pub unsafe fn internal_AllowFrom_Tagged_Object_2124e(value: Tagged_Object) -> bool {
-        value.base.IsHeapObject()
+        value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
             && Self::internal_AllowFrom_Tagged_HeapObject_d039b(UncheckedCast_HeapObject_Object(value))
     }
 }
@@ -12069,7 +12070,7 @@ impl CastTraits<ReadOnly<ByteArray>> {
 impl CastTraits<ReadOnly<FixedArray>> {
     #[inline]
     pub unsafe fn internal_AllowFrom_Tagged_Object_1dc2d(value: Tagged_Object) -> bool {
-        value.base.IsHeapObject()
+        value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
             && Self::internal_AllowFrom_Tagged_HeapObject_24d74(UncheckedCast_HeapObject_Object(value))
     }
 }
@@ -12077,7 +12078,7 @@ impl CastTraits<ReadOnly<FixedArray>> {
 impl CastTraits<ReadOnly<HeapObject>> {
     #[inline]
     pub unsafe fn internal_AllowFrom_Tagged_Object_94f9f(value: Tagged_Object) -> bool {
-        value.base.IsHeapObject()
+        value.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
             && Self::internal_AllowFrom_Tagged_HeapObject_b1059(UncheckedCast_HeapObject_Object(value))
     }
 }

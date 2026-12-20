@@ -25,8 +25,8 @@ use crate::test_::fuzzer::inspector_fuzzer::{
 use crate::test_::inspector::isolate_data::InspectorIsolateData;
 
 impl __policy {
-    // Returns a pointer to a static policy object suitable for the functor
-    // type.
+    /// Returns a pointer to a static policy object suitable for the functor
+    /// type.
     #[inline]
     pub unsafe fn __function___create_Lambda_367_e1e18() -> *const Self {
         __function___policy___create_Lambda___policy_381_5edca.p()

@@ -16,9 +16,9 @@ use crate::src::copies::lib::__algorithm::transform::transform_usize_ptr_873c;
 use crate::src::copies::lib::__functional::operations::bit_or_usize;
 use crate::src::zone::zone::Zone;
 
-// A sparse bit vector implementation optimized for small sizes.
-// For up to {kNumBitsPerSegment} bits, no additional storage is needed, and
-// accesses should be nearly as fast as {BitVector}.
+/// A sparse bit vector implementation optimized for small sizes.
+/// For up to {kNumBitsPerSegment} bits, no additional storage is needed, and
+/// accesses should be nearly as fast as {BitVector}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseBitVector {
@@ -27,8 +27,8 @@ pub struct SparseBitVector {
 }
 
 impl SparseBitVector {
-    // 6 words for the bits plus {offset} plus {next} will be 8 machine words per
-    // {Segment}. Most bit vectors are expected to fit in that single {Segment}.
+    /// 6 words for the bits plus {offset} plus {next} will be 8 machine words per
+    /// {Segment}. Most bit vectors are expected to fit in that single {Segment}.
     pub const kNumWordsPerSegment: i32 = 6;
 
     pub const kBitsPerWord: i32 = kBitsPerByte * kSystemPointerSize;
@@ -39,11 +39,11 @@ impl SparseBitVector {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseBitVector_Segment {
-    // Offset of the first bit in this segment.
+    /// Offset of the first bit in this segment.
     pub offset: i32,
-    // {words} covers bits [{offset}, {offset + kNumBitsPerSegment}).
+    /// {words} covers bits [{offset}, {offset + kNumBitsPerSegment}).
     pub words: [usize; SparseBitVector::kNumWordsPerSegment as usize],
-    // The next segment (with strict larger offset), or {nullptr}.
+    /// The next segment (with strict larger offset), or {nullptr}.
     pub next: *mut SparseBitVector_Segment,
 }
 
@@ -72,7 +72,7 @@ impl SparseBitVector_Segment_empty_Lambda {
     pub unsafe fn call_usize(this: *const Self, segment: usize) -> bool { segment == 0 }
 }
 
-// An iterator to iterate all set bits.
+/// An iterator to iterate all set bits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SparseBitVector_Iterator_ {

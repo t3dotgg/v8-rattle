@@ -27,21 +27,31 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
 impl HeapObject {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
+    /// During garbage collection, the map word of a heap object does not
+    /// necessarily contain a map pointer.
     #[inline]
     pub unsafe fn map_word_RelaxedLoadTag(this: *const Self, tag: RelaxedLoadTag) -> MapWord {
         TaggedField_MapWord::Relaxed_Load_Map_Word(Tagged_HeapObject::new_HeapObject_ptr(this))
     }
 
+    /// Access the map word using acquire load and release store.
     #[inline]
     pub unsafe fn map_word(this: *const Self, tag: AcquireLoadTag) -> MapWord {
         TaggedField_MapWord::Acquire_Load_No_Unpack(Tagged_HeapObject::new_HeapObject_ptr(this), 0)
     }
 
+    /// [map]: Contains a map which contains the object's reflective
+    /// information.
     #[inline]
     pub unsafe fn map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
         Self::map_word_RelaxedLoadTag(this, kRelaxedLoad).ToMap()
     }
 
+    /// Access the map using acquire load and release store.
     #[inline]
     pub unsafe fn map_AcquireLoadTag(
         this: *const Self,
@@ -50,6 +60,7 @@ impl HeapObject {
         Self::map_word(this, kAcquireLoad).ToMap()
     }
 
+    /// Returns the heap object's size in bytes
     #[inline]
     pub unsafe fn Size(this: *const Self) -> i32 { Self::SizeFromMap(this, Self::map(this)) }
 
@@ -2927,18 +2938,18 @@ pub struct HeapObject {
 }
 
 impl HeapObject {
-    // Converts an address to a HeapObject pointer.
+    /// Converts an address to a HeapObject pointer.
     #[inline]
     pub unsafe fn FromAddress(address: usize) -> Tagged_HeapObject {
         Tagged_HeapObject::new_usize(address.wrapping_add(kHeapObjectTag as usize))
     }
 
-    // Returns the address of this HeapObject.
+    /// Returns the address of this HeapObject.
     #[inline]
     pub unsafe fn address(this: *const Self) -> usize { this as usize }
 
-    // Compatibility with old code expecting HeapObject to be a tagged wrapper.
-    // TODO(leszeks): Remove this.
+    /// Compatibility with old code expecting HeapObject to be a tagged wrapper.
+    /// TODO(leszeks): Remove this.
     #[inline]
     pub unsafe fn ptr(this: *const Self) -> usize { Self::address(this).wrapping_add(kHeapObjectTag as usize) }
 
@@ -2952,6 +2963,8 @@ impl HeapObject {
         WriteMaybeUnalignedValue::<T>(Self::field_address(this, offset), value);
     }
 
+    /// Static overwrites of TaggedImpl's IsSmi/IsHeapObject, to avoid conflicts
+    /// with IsSmi(Tagged<HeapObject>) inside HeapObject subclasses' methods.
     pub unsafe fn IsSmi<T: Copy>(obj: internal_Tagged_351e1<T, Tagged_Object>) -> bool { IsSmi_Tagged_Object(obj.base) }
 
     #[inline]
@@ -2988,7 +3001,7 @@ impl HeapObject {
 }
 
 impl Tagged_HeapObject {
-    // Define Tagged<HeapObject> now that HeapObject exists.
+    /// Define Tagged<HeapObject> now that HeapObject exists.
     #[inline(always)]
     pub unsafe fn op_deref(self) -> *mut HeapObject { self.ToRawPtr() }
 

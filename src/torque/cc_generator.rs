@@ -698,6 +698,7 @@ impl CCGenerator {
             }
             i = i.wrapping_add(1);
         }
+        // We should have inlined any calls requiring complex control flow.
         rt::check!(!(*instruction).catch_block.__Cr_to_bool_const_b2e93(), V8_Fatal, c"!instruction.catch_block");
         op_shl_char_traits_i8_i8_ptr(
             TorqueCodeGenerator::out(this as *mut TorqueCodeGenerator),
@@ -1651,7 +1652,6 @@ pub unsafe fn CollectAllFields(
 }
 
 impl CCGenerator {
-    // static
     pub unsafe fn EmitCCValue(result: *mut VisitResult, values: *const Stack<string>, out: *mut ostream) {
         let mut all_fields: vector_string = vector_string::new();
         let _all_fields = rt::guard(&raw mut all_fields);

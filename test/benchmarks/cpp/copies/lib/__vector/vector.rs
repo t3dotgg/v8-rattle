@@ -91,15 +91,15 @@ impl vector_thread {
         __exception_guard_noexceptions::<vector_thread___destroy_vector>::__complete(&raw mut guard);
     }
 
-    //  Default constructs __n objects starting at __layout_.__end_ptr()
-    //  throws if construction throws
-    //  Precondition:  __n > 0
-    //  Precondition:  size() + __n <= capacity()
-    //  Postcondition:  size() == size() + __n
+    ///  Default constructs __n objects starting at __layout_.__end_ptr()
+    ///  throws if construction throws
+    ///  Precondition:  __n > 0
+    ///  Precondition:  size() + __n <= capacity()
+    ///  Postcondition:  size() == size() + __n
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_b2ecd(this: *mut Self, __n: usize) {
         let mut tx = vector_thread__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const thread != new_end {
@@ -210,6 +210,9 @@ impl vector_Run {
         this
     }
 
+    ///
+    /// [vector.modifiers], modifiers
+    ///
     #[inline]
     pub unsafe fn push_back_Run_ref(this: *mut Self, __x: *const BenchmarkReporter_Run) {
         Self::emplace_back_Run_ref(this, __x);
@@ -283,7 +286,7 @@ impl vector_Run {
         __n: usize,
     ) {
         let mut tx = vector_Run__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __uninitialized_allocator_copy_allocator_Run_0434(
             __vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -295,7 +298,7 @@ impl vector_Run {
     #[inline]
     pub unsafe fn __move_assign_vector_Run_ref(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_5abaf(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __vector_layout_Run_allocator_Run::__move_assign_without_allocator(
             &raw mut (*this).__layout_,
             &raw mut (*__c).__layout_,
@@ -314,7 +317,7 @@ impl vector_Run {
             Self::size(this),
             *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_e946::end(v as *mut __split_buffer_size_layout_e946);
         allocator_traits::<allocator<BenchmarkReporter_Run>>::__Cr_construct_Run_Run_ref_0_allocator_Run_ref_Run_ptr_Run_ref_361_28caf(*__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_), end, __args);
@@ -351,7 +354,7 @@ impl vector_Run {
             let mut i = __from_s.offset(n);
             let mut tx =
                 vector_Run__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, rt::ptr_diff(__from_e, i) as usize);
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<BenchmarkReporter_Run>>::construct_Run_Run_0(
@@ -402,7 +405,7 @@ impl vector_Run {
                         as usize,
                     *__vector_layout_Run_allocator_Run::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<BenchmarkReporter_Run>::__construct_at_end_with_size___wrap_iter_Run_ptr(
                     v,
                     __first,
@@ -466,7 +469,7 @@ impl vector_CacheInfo {
             Self::size(this),
             *__vector_layout_CacheInfo_allocator_CacheInfo::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3c49::end(v as *mut __split_buffer_size_layout_3c49);
         allocator_traits::<allocator<CPUInfo_CacheInfo>>::construct_CacheInfo_CacheInfo_ref_0(
@@ -549,7 +552,7 @@ impl vector_BenchmarkInstance {
                 Self::size(this),
                 *__vector_layout_3d6f::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __vector_layout_3d6f::__relocate___split_buffer_4c01_ref(&raw mut (*this).__layout_, v);
         }
     }
@@ -566,7 +569,7 @@ impl vector_BenchmarkInstance {
             Self::size(this),
             *__vector_layout_3d6f::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_ba6f::end(v as *mut __split_buffer_size_layout_ba6f);
         allocator_traits::<allocator<BenchmarkInstance>>::construct_8abe(
@@ -641,7 +644,7 @@ impl vector_BenchmarkRunner {
                 Self::size(this),
                 *__vector_layout_BenchmarkRunner_13a6::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __vector_layout_BenchmarkRunner_13a6::__relocate___split_buffer_BenchmarkRunner_10a1_ref(
                 &raw mut (*this).__layout_,
                 v,
@@ -663,7 +666,7 @@ impl vector_BenchmarkRunner {
             Self::size(this),
             *__vector_layout_BenchmarkRunner_13a6::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_76f2::end(v as *mut __split_buffer_size_layout_76f2);
         allocator_traits::<allocator<BenchmarkRunner>>::construct_BenchmarkRunner_a841(
@@ -749,7 +752,7 @@ impl vector_Statistics {
             Self::size(this),
             *__vector_layout_Statistics_allocator_Statistics::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_47fd::end(v as *mut __split_buffer_size_layout_47fd);
         allocator_traits::<allocator<Statistics>>::construct_Statistics_fa1b(
@@ -842,7 +845,7 @@ impl vector_pair_string_f64 {
             Self::size(this),
             *__vector_layout_pair_string_f64_63a3::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_3bb9::end(v as *mut __split_buffer_size_layout_3bb9);
         allocator_traits::<allocator_pair_string_f64>::__Cr_construct_T_T_T_361_995b3(
@@ -909,7 +912,7 @@ impl vector_f64 {
             Self::size(this),
             *__vector_layout_f64_allocator_f64::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_67a5::end(v as *mut __split_buffer_size_layout_67a5);
         allocator_traits::<allocator<f64>>::construct_f64_Counter_ref_0(
@@ -955,7 +958,7 @@ impl vector_f64 {
                     current_size,
                     *__vector_layout_f64_allocator_f64::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<f64>::__Cr___construct_at_end_usize_27c26(
                     v,
                     __new_size.wrapping_sub(current_size),

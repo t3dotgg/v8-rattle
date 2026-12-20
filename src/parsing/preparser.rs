@@ -154,6 +154,14 @@ impl PreParserFormalParameters {
 }
 
 impl PreParser {
+    /// Parses a single function literal, from the opening parentheses before
+    /// parameters to the closing brace after the body.
+    /// Returns a FunctionEntry describing the body of the function in enough
+    /// detail that it can be lazily compiled.
+    /// The scanner is expected to have matched the "function" or "function*"
+    /// keyword and parameters, and have consumed the initial '{'.
+    /// At return, unless an error occurred, the scanner is positioned before the
+    /// the final '}'.
     pub unsafe fn PreParseFunction(
         this: *mut Self,
         function_literal_id: i32,
@@ -167,6 +175,9 @@ impl PreParser {
         (*this).use_counts_ = use_counts;
         let mut formals = PreParserFormalParameters::new(function_scope);
         ParserBase_PreParser::ResetInfoId(this as *mut ParserBase_PreParser, function_literal_id);
+        // The caller passes the function_scope which is not yet inserted into the
+        // scope stack. All scopes above the function_scope are ignored by the
+        // PreParser.
         rt::local!(function_state, ParserBase_FunctionState<Self, PreParserStatement>);
         ParserBase_FunctionState::<Self, PreParserStatement>::ctor(
             function_state,
@@ -319,6 +330,19 @@ impl PreParser {
         Self::kPreParseSuccess
     }
 
+    // Preparsing checks a JavaScript program and emits preparse-data that helps
+    // a later parsing to be faster.
+    // See preparser-data.h for the data.
+
+    // The PreParser checks that the syntax follows the grammar for JavaScript,
+    // and collects some information about the program along the way.
+    // The grammar check is only performed in order to understand the program
+    // sufficiently to deduce some information about it, that can be used
+    // to speed up later parsing. Finding errors is not the goal of pre-parsing,
+    // rather it is to speed up properly written and correct programs.
+    // That means that contextual checks (like a label being declared where
+    // it is used) are generally omitted.
+
     pub unsafe fn ParseFunctionLiteral(
         this: *mut Self,
         function_name: PreParserIdentifier,
@@ -332,6 +356,7 @@ impl PreParser {
     ) -> PreParserExpression {
         let _function_parsing_scope =
             rt::scoped(ParserBase_FunctionParsingScope::<Self, ParserTypes_PreParser>::new_PreParser_ptr(this));
+        // Wrapped functions are not parsed in the preparser.
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).log_function_events.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
@@ -481,6 +506,7 @@ impl PreParser {
         let mut body =
             PreParserScopedStatementList::new(ParserBase_PreParser::pointer_buffer(this as *mut ParserBase_PreParser));
         ParserBase_PreParser::ParseStatementList(this as *mut ParserBase_PreParser, &raw mut body, Token::kRightBrace);
+        // Position right after terminal '}'.
         let body_end =
             (*Scanner::peek_location(ParserBase_PreParser::scanner(this as *const ParserBase_PreParser))).end_pos;
         PreParserLogger::LogFunction(
@@ -932,7 +958,7 @@ impl PreParserExpression {
                 == Self::kImportCallExpression
     }
 
-    // At the moment PreParser doesn't track these expression types.
+    /// At the moment PreParser doesn't track these expression types.
     #[inline]
     pub unsafe fn IsFunctionLiteral(self) -> bool { false }
 
@@ -966,8 +992,8 @@ impl PreParserExpression {
     #[inline]
     pub unsafe fn AsCall(this: *mut Self) -> *mut Self { this }
 
-    // Dummy implementation for making expression->somefunc() work in both Parser
-    // and PreParser.
+    /// Dummy implementation for making expression->somefunc() work in both Parser
+    /// and PreParser.
     #[inline]
     pub unsafe fn op_arrow(this: *mut Self) -> *mut Self { this }
 
@@ -1018,9 +1044,9 @@ impl PreParserScopedStatementList {
     pub unsafe fn Add(this: *mut Self, element: *const PreParserStatement) {}
 }
 
-// The pre-parser doesn't need to build lists of expressions, identifiers, or
-// the like. If the PreParser is used in variable tracking mode, it needs to
-// build lists of variables though.
+/// The pre-parser doesn't need to build lists of expressions, identifiers, or
+/// the like. If the PreParser is used in variable tracking mode, it needs to
+/// build lists of variables though.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserExpressionList {
@@ -1059,9 +1085,9 @@ impl PreParserStatement {
     #[inline]
     pub unsafe fn Jump() -> Self { Self::new(Self::kJumpStatement) }
 
-    // Creates expression statement from expression.
-    // Preserves being an unparenthesized string literal, possibly
-    // "use strict".
+    /// Creates expression statement from expression.
+    /// Preserves being an unparenthesized string literal, possibly
+    /// "use strict".
     #[inline]
     pub unsafe fn ExpressionStatement(expression: PreParserExpression) -> Self {
         if expression.IsStringLiteral() {
@@ -1085,8 +1111,8 @@ impl PreParserStatement {
     #[inline]
     pub unsafe fn IsEmptyStatement(this: *mut Self) -> bool { false }
 
-    // Dummy implementation for making statement->somefunc() work in both Parser
-    // and PreParser.
+    /// Dummy implementation for making statement->somefunc() work in both Parser
+    /// and PreParser.
     #[inline]
     pub unsafe fn op_arrow(this: *mut Self) -> *mut Self { this }
 }
@@ -1103,8 +1129,8 @@ impl PreParserStatement {
     pub unsafe fn new(code: PreParserStatement_Type) -> Self { Self { code_: code } }
 }
 
-// A PreParserBlock extends statement with a place to store the scope.
-// The scope is dropped as the block is returned as a statement.
+/// A PreParserBlock extends statement with a place to store the scope.
+/// The scope is dropped as the block is returned as a statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserBlock {
@@ -1125,8 +1151,8 @@ impl PreParserBlock {
     #[inline]
     pub unsafe fn Null() -> Self { Self::new(PreParserStatement::kNullStatement) }
 
-    // Dummy implementation for making block->somefunc() work in both Parser and
-    // PreParser.
+    /// Dummy implementation for making block->somefunc() work in both Parser and
+    /// PreParser.
     #[inline]
     pub unsafe fn op_arrow(this: *mut Self) -> *mut Self { this }
 
@@ -1139,7 +1165,7 @@ impl PreParserBlock {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserFactory {
-    // For creating VariableProxy objects to track unresolved variables.
+    /// For creating VariableProxy objects to track unresolved variables.
     pub ast_node_factory_: AstNodeFactory,
 }
 
@@ -1650,18 +1676,23 @@ pub struct ParserTypes_PreParser {
     pub _empty: u8,
 }
 
-// The PreParser checks that the syntax follows the grammar for JavaScript,
-// and collects some information about the program along the way.
-// The grammar check is only performed in order to understand the program
-// sufficiently to deduce some information about it, that can be used
-// to speed up later parsing. Finding errors is not the goal of pre-parsing,
-// rather it is to speed up properly written and correct programs.
-// That means that contextual checks (like a label being declared where
-// it is used) are generally omitted.
+// Preparsing checks a JavaScript program and emits preparse-data that helps
+// a later parsing to be faster.
+// See preparse-data-format.h for the data format.
+
+/// The PreParser checks that the syntax follows the grammar for JavaScript,
+/// and collects some information about the program along the way.
+/// The grammar check is only performed in order to understand the program
+/// sufficiently to deduce some information about it, that can be used
+/// to speed up later parsing. Finding errors is not the goal of pre-parsing,
+/// rather it is to speed up properly written and correct programs.
+/// That means that contextual checks (like a label being declared where
+/// it is used) are generally omitted.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParser {
     pub base: ParserBase_PreParser,
+    // Preparser's private field members.
     pub use_counts_: *mut i32,
     pub log_: PreParserLogger,
     pub preparse_data_builder_: *mut PreparseDataBuilder,
@@ -1711,8 +1742,8 @@ impl PreParser {
             v8_file_logger,
             flags,
             parsing_on_main_thread,
-            false,
-            false,
+            /* compile_hints_magic_enabled= */ false,
+            /* compile_hints_per_function_magic_enabled= */ false,
         );
         (*this).use_counts_ = std::ptr::null_mut::<i32>();
         (*this).log_ = PreParserLogger::new();
@@ -1739,8 +1770,18 @@ impl PreParser {
         &raw mut (*this).preparse_data_builder_buffer_
     }
 
-    // Indicates that we won't switch from the preparser to the preparser; we'll
-    // just stay where we are.
+    // These types form an algebra over syntactic categories that is just
+    // rich enough to let us recognize and propagate the constructs that
+    // are either being counted in the preparser data, or is important
+    // to throw the correct syntax error exceptions.
+
+    // All ParseXXX functions take as the last argument an *ok parameter
+    // which is set to false if parsing failed; it is unchanged otherwise.
+    // By making the 'exception handling' explicit, we are forced to check
+    // for failure at the call sites.
+
+    /// Indicates that we won't switch from the preparser to the preparser; we'll
+    /// just stay where we are.
     #[inline]
     pub unsafe fn AllowsLazyParsingWithoutUnresolvedVariables(this: *const Self) -> bool { false }
 
@@ -1852,6 +1893,7 @@ impl PreParser {
             kind,
         );
         Variable::set_initializer_position(var, initializer_position);
+        // Don't bother actually binding the proxy.
     }
 
     #[inline]
@@ -2024,6 +2066,7 @@ impl PreParser {
         class_token_pos: i32,
         end_pos: i32,
     ) -> PreParserStatement {
+        // Preparser shouldn't be used in contexts where we need to track the names.
         let mut was_added = false;
         Self::DeclareVariableName(
             this,
@@ -2163,6 +2206,7 @@ impl PreParser {
         PreParserStatement::Default_()
     }
 
+    /// Helper functions for recursive descent.
     #[inline(always)]
     pub unsafe fn IsEval(this: *const Self, identifier: PreParserIdentifier) -> bool { identifier.IsEval() }
 
@@ -2174,6 +2218,7 @@ impl PreParser {
         identifier.IsEvalOrArguments()
     }
 
+    /// Returns true if the expression is of type "this.foo".
     #[inline(always)]
     pub unsafe fn IsThisProperty(expression: PreParserExpression) -> bool { expression.IsThisProperty() }
 
@@ -2308,6 +2353,7 @@ impl PreParser {
         inner_scope: *mut Scope,
         for_info: *const ParserBase_ForInfo<Self, PreParserExpression>,
     ) -> PreParserStatement {
+        // See Parser::DesugarLetBindingsInForStatement.
         for name in rt::values(
             ZoneList::<*const AstRawString>::begin_const(&raw const (*for_info).bound_names),
             ZoneList::<*const AstRawString>::end_const(&raw const (*for_info).bound_names),
@@ -2355,6 +2401,7 @@ impl PreParser {
     #[inline]
     pub unsafe fn AsIterationStatement(this: *mut Self, s: PreParserStatement) -> PreParserStatement { s }
 
+    /// "null" return type creators.
     #[inline(always)]
     pub unsafe fn NullIdentifier() -> PreParserIdentifier { PreParserIdentifier::Null() }
 
@@ -2407,7 +2454,7 @@ impl PreParser {
         AstRawString::IsEmpty(subject.string_)
     }
 
-    // Producing data during the recursive descent.
+    /// Producing data during the recursive descent.
     #[inline]
     pub unsafe fn GetSymbol(this: *const Self) -> PreParserIdentifier { PreParserIdentifier::Default_() }
 

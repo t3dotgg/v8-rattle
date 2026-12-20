@@ -3985,6 +3985,7 @@ impl Bytecodes_ScaleForUnsignedOperands_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // int overloads
         let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Bytecodes::ScaleForUnsignedOperand(0), operand_scale::kSingle);
         rt::check!(_cmp, V8_Fatal, c"Bytecodes::ScaleForUnsignedOperand(0) == OperandScale::kSingle");
         let _cmp =
@@ -4003,6 +4004,7 @@ impl Bytecodes_ScaleForUnsignedOperands_Test {
             operand_scale::kQuadruple,
         );
         rt::check!(_cmp, V8_Fatal, c"Bytecodes::ScaleForUnsignedOperand(kMaxUInt16 + 1) == OperandScale::kQuadruple");
+        // size_t overloads
         let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Bytecodes::ScaleForUnsignedOperand(0), operand_scale::kSingle);
         rt::check!(
             _cmp,
@@ -4140,6 +4142,7 @@ impl Bytecodes_SizesForUnsignedOperands_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
+        // int overloads
         let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Bytecodes::SizeForUnsignedOperand(0), operand_size::kByte);
         rt::check!(_cmp, V8_Fatal, c"Bytecodes::SizeForUnsignedOperand(0) == OperandSize::kByte");
         let _cmp =
@@ -4158,6 +4161,7 @@ impl Bytecodes_SizesForUnsignedOperands_Test {
             operand_size::kQuad,
         );
         rt::check!(_cmp, V8_Fatal, c"Bytecodes::SizeForUnsignedOperand(kMaxUInt16 + 1) == OperandSize::kQuad");
+        // size_t overloads
         let _cmp = base_CmpEQImpl_T_T_424_2e9a3(Bytecodes::SizeForUnsignedOperand(0), operand_size::kByte);
         rt::check!(_cmp, V8_Fatal, c"Bytecodes::SizeForUnsignedOperand(static_cast<size_t>(0)) == OperandSize::kByte");
         let _cmp =

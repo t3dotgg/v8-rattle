@@ -19,7 +19,7 @@ impl FromStringAccumulator {
             let mut part: usize = 0;
             bits_left = kDigitBits;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -68,7 +68,7 @@ impl FromStringAccumulator {
             let mut part: usize = 0;
             bits_left = kDigitBits;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -102,6 +102,12 @@ impl FromStringAccumulator {
         current
     }
 
+    /// Step 2: Call this method to read all characters.
+    /// {CharIt} should be a forward iterator and
+    /// std::iterator_traits<CharIt>::value_type shall be a character type, such as
+    /// uint8_t or uint16_t. {end} should be one past the last character (i.e.
+    /// {start == end} would indicate an empty string). Returns the current
+    /// position when an invalid character is encountered.
     #[inline(always)]
     pub unsafe fn Parse_i8_ptr(this: *mut Self, start: *mut i8, end: *mut i8, radix: usize) -> *mut i8 {
         let mut current = start;
@@ -116,7 +122,7 @@ impl FromStringAccumulator {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;
@@ -162,7 +168,7 @@ impl FromStringAccumulator {
             let mut multiplier: usize = 1;
             let mut part: usize = 0;
             loop {
-                let mut d: usize = 0;
+                let mut d: usize = 0; // Numeric value of the current character {c}.
                 let c = *current as u32;
                 if c > 127 || {
                     d = *(kCharValue.p() as *const u8).offset(c as isize) as usize;

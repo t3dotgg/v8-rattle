@@ -14,10 +14,10 @@ use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 
-// When the language server is run by VS code, stdout can not be seen, as it is
-// used as the communication channel. For debugging purposes a simple
-// Log class is added, that allows writing diagnostics to a file configurable
-// via command line flag.
+/// When the language server is run by VS code, stdout can not be seen, as it is
+/// used as the communication channel. For debugging purposes a simple
+/// Log class is added, that allows writing diagnostics to a file configurable
+/// via command line flag.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Logger {

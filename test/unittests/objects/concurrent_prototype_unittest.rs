@@ -172,6 +172,7 @@ impl ConcurrentSearchThread {
     }
 }
 
+/// Test to search on a background thread, while the main thread is idle.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentPrototypeTest_ProtoWalkBackground_Test {
@@ -216,6 +217,7 @@ impl ConcurrentPrototypeTest_ProtoWalkBackground_Test {
         );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentPrototypeTest_ProtoWalkBackground_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test to search on a background thread, while the main thread is idle.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -357,6 +359,8 @@ impl ConcurrentPrototypeTest_ProtoWalkBackground_Test {
     }
 }
 
+/// Test to search on a background thread, while the main thread modifies the
+/// descriptor array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentPrototypeTest_ProtoWalkBackground_DescriptorArrayWrite_Test {
@@ -403,6 +407,8 @@ impl ConcurrentPrototypeTest_ProtoWalkBackground_DescriptorArrayWrite_Test {
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentPrototypeTest_ProtoWalkBackground_DescriptorArrayWrite_Test_VTABLE.0.0.slots
                 as *const rt::Table;
+        // Test to search on a background thread, while the main thread modifies the
+        // descriptor array.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

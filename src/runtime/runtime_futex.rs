@@ -21,6 +21,10 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
+// Implement Futex API for SharedArrayBuffers as defined in the
+// SharedArrayBuffer draft spec, found here:
+// https://github.com/tc39/ecmascript_sharedmem
+
 pub unsafe fn Runtime_AtomicsNumWaitersForTesting(
     args_length: i32,
     args_object: *mut usize,

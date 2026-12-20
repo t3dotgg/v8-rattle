@@ -94,17 +94,17 @@ impl YoungPendingAllocations {
     }
 }
 
-// YoungPendingAllocations tracks potentially uninitialized memory regions in
-// the young generation. This is the current active LAB and a single large
-// object for the main thread.
-//
-// Concurrent marking threads query this data via versioned
-// snapshots to check if a young object's allocation is currently in progress
-// without requiring lock acquisition on every access.
-//
-// Background compiler threads also query this data (via
-// Heap::IsPendingAllocation) to check for pending allocations, but query it
-// directly (synchronizing via mutex) without using the version mechanism.
+/// YoungPendingAllocations tracks potentially uninitialized memory regions in
+/// the young generation. This is the current active LAB and a single large
+/// object for the main thread.
+///
+/// Concurrent marking threads query this data via versioned
+/// snapshots to check if a young object's allocation is currently in progress
+/// without requiring lock acquisition on every access.
+///
+/// Background compiler threads also query this data (via
+/// Heap::IsPendingAllocation) to check for pending allocations, but query it
+/// directly (synchronizing via mutex) without using the version mechanism.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct YoungPendingAllocations {

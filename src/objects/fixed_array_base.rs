@@ -15,6 +15,10 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::objects::trusted_object::TrustedObject;
 
 impl FixedArrayBase {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
@@ -60,7 +64,6 @@ impl TrustedFixedArrayBase {
 }
 
 impl FixedArrayBase {
-    // static
     #[inline]
     pub unsafe fn GetMaxLengthForNewSpaceAllocation(kind: ElementsKind) -> i32 {
         (kMaxRegularHeapObjectSize as u32 - Self::kHeaderSize).wrapping_shr(ElementsKindToShiftSize(kind) as u32) as i32
@@ -79,11 +82,13 @@ impl FixedArrayBase {
     }
 }
 
-// Limit all fixed arrays to the same max capacity, so that non-resizing
-// transitions between different elements kinds (like Smi to Double) will not
-// error.
-// This could be larger, but the next power of two up would push the maximum
-// byte size of FixedDoubleArray out of int32 range.
+// Has to be the last include (doesn't have include guards):
+
+/// Limit all fixed arrays to the same max capacity, so that non-resizing
+/// transitions between different elements kinds (like Smi to Double) will not
+/// error.
+/// This could be larger, but the next power of two up would push the maximum
+/// byte size of FixedDoubleArray out of int32 range.
 pub const kMaxFixedArrayCapacity: u32 = 128 * 1024 * 1024;
 
 #[repr(C)]

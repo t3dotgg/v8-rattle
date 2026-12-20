@@ -20,7 +20,7 @@ use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_DefaultJobWorker_c68e;
 
-// Capped to allow assigning task_ids from a bitfield.
+/// Capped to allow assigning task_ids from a bitfield.
 pub const kMaxWorkersPerJob: usize = 32;
 
 impl DefaultJobState_JobDelegate {
@@ -217,6 +217,7 @@ impl DefaultJobState_Join_Lambda {
         if max_concurrency != 0 {
             return max_concurrency;
         }
+        // The job is done (max_concurrency dropped to zero).
         (*(*this).this_).active_workers_ = 0;
         __atomic_base_bool_0::store(&raw mut (*(*this).this_).is_canceled_.base, true, memory_order_relaxed);
         0
@@ -245,6 +246,9 @@ impl DefaultJobState {
             || (*this).active_workers_ != 0
     }
 
+    /// Must be called before running |job_task_| for the first time. If it returns
+    /// true, then the worker thread must contribute and must call DidRunTask(), or
+    /// false if it should return.
     pub unsafe fn CanRunFirstTask(this: *mut Self) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         (*this).pending_tasks_ = (*this).pending_tasks_.wrapping_sub(1);
@@ -262,6 +266,8 @@ impl DefaultJobState {
         true
     }
 
+    /// Must be called after running |job_task_|. Returns true if the worker thread
+    /// must contribute again, or false if it should return.
     pub unsafe fn DidRunTask(this: *mut Self) -> bool {
         let mut num_tasks_to_post: usize = 0;
         let priority: TaskPriority = {
@@ -306,6 +312,8 @@ impl DefaultJobState {
         true
     }
 
+    /// Returns GetMaxConcurrency() capped by the number of threads used by this
+    /// job.
     pub unsafe fn CappedMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
         let this_1 = (*this).job_task_.op_arrow() as *const JobTask;
         ((**(this_1 as *const *const JobTask_vtable)).GetMaxConcurrency)(this_1, worker_count)
@@ -396,18 +404,18 @@ pub struct DefaultJobState {
     pub base: enable_shared_from_this<DefaultJobState>,
     pub platform_: *mut Platform,
     pub job_task_: __Cr_unique_ptr_JobTask_1a2db,
-    // All members below are protected by |mutex_|.
+    /// All members below are protected by |mutex_|.
     pub mutex_: Mutex,
     pub priority_: TaskPriority,
-    // Number of workers running this job.
+    /// Number of workers running this job.
     pub active_workers_: usize,
-    // Number of posted tasks that aren't running this job yet.
+    /// Number of posted tasks that aren't running this job yet.
     pub pending_tasks_: usize,
-    // Indicates if the job is canceled.
+    /// Indicates if the job is canceled.
     pub is_canceled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    // Number of worker threads available to schedule the worker task.
+    /// Number of worker threads available to schedule the worker task.
     pub num_worker_threads_: usize,
-    // Signaled when a worker returns.
+    /// Signaled when a worker returns.
     pub worker_released_condition_: ConditionVariable,
     pub assigned_task_ids_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
 }
@@ -481,6 +489,9 @@ impl DefaultJobState_JobDelegate {
 
     #[inline]
     pub unsafe fn ShouldYield(this: *mut Self) -> bool {
+        // After {ShouldYield} returned true, the job is expected to return and
+        // not call {ShouldYield} again. This resembles a similar DCHECK in the
+        // gin platform.
         // Thread-safe but may return an outdated result.
         (*this).was_told_to_yield_ |= __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).outer_).is_canceled_.base,

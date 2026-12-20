@@ -162,6 +162,14 @@ impl DebugEvaluate {
         result
     }
 
+    /// Evaluate a piece of JavaScript in the context of a stack frame for
+    /// debugging.  Things that need special attention are:
+    /// - Parameters and stack-allocated locals need to be materialized.  Altered
+    ///   values need to be written back to the stack afterwards.
+    /// - The arguments object needs to materialized.
+    /// The stack frame can be either a JavaScript stack frame or a Wasm
+    /// stack frame. In the latter case, a special Debug Proxy API is
+    /// provided to peek into the Wasm state.
     pub unsafe fn Local(
         isolate: *mut Isolate,
         frame_id: StackFrameId,
@@ -244,6 +252,9 @@ impl DebugEvaluate {
         maybe_result
     }
 
+    /// This is used for break-at-entry for builtins and API functions.
+    /// Evaluate a piece of JavaScript in the native context, but with the
+    /// materialized arguments object and receiver of the current call.
     pub unsafe fn WithTopmostArguments(
         isolate: *mut Isolate,
         source: DirectHandle<String_>,
@@ -337,7 +348,7 @@ impl DebugEvaluate {
         maybe_result
     }
 
-    // Compile and evaluate source for the given context.
+    /// Compile and evaluate source for the given context.
     pub unsafe fn Evaluate(
         isolate: *mut Isolate,
         outer_info: DirectHandle<SharedFunctionInfo>,
@@ -522,7 +533,7 @@ impl DebugEvaluate_ContextBuilder {
                             it,
                             StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
                         );
-                        vector_1435::__Cr_emplace_back_T_T_1088_e37cb(
+                        vector_1435::__Cr_emplace_back_T_T_1091_e37cb(
                             &raw mut context_chain_element.original_values,
                             key,
                             a_3,
@@ -701,7 +712,6 @@ impl DebugEvaluate_ContextBuilder {
 }
 
 impl DebugEvaluate {
-    // static
     pub unsafe fn IsSideEffectFreeIntrinsic(id: Runtime_FunctionId) -> bool {
         match id {
             Runtime::kNumberToStringSlow
@@ -814,6 +824,16 @@ pub unsafe fn BytecodeHasNoSideEffect(bytecode: Bytecode) -> bool {
         return true;
     }
     match bytecode {
+        // Allowlist for bytecodes.
+        // Loads.
+        // Arithmetics.
+        // Contexts.
+        // Literals.
+        // Allocations.
+        // Comparisons.
+        // Conversions.
+        // Misc.
+        // Coverage counters.
         bytecode::kLdaLookupSlot
         | bytecode::kLdaGlobal
         | bytecode::kGetNamedProperty
@@ -908,6 +928,35 @@ pub unsafe fn BytecodeHasNoSideEffect(bytecode: Bytecode) -> bool {
 
 pub unsafe fn BuiltinGetSideEffectState(id: Builtin) -> DebugInfo_SideEffectState {
     match id {
+        // Allowlist for builtins.
+        // Object builtins.
+        // Array builtins.
+        // Trace builtins.
+        // TypedArray builtins.
+        // ArrayBuffer builtins.
+        // DataView builtins.
+        // Boolean builtins.
+        // Date builtins.
+        // DisposableStack builtins.
+        // AsyncDisposableStack builtins.
+        // Map builtins.
+        // WeakMap builtins.
+        // Math builtins.
+        // Number builtins.
+        // BigInt builtins.
+        // Set builtins.
+        // WeakSet builtins.
+        // String builtins. Strings are immutable.
+        // Symbol builtins.
+        // JSON builtins.
+        // Global function builtins.
+        // Function builtins.
+        // Error builtins.
+        // RegExp builtins.
+        // Reflect builtins.
+        // Internal.
+        // TODO(crbug.com/573914678): Instantiating a Wasm module can have side
+        // effects via active segments or a Wasm start function.
         builtin::ObjectConstructor
         | builtin::ObjectCreate
         | builtin::ObjectEntries
@@ -1239,6 +1288,15 @@ pub unsafe fn BuiltinGetSideEffectState(id: Builtin) -> DebugInfo_SideEffectStat
         | builtin::WebAssemblyTable
         | builtin::WebAssemblyTag
         | builtin::GetContinuationPreservedEmbedderData => DebugInfo::kHasNoSideEffect,
+        // Intl builtins.
+        // Intl.Collator builtins.
+        // Intl.DateTimeFormat builtins.
+        // Intl.DisplayNames builtins.
+        // Intl.ListFormat builtins.
+        // Intl.Locale builtins.
+        // Intl.NumberFormat builtins.
+        // Intl.PluralRules builtins.
+        // Intl.RelativeTimeFormat builtins.
         builtin::IntlGetCanonicalLocales
         | builtin::CollatorConstructor
         | builtin::CollatorInternalCompare
@@ -1300,6 +1358,13 @@ pub unsafe fn BuiltinGetSideEffectState(id: Builtin) -> DebugInfo_SideEffectStat
         | builtin::RelativeTimeFormatPrototypeFormatToParts
         | builtin::RelativeTimeFormatPrototypeResolvedOptions
         | builtin::RelativeTimeFormatSupportedLocalesOf => DebugInfo::kHasNoSideEffect,
+        // Set builtins.
+        // Array builtins.
+        // Map builtins.
+        // Date builtins.
+        // DisposableStack builtins.
+        // AsyncDisposableStack builtins.
+        // RegExp builtins.
         builtin::SetIteratorPrototypeNext
         | builtin::SetPrototypeAdd
         | builtin::SetPrototypeClear
@@ -1360,11 +1425,13 @@ pub unsafe fn BuiltinGetSideEffectState(id: Builtin) -> DebugInfo_SideEffectStat
         | builtin::RegExpPrototypeStickyGetter
         | builtin::RegExpPrototypeReplace
         | builtin::RegExpPrototypeSearch => DebugInfo::kRequiresRuntimeChecks,
+        // Debugging builtins.
         builtin::DebugPrintWord32
         | builtin::DebugPrintWord64
         | builtin::DebugPrintFloat32
         | builtin::DebugPrintFloat64
         | builtin::DebugPrintObject => DebugInfo::kHasNoSideEffect,
+        // Temporal Builtins
         builtin::TemporalNowInstant
         | builtin::TemporalNowTimeZoneId
         | builtin::TemporalNowPlainDateTimeISO
@@ -1622,7 +1689,6 @@ pub unsafe fn BytecodeRequiresRuntimeCheck(bytecode: Bytecode) -> bool {
 }
 
 impl DebugEvaluate {
-    // static
     pub unsafe fn FunctionGetSideEffectState(
         isolate: *mut Isolate,
         info: DirectHandle<SharedFunctionInfo>,
@@ -1709,7 +1775,6 @@ impl DebugEvaluate {
         DebugInfo::kHasSideEffects
     }
 
-    // static
     pub unsafe fn ApplySideEffectChecks(bytecode_array: Handle<BytecodeArray>) {
         {
             rt::local!(it, BytecodeArrayIterator);
@@ -1732,24 +1797,24 @@ pub struct DebugEvaluate {
     pub _empty: u8,
 }
 
-// This class builds a context chain for evaluation of expressions
-// in debugger.
-// The scope chain leading up to a breakpoint where evaluation occurs
-// looks like:
-// - [a mix of with, catch and block scopes]
-//    - [function stack + context]
-//      - [outer context]
-// The builder materializes all stack variables into properties of objects;
-// the expression is then evaluated as if it is inside a series of 'with'
-// statements using those objects. To this end, the builder builds a new
-// context chain, based on a scope chain:
-//   - every With and Catch scope begets a cloned context
-//   - Block scope begets one or two contexts:
-//       - if a block has context-allocated variables, its context is cloned
-//       - stack locals are materialized as a With context
-//   - Local scope begets a With context for materialized locals, chained to
-//     original function context. Original function context is the end of
-//     the chain.
+/// This class builds a context chain for evaluation of expressions
+/// in debugger.
+/// The scope chain leading up to a breakpoint where evaluation occurs
+/// looks like:
+/// - [a mix of with, catch and block scopes]
+///    - [function stack + context]
+///      - [outer context]
+/// The builder materializes all stack variables into properties of objects;
+/// the expression is then evaluated as if it is inside a series of 'with'
+/// statements using those objects. To this end, the builder builds a new
+/// context chain, based on a scope chain:
+///   - every With and Catch scope begets a cloned context
+///   - Block scope begets one or two contexts:
+///       - if a block has context-allocated variables, its context is cloned
+///       - stack locals are materialized as a With context
+///   - Local scope begets a With context for materialized locals, chained to
+///     original function context. Original function context is the end of
+///     the chain.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugEvaluate_ContextBuilder {

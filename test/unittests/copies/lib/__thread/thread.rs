@@ -99,7 +99,7 @@ pub unsafe fn __thread_execute_e24c(__t: *mut tuple_e0f7, p2: __integer_sequence
 pub unsafe fn __thread_proxy_7a4b(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = __Cr_unique_ptr_ca27_8ca27::new_165(__vp as *mut tuple_76ee);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -113,7 +113,7 @@ pub unsafe fn __thread_proxy_7a4b(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_a3c9(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_c7c9::new_165(__vp as *mut tuple_672b);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -127,7 +127,7 @@ pub unsafe fn __thread_proxy_a3c9(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_a157(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_d699::new_165(__vp as *mut tuple_e960);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -141,7 +141,7 @@ pub unsafe fn __thread_proxy_a157(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_1063(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_345d::new_165(__vp as *mut tuple_706f);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -155,7 +155,7 @@ pub unsafe fn __thread_proxy_1063(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_f6c2(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_0152::new_165(__vp as *mut tuple_aa3a);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -169,7 +169,7 @@ pub unsafe fn __thread_proxy_f6c2(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_87fb(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_e39d::new_165(__vp as *mut tuple_2f34);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(__Cr_get_T_1086_98e19::<
@@ -183,7 +183,7 @@ pub unsafe fn __thread_proxy_87fb(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_22bb(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = __Cr_unique_ptr_7d93_57d93::new_165(__vp as *mut tuple_551e);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(get_0_0f92(p.get())),
@@ -195,7 +195,7 @@ pub unsafe fn __thread_proxy_22bb(__vp: *mut rt::c_void) -> *mut rt::c_void {
 pub unsafe fn __thread_proxy_3bd4(__vp: *mut rt::c_void) -> *mut rt::c_void {
     // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
     let mut p = unique_ptr_aa6a::new_165(__vp as *mut tuple_e0f7);
-    let ___p = rt::guard(&raw mut p);
+    let _p = rt::guard(&raw mut p);
     __thread_specific_ptr___thread_struct::set_pointer(
         __thread_local_data(),
         unique_ptr___thread_struct::release(get_0_282f(p.get())),
@@ -213,12 +213,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = __Cr_unique_ptr_ca27_8ca27::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_76ee>()) as *mut tuple_76ee,
             tuple_76ee::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_7a4b), p.get() as *mut rt::c_void);
         if ec == 0 {
             __Cr_unique_ptr_ca27_8ca27::release(&raw mut p);
@@ -235,12 +235,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_c7c9::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_672b>()) as *mut tuple_672b,
             tuple_672b::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_a3c9), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_c7c9::release(&raw mut p);
@@ -257,12 +257,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_d699::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_e960>()) as *mut tuple_e960,
             tuple_e960::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_a157), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_d699::release(&raw mut p);
@@ -279,12 +279,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_345d::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_706f>()) as *mut tuple_706f,
             tuple_706f::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_1063), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_345d::release(&raw mut p);
@@ -301,12 +301,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_0152::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_aa3a>()) as *mut tuple_aa3a,
             tuple_aa3a::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_f6c2), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_0152::release(&raw mut p);
@@ -323,12 +323,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_e39d::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_2f34>()) as *mut tuple_2f34,
             tuple_2f34::new_unique_ptr___thread_struct_ref(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_87fb), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_e39d::release(&raw mut p);
@@ -342,12 +342,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = __Cr_unique_ptr_7d93_57d93::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_551e>()) as *mut tuple_551e,
             tuple_551e::new_5855(&raw mut tsp, __f),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_22bb), p.get() as *mut rt::c_void);
         if ec == 0 {
             __Cr_unique_ptr_7d93_57d93::release(&raw mut p);
@@ -365,12 +365,12 @@ impl thread {
         let p_1 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
         __Cr_ctor_93477(p_1);
         let mut tsp = unique_ptr___thread_struct::new_165(p_1);
-        let ___tsp = rt::guard(&raw mut tsp);
+        let _tsp = rt::guard(&raw mut tsp);
         let mut p = unique_ptr_aa6a::new_165(rt::new_at(
             rt::operator_new(size_of::<tuple_e0f7>()) as *mut tuple_e0f7,
             tuple_e0f7::new_54ec(&raw mut tsp, __f, __args),
         ));
-        let ___p = rt::guard(&raw mut p);
+        let _p = rt::guard(&raw mut p);
         let ec = __libcpp_thread_create(&raw mut (*this).__t_, Some(__thread_proxy_3bd4), p.get() as *mut rt::c_void);
         if ec == 0 {
             unique_ptr_aa6a::release(&raw mut p);

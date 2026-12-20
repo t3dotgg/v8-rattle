@@ -148,24 +148,24 @@ impl GCCallbacks_FindCallback_Lambda {
     }
 }
 
-// This interface allows to extend the GC to consider more roots during a GC
-// cycle. This allows us to avoid the use of handles in C++ objects.
-//
-// During a GC the `Iterate()` method will be invoked with the GC's RootVisitor
-// passed in as argument. The implementer of this interface needs to invoke the
-// visitor on each unhandlified pointer in the object. The GC will both keep the
-// referenced object alive and also updates its address if the object gets
-// relocated. Note that in order to do so `Iterate()` may be invoked more than
-// once per GC.
-//
-// Users can also override `GCEpilogueInSafepoint`. This method gets called once
-// at the end of a GC.
-//
-// Note that an object implementing GCRootsProvider still needs to be registered
-// with a thread (=LocalHeap/LocalIsolate) using GCRootsProviderScope. Some
-// roots like e.g. IdentityMap are passed around between threads, such objects
-// can be registered on a global list in Heap using
-// Heap::AddGlobalGCRootsProvider.
+/// This interface allows to extend the GC to consider more roots during a GC
+/// cycle. This allows us to avoid the use of handles in C++ objects.
+///
+/// During a GC the `Iterate()` method will be invoked with the GC's RootVisitor
+/// passed in as argument. The implementer of this interface needs to invoke the
+/// visitor on each unhandlified pointer in the object. The GC will both keep the
+/// referenced object alive and also updates its address if the object gets
+/// relocated. Note that in order to do so `Iterate()` may be invoked more than
+/// once per GC.
+///
+/// Users can also override `GCEpilogueInSafepoint`. This method gets called once
+/// at the end of a GC.
+///
+/// Note that an object implementing GCRootsProvider still needs to be registered
+/// with a thread (=LocalHeap/LocalIsolate) using GCRootsProviderScope. Some
+/// roots like e.g. IdentityMap are passed around between threads, such objects
+/// can be registered on a global list in Heap using
+/// Heap::AddGlobalGCRootsProvider.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCRootsProvider_vtable {
@@ -323,12 +323,12 @@ impl GCCallbacksInSafepoint_FindCallback_Lambda {
     }
 }
 
-// GCRootsProviderScope registers a C++ object implementing the GCRootsProvider
-// with the current thread (=LocalHeap/LocalIsolate) for the duration of the
-// scope.
-//
-// In every GC happening inside this scope, the GC will invoke the registered
-// GCRootsProvider for all threads. See GCRootsProvider for more details.
+/// GCRootsProviderScope registers a C++ object implementing the GCRootsProvider
+/// with the current thread (=LocalHeap/LocalIsolate) for the duration of the
+/// scope.
+///
+/// In every GC happening inside this scope, the GC will invoke the registered
+/// GCRootsProvider for all threads. See GCRootsProvider for more details.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCRootsProviderScope {

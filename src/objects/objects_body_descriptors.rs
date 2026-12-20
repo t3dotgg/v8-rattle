@@ -134,7 +134,9 @@ use crate::src::wasm::wasm_objects::{
 };
 use rt::offset_of;
 
-impl<const start_offset: i32> FlexibleBodyDescriptor<start_offset> {
+impl<const START_OFFSET: i32> FlexibleBodyDescriptor<START_OFFSET> {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, object: Tagged_HeapObject) -> i32 {
         HeapObject::SizeFromMap(object.op_arrow(), map)
@@ -142,6 +144,9 @@ impl<const start_offset: i32> FlexibleBodyDescriptor<start_offset> {
 }
 
 impl BodyDescriptorBase {
+    /// Treats all header and in-object fields in the range as tagged. Figures out
+    /// dynamically whether the object has embedder fields and visits them
+    /// accordingly (as tagged fields and as external pointers).
     #[inline]
     pub unsafe fn IterateJSObjectBodyImpl_ExternalPointerSlotInvalidator(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -152,8 +157,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
                 Self::internal_IteratePointer_Tagged_HeapObject_i32_T_235_873ef::<ExternalPointerSlotInvalidator>(
@@ -186,8 +193,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_ed6d(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -218,8 +227,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_ConcurrentMarkingVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -254,8 +265,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_MainMarkingVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -290,8 +303,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_SharedHeapObjectVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -326,8 +341,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_ObjectVisitorForwarder(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -362,8 +379,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_RecordMigratedSlotVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -398,8 +417,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_ScavengerCopiedObjectVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -434,8 +455,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers_ScavengerPromotedObjectVisitor(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -470,8 +493,10 @@ impl BodyDescriptorBase {
     ) {
         let header_end_offset = JSObject::GetHeaderSize(map);
         let inobject_fields_start_offset = Map::GetInObjectPropertyOffset(map.op_arrow(), 0);
+        // We are always requested to process header and embedder fields.
         // Embedder fields are located between header and inobject properties.
         if header_end_offset < inobject_fields_start_offset {
+            // There are embedder fields.
             Self::IteratePointers::<N>(obj, start_offset, header_end_offset, v);
             let mut offset = header_end_offset;
             while offset < inobject_fields_start_offset {
@@ -496,6 +521,7 @@ impl BodyDescriptorBase {
         Self::IteratePointers::<N>(obj, start_offset, end_offset, v);
     }
 
+    /// Treats all header and in-object fields in the range as tagged.
     #[inline]
     pub unsafe fn IterateJSObjectBodyWithoutEmbedderFieldsImpl<const N: i32>(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -504,6 +530,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers::<N>(obj, start_offset, end_offset, v);
     }
 
@@ -911,6 +938,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_ed6d(obj, start_offset, end_offset, v);
     }
 
@@ -922,6 +950,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut ConcurrentMarkingVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_ConcurrentMarkingVisitor(obj, start_offset, end_offset, v);
     }
 
@@ -933,6 +962,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut MainMarkingVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_MainMarkingVisitor(obj, start_offset, end_offset, v);
     }
 
@@ -944,6 +974,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_SharedHeapObjectVisitor(obj, start_offset, end_offset, v);
     }
 
@@ -955,6 +986,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_ObjectVisitorForwarder(obj, start_offset, end_offset, v);
     }
 
@@ -966,6 +998,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_RecordMigratedSlotVisitor(obj, start_offset, end_offset, v);
     }
 
@@ -977,6 +1010,7 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_ScavengerCopiedObjectVisitor(obj, start_offset, end_offset, v);
     }
 
@@ -988,13 +1022,14 @@ impl BodyDescriptorBase {
         end_offset: i32,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
+        // This body iteration assumes that there's no embedder fields.
         Self::IteratePointers_ScavengerPromotedObjectVisitor(obj, start_offset, end_offset, v);
     }
 }
 
-// This is a BodyDescriptor helper for usage within JSAPIObjectWithEmbedderSlots
-// and JSSpecialObject. The class hierarchies are separate but
-// `kCppHeapWrappableOffset` is the same for both.
+/// This is a BodyDescriptor helper for usage within JSAPIObjectWithEmbedderSlots
+/// and JSSpecialObject. The class hierarchies are separate but
+/// `kCppHeapWrappableOffset` is the same for both.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSAPIObjectWithEmbedderSlotsOrJSSpecialObjectBodyDescriptor {
@@ -4609,9 +4644,9 @@ impl RegExpDataWrapper_BodyDescriptor {
     }
 }
 
-// ScopeInfo's GC-visible tagged region starts at kFirstTaggedSlotOffset
-// (after the non-tagged flags + optional padding header) and runs to
-// the end of the variable-length tail.
+/// ScopeInfo's GC-visible tagged region starts at kFirstTaggedSlotOffset
+/// (after the non-tagged flags + optional padding header) and runs to
+/// the end of the variable-length tail.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeInfo_BodyDescriptor {
@@ -4625,9 +4660,9 @@ impl ScopeInfo_BodyDescriptor {
     }
 }
 
-// FeedbackVector has three strong header slots (shared_function_info_,
-// closure_feedback_cell_array_, parent_feedback_cell_) followed by a
-// variable-length maybe-weak tail of feedback slots.
+/// FeedbackVector has three strong header slots (shared_function_info_,
+/// closure_feedback_cell_array_, parent_feedback_cell_) followed by a
+/// variable-length maybe-weak tail of feedback slots.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVector_BodyDescriptor {
@@ -4822,14 +4857,14 @@ impl FeedbackVector_BodyDescriptor {
     }
 }
 
-// DescriptorArray has a strong enum_cache_ header slot followed by a
-// variable-length tail of (key, details, value) triples. Within each entry
-// key and details are always strong; only the value slot may hold a weak
-// reference to a Map.
-// Note: the marking visitor (see MarkingVisitorBase::VisitDescriptorArray)
-// bypasses this BodyDescriptor's IterateBody for incremental marking; this
-// descriptor is still used by other paths (size queries, non-incremental
-// visitors).
+/// DescriptorArray has a strong enum_cache_ header slot followed by a
+/// variable-length tail of (key, details, value) triples. Within each entry
+/// key and details are always strong; only the value slot may hold a weak
+/// reference to a Map.
+/// Note: the marking visitor (see MarkingVisitorBase::VisitDescriptorArray)
+/// bypasses this BodyDescriptor's IterateBody for incremental marking; this
+/// descriptor is still used by other paths (size queries, non-incremental
+/// visitors).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArray_BodyDescriptor {
@@ -14454,6 +14489,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             crate::src::objects::visitors::ObjectVisitor::VisitPointer(
                 v as *mut crate::src::objects::visitors::ObjectVisitor,
                 wasm_struct.base,
@@ -14484,6 +14520,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             YoungGenerationMarkingVisitor::<N>::VisitPointer(
                 v,
                 wasm_struct.base,
@@ -14514,6 +14551,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             PromotedPageRecordMigratedSlotVisitor::VisitPointer(
                 v,
                 wasm_struct.base,
@@ -14544,6 +14582,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             MarkingVisitorBase::<ConcurrentMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedObjectSlot_d081e(v as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>, wasm_struct.base, WasmStruct::RawField(wasm_struct.op_arrow(), 0));
         }
         let mut i: u32 = 0;
@@ -14566,6 +14605,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             MarkingVisitorBase::<MainMarkingVisitor>::internal_VisitPointer_Tagged_HeapObject_CompressedObjectSlot_eb457(v as *mut MarkingVisitorBase<MainMarkingVisitor>, wasm_struct.base, WasmStruct::RawField(wasm_struct.op_arrow(), 0));
         }
         let mut i: u32 = 0;
@@ -14588,6 +14628,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             MarkCompactCollector_SharedHeapObjectVisitor::VisitPointer(
                 v,
                 wasm_struct.base,
@@ -14618,6 +14659,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             ObjectVisitorForwarder::VisitPointer(v, wasm_struct.base, WasmStruct::RawField(wasm_struct.op_arrow(), 0));
         }
         let mut i: u32 = 0;
@@ -14644,6 +14686,7 @@ impl WasmStruct_BodyDescriptor {
         let wasm_struct = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmStruct>(obj);
         let type_ = WasmStruct::GcSafeType(map);
         if StructTypeBase::is_descriptor(type_ as *const StructTypeBase) {
+            // The associated Map is stored where the first field would otherwise be.
             RecordMigratedSlotVisitor::VisitPointer(
                 v,
                 wasm_struct.base,
@@ -15893,9 +15936,9 @@ impl DataHandler_BodyDescriptor {
     }
 }
 
-// Covers the non-NativeContext leaves (Block / Script / Function / ...),
-// whose slots are all strong. NativeContext has its own descriptor below
-// to cover the weak tail slots that only exist past MIN_CONTEXT_EXTENDED_SLOTS.
+/// Covers the non-NativeContext leaves (Block / Script / Function / ...),
+/// whose slots are all strong. NativeContext has its own descriptor below
+/// to cover the weak tail slots that only exist past MIN_CONTEXT_EXTENDED_SLOTS.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Context_BodyDescriptor {
@@ -18522,7 +18565,7 @@ impl FunctionTemplateInfo_BodyDescriptor {
     }
 }
 
-// TODO(jgruber): Combine these into generic Suffix descriptors.
+/// TODO(jgruber): Combine these into generic Suffix descriptors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArray_BodyDescriptor {
@@ -19249,39 +19292,39 @@ impl DoubleStringCache_BodyDescriptor {
     }
 }
 
-// This is the base class for object's body descriptors.
-//
-// Each BodyDescriptor subclass must provide the following methods:
-//
-// 1) Iterate object's body using stateful object visitor.
-//
-//   template <typename ObjectVisitor>
-//   static inline void IterateBody(Tagged<Map> map, HeapObject obj, int
-//   object_size,
-//                                  ObjectVisitor* v);
+/// This is the base class for object's body descriptors.
+///
+/// Each BodyDescriptor subclass must provide the following methods:
+///
+/// 1) Iterate object's body using stateful object visitor.
+///
+///   template <typename ObjectVisitor>
+///   static inline void IterateBody(Tagged<Map> map, HeapObject obj, int
+///   object_size,
+///                                  ObjectVisitor* v);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BodyDescriptorBase {
     pub _empty: u8,
 }
 
-// This class describes a body of an object in which all pointer fields are
-// located in the [start_offset, end_offset) interval.
-// All pointers have to be strong.
+/// This class describes a body of an object in which all pointer fields are
+/// located in the [start_offset, end_offset) interval.
+/// All pointers have to be strong.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedRangeBodyDescriptor<const start_offset: i32, const end_offset: i32> {
+pub struct FixedRangeBodyDescriptor<const START_OFFSET: i32, const END_OFFSET: i32> {
     pub _empty: u8,
 }
 
-impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<start_offset, end_offset> {
+impl<const START_OFFSET: i32, const END_OFFSET: i32> FixedRangeBodyDescriptor<START_OFFSET, END_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         obj: Tagged_HeapObject,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ed6d(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_ed6d(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19290,7 +19333,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut ConcurrentMarkingVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19299,7 +19342,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut MainMarkingVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_MainMarkingVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_MainMarkingVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19308,7 +19351,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19317,7 +19360,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19326,7 +19369,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19335,7 +19378,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19344,7 +19387,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19353,7 +19396,7 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
         obj: Tagged_HeapObject,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
-        BodyDescriptorBase::IteratePointers::<N>(obj, start_offset, end_offset, v);
+        BodyDescriptorBase::IteratePointers::<N>(obj, START_OFFSET, END_OFFSET, v);
     }
 
     #[inline]
@@ -19447,13 +19490,13 @@ impl<const start_offset: i32, const end_offset: i32> FixedRangeBodyDescriptor<st
     }
 }
 
-// This class describes a body of an object of a fixed size
-// in which all pointer fields are located in the [start_offset, end_offset)
-// interval.
-// All pointers have to be strong.
+/// This class describes a body of an object of a fixed size
+/// in which all pointer fields are located in the [start_offset, end_offset)
+/// interval.
+/// All pointers have to be strong.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedBodyDescriptor<const start_offset: i32, const end_offset: i32, const size: i32> {
+pub struct FixedBodyDescriptor<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32> {
     pub _empty: u8,
 }
 
@@ -19521,8 +19564,8 @@ impl FixedBodyDescriptor_4_8_8 {
     pub const internal_kSize_160b3: i32 = 8;
 }
 
-impl<const start_offset: i32, const end_offset: i32, const size: i32>
-    FixedBodyDescriptor<start_offset, end_offset, size>
+impl<const START_OFFSET: i32, const END_OFFSET: i32, const SIZE: i32>
+    FixedBodyDescriptor<START_OFFSET, END_OFFSET, SIZE>
 {
     #[inline]
     pub unsafe fn SizeOf<const N: i32>(
@@ -19533,12 +19576,12 @@ impl<const start_offset: i32, const end_offset: i32, const size: i32>
     }
 }
 
-// This class describes a body of an object in which all pointer fields are
-// located in the [start_offset, object_size) interval.
-// All pointers have to be strong.
+/// This class describes a body of an object in which all pointer fields are
+/// located in the [start_offset, object_size) interval.
+/// All pointers have to be strong.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SuffixRangeBodyDescriptor<const start_offset: i32> {
+pub struct SuffixRangeBodyDescriptor<const START_OFFSET: i32> {
     pub _empty: u8,
 }
 
@@ -19546,7 +19589,7 @@ impl SuffixRangeBodyDescriptor<8> {
     pub const kStartOffset: i32 = 8;
 }
 
-impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
+impl<const START_OFFSET: i32> SuffixRangeBodyDescriptor<START_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -19554,7 +19597,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ed6d(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_ed6d(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19564,7 +19607,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_ConcurrentMarkingVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19574,7 +19617,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut MainMarkingVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_MainMarkingVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_MainMarkingVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19584,7 +19627,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_SharedHeapObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19594,7 +19637,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_ObjectVisitorForwarder(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19604,7 +19647,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_RecordMigratedSlotVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19614,7 +19657,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_ScavengerCopiedObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19624,7 +19667,7 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
-        BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers_ScavengerPromotedObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19634,30 +19677,30 @@ impl<const start_offset: i32> SuffixRangeBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
-        BodyDescriptorBase::IteratePointers::<N>(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IteratePointers::<N>(obj, START_OFFSET, object_size, v);
     }
 }
 
-// This class describes a body of an object of a variable size
-// in which all pointer fields are located in the [start_offset, object_size)
-// interval.
-// All pointers have to be strong.
+/// This class describes a body of an object of a variable size
+/// in which all pointer fields are located in the [start_offset, object_size)
+/// interval.
+/// All pointers have to be strong.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlexibleBodyDescriptor<const start_offset: i32> {
+pub struct FlexibleBodyDescriptor<const START_OFFSET: i32> {
     pub _empty: u8,
 }
 
-// This class describes a body of an object in which all pointer fields are
-// located in the [start_offset, object_size) interval.
-// Pointers may be strong or may be Tagged<MaybeObject>-style weak pointers.
+/// This class describes a body of an object in which all pointer fields are
+/// located in the [start_offset, object_size) interval.
+/// Pointers may be strong or may be Tagged<MaybeObject>-style weak pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SuffixRangeWeakBodyDescriptor<const start_offset: i32> {
+pub struct SuffixRangeWeakBodyDescriptor<const START_OFFSET: i32> {
     pub _empty: u8,
 }
 
-impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
+impl<const START_OFFSET: i32> SuffixRangeWeakBodyDescriptor<START_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -19665,7 +19708,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_35ff(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_35ff(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19675,7 +19718,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ConcurrentMarkingVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ConcurrentMarkingVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19685,7 +19728,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut MainMarkingVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_MainMarkingVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_MainMarkingVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19695,7 +19738,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_SharedHeapObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_SharedHeapObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19705,7 +19748,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ObjectVisitorForwarder(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ObjectVisitorForwarder(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19715,7 +19758,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_RecordMigratedSlotVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_RecordMigratedSlotVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19725,7 +19768,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerCopiedObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerCopiedObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19735,7 +19778,7 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerPromotedObjectVisitor(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerPromotedObjectVisitor(obj, START_OFFSET, object_size, v);
     }
 
     #[inline]
@@ -19745,16 +19788,16 @@ impl<const start_offset: i32> SuffixRangeWeakBodyDescriptor<start_offset> {
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers::<N>(obj, start_offset, object_size, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers::<N>(obj, START_OFFSET, object_size, v);
     }
 }
 
-// This class describes a body of an object of a fixed size
-// in which all pointer fields are located in the [start_offset, end_offset)
-// interval.
+/// This class describes a body of an object of a fixed size
+/// in which all pointer fields are located in the [start_offset, end_offset)
+/// interval.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedWeakBodyDescriptor<const end_offset: i32> {
+pub struct FixedWeakBodyDescriptor<const END_OFFSET: i32> {
     pub _empty: u8,
 }
 
@@ -19770,7 +19813,7 @@ impl FixedWeakBodyDescriptor<8> {
     pub const internal_kSize_23df8: i32 = 8;
 }
 
-impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
+impl<const END_OFFSET: i32> FixedWeakBodyDescriptor<END_OFFSET> {
     #[inline]
     pub unsafe fn IterateBody_PromotedPageRecordMigratedSlotVisitor_ptr(
         map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
@@ -19778,7 +19821,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut PromotedPageRecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_35ff(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_35ff(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19788,7 +19831,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut ConcurrentMarkingVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ConcurrentMarkingVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ConcurrentMarkingVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19798,7 +19841,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut MainMarkingVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_MainMarkingVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_MainMarkingVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19808,7 +19851,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut MarkCompactCollector_SharedHeapObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_SharedHeapObjectVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_SharedHeapObjectVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19818,7 +19861,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut ObjectVisitorForwarder,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ObjectVisitorForwarder(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ObjectVisitorForwarder(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19828,7 +19871,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut RecordMigratedSlotVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_RecordMigratedSlotVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_RecordMigratedSlotVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19838,7 +19881,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut ScavengerCopiedObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerCopiedObjectVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerCopiedObjectVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19848,7 +19891,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut ScavengerPromotedObjectVisitor,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerPromotedObjectVisitor(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers_ScavengerPromotedObjectVisitor(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19858,7 +19901,7 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
         object_size: i32,
         v: *mut YoungGenerationMarkingVisitor<N>,
     ) {
-        BodyDescriptorBase::IterateMaybeWeakPointers::<N>(obj, 4, end_offset, v);
+        BodyDescriptorBase::IterateMaybeWeakPointers::<N>(obj, 4, END_OFFSET, v);
     }
 
     #[inline]
@@ -19870,11 +19913,11 @@ impl<const end_offset: i32> FixedWeakBodyDescriptor<end_offset> {
     }
 }
 
-// This class describes a body of an object which has a parent class that also
-// has a body descriptor. This represents a union of the parent's body
-// descriptor, and a new descriptor for the child -- so, both parent and child's
-// slots are iterated. The parent must be fixed size, and its slots be disjoint
-// with the child's.
+/// This class describes a body of an object which has a parent class that also
+/// has a body descriptor. This represents a union of the parent's body
+/// descriptor, and a new descriptor for the child -- so, both parent and child's
+/// slots are iterated. The parent must be fixed size, and its slots be disjoint
+/// with the child's.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubclassBodyDescriptor<ChildBodyDescriptor> {

@@ -334,12 +334,13 @@ pub unsafe fn PrintGlobalTraceString(
     }
 }
 
-// This struct is created in generated code, hence use low-level types.
+/// This struct is created in generated code, hence use low-level types.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryTracingInfo {
     pub offset: usize,
     pub mem_index: u32,
+    /// 0 or 1
     pub is_store: u8,
     pub mem_rep: u8,
 }
@@ -348,6 +349,7 @@ pub struct MemoryTracingInfo {
 #[derive(Clone, Copy)]
 pub struct GlobalTracingInfo {
     pub global_index: u32,
+    /// 0 or 1
     pub is_store: u8,
 }
 
@@ -416,12 +418,12 @@ impl MemoryTraceEntry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTracesForTesting {
-    // Store the entry structs instead of strings for more flexibility when
-    // processing the traces and the structs are smaller in size than the strings.
+    /// Store the entry structs instead of strings for more flexibility when
+    /// processing the traces and the structs are smaller in size than the strings.
     pub global_trace: GlobalTrace,
     pub memory_trace: MemoryTrace,
-    // This flag decides whether the memory and global traces are stored in the
-    // above vectors or are printed to stdout.
+    /// This flag decides whether the memory and global traces are stored in the
+    /// above vectors or are printed to stdout.
     pub should_store_trace: bool,
 }
 

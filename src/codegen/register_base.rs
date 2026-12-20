@@ -9,18 +9,18 @@ use crate::src::codegen::x64::register_x64::{
     Register, RegisterName, RegisterName_XMMRegister, RegisterName_YMMRegister, XMMRegister, YMMRegister,
 };
 
-// Base type for CPU Registers.
-//
-// 1) We would prefer to use an enum for registers, but enum values are
-// assignment-compatible with int, which has caused code-generation bugs.
-//
-// 2) By not using an enum, we are possibly preventing the compiler from
-// doing certain constant folds, which may significantly reduce the
-// code generated for some assembly instructions (because they boil down
-// to a few constants). If this is a problem, we could change the code
-// such that we use an enum in optimized mode, and the class in debug
-// mode. This way we get the compile-time error checking in debug mode
-// and best performance in optimized code.
+/// Base type for CPU Registers.
+///
+/// 1) We would prefer to use an enum for registers, but enum values are
+/// assignment-compatible with int, which has caused code-generation bugs.
+///
+/// 2) By not using an enum, we are possibly preventing the compiler from
+/// doing certain constant folds, which may significantly reduce the
+/// code generated for some assembly instructions (because they boil down
+/// to a few constants). If this is a problem, we could change the code
+/// such that we use an enum in optimized mode, and the class in debug
+/// mode. This way we get the compile-time error checking in debug mode
+/// and best performance in optimized code.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterBase<SubType> {
@@ -39,7 +39,7 @@ impl RegisterBase<Register> {
     #[inline]
     pub unsafe fn internal_from_code_i8_468cf(code: i8) -> Register { Register::new(code as i32) }
 
-    // Used to print the name of some special registers.
+    /// Used to print the name of some special registers.
     #[inline]
     pub unsafe fn GetSpecialRegisterName(code: i32) -> *const i8 { c"UNKNOWN".as_ptr() }
 }

@@ -53,6 +53,10 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
 impl JSFinalizationRegistry {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
         (*this).native_context_.internal_load_const_2c95f()
@@ -791,6 +795,7 @@ impl JSFinalizationRegistry {
         was_present
     }
 
+    /// Returns true if the cleared_cells list is non-empty.
     #[inline]
     pub unsafe fn NeedsCleanup(this: *const Self) -> bool { IsWeakCell(Self::cleared_cells(this).base) }
 }
@@ -821,6 +826,9 @@ impl WeakCell {
         value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // `target_` is set once during initialization to a non-undefined object.
+        // After that, it can only be set to Undefined or for updating pointers to a
+        // forwarding address.
         TaggedMember_6f09::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).target_,
             this as *mut HeapObject,
@@ -842,6 +850,9 @@ impl WeakCell {
         value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
+        // `unregister_token_` is set once during initialization to a non-undefined
+        // object. After that, it can only be set to Undefined or for updating
+        // pointers to a forwarding address.
         TaggedMember_6f09::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).unregister_token_,
             this as *mut HeapObject,
@@ -910,22 +921,36 @@ impl WeakCell {
         );
     }
 
+    /// Provide relaxed load access to target field.
     #[inline]
     pub unsafe fn relaxed_target(this: *const Self) -> Tagged_HeapObject {
         TaggedMember_6f09::internal_Relaxed_Load_const_b762b(&raw const (*this).target_).base
     }
 
+    /// Provide relaxed load access to the unregister token field.
     #[inline]
     pub unsafe fn relaxed_unregister_token(this: *const Self) -> Tagged_HeapObject {
         TaggedMember_6f09::internal_Relaxed_Load_const_b762b(&raw const (*this).unregister_token_).base
     }
 
+    /// Nullify is called during GC and it modifies the pointers in WeakCell and
+    /// JSFinalizationRegistry. Thus we need to tell the GC about the modified
+    /// slots via the gc_notify_updated_slot function. The normal write barrier is
+    /// not enough, since it's disabled before GC.
     #[inline]
     pub unsafe fn internal_Nullify_Lambda_Isolate_ptr_Lambda_306_ee3e3(
         this: *mut Self,
         isolate: *mut Isolate,
         gc_notify_updated_slot: MarkCompactCollector_ProcessJSWeakRefs_Lambda,
     ) {
+        // This method is only ever called during GC atomic pause. It is safe to use
+        // `SKIP_WRITE_BARRIER_FOR_GC` since any needed barriers will be handled by
+        // `gc_notify_updated_slot`.
+        // Remove from the WeakCell from the "active_cells" list of its
+        // JSFinalizationRegistry and insert it into the "cleared_cells" list. This is
+        // only called for WeakCells which haven't been unregistered yet, so they will
+        // be in the active_cells list. (The caller must guard against calling this
+        // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
             internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
@@ -1048,6 +1073,14 @@ impl WeakCell {
         isolate: *mut Isolate,
         gc_notify_updated_slot: ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_222,
     ) {
+        // This method is only ever called during GC atomic pause. It is safe to use
+        // `SKIP_WRITE_BARRIER_FOR_GC` since any needed barriers will be handled by
+        // `gc_notify_updated_slot`.
+        // Remove from the WeakCell from the "active_cells" list of its
+        // JSFinalizationRegistry and insert it into the "cleared_cells" list. This is
+        // only called for WeakCells which haven't been unregistered yet, so they will
+        // be in the active_cells list. (The caller must guard against calling this
+        // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
             internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
@@ -1166,6 +1199,11 @@ impl WeakCell {
 
     #[inline]
     pub unsafe fn RemoveFromFinalizationRegistryCells(this: *mut Self, isolate: *mut Isolate) {
+        // Remove the WeakCell from the list it's in (either "active_cells" or
+        // "cleared_cells" of its JSFinalizationRegistry).
+
+        // It's important to set_target to undefined here. This guards that we won't
+        // call Nullify (which assumes that the WeakCell is in active_cells).
         Self::set_target(
             this,
             internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
@@ -1285,9 +1323,14 @@ impl JSFinalizationRegistry {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-cleanup-finalization-registry
-    // static
+    /// Pop cleared cells and call their finalizers.
+    /// https://tc39.es/ecma262/#sec-cleanup-finalization-registry
+    /// static
     pub unsafe fn Cleanup(isolate: *mut Isolate, finalization_registry: DirectHandle<Self>) -> Maybe<bool> {
+        // 1. Assert: finalizationRegistry has [[Cells]] and [[CleanupCallback]]
+        //    internal slots.
+        // (By construction.)
+
         // 2. Let callback be finalizationRegistry.[[CleanupCallback]].
         let callback = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_TaggedImpl_1_usize(
@@ -1475,10 +1518,10 @@ impl JSFinalizationRegistry_Flags {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 }
 
-// RemoveUnregisterToken is called from both Unregister and during GC. Since
-// it modifies slots in key_map and WeakCells and the normal write barrier is
-// disabled during GC, we need to tell the GC about the modified slots via the
-// gc_notify_updated_slot function.
+/// RemoveUnregisterToken is called from both Unregister and during GC. Since
+/// it modifies slots in key_map and WeakCells and the normal write barrier is
+/// disabled during GC, we need to tell the GC about the modified slots via the
+/// gc_notify_updated_slot function.
 pub type JSFinalizationRegistry_RemoveUnregisterTokenMode = u32;
 impl JSFinalizationRegistry {
     pub const kRemoveMatchedCellsFromRegistry: JSFinalizationRegistry_RemoveUnregisterTokenMode = 0;

@@ -57,9 +57,9 @@ pub unsafe fn prev_WriteIterator_isize_32<T: Copy, const N: usize>(
     __x
 }
 
-// LWG 3197
-// It is unclear what the implications of "BidirectionalIterator" in the standard are.
-// However, calling std::prev(non-bidi-iterator) is obviously an error and we should catch it at compile time.
+/// LWG 3197
+/// It is unclear what the implications of "BidirectionalIterator" in the standard are.
+/// However, calling std::prev(non-bidi-iterator) is obviously an error and we should catch it at compile time.
 #[inline]
 pub unsafe fn __Cr_prev_T_41_58827<T: Copy>(__it: *const T) -> *const T { __Cr_prev_T_isize_32_ff6fd::<T>(__it, 1) }
 

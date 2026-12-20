@@ -40,6 +40,10 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
 
+// Copyright 2023 the V8 project authors. All rights reserved.
+// This file is a clone of "base/containers/small_map_unittest.h" in chromium.
+// Keep in sync, especially when fixing bugs.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallMapTest_General_Test {
@@ -1240,6 +1244,7 @@ impl SmallMapTest_PostFixIteratorIncrement_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// Based on the General testcase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallMapTest_CopyConstructor_Test {
@@ -1280,6 +1285,7 @@ impl SmallMapTest_CopyConstructor_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const SmallMapTest_CopyConstructor_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Based on the General testcase.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -6987,8 +6993,7 @@ impl unordered_map_add_item {
 }
 
 pub unsafe fn InitMap(map_ctor: *mut unordered_map_add_item) {
-    let t_2 = __Cr_make_pair_T_T_525_9be21::<i32, i32>(0, 0);
-    unordered_map_add_item::ctor(map_ctor, &raw const t_2);
+    unordered_map_add_item::ctor(map_ctor, &__Cr_make_pair_T_T_525_9be21::<i32, i32>(0, 0));
 }
 
 #[repr(C)]
@@ -7003,8 +7008,7 @@ impl unordered_map_add_item_initializer {
 
     #[inline]
     pub unsafe fn call(this: *const Self, map_ctor: *mut unordered_map_add_item) {
-        let t_2 = __Cr_make_pair_T_T_525_a8df9::<i32, i32>((*this).item_, (*this).item_);
-        unordered_map_add_item::ctor(map_ctor, &raw const t_2);
+        unordered_map_add_item::ctor(map_ctor, &__Cr_make_pair_T_T_525_a8df9::<i32, i32>((*this).item_, (*this).item_));
     }
 }
 
@@ -7179,6 +7183,7 @@ impl SmallMapTest_SubclassInitializationWithFunctionPointer_Test {
                 }
             }
         }
+        // Our function adds an extra item when we convert to a map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -7436,6 +7441,7 @@ impl SmallMapTest_SubclassInitializationWithFunctionObject_Test {
                 }
             }
         }
+        // Our functor adds an extra item when we convert to a map.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -7522,8 +7528,8 @@ impl SmallMapTest_SubclassInitializationWithFunctionObject_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// This class acts as a basic implementation of a move-only type. The canonical
-// example of such a type is scoped_ptr/unique_ptr.
+/// This class acts as a basic implementation of a move-only type. The canonical
+/// example of such a type is scoped_ptr/unique_ptr.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveOnlyType<V> {
@@ -7617,6 +7623,7 @@ impl SmallMapTest_MoveOnlyValueType_Test {
         let mut t_4 = MoveOnlyType::<i32>::new_T(2);
         MoveOnlyType::<i32>::op_assign(SmallMap_38ac::base_op_index_i32_ref_238da(&raw mut m, &1), &raw mut t_4);
         SmallMap_38ac::erase(&raw mut m, &SmallMap_38ac::base_begin_e0c00(&raw mut m));
+        // SmallMap will move m[1] to an earlier index in the internal array.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -7785,6 +7792,7 @@ impl SmallMapTest_MoveOnlyValueType_Test {
             }
         }
         SmallMap_38ac::erase(&raw mut m, &SmallMap_38ac::base_begin_e0c00(&raw mut m));
+        // SmallMap should also let internal std::map erase with a move-only type.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(

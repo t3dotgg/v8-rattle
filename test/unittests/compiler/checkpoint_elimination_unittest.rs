@@ -114,6 +114,9 @@ pub unsafe fn start_kOpNoWrite() {
     );
 }
 
+// -----------------------------------------------------------------------------
+// Checkpoint
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckpointEliminationTest_CheckpointChain_Test {
@@ -156,6 +159,8 @@ impl CheckpointEliminationTest_CheckpointChain_Test {
         CheckpointEliminationTest::ctor(this as *mut CheckpointEliminationTest);
         *(this as *mut *const rt::Table) =
             &raw const CheckpointEliminationTest_CheckpointChain_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Checkpoint
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

@@ -13,7 +13,7 @@ use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::min_element::__min_element___less_ref_58a3;
 
-// Ensures that __c(*__x, *__y) is true by swapping *__x and *__y if necessary.
+/// Ensures that __c(*__x, *__y) is true by swapping *__x and *__y if necessary.
 #[inline]
 pub unsafe fn __cond_swap___less_ref___wrap_iter_f64_ptr(
     __x: __wrap_iter<*mut f64>,
@@ -28,8 +28,8 @@ pub unsafe fn __cond_swap___less_ref___wrap_iter_f64_ptr(
     !r
 }
 
-// Ensures that *__x, *__y and *__z are ordered according to the comparator __c,
-// under the assumption that *__y and *__z are already ordered.
+/// Ensures that *__x, *__y and *__z are ordered according to the comparator __c,
+/// under the assumption that *__y and *__z are already ordered.
 #[inline]
 pub unsafe fn __partially_sorted_swap___less_ref___wrap_iter_f64_ptr(
     __x: __wrap_iter<*mut f64>,
@@ -47,6 +47,8 @@ pub unsafe fn __partially_sorted_swap___less_ref___wrap_iter_f64_ptr(
     !r1 || !r2
 }
 
+// stable, 2-3 compares, 0-2 swaps
+
 #[inline]
 pub unsafe fn __sort3_969b(
     __x1: __wrap_iter<*mut f64>,
@@ -59,7 +61,7 @@ pub unsafe fn __sort3_969b(
     swapped1 || swapped2
 }
 
-// Assumes size > 0
+/// Assumes size > 0
 #[inline]
 pub unsafe fn __selection_sort_a602(
     mut __first: __wrap_iter<*mut f64>,

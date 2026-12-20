@@ -257,6 +257,9 @@ impl ControlEquivalenceTest {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Test cases.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlEquivalenceTest_Empty1_Test {
@@ -298,6 +301,8 @@ impl ControlEquivalenceTest_Empty1_Test {
         ControlEquivalenceTest::ctor(this as *mut ControlEquivalenceTest);
         *(this as *mut *const rt::Table) =
             &raw const ControlEquivalenceTest_Empty1_Test_VTABLE.0.0.slots as *const rt::Table;
+        // -----------------------------------------------------------------------------
+        // Test cases.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -308,7 +313,7 @@ impl ControlEquivalenceTest_Empty1_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n),
                     &raw mut n as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -455,7 +460,7 @@ impl ControlEquivalenceTest_Empty2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 2]>(),
+                    rt::len(&raw const n),
                     &raw mut n as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -606,7 +611,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 3]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -651,7 +656,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -695,7 +700,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_3),
                     &raw mut n_3 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -851,7 +856,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 3]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -896,7 +901,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -941,7 +946,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 3]>(),
+                        rt::len(&raw const n_3),
                         &raw mut n_3 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -986,7 +991,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_4),
                         &raw mut n_4 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1030,7 +1035,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_5),
                     &raw mut n_5 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -1186,7 +1191,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 5]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1231,7 +1236,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1276,7 +1281,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_3),
                         &raw mut n_3 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1321,7 +1326,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_4),
                         &raw mut n_4 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1365,7 +1370,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_5),
                     &raw mut n_5 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -1525,7 +1530,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 3]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1570,7 +1575,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1615,7 +1620,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 2]>(),
+                        rt::len(&raw const n_3),
                         &raw mut n_3 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1660,7 +1665,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_4),
                         &raw mut n_4 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1705,7 +1710,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 2]>(),
+                        rt::len(&raw const n_5),
                         &raw mut n_5 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1750,7 +1755,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_6),
                         &raw mut n_6 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1795,7 +1800,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_7),
                         &raw mut n_7 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1840,7 +1845,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_8),
                         &raw mut n_8 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -1884,7 +1889,7 @@ impl ControlEquivalenceTest_Switch1_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_9),
                     &raw mut n_9 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -2034,7 +2039,7 @@ impl ControlEquivalenceTest_Loop1_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2078,7 +2083,7 @@ impl ControlEquivalenceTest_Loop1_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_2),
                     &raw mut n_2 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -2230,7 +2235,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 2]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2275,7 +2280,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2319,7 +2324,7 @@ impl ControlEquivalenceTest_Loop2_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 2]>(),
+                    rt::len(&raw const n_3),
                     &raw mut n_3 as *mut *mut Node,
                 )),
                 expected_result: true,
@@ -2479,7 +2484,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 3]>(),
+                        rt::len(&raw const n),
                         &raw mut n as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2524,7 +2529,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_2),
                         &raw mut n_2 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2569,7 +2574,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_3),
                         &raw mut n_3 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2614,7 +2619,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 4]>(),
+                        rt::len(&raw const n_4),
                         &raw mut n_4 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2659,7 +2664,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_5),
                         &raw mut n_5 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2704,7 +2709,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_6),
                         &raw mut n_6 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2749,7 +2754,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                         this as *mut ControlEquivalenceTest,
-                        size_of::<[i8; 1]>(),
+                        rt::len(&raw const n_7),
                         &raw mut n_7 as *mut *mut Node,
                     )),
                     expected_result: true,
@@ -2793,7 +2798,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(ControlEquivalenceTest::IsEquivalenceClass(
                     this as *mut ControlEquivalenceTest,
-                    size_of::<[i8; 1]>(),
+                    rt::len(&raw const n_8),
                     &raw mut n_8 as *mut *mut Node,
                 )),
                 expected_result: true,

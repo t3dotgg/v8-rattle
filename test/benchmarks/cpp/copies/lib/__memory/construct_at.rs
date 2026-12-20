@@ -34,6 +34,8 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::Ben
 use crate::third_party::google_benchmark_chrome::src::src::perf_counters::PerfCountersMeasurement;
 use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
 
+// construct_at
+
 #[inline]
 pub unsafe fn __Cr_construct_at_Run_Run_ptr_Run_ptr_Run_ref_35_ccc83(
     __location: *mut BenchmarkReporter_Run,
@@ -476,6 +478,11 @@ pub unsafe fn __construct_at_bc3b(
 pub unsafe fn __construct_at_thread_thread_ptr(__location: *mut thread) -> *mut thread {
     __Cr_construct_at_T_T_35_d9053::<thread>(__location, thread::new())
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
 
 #[inline]
 pub unsafe fn __destroy_at_Run(__loc: *mut BenchmarkReporter_Run) { BenchmarkReporter_Run::dtor(__loc); }

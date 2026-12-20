@@ -11,8 +11,8 @@ use crate::src::objects::objects::Object;
 use crate::test_::shared::copies::lib::__iterator::data::data_array_DirectHandle_Object_0;
 use crate::test_::shared::copies::lib::__iterator::size::size_array_DirectHandle_Object_0;
 
-// Construct a Vector from anything compatible with std::data and std::size (ie,
-// an array, or a container providing a {data()} and {size()} accessor).
+/// Construct a Vector from anything compatible with std::data and std::size (ie,
+/// an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
 pub unsafe fn VectorOf_array_DirectHandle_Object_0_ref(
     c: *mut __Cr_array_92459<DirectHandle<Object>>,

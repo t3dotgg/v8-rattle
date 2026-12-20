@@ -30,24 +30,59 @@ use crate::third_party::re2::src::re2::prog::{
 use crate::third_party::re2::src::re2::sparse_array::{SparseArray, SparseArray_IndexValue};
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 
+// Tested by search_test.cc.
+//
+// Prog::SearchNFA, an NFA search.
+// This is an actual NFA like the theorists talk about,
+// not the pseudo-NFA found in backtracking regexp implementations.
+//
+// IMPLEMENTATION
+//
+// This algorithm is a variant of one that appeared in Rob Pike's sam editor,
+// which is a variant of the one described in Thompson's 1968 CACM paper.
+// See http://swtch.com/~rsc/regexp/ for various history.  The main feature
+// over the DFA implementation is that it tracks submatch boundaries.
+//
+// When the choice of submatch boundaries is ambiguous, this particular
+// implementation makes the same choices that traditional backtracking
+// implementations (in particular, Perl and PCRE) do.
+// Note that unlike in Perl and PCRE, this algorithm *cannot* take exponential
+// time in the length of the input.
+//
+// Like Thompson's original machine and like the DFA implementation, this
+// implementation notices a match only once it is one byte past it.
+
 pub const ExtraDebug: bool = false;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NFA {
+    /// underlying program
     pub prog_: *mut Prog,
+    /// start instruction in program
     pub start_: i32,
+    /// number of submatches to track
     pub ncapture_: i32,
+    /// whether searching for longest match
     pub longest_: bool,
+    /// whether match must end at text.end()
     pub endmatch_: bool,
+    /// beginning of text (for FormatSubmatch)
     pub btext_: *const i8,
+    /// end of text (for endmatch_)
     pub etext_: *const i8,
     pub q0_: SparseArray<*mut NFA_Thread>,
+    /// pre-allocated for Search.
     pub q1_: SparseArray<*mut NFA_Thread>,
+    /// pre-allocated for AddToThreadq
     pub stack_: PODArray<NFA_AddState>,
+    /// thread arena
     pub arena_: __Cr_deque_04573<NFA_Thread>,
+    /// thread freelist
     pub freelist_: *mut NFA_Thread,
+    /// best match so far
     pub match_: *mut *const i8,
+    /// any match so far?
     pub matched_: bool,
 }
 
@@ -59,6 +94,7 @@ impl rt::Destroy for NFA {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NFA_Thread {
+    /// when on free list
     pub next: *mut NFA_Thread,
     pub capture: *mut *const i8,
 }
@@ -68,11 +104,13 @@ impl NFA_Thread {
     pub unsafe fn ref_(&self) -> *mut i32 { &raw const *self as *mut i32 }
 }
 
-// State for explicit stack in AddToThreadq.
+/// State for explicit stack in AddToThreadq.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NFA_AddState {
+    /// Inst to process
     pub id: i32,
+    /// if not null, set t0 = t before processing id
     pub t: *mut NFA_Thread,
 }
 
@@ -105,7 +143,7 @@ impl NFA {
             .wrapping_mul(Prog::inst_count((*this).prog_, kInstCapture))
             .wrapping_add(Prog::inst_count((*this).prog_, kInstEmptyWidth))
             .wrapping_add(Prog::inst_count((*this).prog_, kInstNop))
-            .wrapping_add(1);
+            .wrapping_add(1); // + 1 for start inst
         PODArray::<NFA_AddState>::op_assign(
             &raw mut (*this).stack_,
             &mut rt::scoped(PODArray::<NFA_AddState>::new_i32(nstack)).0,
@@ -169,10 +207,10 @@ impl NFA {
         (*this).freelist_ = t;
     }
 
-    // Follows all empty arrows from id0 and enqueues all the states reached.
-    // Enqueues only the ByteRange instructions that match byte c.
-    // context is used (with p) for evaluating empty-width specials.
-    // p is the current input position, and t0 is the current thread.
+    /// Follows all empty arrows from id0 and enqueues all the states reached.
+    /// Enqueues only the ByteRange instructions that match byte c.
+    /// context is used (with p) for evaluating empty-width specials.
+    /// p is the current input position, and t0 is the current thread.
     pub unsafe fn AddToThreadq(
         this: *mut Self,
         q: *mut SparseArray<*mut NFA_Thread>,
@@ -316,6 +354,7 @@ impl NFA {
                                                 }
                                                 break 'switch;
                                             }
+                                            // Save state; will pick up at next byte.
                                             t = Self::Incref(this, t0);
                                             *tp = t;
                                             a = NFA_AddState {
@@ -391,6 +430,7 @@ impl NFA {
                                 };
                                 continue 'Loop;
                             }
+                            // Save state; will pick up at next byte.
                             t = Self::Incref(this, t0);
                             *tp = t;
                             if ExtraDebug {
@@ -433,13 +473,13 @@ impl NFA {
         }
     }
 
-    // Run runq on byte c, appending new states to nextq.
-    // Updates matched_ and match_ as new, better matches are found.
-    // context is used (with p) for evaluating empty-width specials.
-    // p is the position of byte c in the input string for AddToThreadq;
-    // p-1 will be used when processing Match instructions.
-    // Frees all the threads on runq.
-    // If there is a shortcut to the end, returns that shortcut.
+    /// Run runq on byte c, appending new states to nextq.
+    /// Updates matched_ and match_ as new, better matches are found.
+    /// context is used (with p) for evaluating empty-width specials.
+    /// p is the position of byte c in the input string for AddToThreadq;
+    /// p-1 will be used when processing Match instructions.
+    /// Frees all the threads on runq.
+    /// If there is a shortcut to the end, returns that shortcut.
     pub unsafe fn Step(
         this: *mut Self,
         runq: *mut SparseArray<*mut NFA_Thread>,
@@ -539,23 +579,26 @@ impl NFA {
                         }
                     }
                     _ => {
-                        rt::temp!(t_1, LogMessage);
-                        ctor_i8_ptr_i32_LogSeverity(
-                            t_1.p(),
-                            c"../../third_party/re2/src/re2/nfa.cc".as_ptr(),
-                            355,
-                            kLogDebugFatal,
-                        );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<9>(
-                            LogMessage::op_shl_T(
-                                LogMessage::op_shl_i8_array_ref::<11>(
-                                    LogMessage::InternalStream(t_1.live()),
-                                    c"Unhandled ".as_ptr() as *const [i8; 11],
+                        // Should only see the values handled below.
+                        {
+                            rt::temp!(t_1, LogMessage);
+                            ctor_i8_ptr_i32_LogSeverity(
+                                t_1.p(),
+                                c"../../third_party/re2/src/re2/nfa.cc".as_ptr(),
+                                355,
+                                kLogDebugFatal,
+                            );
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<9>(
+                                LogMessage::op_shl_T(
+                                    LogMessage::op_shl_i8_array_ref::<11>(
+                                        LogMessage::InternalStream(t_1.live()),
+                                        c"Unhandled ".as_ptr() as *const [i8; 11],
+                                    ),
+                                    &Prog_Inst::opcode(ip),
                                 ),
-                                &Prog_Inst::opcode(ip),
-                            ),
-                            c" in step".as_ptr() as *const [i8; 9],
-                        ));
+                                c" in step".as_ptr() as *const [i8; 9],
+                            ));
+                        }
                     }
                 }
                 Self::Decref(this, t);
@@ -566,6 +609,7 @@ impl NFA {
         0
     }
 
+    /// Returns text version of capture information, for debugging.
     pub unsafe fn FormatCapture(ret: *mut string, this: *mut Self, capture: *mut *const i8) {
         string::ctor(ret);
         let _s = rt::guard(ret);
@@ -622,6 +666,17 @@ impl NFA {
         core::mem::forget(_s);
     }
 
+    /// Searches for a matching string.
+    ///   * If anchored is true, only considers matches starting at offset.
+    ///     Otherwise finds lefmost match at or after offset.
+    ///   * If longest is true, returns the longest match starting
+    ///     at the chosen start point.  Otherwise returns the so-called
+    ///     left-biased match, the one traditional backtracking engines
+    ///     (like Perl and PCRE) find.
+    /// Records submatch boundaries in submatch[1..nsubmatch-1].
+    /// Submatch[0] is the entire match.  When there is a choice in
+    /// which text matches each subexpression, the submatch boundaries
+    /// are chosen to match what a backtracking implementation would choose.
     pub unsafe fn Search(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -904,6 +959,21 @@ impl NFA {
 }
 
 impl Prog {
+    // Execution engines.  They all search for the regexp (run the prog)
+    // in text, which is in the larger context (used for ^ $ \b etc).
+    // Anchor and kind control the kind of search.
+    // Returns true if match found, false if not.
+    // If match found, fills match[0..nmatch-1] with submatch info.
+    // match[0] is overall match, match[1] is first set of parens, etc.
+    // If a particular submatch is not matched during the regexp match,
+    // it is set to NULL.
+    //
+    // Matching text == absl::string_view() is treated as any other empty
+    // string, but note that on return, it will not be possible to distinguish
+    // submatches that matched that empty string from submatches that didn't
+    // match anything.  Either way, match[i] == NULL.
+
+    /// Search using NFA: can find submatches but kind of slow.
     pub unsafe fn SearchNFA(
         this: *mut Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -940,12 +1010,13 @@ impl Prog {
         true
     }
 
-    // For each instruction i in the program reachable from the start, compute the
-    // number of instructions reachable from i by following only empty transitions
-    // and record that count as fanout[i].
-    //
-    // fanout holds the results and is also the work queue for the outer iteration.
-    // reachable holds the reached nodes for the inner iteration.
+    /// Outputs the program fanout into the given sparse array.
+    /// For each instruction i in the program reachable from the start, compute the
+    /// number of instructions reachable from i by following only empty transitions
+    /// and record that count as fanout[i].
+    ///
+    /// fanout holds the results and is also the work queue for the outer iteration.
+    /// reachable holds the reached nodes for the inner iteration.
     pub unsafe fn Fanout(this: *mut Self, fanout: *mut SparseArray<i32>) {
         let mut reachable = SparseSet::new(Self::size(this));
         let _reachable = rt::guard(&raw mut reachable);

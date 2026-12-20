@@ -217,7 +217,7 @@ impl DefaultPlatform {
         rt::destroy_array(
             &raw mut (*this).worker_threads_task_runners_
                 as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>,
-            3usize,
+            rt::len(&raw const (*this).worker_threads_task_runners_),
         );
         Mutex::dtor(&raw mut (*this).lock_);
         Platform::dtor(this as *mut Platform);
@@ -254,6 +254,7 @@ impl DefaultPlatform {
     pub unsafe fn SetTimeFunctionForTesting(this: *mut Self, time_function: Option<unsafe fn() -> f64>) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         (*this).time_function_for_testing_ = time_function;
+        // The time function has to be right after the construction of the platform.
     }
 
     pub unsafe fn PumpMessageLoop(this: *mut Self, isolate: *mut Isolate, wait_for_work: MessageLoopBehavior) -> bool {
@@ -484,6 +485,7 @@ impl DefaultPlatform {
         );
     }
 
+    /// v8::Platform implementation.
     pub unsafe fn NumberOfWorkerThreads(this: *mut Self) -> i32 { (*this).thread_pool_size_ }
 
     pub unsafe fn GetStackTracePrinter(this: *mut Self) -> Option<unsafe fn()> { Some(PrintStackTrace) }

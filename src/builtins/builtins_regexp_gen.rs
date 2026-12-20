@@ -128,15 +128,15 @@ use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
 
 impl Generate {
-    // Tail calls the regular expression interpreter.
-    // static
+    /// Tail calls the regular expression interpreter.
+    /// static
     pub unsafe fn RegExpInterpreterTrampoline(masm: *mut MacroAssembler) {
         let interpreter_code_entry = ExternalReference::re_match_for_call_from_js();
         MacroAssembler::Jump_ExternalReference_ref(masm, &raw const interpreter_code_entry);
     }
 
-    // Tail calls the experimental regular expression engine.
-    // static
+    /// Tail calls the experimental regular expression engine.
+    /// static
     pub unsafe fn RegExpExperimentalTrampoline(masm: *mut MacroAssembler) {
         let interpreter_code_entry = ExternalReference::re_experimental_match_for_call_from_js();
         MacroAssembler::Jump_ExternalReference_ref(masm, &raw const interpreter_code_entry);
@@ -152,6 +152,13 @@ impl RegExpBuiltinsAssembler {
         CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 0)
     }
 
+    // -----------------------------------------------------------------------------
+    // ES6 section 21.2 RegExp Objects
+
+    /// Allocate either a JSRegExpResult or a JSRegExpResultWithIndices (depending
+    /// on has_indices) with the given length (the number of captures, including
+    /// the match itself), index (the index where the match starts), and input
+    /// string.
     pub unsafe fn AllocateRegExpResult(
         this: *mut Self,
         context: TNode<Context>,
@@ -163,6 +170,8 @@ impl RegExpBuiltinsAssembler {
         has_indices: TNode<BoolT>,
         elements_out: *mut TNode<FixedArray>,
     ) -> TNode<JSRegExpResult> {
+        // Allocate.
+
         rt::local!(result_has_indices, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             result_has_indices,
@@ -176,6 +185,9 @@ impl RegExpBuiltinsAssembler {
         let elements_kind = PACKED_ELEMENTS;
         let no_gc_site = __Cr_optional_15d95::<TNode<AllocationSite>>::__Cr_new_nullopt_t_7c9c5(nullopt);
         let length_intptr = CodeStubAssembler::PositiveSmiUntag(this as *mut CodeStubAssembler, length);
+        // Note: The returned `var_elements` may be in young large object space, but
+        // `var_array` is guaranteed to be in new space so we could skip write
+        // barriers below.
         rt::local!(var_array, TypedCodeAssemblerVariable<JSArray>);
         TypedCodeAssemblerVariable::<JSArray>::ctor::<{ PhiMachineRepresentationOf_JSArray }>(
             var_array,
@@ -244,6 +256,8 @@ impl RegExpBuiltinsAssembler {
         tuple_9a6d::op_assign_TNode_JSArray_f0d8(&mut tie_d015(var_array, var_elements), &raw mut t_4);
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, allocated);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, allocated);
+        // Finish result initialization.
+
         let result = CodeAssembler::UncheckedCast::<JSArray, JSRegExpResult>(
             &raw mut (*this).base.base_CodeAssembler,
             TypedCodeAssemblerVariable::<JSArray>::value(var_array),
@@ -336,6 +350,8 @@ impl RegExpBuiltinsAssembler {
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, finish_initialization);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, finish_initialization);
+        // Finish elements initialization.
+
         CodeStubAssembler::FillFixedArrayWithValue_IntPtrT_TNode_FixedArrayBase(
             this as *mut CodeStubAssembler,
             elements_kind,
@@ -398,7 +414,7 @@ impl RegExpBuiltinsAssembler {
     }
 }
 
-// Load the in-object field.
+/// Load the in-object field.
 pub const RegExpBuiltinsAssembler_FastLoadLastIndexBeforeSmiCheck_field_offset: i32 = JSRegExp::kLastIndexOffset;
 
 impl RegExpBuiltinsAssembler {
@@ -414,8 +430,8 @@ impl RegExpBuiltinsAssembler {
         )
     }
 
-    // The fast-path of StoreLastIndex when regexp is guaranteed to be an unmodified
-    // JSRegExp instance.
+    /// The fast-path of StoreLastIndex when regexp is guaranteed to be an unmodified
+    /// JSRegExp instance.
     pub unsafe fn FastStoreLastIndex(this: *mut Self, regexp: TNode<JSRegExp>, value: TNode<Smi>) {
         // Store the in-object field.
         CodeStubAssembler::StoreObjectField(
@@ -427,7 +443,7 @@ impl RegExpBuiltinsAssembler {
     }
 }
 
-// Store the in-object field.
+/// Store the in-object field.
 pub const RegExpBuiltinsAssembler_FastStoreLastIndex_field_offset: i32 = JSRegExp::kLastIndexOffset;
 
 impl RegExpBuiltinsAssembler {
@@ -462,8 +478,8 @@ impl RegExpBuiltinsAssembler {
         CodeStubAssembler::LoadTrustedPointerFromObject_7_7(this as *mut CodeStubAssembler, object, offset)
     }
 
-    // On a hit, sets {var_result} to a fresh array over the cached parts and jumps
-    // to {if_found}. On a miss, falls through. Mirrors ResultsCache::Lookup.
+    /// On a hit, sets {var_result} to a fresh array over the cached parts and jumps
+    /// to {if_found}. On a miss, falls through. Mirrors ResultsCache::Lookup.
     pub unsafe fn TryRegExpSplitCacheLookup(
         this: *mut Self,
         context: TNode<Context>,
@@ -525,6 +541,7 @@ impl RegExpBuiltinsAssembler {
                 !(ResultsCache::kArrayEntriesPerCacheEntry - 1) as isize,
             ),
         );
+        // Read as part of the probe, so a later eviction cannot be observed.
         rt::local!(var_elements, TypedCodeAssemblerVariable<FixedArray>);
         TypedCodeAssemblerVariable::<FixedArray>::ctor::<{ PhiMachineRepresentationOf_FixedArray }>(
             var_elements,
@@ -700,8 +717,8 @@ impl RegExpBuiltinsAssembler_TryRegExpSplitCacheLookup_Lambda {
 }
 
 impl RegExpBuiltinsAssembler {
-    // Restores LastMatchInfo from a SnapshotLastMatchInfo result. An empty
-    // snapshot means the split loop never matched, so LastMatchInfo is left alone.
+    /// Restores LastMatchInfo from a SnapshotLastMatchInfo result. An empty
+    /// snapshot means the split loop never matched, so LastMatchInfo is left alone.
     pub unsafe fn ReplayLastMatchInfo(
         this: *mut Self,
         context: TNode<Context>,
@@ -759,8 +776,8 @@ impl RegExpBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, done);
     }
 
-    // Records the match LastMatchInfo currently holds, for a later hit to replay.
-    // Returns the empty array if the split loop never matched.
+    /// Records the match LastMatchInfo currently holds, for a later hit to replay.
+    /// Returns the empty array if the split loop never matched.
     pub unsafe fn SnapshotLastMatchInfo(
         this: *mut Self,
         context: TNode<Context>,
@@ -970,6 +987,9 @@ impl RegExpBuiltinsAssembler {
             CodeAssembler::IntPtrConstant(&raw mut (*this).base.base_CodeAssembler, 1),
             0,
         );
+        // Calculate the substring of the first match before creating the result array
+        // to avoid an unnecessary write barrier storing the first result.
+
         let first = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, Smi, Smi, Object>(
@@ -1144,11 +1164,16 @@ impl RegExpBuiltinsAssembler {
         }
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, named_captures);
         {
+            // Preparations for named capture properties. Exit early if the result does
+            // not have any named captures to minimize performance impact.
+
             let data = Self::LoadRegExpDataFromObject(
                 this,
                 TNode::<HeapObject>::new_T::<JSRegExp>(regexp),
                 offset_of!(JSRegExp, data_) as i32,
             );
+            // We reach this point only if captures exist, implying that the assigned
+            // regexp engine must be able to handle captures.
             CodeStubAssembler::FastCheck(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::HasInstanceType(
@@ -1184,6 +1209,10 @@ impl RegExpBuiltinsAssembler {
             );
             let names_length =
                 CodeStubAssembler::LoadWordArrayLength_TrustedFixedArray(this as *mut CodeStubAssembler, names);
+            // Allocate a new object to store the named capture properties.
+            // TODO(jgruber): Could be optimized by adding the object map to the heap
+            // root list.
+
             let num_properties =
                 CodeAssembler::WordSar_TNode_IntPtrT_i32(&raw mut (*this).base.base_CodeAssembler, names_length, 1);
             let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
@@ -1268,6 +1297,9 @@ impl RegExpBuiltinsAssembler {
                         ),
                         rt::EMPTY.as_ptr(),
                     ));
+                // TODO(v8:8213): For maintainability, we should call a CSA/Torque
+                // implementation of CreateDataProperty instead.
+
                 // At this point the spec says to call CreateDataProperty. However, we can
                 // skip most of the steps and go straight to adding/updating a dictionary
                 // entry because we know a bunch of useful facts:
@@ -1393,6 +1425,8 @@ impl RegExpBuiltinsAssembler {
                 CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
             }
         }
+        // Build indices if needed (i.e. if the /d flag is present) after named
+        // capture groups are processed.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, maybe_build_indices);
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1421,6 +1455,8 @@ impl RegExpBuiltinsAssembler {
         result
     }
 
+    /// Loads {var_string_start} and {var_string_end} with the corresponding
+    /// offsets into the given {string_data}.
     pub unsafe fn GetStringPointers(
         this: *mut Self,
         string_data: TNode<RawPtrT>,
@@ -1470,6 +1506,9 @@ impl RegExpBuiltinsAssembler {
         );
     }
 
+    /// Returns the vector and whether the returned vector was dynamically
+    /// allocated. Both must be passed to FreeRegExpResultVector when done,
+    /// even for exceptional control flow.
     pub unsafe fn LoadOrAllocateRegExpResultVector(
         this: *mut Self,
         register_count: TNode<Smi>,
@@ -1612,6 +1651,7 @@ impl RegExpBuiltinsAssembler {
             if_dynamic,
             goto_hint::kFallthrough,
         );
+        // The vector must have been allocated.
         // Return ownership of the static vector.
         let address_of_regexp_static_result_offsets_vector = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1631,6 +1671,7 @@ impl RegExpBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::isolate_address(),
         );
+        // void
         CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<ExternalReference, RawPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::ExternalConstant(
@@ -1650,6 +1691,8 @@ impl RegExpBuiltinsAssembler {
 pub const kInt32SizeLog2: i32 = 2;
 
 impl RegExpBuiltinsAssembler {
+    /// Grows {match_info} if it cannot hold {register_count} registers and
+    /// initializes its header. The caller fills in the capture offsets.
     pub unsafe fn PrepareMatchInfo(
         this: *mut Self,
         context: TNode<Context>,
@@ -1842,6 +1885,12 @@ impl RegExpBuiltinsAssembler_InitializeMatchInfoFromRegisters_Lambda {
 }
 
 impl RegExpBuiltinsAssembler {
+    /// Low level logic around the actual call into pattern matching code.
+    ///
+    /// TODO(jgruber): Callers that either 1. don't need the RegExpMatchInfo, or
+    /// 2. need multiple matches, should switch to the new API which passes
+    /// results via an offsets vector and allows returning multiple matches per
+    /// call. See RegExpExecInternal_Batched.
     pub unsafe fn RegExpExecInternal_Single(
         this: *mut Self,
         context: TNode<Context>,
@@ -1884,6 +1933,7 @@ impl RegExpBuiltinsAssembler {
             ),
             &raw mut t_2,
         );
+        // Exception handling is necessary to free any allocated memory.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -1965,6 +2015,19 @@ impl RegExpBuiltinsAssembler {
         TypedCodeAssemblerVariable::<RegExpMatchInfo>::value(var_result)
     }
 
+    /// This is the new API which makes it possible to use the global irregexp
+    /// execution mode from within CSA.
+    ///
+    /// - The result_offsets_vector must be managed by callers.
+    /// - This returns the number of matches. Callers must initialize the
+    ///   RegExpMatchInfo as needed.
+    /// - Subtle: The engine signals 'end of matches' (i.e. there is no further
+    ///   match in the string past the last match contained in the
+    ///   result_offsets_vector) by returning fewer matches than the
+    ///   result_offsets_vector capacity. For example, if the vector could fit 10
+    ///   matches, but we return '9', then all matches have been found.
+    /// - Subtle: The above point requires that all implementations ALWAYS return
+    ///   the maximum number of matches they can.
     pub unsafe fn RegExpExecInternal(
         this: *mut Self,
         context: TNode<Context>,
@@ -2006,6 +2069,11 @@ impl RegExpBuiltinsAssembler {
             CodeAssemblerLabel::kDeferred,
         );
         let _retry_experimental = rt::guard(retry_experimental);
+        // At this point, last_index is definitely a canonicalized non-negative
+        // number, which implies that any non-Smi last_index is greater than
+        // the maximal string length. If lastIndex > string.length then the matcher
+        // must fail.
+
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::TaggedIsNotSmi(
@@ -2080,7 +2148,7 @@ impl RegExpBuiltinsAssembler {
                 unreachable,
                 &raw mut values as *const i32,
                 &raw mut labels as *mut *mut CodeAssemblerLabel,
-                size_of::<[i8; 3]>(),
+                rt::len(&raw const values),
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, unreachable);
             CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
@@ -2209,6 +2277,9 @@ impl RegExpBuiltinsAssembler {
                 out,
                 branch_hint::kNone,
             );
+            // A set bit means "no match can start with this character", so a regexp
+            // without a bitset has all zeroes and falls through on its own.  Reads a
+            // single character, so unlike the mask it works on a short tail too.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, try_bitset);
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2300,6 +2371,10 @@ impl RegExpBuiltinsAssembler {
             );
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, proceed);
         }
+        // Check (number_of_captures + 1) * 2 <= offsets vector size.
+        // Load the irregexp code or bytecode object and offsets into the subject
+        // string. Both depend on whether the string is one- or two-byte.
+
         rt::local!(var_string_start, TypedCodeAssemblerVariable<RawPtrT>);
         TypedCodeAssemblerVariable::<RawPtrT>::ctor::<{ PhiMachineRepresentationOf_RawPtrT }>(
             var_string_start,
@@ -2408,6 +2483,9 @@ impl RegExpBuiltinsAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
         }
+        // Check that the irregexp code has been generated for the actual string
+        // encoding.
+
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeAssembler::Word32Equal_TNode_Word32T(
@@ -2433,6 +2511,8 @@ impl RegExpBuiltinsAssembler {
             ))),
             1,
         );
+        // Set up args for the final call into generated Irregexp code.
+
         let type_int32 = MachineType::Int32();
         let type_tagged = MachineType::AnyTagged();
         let type_ptr = MachineType::Pointer();
@@ -2751,6 +2831,8 @@ impl RegExpBuiltinsAssembler {
         TypedCodeAssemblerVariable::<BoolT>::value(var_result)
     }
 
+    /// Performs fast path checks on the given object itself, but omits prototype
+    /// checks.
     pub unsafe fn IsFastRegExpNoPrototype(
         this: *mut Self,
         context: TNode<Context>,
@@ -2840,6 +2922,8 @@ impl RegExpBuiltinsAssembler {
             if_ismodified,
             goto_hint::kFallthrough,
         );
+        // Verify the prototype.
+
         let initial_proto_initial_map =
             CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2936,6 +3020,9 @@ impl RegExpBuiltinsAssembler {
         );
     }
 
+    /// Strict: Does not tolerate any changes to the prototype map.
+    /// Permissive: Allows changes to the prototype map except for the exec
+    ///             property.
     pub unsafe fn BranchIfFastRegExp_Strict(
         this: *mut Self,
         context: TNode<Context>,
@@ -3095,7 +3182,13 @@ impl RegExpBuiltinsAssembler {
 }
 
 impl Generate {
+    /// Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+    /// and {match_info} is updated on success.
+    /// The slow path is implemented in RegExp::AtomExec.
     pub unsafe fn RegExpExecAtom(state: *mut CodeAssemblerState) {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         rt::local!(assembler, RegExpExecAtomAssembler);
         RegExpExecAtomAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -3161,11 +3254,17 @@ impl RegExpExecAtomAssembler {
                 instance_types::ATOM_REG_EXP_DATA_TYPE,
             ),
         );
+        // Callers ensure that last_index is in-bounds.
         let needle_string = CodeStubAssembler::LoadObjectField_String_(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::new_T::<RegExpData>(data),
             offset_of!(AtomRegExpData, pattern_) as i32,
         );
+        // ATOM patterns are guaranteed to not be the empty string (these are
+        // intercepted and replaced in JSRegExp::Initialize.
+        //
+        // This is especially relevant for crbug.com/1075514: atom patterns are
+        // non-empty and thus guaranteed not to match at the end of the string.
         let match_from = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
@@ -3262,6 +3361,9 @@ impl RegExpExecAtomAssembler {
         index: RegExpExecAtomDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3271,6 +3373,9 @@ impl RegExpExecAtomAssembler {
         index: RegExpExecAtomDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSRegExp> {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         CodeAssembler::Parameter_JSRegExp(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3280,6 +3385,9 @@ impl RegExpExecAtomAssembler {
         index: RegExpExecAtomDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<RegExpMatchInfo> {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         CodeAssembler::Parameter_RegExpMatchInfo(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3289,6 +3397,9 @@ impl RegExpExecAtomAssembler {
         index: RegExpExecAtomDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Smi> {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         CodeAssembler::Parameter_Smi(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -3298,12 +3409,18 @@ impl RegExpExecAtomAssembler {
         index: RegExpExecAtomDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<String_> {
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
         CodeAssembler::Parameter_String_(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         RegExpBuiltinsAssembler::ctor(this as *mut RegExpBuiltinsAssembler, state);
+        // Fast path stub for ATOM regexps. String matching is done by StringIndexOf,
+        // and {match_info} is updated on success.
+        // The slow path is implemented in RegExp::AtomExec.
     }
 
     #[inline]
@@ -3352,7 +3469,11 @@ impl RegExpBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _var_flags = rt::guard(var_flags);
+        // First, count the number of characters we will need and check which flags
+        // are set.
+
         if is_fastpath {
+            // Refer to JSRegExp's flag property on the fast-path.
             let flags_smi = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
@@ -4162,6 +4283,9 @@ impl RegExpBuiltinsAssembler {
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
             }
         }
+        // Allocate a string of the required length and fill it with the
+        // corresponding char for each set flag.
+
         {
             let string = CodeAssembler_CheckedNode_Union_SeqOneByteString_String__1::to_TNode_SeqOneByteString(
                 &mut CodeAssembler::Cast_T::<internal_Union_e13b5<SeqOneByteString, String_>>(
@@ -4550,8 +4674,8 @@ impl RegExpBuiltinsAssembler {
         }
     }
 
-    // https://tc39.es/ecma262/#sec-regexpinitialize
-    // Runtime Semantics: RegExpInitialize ( obj, pattern, flags )
+    /// https://tc39.es/ecma262/#sec-regexpinitialize
+    /// Runtime Semantics: RegExpInitialize ( obj, pattern, flags )
     pub unsafe fn RegExpInitialize(
         this: *mut Self,
         context: TNode<Context>,
@@ -4615,6 +4739,8 @@ impl RegExpBuiltinsAssembler {
                 branch_hint::kNone,
             )
         };
+        // Initialize.
+
         CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_TNode_Object_TNode_Ob::<JSRegExp, Object>(
             &raw mut (*this).base.base_CodeAssembler,
             Runtime::kRegExpInitializeAndCompile,
@@ -4691,7 +4817,11 @@ impl RegExpBuiltinsAssembler_RegExpInitialize_Lambda_1555 {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-regexp-pattern-flags
+    /// RegExp ( pattern, flags )
     pub unsafe fn RegExpConstructor(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-regexp-pattern-flags
+        // RegExp ( pattern, flags )
         rt::local!(assembler, RegExpConstructorAssembler);
         RegExpConstructorAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -4995,6 +5125,8 @@ impl RegExpConstructorAssembler {
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
+        // Allocate.
+
         rt::local!(var_regexp, TypedCodeAssemblerVariable<JSRegExp>);
         TypedCodeAssemblerVariable::<JSRegExp>::ctor::<{ PhiMachineRepresentationOf_JSRegExp }>(
             var_regexp,
@@ -5115,6 +5247,8 @@ impl RegExpConstructorAssembler {
         index: Builtin_RegExpConstructor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-regexp-pattern-flags
+        // RegExp ( pattern, flags )
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5124,12 +5258,16 @@ impl RegExpConstructorAssembler {
         index: Builtin_RegExpConstructor_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<JSAny> {
+        // https://tc39.es/ecma262/#sec-regexp-pattern-flags
+        // RegExp ( pattern, flags )
         CodeAssembler::Parameter_JSAny(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         RegExpBuiltinsAssembler::ctor(this as *mut RegExpBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-regexp-pattern-flags
+        // RegExp ( pattern, flags )
     }
 
     #[inline]
@@ -5137,7 +5275,11 @@ impl RegExpConstructorAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-regexp.prototype.compile
+    /// RegExp.prototype.compile ( pattern, flags )
     pub unsafe fn RegExpPrototypeCompile(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-regexp.prototype.compile
+        // RegExp.prototype.compile ( pattern, flags )
         rt::local!(assembler, RegExpPrototypeCompileAssembler);
         RegExpPrototypeCompileAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -5327,6 +5469,8 @@ impl RegExpPrototypeCompileAssembler {
         index: Builtin_RegExpPrototypeCompile_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-regexp.prototype.compile
+        // RegExp.prototype.compile ( pattern, flags )
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -5336,12 +5480,16 @@ impl RegExpPrototypeCompileAssembler {
         index: Builtin_RegExpPrototypeCompile_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-regexp.prototype.compile
+        // RegExp.prototype.compile ( pattern, flags )
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         RegExpBuiltinsAssembler::ctor(this as *mut RegExpBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-regexp.prototype.compile
+        // RegExp.prototype.compile ( pattern, flags )
     }
 
     #[inline]
@@ -5349,7 +5497,7 @@ impl RegExpPrototypeCompileAssembler {
 }
 
 impl RegExpBuiltinsAssembler {
-    // Fast-path implementation for flag checks on an unmodified JSRegExp instance.
+    /// Fast-path implementation for flag checks on an unmodified JSRegExp instance.
     pub unsafe fn FastFlagGetter(this: *mut Self, regexp: TNode<JSRegExp>, flag: JSRegExp_Flag) -> TNode<BoolT> {
         let flags = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
@@ -5393,6 +5541,9 @@ impl RegExpBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
         );
         let _var_result = rt::guard(var_result);
+        // TODO(v8:9880): Given that we have to convert index from Number to UintPtrT
+        // anyway, consider using UintPtrT index to simplify the code below.
+
         // Advancing the index has some subtle issues involving the distinction
         // between Smis and HeapNumbers. There's three cases:
         // * {index} is a Smi, {index_plus_one} is a Smi. The standard case.
@@ -5405,6 +5556,7 @@ impl RegExpBuiltinsAssembler {
         if is_fastpath {
             // Must be in Smi range on the fast path. We control the value of {index}
             // on all call-sites and can never exceed the length of the string.
+            // CSA_CHECK kept as defense-in-depth against unexpected fast-path overflow.
             CodeStubAssembler::FastCheck(
                 this as *mut CodeStubAssembler,
                 CodeStubAssembler::TaggedIsPositiveSmi(
@@ -5537,8 +5689,8 @@ impl RegExpBuiltinsAssembler {
 }
 
 impl RegExpMatchAllAssembler {
-    // https://tc39.es/ecma262/#sec-createregexpstringiterator
-    // CreateRegExpStringIterator ( R, S, global, fullUnicode )
+    /// https://tc39.es/ecma262/#sec-createregexpstringiterator
+    /// CreateRegExpStringIterator ( R, S, global, fullUnicode )
     pub unsafe fn CreateRegExpStringIterator(
         this: *mut Self,
         native_context: TNode<NativeContext>,
@@ -5633,8 +5785,8 @@ impl RegExpMatchAllAssembler {
 }
 
 impl RegExpBuiltinsAssembler {
-    // Generates the fast path for @@split. {regexp} is an unmodified, non-sticky
-    // JSRegExp, {string} is a String, and {limit} is a Smi.
+    /// Generates the fast path for @@split. {regexp} is an unmodified, non-sticky
+    /// JSRegExp, {string} is a String, and {limit} is a Smi.
     pub unsafe fn RegExpPrototypeSplitBody(
         this: *mut Self,
         context: TNode<Context>,
@@ -5668,6 +5820,7 @@ impl RegExpBuiltinsAssembler {
             CodeAssemblerLabel::kDeferred,
         );
         let _return_empty_array = rt::guard(return_empty_array);
+        // Exception handling is necessary to free any allocated memory.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -5883,6 +6036,8 @@ impl RegExpBuiltinsAssembler {
                 }
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, next);
             }
+            // Loop preparations.
+
             rt::local!(array, GrowableFixedArray);
             GrowableFixedArray::ctor(array, CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler));
             let _array = rt::guard(array);
@@ -5900,6 +6055,7 @@ impl RegExpBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
             );
             let _var_next_search_from = rt::guard(var_next_search_from);
+            // Whether the loop wrote LastMatchInfo. Only then may a hit replay it.
             rt::local!(var_did_match, TypedCodeAssemblerVariable<BoolT>);
             TypedCodeAssemblerVariable::<BoolT>::ctor_T::<{ PhiMachineRepresentationOf }>(
                 var_did_match,
@@ -5958,6 +6114,8 @@ impl RegExpBuiltinsAssembler {
                 push_suffix_and_out,
                 goto_hint::kNone,
             );
+            // Search for the given {regexp}.
+
             let num_matches = CodeAssembler::UncheckedCast::<UintPtrT, IntPtrT>(
                 &raw mut (*this).base.base_CodeAssembler,
                 Self::RegExpExecInternal(
@@ -6006,6 +6164,11 @@ impl RegExpBuiltinsAssembler {
                 push_suffix_and_out,
                 goto_hint::kNone,
             );
+            // Set the LastMatchInfo.
+            // TODO(jgruber): We could elide all but the last of these. BUT this is
+            // tricky due to how we omit any match at the end of the string, which
+            // makes it hard to tell if we're at the 'last match except for
+            // empty-match-at-end-of-string'.
             let mut match_info =
                 CodeAssembler_CheckedNode_Object_1::to_TNode_RegExpMatchInfo(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -6288,6 +6451,8 @@ impl RegExpBuiltinsAssembler {
                 out,
                 branch_hint::kNone,
             );
+            // Only reached when the split ran to the end of the subject. A split cut
+            // short by {limit} exits through {out} and must not be cached.
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, out_cacheable);
             TypedCodeAssemblerVariable::<JSArray>::op_assign(var_result, GrowableFixedArray::ToJSArray(array, context));
             // Snapshot rather than reconstruct which match was the last one: the
@@ -6385,9 +6550,23 @@ impl RegExpBuiltinsAssembler {
         once_per_batch: *mut __Cr_function_fn_dc6de,
         once_per_match: *mut __Cr_function_fn_0e5cf,
     ) -> TNode<IntPtrT> {
+        // This calls into irregexp and loops over the returned result. Roughly:
+        //
+        // max_matches = .. that fit into the given offsets array;
+        // num_matches_in_batch = max_matches;
+        // index = 0;
+        // while (num_matches_in_batch == max_matches) {
+        //   num_matches_in_batch = ExecInternal(..., index);
+        //   for (i = 0; i < num_matches_in_batch; i++) {
+        //     .. handle match i
+        //   }
+        //   index = MaybeAdvanceZeroLength(last_end_index)
+        // }
+
         rt::local!(out, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(out, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _out = rt::guard(out);
+        // Exception handling is necessary to free any allocated memory.
         rt::local!(var_exception, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_exception,
@@ -6453,6 +6632,7 @@ impl RegExpBuiltinsAssembler {
             CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, result_offsets_vector_length),
             CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, register_count_per_match),
         );
+        // Initialize such that we always enter the loop initially:
         rt::local!(var_num_matches_in_batch, TypedCodeAssemblerVariable<IntPtrT>);
         TypedCodeAssemblerVariable::<IntPtrT>::ctor_T::<{ PhiMachineRepresentationOf_IntPtrT }>(
             var_num_matches_in_batch,
@@ -6692,6 +6872,7 @@ impl RegExpBuiltinsAssembler {
             out,
             goto_hint::kNone,
         );
+        // Otherwise initialize the last match info and the result JSArray.
         let last_match_info =
             CodeAssembler_CheckedNode_Object_1::to_TNode_RegExpMatchInfo(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -6940,6 +7121,7 @@ impl RegExpBuiltinsAssembler {
         slice_start: TNode<Smi>,
         slice_end: TNode<Smi>,
     ) -> TNode<String_> {
+        // TODO(jgruber): Consider inlining this.
         let slice = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, Smi, Smi, Object>(
@@ -6973,6 +7155,7 @@ impl RegExpBuiltinsAssembler {
         data: TNode<RegExpData>,
         mut replace_string: TNode<String_>,
     ) -> TNode<String_> {
+        // The replace_string is 'simple' if it doesn't contain a '$' character.
         let mut replace_string_length =
             CodeStubAssembler::LoadStringLengthAsSmi(this as *mut CodeStubAssembler, replace_string);
         rt::local!(var_result, TypedCodeAssemblerVariable<String_>);
@@ -7059,7 +7242,7 @@ pub struct RegExpBuiltinsAssembler_RegExpReplaceGlobalSimpleString_Lambda_2438 {
 #[derive(Clone, Copy)]
 pub struct RegExpBuiltinsAssembler_RegExpReplaceGlobalSimpleString_Lambda_2439 {
     pub this_: *mut RegExpBuiltinsAssembler,
-    // Append the slice between this and the previous match.
+    /// Append the slice between this and the previous match.
     pub var_result: *mut TypedCodeAssemblerVariable<String_>,
     pub context: *mut TNode<Context>,
     pub subject: *mut TNode<String_>,

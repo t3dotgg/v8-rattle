@@ -10,11 +10,11 @@ use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType};
 
-// Helper class for {Push}ing Wasm value arguments onto the stack in the format
-// that the CWasmEntryStub expects, as well as for {Pop}ping return values.
-// {Reset} must be called if a packer instance used for pushing is then
-// reused for popping: it resets the internal pointer to the beginning of
-// the stack region.
+/// Helper class for {Push}ing Wasm value arguments onto the stack in the format
+/// that the CWasmEntryStub expects, as well as for {Pop}ping return values.
+/// {Reset} must be called if a packer instance used for pushing is then
+/// reused for popping: it resets the internal pointer to the beginning of
+/// the stack region.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CWasmArgumentsPacker {

@@ -247,7 +247,7 @@ impl WasmCapiTest_Threads_Test {
         *g_traces.p() = 0;
         let mut mutex = mutex::new();
         rt::local!(threads, [thread; kNumThreads as usize]);
-        rt::construct_array(threads as *mut thread, 10usize, |e_1| *e_1 = thread::new());
+        rt::construct_array(threads as *mut thread, rt::len(threads), |e_1| *e_1 = thread::new());
         let _threads = rt::guard(threads);
         let mut i: i32 = 0;
         while i < kNumThreads {

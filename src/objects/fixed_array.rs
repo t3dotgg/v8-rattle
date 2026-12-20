@@ -66,6 +66,9 @@ use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots, RootIndex, Roots
 use rt::offset_of;
 
 impl TaggedArrayBase_ArrayList_Object_HeapObject {
+    // Index is never supposed to be negative.
+    // See https://crbug.com/441221573.
+
     #[inline]
     pub unsafe fn internal_get_u32_const_0ad11(this: *const Self, index: u32) -> Tagged_Object {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
@@ -114,10 +117,13 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
     }
 
+    /// Right-trim the array.
+    /// Invariant: 0 < new_length <= length()
     #[inline]
     pub unsafe fn internal_RightTrim_Isolate_ptr_u32_bb9c1(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
         let old_capacity =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::internal_capacity_const_1ebd6(this));
+        // Due to possible canonicalization.
         let _cmp = CmpGTImpl_u32_i32(new_capacity, 0);
         rt::check!(_cmp, V8_Fatal, c"new_capacity > 0");
         let _cmp = CmpLEImpl_u32_u32(new_capacity, old_capacity);
@@ -133,9 +139,9 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         );
     }
 
-    // Due to right-trimming (which creates a filler object before publishing the
-    // length through a release-store, see Heap::RightTrimArray), concurrent
-    // visitors need to read the length with acquire semantics.
+    /// Due to right-trimming (which creates a filler object before publishing the
+    /// length through a release-store, see Heap::RightTrimArray), concurrent
+    /// visitors need to read the length with acquire semantics.
     #[inline]
     pub unsafe fn internal_AllocatedSize_const_b3b4b(this: *const Self) -> i32 {
         Self::internal_SizeFor_i32_49a29(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
@@ -143,6 +149,7 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         ) as i32)
     }
 
+    /// Gives access to raw memory which stores the array's data.
     #[inline]
     pub unsafe fn internal_RawFieldOfFirstElement_const_4d484(this: *const Self) -> CompressedObjectSlot {
         Self::internal_RawFieldOfElementAt_u32_const_f4f07(this, 0)
@@ -163,6 +170,8 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ArrayList> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ArrayList>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -194,6 +203,8 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ArrayList> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ArrayList>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_49a29(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -295,6 +306,8 @@ impl TaggedArrayBase_ebc1 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ClosureFeedbackCellArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ClosureFeedbackCellArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -408,6 +421,8 @@ impl TaggedArrayBase_FixedArray_Object {
         );
     }
 
+    /// Move vs. Copy behaves like memmove vs. memcpy: for Move, the memory
+    /// regions may overlap, for Copy they must not overlap.
     #[inline]
     pub unsafe fn MoveElements(
         isolate: *mut Isolate,
@@ -460,6 +475,7 @@ impl TaggedArrayBase_FixedArray_Object {
     pub unsafe fn internal_RightTrim_Isolate_ptr_u32_a94f7(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
         let old_capacity =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::internal_capacity_const_21945(this));
+        // Due to possible canonicalization.
         let _cmp = CmpGTImpl_u32_i32(new_capacity, 0);
         rt::check!(_cmp, V8_Fatal, c"new_capacity > 0");
         let _cmp = CmpLEImpl_u32_u32(new_capacity, old_capacity);
@@ -502,6 +518,8 @@ impl TaggedArrayBase_FixedArray_Object {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<FixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -533,6 +551,8 @@ impl TaggedArrayBase_FixedArray_Object {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<FixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<FixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_c090c(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -647,6 +667,8 @@ impl TaggedArrayBase_bc34 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ObjectBoilerplateDescription> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ObjectBoilerplateDescription>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -678,6 +700,8 @@ impl TaggedArrayBase_bc34 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ObjectBoilerplateDescription> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ObjectBoilerplateDescription>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_03145(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -794,6 +818,8 @@ impl TaggedArrayBase_a8fc {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ProtectedFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -825,6 +851,8 @@ impl TaggedArrayBase_a8fc {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ProtectedFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedFixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_c33a5(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -931,6 +959,8 @@ impl TaggedArrayBase_0a70 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ProtectedWeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedWeakFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -962,6 +992,8 @@ impl TaggedArrayBase_0a70 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ProtectedWeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ProtectedWeakFixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_122a6(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -1082,6 +1114,8 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<RegExpMatchInfo> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<RegExpMatchInfo>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1236,6 +1270,8 @@ impl TaggedArrayBase_442b {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<ScriptContextTable> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ScriptContextTable>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1387,6 +1423,8 @@ impl TaggedArrayBase_bb52 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<TrustedFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1418,6 +1456,8 @@ impl TaggedArrayBase_bb52 {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<TrustedFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedFixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_0bd53(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -1525,6 +1565,8 @@ impl TaggedArrayBase_6b0d {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<TrustedWeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedWeakFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1556,6 +1598,8 @@ impl TaggedArrayBase_6b0d {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<TrustedWeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<TrustedWeakFixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_43d4c(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -1832,6 +1876,8 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<WeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1863,6 +1909,8 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<WeakFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakFixedArray>(FactoryBase::<LocalFactory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>, Self::internal_SizeFor_i32_c74b6(capacity as i32), allocation, hint, kTaggedAligned));
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -1966,6 +2014,8 @@ impl TaggedArrayBase_56cf {
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> Handle<WeakHomomorphicFixedArray> {
+        // Note 0-capacity is explicitly allowed since not all subtypes can be
+        // assumed to have canonical 0-capacity instances.
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WeakHomomorphicFixedArray>(
             FactoryBase::<Factory>::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2056,7 +2106,6 @@ impl TaggedArrayBase_bd90 {
 }
 
 impl FixedArray {
-    // static
     #[inline]
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
@@ -2119,7 +2168,6 @@ impl FixedArray {
         result
     }
 
-    // static
     #[inline]
     pub unsafe fn New<T: Copy>(
         isolate: *mut Isolate,
@@ -2155,7 +2203,6 @@ impl FixedArray {
 }
 
 impl TrustedFixedArray {
-    // static
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: u32, allocation: AllocationType) -> Handle<Self> {
         if capacity > Self::kMaxLength {
@@ -2164,6 +2211,11 @@ impl TrustedFixedArray {
                 rt::va!(capacity),
             );
         }
+        // TODO(saelo): once we have trusted read-only roots, we can return the
+        // empty_trusted_fixed_array here. Currently this isn't possible because the
+        // (mutable) empty_trusted_fixed_array will be created via this function.
+        // The same is true for the other trusted-space arrays below.
+
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
         let result = internal_TrustedCast_T_SourceLocation_390_77a4d::<Self, Self>(
             TaggedArrayBase_bb52::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_f0305(
@@ -2198,6 +2250,11 @@ impl TrustedFixedArray {
                 rt::va!(capacity),
             );
         }
+        // TODO(saelo): once we have trusted read-only roots, we can return the
+        // empty_trusted_fixed_array here. Currently this isn't possible because the
+        // (mutable) empty_trusted_fixed_array will be created via this function.
+        // The same is true for the other trusted-space arrays below.
+
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
         let result = internal_TrustedCast_T_SourceLocation_390_77a4d::<Self, Self>(
             TaggedArrayBase_bb52::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_06eaf(
@@ -2222,7 +2279,8 @@ impl TrustedFixedArray {
 }
 
 impl ProtectedFixedArray {
-    // static
+    /// Allocate a new ProtectedFixedArray of the given capacity, initialized with
+    /// Smi::zero().
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: u32) -> Handle<Self> {
         if capacity > Self::kMaxLength {
@@ -2285,7 +2343,6 @@ impl ProtectedFixedArray {
 }
 
 impl<Derived: Copy, ElementT_: Copy, Super: Copy> TaggedArrayBase<Derived, ElementT_, Super> {
-    // static
     #[inline]
     pub unsafe fn NewCapacityForIndex(index: u32, old_capacity: u32) -> u32 {
         // Note this is currently based on JSObject::NewElementsCapacity.
@@ -2322,6 +2379,8 @@ impl WeakArrayList {
         ))
     }
 
+    /// The function returns an alias instead of uint32_t to incrementally convert
+    /// callsites without missing any implicit casts.
     #[inline]
     pub unsafe fn length(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
@@ -2335,6 +2394,8 @@ impl WeakArrayList {
 }
 
 impl FixedArray {
+    /// For compatibility with FixedDoubleArray:
+    /// TODO(jgruber): Only needed for FixedArrays used as JSObject elements.
     #[inline]
     pub unsafe fn is_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) -> bool {
         IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
@@ -2358,6 +2419,7 @@ impl FixedArray {
         );
     }
 
+    /// TODO(jgruber): Only needed for FixedArrays used as JSObject elements.
     #[inline]
     pub unsafe fn FillWithHoles(this: *mut Self, from: u32, to: u32) {
         let roots = GetReadOnlyRoots();
@@ -2371,6 +2433,7 @@ impl FixedArray {
         }
     }
 
+    /// TODO(jgruber): Only needed for FixedArrays used as JSObject elements.
     #[inline]
     pub unsafe fn MoveElements(
         this: *mut Self,
@@ -2412,7 +2475,6 @@ impl FixedArray {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn Resize(
         isolate: *mut Isolate,
@@ -2454,7 +2516,6 @@ impl WeakArrayList {
 }
 
 impl WeakFixedArray {
-    // static
     #[inline]
     pub unsafe fn New_Isolate(
         isolate: *mut Isolate,
@@ -2691,6 +2752,9 @@ impl WeakArrayList {
         )
     }
 
+    /// Set the element at index to obj. The underlying array must be large enough.
+    /// If you need to grow the WeakArrayList, use the static AddToEnd() method
+    /// instead.
     #[inline]
     pub unsafe fn Set_Tagged_MaybeObject(
         this: *mut Self,
@@ -2753,7 +2817,9 @@ impl WeakArrayList_Iterator_ {
                     v_1
                 });
                 if !item.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                    return item.base.GetHeapObjectAssumeWeak();
+                    return item
+                        .base
+                        .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
                 }
             }
             (*this).array_ = internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::new();
@@ -2766,6 +2832,8 @@ impl ArrayList {
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length_ as i32 }
 
+    /// The function returns an alias instead of uint32_t to force conversion at
+    /// the callsites without missing any implicit casts.
     #[inline]
     pub unsafe fn ulength(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(Self::length(this) as u32)
@@ -2774,7 +2842,6 @@ impl ArrayList {
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: u32) { (*this).length_ = value; }
 
-    // static
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: u32, allocation: AllocationType) -> DirectHandle<Self> {
         if capacity == 0 {
@@ -2872,6 +2939,7 @@ impl FixedArray {
         array
     }
 
+    /// Return a grown copy if the index is bigger than the array's length.
     pub unsafe fn SetAndGrow_DirectHandle_DirectHandle_Object(
         isolate: *mut Isolate,
         mut array: DirectHandle<Self>,
@@ -2942,6 +3010,7 @@ impl FixedArray {
         );
     }
 
+    /// Right-trims the array, and canonicalizes length 0 to empty_fixed_array.
     pub unsafe fn RightTrimOrEmpty_DirectHandle(
         isolate: *mut Isolate,
         array: DirectHandle<Self>,
@@ -2970,7 +3039,6 @@ impl FixedArray {
 }
 
 impl ArrayList {
-    // static
     pub unsafe fn Add(
         isolate: *mut Isolate,
         mut array: DirectHandle<Self>,
@@ -2993,7 +3061,6 @@ impl ArrayList {
         array
     }
 
-    // static
     pub unsafe fn internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_ae33a(
         isolate: *mut Isolate,
         mut array: DirectHandle<Self>,
@@ -3016,7 +3083,6 @@ impl ArrayList {
         array
     }
 
-    // static
     pub unsafe fn internal_Add_Isolate_ptr_DirectHandle_ArrayList_DirectHandle_c2a0b(
         isolate: *mut Isolate,
         mut array: DirectHandle<Self>,
@@ -3047,7 +3113,6 @@ impl ArrayList {
         array
     }
 
-    // static
     pub unsafe fn ToFixedArray(
         isolate: *mut Isolate,
         array: DirectHandle<Self>,
@@ -3097,6 +3162,8 @@ impl ArrayList {
         result
     }
 
+    /// Right-trim the array.
+    /// Invariant: 0 < new_length <= length()
     pub unsafe fn RightTrim(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
         TaggedArrayBase_ArrayList_Object_HeapObject::internal_RightTrim_Isolate_ptr_u32_bb9c1(
             this as *mut TaggedArrayBase_ArrayList_Object_HeapObject,
@@ -3108,7 +3175,6 @@ impl ArrayList {
         }
     }
 
-    // static
     pub unsafe fn EnsureSpace(
         isolate: *mut Isolate,
         array: DirectHandle<Self>,
@@ -3153,7 +3219,6 @@ impl ArrayList {
 }
 
 impl WeakArrayList {
-    // static
     pub unsafe fn AddToEnd(
         isolate: *mut Isolate,
         mut array: Handle<Self>,
@@ -3192,7 +3257,9 @@ impl WeakArrayList {
         array
     }
 
-    // static
+    /// Appends an element to the array and possibly compacts and shrinks live weak
+    /// references to the start of the collection. Only use this method when
+    /// indices to elements can change.
     pub unsafe fn Append(
         isolate: *mut Isolate,
         mut array: DirectHandle<Self>,
@@ -3219,6 +3286,7 @@ impl WeakArrayList {
             // Perform compaction in the current array.
             Self::Compact(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate);
         }
+        // Now append value to the array, there should always be enough space now.
         let raw = array.internal_op_deref_const_6bcd5();
         // Reload length, allocation might have killed some weak refs.
         let index = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::length(raw.op_arrow()));
@@ -3246,7 +3314,6 @@ impl WeakArrayList {
         base_op_eq_T_T_53011::<HeapObjectSizeTag>(Self::length(this), Self::capacity(this))
     }
 
-    // static
     pub unsafe fn EnsureSpace(
         isolate: *mut Isolate,
         mut array: Handle<Self>,
@@ -3268,6 +3335,7 @@ impl WeakArrayList {
         array
     }
 
+    /// Returns the number of non-cleaned weak references in the array.
     pub unsafe fn CountLiveWeakReferences(this: *const Self) -> u32 {
         let mut live_weak_references: u32 = 0;
         let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::length(this));
@@ -3279,6 +3347,7 @@ impl WeakArrayList {
         live_weak_references
     }
 
+    /// Returns the number of non-cleaned elements in the array.
     pub unsafe fn CountLiveElements(this: *const Self) -> u32 {
         let mut non_cleared_objects: u32 = 0;
         let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut Self::length(this));
@@ -3370,9 +3439,9 @@ pub const kDefaultMode: WriteBarrierMode = UPDATE_WRITE_BARRIER;
 
 pub const kElementSize: i32 = kTaggedSize;
 
-// Maximal allowed capacity, in number of elements. Chosen s.t. the byte size
-// fits into a Smi which is necessary for being able to create a free space
-// filler.
+/// Maximal allowed capacity, in number of elements. Chosen s.t. the byte size
+/// fits into a Smi which is necessary for being able to create a free space
+/// filler.
 pub const kMaxCapacity: u32 = kMaxFixedArrayCapacity;
 
 #[repr(C)]
@@ -3585,12 +3654,12 @@ impl WeakArrayList {
     #[inline]
     pub unsafe fn CapacityForLength(length: u32) -> u32 { length.wrapping_add((length / 2).max(2)) }
 
-    // Maximal allowed length, in number of elements. Chosen s.t. the byte size
-    // fits into a Smi which is necessary for being able to create a free space
-    // filler.
-    // TODO(jgruber): The kMaxLength could be larger (`(Smi::kMaxValue -
-    // sizeof(Header)) / kElementSize`), but our tests rely on a
-    // smaller maximum to avoid timeouts.
+    /// Maximal allowed length, in number of elements. Chosen s.t. the byte size
+    /// fits into a Smi which is necessary for being able to create a free space
+    /// filler.
+    /// TODO(jgruber): The kMaxLength could be larger (`(Smi::kMaxValue -
+    /// sizeof(Header)) / kElementSize`), but our tests rely on a
+    /// smaller maximum to avoid timeouts.
     pub const kMaxCapacity: u32 = kMaxFixedArrayCapacity;
 
     pub const kCapacityOffset: u32 = size_of::<HeapObject>() as u32;

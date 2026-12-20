@@ -148,15 +148,14 @@ impl BytecodeArrayBuilder {
         (*this).deferred_source_info_ = BytecodeSourceInfo::new();
         (*this).potentially_throwing_bytecode_count_ = 0;
         if (*v8_flags.p()).ignition_reo.to_bool() {
-            let a_1 = Self::fixed_register_count(this);
-            let a_2 = Zone::internal_New_T_102_41a51::<RegisterTransferWriter>(zone, RegisterTransferWriter::new(this));
             (*this).register_optimizer_ = Zone::New_BytecodeRegisterOptimizer(
                 zone,
                 zone,
                 &raw mut (*this).register_allocator_,
-                a_1,
+                Self::fixed_register_count(this),
                 parameter_count,
-                a_2 as *mut BytecodeRegisterOptimizer_BytecodeWriter,
+                Zone::internal_New_T_102_41a51::<RegisterTransferWriter>(zone, RegisterTransferWriter::new(this))
+                    as *mut BytecodeRegisterOptimizer_BytecodeWriter,
             );
         }
     }
@@ -224,6 +223,7 @@ impl BytecodeArrayBuilder {
         BytecodeArrayWriter::ToSourcePositionTable_LocalIsolate(&raw mut (*this).bytecode_array_writer_, isolate)
     }
 
+    /// Returns the current source position for the given |bytecode|.
     #[inline(always)]
     pub unsafe fn CurrentSourcePosition(this: *mut Self, bytecode: Bytecode) -> BytecodeSourceInfo {
         let mut source_position = BytecodeSourceInfo::new();
@@ -244,6 +244,8 @@ impl BytecodeArrayBuilder {
         source_position
     }
 
+    /// Sets a deferred source info which should be emitted before any future
+    /// source info (either attached to a following bytecode or as a nop).
     pub unsafe fn SetDeferredSourceInfo(this: *mut Self, source_info: BytecodeSourceInfo) {
         if !source_info.is_valid() {
             return;
@@ -251,6 +253,8 @@ impl BytecodeArrayBuilder {
         (*this).deferred_source_info_ = source_info;
     }
 
+    /// Either attach deferred source info to node, or emit it as a nop bytecode
+    /// if node already have valid source info.
     pub unsafe fn AttachOrEmitDeferredSourceInfo(this: *mut Self, node: *mut BytecodeNode) {
         if !(*this).deferred_source_info_.is_valid() {
             return;
@@ -269,6 +273,7 @@ impl BytecodeArrayBuilder {
         BytecodeSourceInfo::set_invalid(&raw mut (*this).deferred_source_info_);
     }
 
+    /// Write bytecode to bytecode array.
     pub unsafe fn Write(this: *mut Self, node: *mut BytecodeNode) {
         Self::AttachOrEmitDeferredSourceInfo(this, node);
         if !Bytecodes::IsWithoutExternalSideEffects(BytecodeNode::bytecode(node)) {
@@ -294,6 +299,8 @@ impl BytecodeArrayBuilder {
         BytecodeArrayWriter::WriteSwitch(&raw mut (*this).bytecode_array_writer_, node, jump_table);
     }
 
+    /// Outputs raw register transfer bytecodes without going through the register
+    /// optimizer.
     pub unsafe fn OutputLdarRaw(this: *mut Self, reg: Register) {
         let operand = reg.ToOperand() as u32;
         let mut node = BytecodeNode::Ldar_u32(BytecodeSourceInfo::new(), operand);
@@ -324,11 +331,11 @@ impl BytecodeArrayBuilder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnsignedOperandHelper<const type_info: u8> {
+pub struct UnsignedOperandHelper<const TYPE_INFO: u8> {
     pub _empty: u8,
 }
 
-impl<const type_info: u8> UnsignedOperandHelper<type_info> {
+impl<const TYPE_INFO: u8> UnsignedOperandHelper<TYPE_INFO> {
     #[inline(always)]
     pub unsafe fn Convert_usize(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
 
@@ -456,9 +463,9 @@ impl OperandHelper_22 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeNodeBuilder_211bf<
-    const bytecode: u8,
-    const implicit_register_use: u8,
-    const operand_types0: u8,
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES0: u8,
 > {
     pub _empty: u8,
 }
@@ -468,10 +475,10 @@ pub type BytecodeNodeBuilder_199_0_6 = interpreter_BytecodeNodeBuilder_211bf<199
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeNodeBuilder_d6385<
-    const bytecode: u8,
-    const implicit_register_use: u8,
-    const operand_types0: u8,
-    const operand_types1: u8,
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES0: u8,
+    const OPERAND_TYPES1: u8,
 > {
     pub _empty: u8,
 }
@@ -483,11 +490,11 @@ pub type BytecodeNodeBuilder_81_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<8
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeNodeBuilder_a3ea9<
-    const bytecode: u8,
-    const implicit_register_use: u8,
-    const operand_types0: u8,
-    const operand_types1: u8,
-    const operand_types2: u8,
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES0: u8,
+    const OPERAND_TYPES1: u8,
+    const OPERAND_TYPES2: u8,
 > {
     pub _empty: u8,
 }
@@ -513,12 +520,12 @@ pub type BytecodeNodeBuilder_88_3_14_7 = interpreter_BytecodeNodeBuilder_d6385<8
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeNodeBuilder_3a01d<
-    const bytecode: u8,
-    const implicit_register_use: u8,
-    const operand_types0: u8,
-    const operand_types1: u8,
-    const operand_types2: u8,
-    const operand_types3: u8,
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES0: u8,
+    const OPERAND_TYPES1: u8,
+    const OPERAND_TYPES2: u8,
+    const OPERAND_TYPES3: u8,
 > {
     pub _empty: u8,
 }
@@ -536,10 +543,10 @@ pub type BytecodeNodeBuilder_107_2_15_15_15_9 = interpreter_BytecodeNodeBuilder_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct interpreter_BytecodeNodeBuilder_2ceeb<
-    const bytecode: u8,
-    const implicit_register_use: u8,
-    const operand_types1: u8,
-    const operand_types2: u8,
+    const BYTECODE: u8,
+    const IMPLICIT_REGISTER_USE: u8,
+    const OPERAND_TYPES1: u8,
+    const OPERAND_TYPES2: u8,
 > {
     pub _empty: u8,
 }
@@ -570,7 +577,7 @@ pub type BytecodeNodeBuilder_119_3_15_16_13_9 = interpreter_BytecodeNodeBuilder_
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct interpreter_BytecodeNodeBuilder_bdea3<const bytecode: u8, const implicit_register_use: u8> {
+pub struct interpreter_BytecodeNodeBuilder_bdea3<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8> {
     pub _empty: u8,
 }
 
@@ -814,12 +821,12 @@ pub type BytecodeNodeBuilder_132_1_18 = interpreter_BytecodeNodeBuilder_211bf<13
 
 pub type BytecodeNodeBuilder_99_3_9 = interpreter_BytecodeNodeBuilder_211bf<99, 3, 9>;
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types0: u8>
-    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, operand_types0>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: u8>
+    interpreter_BytecodeNodeBuilder_211bf<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES0>
 {
     #[inline(always)]
     pub unsafe fn Make<const N: u8>(builder: *mut BytecodeArrayBuilder, operands: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -827,15 +834,15 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types0: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, operand_types0>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, OPERAND_TYPES0>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             UnsignedOperandHelper::<N>::Convert(builder, operands),
         )
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
-    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 15, operand_types1>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<BYTECODE, IMPLICIT_REGISTER_USE, 15, OPERAND_TYPES1>
 {
     #[inline(always)]
     pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_i32_362<const N: u8>(
@@ -843,7 +850,7 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         operands: Register,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -851,16 +858,16 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 15, operand_types1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, OPERAND_TYPES1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             UnsignedOperandHelper::<N>::Convert(builder, operands_3),
         )
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
-    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 14, operand_types1>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<BYTECODE, IMPLICIT_REGISTER_USE, 14, OPERAND_TYPES1>
 {
     #[inline(always)]
     pub unsafe fn Make<const N: u8>(
@@ -868,7 +875,7 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         operands: i32,
         operands_3: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -876,8 +883,8 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 14, operand_types1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 14, OPERAND_TYPES1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_14::Convert(builder, operands),
             UnsignedOperandHelper::<N>::Convert(builder, operands_3),
         )
@@ -932,8 +939,8 @@ impl BytecodeNodeBuilder_196_5_19_13 {
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types3: u8>
-    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 16, 13, operand_types3>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES3: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<BYTECODE, IMPLICIT_REGISTER_USE, 15, 16, 13, OPERAND_TYPES3>
 {
     #[inline(always)]
     pub unsafe fn Make_RegisterList(
@@ -943,7 +950,7 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types3: 
         operands_4: i32,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -951,8 +958,8 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types3: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 16, 13, operand_types3>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 16, 13, OPERAND_TYPES3>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_16::Convert(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -961,8 +968,8 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types3: 
     }
 }
 
-impl<const bytecode: u8, const operand_types0: u8>
-    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, 2, operand_types0, 16, 13>
+impl<const BYTECODE: u8, const OPERAND_TYPES0: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<BYTECODE, 2, OPERAND_TYPES0, 16, 13>
 {
     #[inline(always)]
     pub unsafe fn Make_i32<const N: u8>(
@@ -971,7 +978,7 @@ impl<const bytecode: u8, const operand_types0: u8>
         operands_3: RegisterList,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -979,8 +986,8 @@ impl<const bytecode: u8, const operand_types0: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, operand_types0, 16, 13>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, OPERAND_TYPES0, 16, 13>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             UnsignedOperandHelper::<N>::Convert(builder, operands),
             OperandHelper_16::Convert(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -988,8 +995,8 @@ impl<const bytecode: u8, const operand_types0: u8>
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, 15, 9>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<BYTECODE, IMPLICIT_REGISTER_USE, 15, 15, 9>
 {
     #[inline(always)]
     pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_Register_i32_(
@@ -998,7 +1005,7 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1006,8 +1013,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, 15, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 15, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -1015,8 +1022,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 15, 15, 9>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<BYTECODE, IMPLICIT_REGISTER_USE, 15, 15, 15, 9>
 {
     #[inline(always)]
     pub unsafe fn Make_Register(
@@ -1026,7 +1033,7 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         operands_4: Register,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1034,8 +1041,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 15, 15, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 15, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             OperandHelper_15::Convert(builder, operands_4),
@@ -1100,8 +1107,8 @@ impl BytecodeNodeBuilder_115_4_4_16_13_20 {
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8, const operand_types2: u8>
-    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, operand_types1, operand_types2>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: u8, const OPERAND_TYPES2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<BYTECODE, IMPLICIT_REGISTER_USE, 15, OPERAND_TYPES1, OPERAND_TYPES2>
 {
     #[inline(always)]
     pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_i32_i32_362<const N: u8>(
@@ -1110,7 +1117,7 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1118,8 +1125,8 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, operand_types1, operand_types2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, OPERAND_TYPES1, OPERAND_TYPES2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             UnsignedOperandHelper::<N>::Convert(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -1127,12 +1134,12 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_bdea3<bytecode, implicit_register_use>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_bdea3<BYTECODE, IMPLICIT_REGISTER_USE>
 {
     #[inline(always)]
     pub unsafe fn Make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1140,12 +1147,12 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create::<bytecode>(BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode))
+        BytecodeNode::Create::<BYTECODE>(BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE))
     }
 }
 
-impl<const bytecode: u8, const operand_types1: u8, const operand_types2: u8>
-    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, 2, 8, operand_types1, operand_types2>
+impl<const BYTECODE: u8, const OPERAND_TYPES1: u8, const OPERAND_TYPES2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<BYTECODE, 2, 8, OPERAND_TYPES1, OPERAND_TYPES2>
 {
     #[inline(always)]
     pub unsafe fn Make<const N: u8>(
@@ -1154,7 +1161,7 @@ impl<const bytecode: u8, const operand_types1: u8, const operand_types2: u8>
         operands_3: i32,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1162,8 +1169,8 @@ impl<const bytecode: u8, const operand_types1: u8, const operand_types2: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 8, operand_types1, operand_types2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 8, OPERAND_TYPES1, OPERAND_TYPES2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
             UnsignedOperandHelper::<2>::Convert(builder, operands_3),
             UnsignedOperandHelper::<N>::Convert(builder, operands_4),
@@ -1171,12 +1178,12 @@ impl<const bytecode: u8, const operand_types1: u8, const operand_types2: u8>
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, 8>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_211bf<BYTECODE, IMPLICIT_REGISTER_USE, 8>
 {
     #[inline(always)]
     pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1184,21 +1191,21 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 8>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 8>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
         )
     }
 }
 
-impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_d6385<bytecode, 2, 15, 8> {
+impl<const BYTECODE: u8> interpreter_BytecodeNodeBuilder_d6385<BYTECODE, 2, 15, 8> {
     #[inline(always)]
     pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_usize_362(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: usize,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 2>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, 2>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1206,20 +1213,20 @@ impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_d6385<bytecode, 2, 15, 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 15, 8>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, 8>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
         )
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: u8>
-    interpreter_BytecodeNodeBuilder_d6385<bytecode, implicit_register_use, 8, operand_types1>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: u8>
+    interpreter_BytecodeNodeBuilder_d6385<BYTECODE, IMPLICIT_REGISTER_USE, 8, OPERAND_TYPES1>
 {
     #[inline(always)]
     pub unsafe fn Make_usize(builder: *mut BytecodeArrayBuilder, operands: usize, operands_3: i32) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1227,16 +1234,16 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<bytecode, 8, operand_types1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 8, OPERAND_TYPES1>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
             UnsignedOperandHelper::<2>::Convert(builder, operands_3),
         )
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_3a01d<bytecode, implicit_register_use, 15, 15, 1, 9>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_3a01d<BYTECODE, IMPLICIT_REGISTER_USE, 15, 15, 1, 9>
 {
     #[inline(always)]
     pub unsafe fn Make(
@@ -1246,7 +1253,7 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         operands_4: Flags<i32, i32>,
         operands_5: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1254,8 +1261,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<bytecode, 15, 15, 1, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 1, 9>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             OperandHelper_15::Convert(builder, operands_3),
             UnsignedOperandHelper::<3>::Convert(builder, operands_4.to_i32()),
@@ -1264,8 +1271,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8, const operand_types2: u8>
-    interpreter_BytecodeNodeBuilder_a3ea9<bytecode, implicit_register_use, 15, 8, operand_types2>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES2: u8>
+    interpreter_BytecodeNodeBuilder_a3ea9<BYTECODE, IMPLICIT_REGISTER_USE, 15, 8, OPERAND_TYPES2>
 {
     #[inline(always)]
     pub unsafe fn Make_BytecodeArrayBuilder_ptr_Register_usize_i32_362(
@@ -1274,7 +1281,7 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types2: 
         operands_3: usize,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1282,8 +1289,8 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types2: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<bytecode, 15, 8, operand_types2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 8, OPERAND_TYPES2>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -1291,15 +1298,15 @@ impl<const bytecode: u8, const implicit_register_use: u8, const operand_types2: 
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_211bf<bytecode, implicit_register_use, 15>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_211bf<BYTECODE, IMPLICIT_REGISTER_USE, 15>
 {
     #[inline(always)]
     pub unsafe fn interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_5fe89(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1307,8 +1314,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 15>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 15>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
         )
     }
@@ -1410,8 +1417,8 @@ impl BytecodeNodeBuilder_182_0_22 {
     }
 }
 
-impl<const bytecode: u8, const implicit_register_use: u8>
-    interpreter_BytecodeNodeBuilder_2ceeb<bytecode, implicit_register_use, 10, 12>
+impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
+    interpreter_BytecodeNodeBuilder_2ceeb<BYTECODE, IMPLICIT_REGISTER_USE, 10, 12>
 {
     #[inline(always)]
     pub unsafe fn Make(
@@ -1422,7 +1429,7 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         operands_5: Register,
         operands_6: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, implicit_register_use>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1430,8 +1437,8 @@ impl<const bytecode: u8, const implicit_register_use: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<bytecode, 10, 12>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<BYTECODE, 10, 12>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_15::Convert(builder, operands),
             UnsignedOperandHelper::<2>::Convert(builder, operands_3),
             UnsignedOperandHelper::<2>::Convert(builder, operands_4),
@@ -1441,13 +1448,13 @@ impl<const bytecode: u8, const implicit_register_use: u8>
     }
 }
 
-impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_211bf<bytecode, 1, 18> {
+impl<const BYTECODE: u8> interpreter_BytecodeNodeBuilder_211bf<BYTECODE, 1, 18> {
     #[inline(always)]
     pub unsafe fn interpreter_Make_BytecodeArrayBuilder_ptr_Register_362_be195(
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::PrepareToOutputBytecode::<bytecode, 1>(builder);
+        BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, 1>(builder);
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::kReg, OperandType::kImm>::Make<
@@ -1455,8 +1462,8 @@ impl<const bytecode: u8> interpreter_BytecodeNodeBuilder_211bf<bytecode, 1, 18> 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<bytecode, 18>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, bytecode),
+        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 18>(
+            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
             OperandHelper_18::Convert(builder, operands),
         )
     }
@@ -4363,7 +4370,10 @@ impl BytecodeArrayBuilder {
         Self::WriteSwitch(this, &raw mut node, jump_table);
     }
 
+    /// Operators (register holds the lhs value, accumulator holds the rhs value).
+    /// Type feedback will be recorded in the |feedback_slot|
     pub unsafe fn BinaryOperation(this: *mut Self, op: Token_Value, reg: Register, feedback_slot: i32) -> *mut Self {
+        // feedback is embedded into bytecode array for binary operations
         match op {
             Token::kAdd => {
                 Self::OutputAdd_Register_i32(this, reg, kUninitializedEmbeddedFeedback);
@@ -4419,6 +4429,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Same as above, but lhs in the accumulator and rhs in |literal|.
     pub unsafe fn BinaryOperationSmiLiteral(
         this: *mut Self,
         op: Token_Value,
@@ -4469,6 +4480,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Unary and Count Operators (value stored in accumulator).
+    /// Type feedback will be recorded in the |feedback_slot|
     pub unsafe fn UnaryOperation(this: *mut Self, op: Token_Value, feedback_slot: i32) -> *mut Self {
         match op {
             Token::kInc => {
@@ -4493,6 +4506,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Unary Operators.
     pub unsafe fn LogicalNot(this: *mut Self, mode: BytecodeArrayBuilder_ToBooleanMode) -> *mut Self {
         if mode == bytecode_array_builder_to_boolean_mode::kAlreadyBoolean {
             Self::OutputLogicalNot(this);
@@ -4507,6 +4521,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Expects a heap object in the accumulator. Returns its super constructor in
+    /// the register |out| if it passes the IsConstructor test. Otherwise, it
+    /// throws a TypeError exception.
     pub unsafe fn GetSuperConstructor(this: *mut Self, out: Register) -> *mut Self {
         Self::OutputGetSuperConstructor_Register(this, out);
         this
@@ -4527,12 +4544,14 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Tests.
     pub unsafe fn CompareOperation(this: *mut Self, op: Token_Value, reg: Register, feedback_slot: i32) -> *mut Self {
         match op {
             Token::kEq => {
                 Self::OutputTestEqual_Register_i32(this, reg, kUninitializedEmbeddedFeedback);
             }
             Token::kEqStrict => {
+                // feedback is embedded into bytecode array for strict equal
                 Self::OutputTestEqualStrict_Register_i32(this, reg, kUninitializedEmbeddedFeedback);
             }
             Token::kLessThan => {
@@ -4595,6 +4614,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Constant loads to accumulator.
     pub unsafe fn LoadConstantPoolEntry(this: *mut Self, entry: usize) -> *mut Self {
         Self::OutputLdaConstant_usize(this, entry);
         this
@@ -4680,6 +4700,7 @@ impl BytecodeArrayBuilder {
         if value { Self::LoadTrue(this) } else { Self::LoadFalse(this) }
     }
 
+    /// Register-accumulator transfers.
     pub unsafe fn LoadAccumulatorWithRegister(this: *mut Self, reg: Register) -> *mut Self {
         if !(*this).register_optimizer_.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
@@ -4704,6 +4725,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Register-register transfer.
     pub unsafe fn MoveRegister(this: *mut Self, from: Register, to: Register) -> *mut Self {
         if !(*this).register_optimizer_.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
@@ -4716,11 +4738,14 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Merges the boilerplate definition at index_obj into the prototype of the
+    /// function object in accumulator
     pub unsafe fn SetPrototypeProperties(this: *mut Self, index_obj: usize, slot: usize) -> *mut Self {
         Self::OutputSetPrototypeProperties_usize_usize(this, index_obj, slot);
         this
     }
 
+    /// Global loads to the accumulator and stores from the accumulator.
     pub unsafe fn LoadGlobal(
         this: *mut Self,
         name: *const AstRawString,
@@ -4728,6 +4753,7 @@ impl BytecodeArrayBuilder {
         typeof_mode: TypeofMode,
     ) -> *mut Self {
         let name_index = Self::GetConstantPoolEntry_AstRawString_ptr(this, name);
+        // Ensure that typeof mode is in sync with the IC slot kind.
         match typeof_mode {
             typeof_mode::kInside => {
                 Self::OutputLdaGlobalInsideTypeof_usize_i32(this, name_index, feedback_slot);
@@ -4746,6 +4772,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Load the object at |variable| at |depth| in the context chain starting
+    /// with |context| into the accumulator.
     pub unsafe fn LoadContextSlot(
         this: *mut Self,
         context: Register,
@@ -4773,6 +4801,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Stores the object in the accumulator into |variable| at |depth| in the
+    /// context chain starting with |context|.
     pub unsafe fn StoreContextSlot(
         this: *mut Self,
         context: Register,
@@ -4794,6 +4824,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Lookup the variable with |name|.
     pub unsafe fn LoadLookupSlot(this: *mut Self, name: *const AstRawString, typeof_mode: TypeofMode) -> *mut Self {
         let name_index = Self::GetConstantPoolEntry_AstRawString_ptr(this, name);
         match typeof_mode {
@@ -4808,6 +4839,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Lookup the variable with |name|, which is known to be at |slot_index| at
+    /// |depth| in the context chain if not shadowed by a context extension
+    /// somewhere in that context chain.
     pub unsafe fn LoadLookupContextSlot(
         this: *mut Self,
         name: *const AstRawString,
@@ -4839,6 +4873,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Lookup the variable with |name|, which has its feedback in |feedback_slot|
+    /// and is known to be global if not shadowed by a context extension somewhere
+    /// up to |depth| in that context chain.
     pub unsafe fn LoadLookupGlobalSlot(
         this: *mut Self,
         name: *const AstRawString,
@@ -4859,6 +4896,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Store value in the accumulator into the variable with |name|.
     pub unsafe fn StoreLookupSlot(
         this: *mut Self,
         name: *const AstRawString,
@@ -4871,6 +4909,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Named load property.
     pub unsafe fn LoadNamedProperty(
         this: *mut Self,
         object: Register,
@@ -4893,6 +4932,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Keyed load property. The key should be in the accumulator.
     pub unsafe fn LoadKeyedProperty(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
         Self::OutputGetKeyedProperty_Register_i32(this, object, feedback_slot);
         this
@@ -4953,12 +4993,14 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Named load property of the @@iterator symbol.
     pub unsafe fn LoadIteratorProperty(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
         let name_index = Self::IteratorSymbolConstantPoolEntry(this);
         Self::OutputGetNamedProperty_Register_usize_i32(this, object, name_index, feedback_slot);
         this
     }
 
+    /// Load and call property of the @@iterator symbol
     pub unsafe fn GetIterator(
         this: *mut Self,
         object: Register,
@@ -4979,12 +5021,15 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Named load property of the @@asyncIterator symbol.
     pub unsafe fn LoadAsyncIteratorProperty(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
         let name_index = Self::AsyncIteratorSymbolConstantPoolEntry(this);
         Self::OutputGetNamedProperty_Register_usize_i32(this, object, name_index, feedback_slot);
         this
     }
 
+    /// Store properties. Flag for NeedsSetFunctionName() should
+    /// be in the accumulator.
     pub unsafe fn DefineKeyedOwnPropertyInLiteral(
         this: *mut Self,
         object: Register,
@@ -4996,6 +5041,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Set a property named by a constant from the constant pool,
+    /// trigger the setters and set traps if necessary. The value to be
+    /// set should be in the accumulator.
     pub unsafe fn SetNamedProperty(
         this: *mut Self,
         object: Register,
@@ -5003,10 +5051,14 @@ impl BytecodeArrayBuilder {
         feedback_slot: i32,
         language_mode: LanguageMode,
     ) -> *mut Self {
+        // Ensure that language mode is in sync with the IC slot kind.
         Self::OutputSetNamedProperty_Register_usize_i32(this, object, name_index, feedback_slot);
         this
     }
 
+    /// Set a property named by a property name, trigger the setters and
+    /// set traps if necessary. The value to be set should be in the
+    /// accumulator.
     pub unsafe fn SetNamedProperty_AstRawString_ptr(
         this: *mut Self,
         object: Register,
@@ -5018,6 +5070,9 @@ impl BytecodeArrayBuilder {
         Self::SetNamedProperty(this, object, name_index, feedback_slot, language_mode)
     }
 
+    /// Define an own property named by a constant from the constant pool,
+    /// trigger the defineProperty traps if necessary. The value to be
+    /// defined should be in the accumulator.
     pub unsafe fn DefineNamedOwnProperty(
         this: *mut Self,
         object: Register,
@@ -5025,10 +5080,15 @@ impl BytecodeArrayBuilder {
         feedback_slot: i32,
     ) -> *mut Self {
         let name_index = Self::GetConstantPoolEntry_AstRawString_ptr(this, name);
+        // Ensure that the store operation is in sync with the IC slot kind.
         Self::OutputDefineNamedOwnProperty_Register_usize_i32(this, object, name_index, feedback_slot);
         this
     }
 
+    /// Like DefineNamedOwnProperty, but may only be used for the initializing
+    /// store of a property of an object literal created from a boilerplate: the
+    /// property exists in the object's map and still holds the uninitialized
+    /// value.
     pub unsafe fn DefineNamedOwnPropertyInLiteral(
         this: *mut Self,
         object: Register,
@@ -5036,10 +5096,14 @@ impl BytecodeArrayBuilder {
         feedback_slot: i32,
     ) -> *mut Self {
         let name_index = Self::GetConstantPoolEntry_AstRawString_ptr(this, name);
+        // Ensure that the store operation is in sync with the IC slot kind.
         Self::OutputDefineNamedOwnPropertyInLiteral_Register_usize_i32(this, object, name_index, feedback_slot);
         this
     }
 
+    /// Set a property keyed by a value in a register, trigger the setters and
+    /// set traps if necessary. The value to be set should be in the
+    /// accumulator.
     pub unsafe fn SetKeyedProperty(
         this: *mut Self,
         object: Register,
@@ -5047,10 +5111,14 @@ impl BytecodeArrayBuilder {
         feedback_slot: i32,
         language_mode: LanguageMode,
     ) -> *mut Self {
+        // Ensure that language mode is in sync with the IC slot kind.
         Self::OutputSetKeyedProperty_Register_Register_i32(this, object, key, feedback_slot);
         this
     }
 
+    /// Define an own property keyed by a value in a register, trigger the
+    /// defineProperty traps if necessary. The value to be defined should be
+    /// in the accumulator.
     pub unsafe fn DefineKeyedOwnProperty(
         this: *mut Self,
         object: Register,
@@ -5058,10 +5126,14 @@ impl BytecodeArrayBuilder {
         flags: Flags<i32, i32>,
         feedback_slot: i32,
     ) -> *mut Self {
+        // Ensure that the IC uses a strict language mode, as this is the only
+        // supported mode for this use case.
         Self::OutputDefineKeyedOwnProperty_Register_be77(this, object, key, flags, feedback_slot);
         this
     }
 
+    /// Store an own element in an array literal. The value to be stored should be
+    /// in the accumulator.
     pub unsafe fn StoreInArrayLiteral(
         this: *mut Self,
         array: Register,
@@ -5072,17 +5144,22 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Store the class fields property. The initializer to be stored should
+    /// be in the accumulator.
     pub unsafe fn StoreClassFieldsInitializer(this: *mut Self, constructor: Register, feedback_slot: i32) -> *mut Self {
         let name_index = Self::ClassFieldsSymbolConstantPoolEntry(this);
         Self::SetNamedProperty(this, constructor, name_index, feedback_slot, language_mode::kStrict)
     }
 
+    /// Load class fields property.
     pub unsafe fn LoadClassFieldsInitializer(this: *mut Self, constructor: Register, feedback_slot: i32) -> *mut Self {
         let name_index = Self::ClassFieldsSymbolConstantPoolEntry(this);
         Self::OutputGetNamedProperty_Register_usize_i32(this, constructor, name_index, feedback_slot);
         this
     }
 
+    /// Create a new closure for a SharedFunctionInfo which will be inserted at
+    /// constant pool index |shared_function_info_entry|.
     pub unsafe fn CreateClosure(
         this: *mut Self,
         shared_function_info_entry: usize,
@@ -5093,18 +5170,21 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Create a new local context for a |scope|.
     pub unsafe fn CreateBlockContext(this: *mut Self, scope: *const Scope) -> *mut Self {
         let entry = Self::GetConstantPoolEntry_Scope_ptr(this, scope);
         Self::OutputCreateBlockContext_usize(this, entry);
         this
     }
 
+    /// Create a new context for a catch block with |exception| and |scope|.
     pub unsafe fn CreateCatchContext(this: *mut Self, exception: Register, scope: *const Scope) -> *mut Self {
         let scope_index = Self::GetConstantPoolEntry_Scope_ptr(this, scope);
         Self::OutputCreateCatchContext_Register_usize(this, exception, scope_index);
         this
     }
 
+    /// Create a new context with the given |scope| and size |slots|.
     pub unsafe fn CreateFunctionContext(this: *mut Self, scope: *const Scope, slots: i32) -> *mut Self {
         let scope_index = Self::GetConstantPoolEntry_Scope_ptr(this, scope);
         if Scope::has_context_cells(scope) {
@@ -5115,18 +5195,22 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Create a new eval context with the given |scope| and size |slots|.
     pub unsafe fn CreateEvalContext(this: *mut Self, scope: *const Scope, slots: i32) -> *mut Self {
         let scope_index = Self::GetConstantPoolEntry_Scope_ptr(this, scope);
         Self::OutputCreateEvalContext_usize_i32(this, scope_index, slots);
         this
     }
 
+    /// Creates a new context with the given |scope| for a with-statement
+    /// with the |object| in a register.
     pub unsafe fn CreateWithContext(this: *mut Self, object: Register, scope: *const Scope) -> *mut Self {
         let scope_index = Self::GetConstantPoolEntry_Scope_ptr(this, scope);
         Self::OutputCreateWithContext_Register_usize(this, object, scope_index);
         this
     }
 
+    /// Create a new arguments object in the accumulator.
     pub unsafe fn CreateArguments(this: *mut Self, type_: CreateArgumentsType) -> *mut Self {
         match type_ {
             create_arguments_type::kMappedArguments => {
@@ -5145,6 +5229,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Literals creation.  Constant elements should be in the accumulator.
     pub unsafe fn CreateRegExpLiteral(
         this: *mut Self,
         pattern: *const AstRawString,
@@ -5196,6 +5281,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Gets or creates the template for a TemplateObjectDescription which will
+    /// be inserted at constant pool index |template_object_description_entry|.
     pub unsafe fn GetTemplateObject(
         this: *mut Self,
         template_object_description_entry: usize,
@@ -5205,21 +5292,26 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Push the context in accumulator as the new context, and store in register
+    /// |context|.
     pub unsafe fn PushContext(this: *mut Self, context: Register) -> *mut Self {
         Self::OutputPushContext_Register(this, context);
         this
     }
 
+    /// Pop the current context and replace with |context|.
     pub unsafe fn PopContext(this: *mut Self, context: Register) -> *mut Self {
         Self::OutputPopContext_Register(this, context);
         this
     }
 
+    /// Converts accumulator and stores result in register |out|.
     pub unsafe fn ToObject(this: *mut Self, out: Register) -> *mut Self {
         Self::OutputToObject_Register(this, out);
         this
     }
 
+    /// Converts accumulator and stores result back in accumulator.
     pub unsafe fn ToName(this: *mut Self) -> *mut Self {
         Self::OutputToName(this);
         this
@@ -5231,7 +5323,10 @@ impl BytecodeArrayBuilder {
     }
 
     pub unsafe fn ToBoolean(this: *mut Self, mode: BytecodeArrayBuilder_ToBooleanMode) -> *mut Self {
-        if mode != bytecode_array_builder_to_boolean_mode::kAlreadyBoolean {
+        if mode == bytecode_array_builder_to_boolean_mode::kAlreadyBoolean {
+            // No-op, the accumulator is already a boolean and ToBoolean both reads and
+            // writes the accumulator.
+        } else {
             Self::OutputToBoolean(this);
         }
         this
@@ -5247,6 +5342,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Flow Control.
     pub unsafe fn Bind(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
         // Don't generate code for a label which hasn't had a corresponding forward
         // jump generated already. For backwards jumps, use BindLoopHeader.
@@ -5289,11 +5385,14 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Exception handling.
     pub unsafe fn MarkHandler(
         this: *mut Self,
         handler_id: i32,
         catch_prediction: HandlerTable_CatchPrediction,
     ) -> *mut Self {
+        // The handler starts a new basic block, and any reasonable try block won't
+        // let control fall through into it.
         BytecodeArrayWriter::BindHandlerTarget(
             &raw mut (*this).bytecode_array_writer_,
             Self::handler_table_builder(this),
@@ -5474,6 +5573,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Sets the pending message to the value in the accumulator, and returns the
+    /// previous pending message in the accumulator.
     pub unsafe fn SetPendingMessage(this: *mut Self) -> *mut Self {
         Self::OutputSetPendingMessage(this);
         this
@@ -5520,16 +5621,19 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Debugger.
     pub unsafe fn Debugger(this: *mut Self) -> *mut Self {
         Self::OutputDebugger(this);
         this
     }
 
+    /// Increment the block counter at the given slot (block code coverage).
     pub unsafe fn IncBlockCounter(this: *mut Self, coverage_array_slot: i32) -> *mut Self {
         Self::OutputIncBlockCounter_i32(this, coverage_array_slot);
         this
     }
 
+    /// Complex flow control.
     pub unsafe fn ForInEnumerate(this: *mut Self, receiver: Register) -> *mut Self {
         Self::OutputForInEnumerate_Register(this, receiver);
         this
@@ -5556,16 +5660,21 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Store from the accumulator into a module variable. |depth| is the depth of
+    /// the current context relative to the module context.
     pub unsafe fn StoreModuleVariable(this: *mut Self, cell_index: i32, depth: i32) -> *mut Self {
         Self::OutputStaModuleVariable_i32_i32(this, cell_index, depth);
         this
     }
 
+    /// Load from a module variable into the accumulator. |depth| is the depth of
+    /// the current context relative to the module context.
     pub unsafe fn LoadModuleVariable(this: *mut Self, cell_index: i32, depth: i32) -> *mut Self {
         Self::OutputLdaModuleVariable_i32_i32(this, cell_index, depth);
         this
     }
 
+    /// Generators.
     pub unsafe fn SuspendGenerator(
         this: *mut Self,
         generator: Register,
@@ -5602,6 +5711,10 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call a JS function which is known to be a property of a JS object. The
+    /// JSFunction or Callable to be called should be in |callable|. The arguments
+    /// should be in |args|, with the receiver in |args[0]|. Type feedback is
+    /// recorded in the |feedback_slot| in the type feedback vector.
     pub unsafe fn CallProperty(
         this: *mut Self,
         callable: Register,
@@ -5639,6 +5752,10 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call a JS function with an known undefined receiver. The JSFunction or
+    /// Callable to be called should be in |callable|. The arguments should be in
+    /// |args|, with no receiver as it is implicitly set to undefined. Type
+    /// feedback is recorded in the |feedback_slot| in the type feedback vector.
     pub unsafe fn CallUndefinedReceiver(
         this: *mut Self,
         callable: Register,
@@ -5669,6 +5786,10 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call a JS function with an any receiver, possibly (but not necessarily)
+    /// undefined. The JSFunction or Callable to be called should be in |callable|.
+    /// The arguments should be in |args|, with the receiver in |args[0]|. Type
+    /// feedback is recorded in the |feedback_slot| in the type feedback vector.
     pub unsafe fn CallAnyReceiver(
         this: *mut Self,
         callable: Register,
@@ -5685,6 +5806,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call a JS function. The JSFunction or Callable to be called should be in
+    /// |callable|, the receiver in |args[0]| and the arguments in |args[1]|
+    /// onwards. The final argument must be a spread.
     pub unsafe fn CallWithSpread(
         this: *mut Self,
         callable: Register,
@@ -5701,6 +5825,8 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call the Construct operator. The accumulator holds the |new_target|.
+    /// The |constructor| is in a register and arguments are in |args|.
     pub unsafe fn Construct(
         this: *mut Self,
         constructor: Register,
@@ -5717,6 +5843,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call the Construct operator for use with a spread. The accumulator holds
+    /// the |new_target|. The |constructor| is in a register and arguments are in
+    /// |args|. The final argument must be a spread.
     pub unsafe fn ConstructWithSpread(
         this: *mut Self,
         constructor: Register,
@@ -5733,11 +5862,15 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call the Construct operator, forwarding all arguments passed to the current
+    /// interpreted frame, including the receiver. The accumulator holds the
+    /// |new_target|. The |constructor| is in a register.
     pub unsafe fn ConstructForwardAllArgs(this: *mut Self, constructor: Register, feedback_slot_id: i32) -> *mut Self {
         Self::OutputConstructForwardAllArgs_Register_i32(this, constructor, feedback_slot_id);
         this
     }
 
+    /// Call the runtime function with |function_id| and arguments |args|.
     pub unsafe fn CallRuntime_RegisterList(
         this: *mut Self,
         function_id: Runtime_FunctionId,
@@ -5753,14 +5886,19 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call the runtime function with |function_id| with single argument |arg|.
     pub unsafe fn CallRuntime_Register(this: *mut Self, function_id: Runtime_FunctionId, arg: Register) -> *mut Self {
         Self::CallRuntime_RegisterList(this, function_id, RegisterList::new_Register(arg))
     }
 
+    /// Call the runtime function with |function_id| with no arguments.
     pub unsafe fn CallRuntime(this: *mut Self, function_id: Runtime_FunctionId) -> *mut Self {
         Self::CallRuntime_RegisterList(this, function_id, RegisterList::new())
     }
 
+    /// Call the runtime function with |function_id| and arguments |args|, that
+    /// returns a pair of values. The return values will be returned in
+    /// |return_pair|.
     pub unsafe fn CallRuntimeForPair_RegisterList(
         this: *mut Self,
         function_id: Runtime_FunctionId,
@@ -5778,6 +5916,9 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Call the runtime function with |function_id| with single argument |arg|
+    /// that returns a pair of values. The return values will be returned in
+    /// |return_pair|.
     pub unsafe fn CallRuntimeForPair(
         this: *mut Self,
         function_id: Runtime_FunctionId,
@@ -5787,12 +5928,16 @@ impl BytecodeArrayBuilder {
         Self::CallRuntimeForPair_RegisterList(this, function_id, RegisterList::new_Register(arg), return_pair)
     }
 
+    /// Call the JS runtime function with |context_index| and arguments |args|,
+    /// with no receiver as it is implicitly set to undefined.
     pub unsafe fn CallJSRuntime(this: *mut Self, context_index: i32, args: RegisterList) -> *mut Self {
         Self::UpdateMaxArguments(this, args.register_count());
         Self::OutputCallJSRuntime_i32_RegisterList_i32(this, context_index, args, args.register_count());
         this
     }
 
+    /// Deletes property from an object. This expects that accumulator contains
+    /// the key to be deleted and the register contains a reference to the object.
     pub unsafe fn Delete(this: *mut Self, object: Register, language_mode: LanguageMode) -> *mut Self {
         if language_mode == language_mode::kSloppy {
             Self::OutputDeletePropertySloppy_Register(this, object);
@@ -5802,6 +5947,7 @@ impl BytecodeArrayBuilder {
         this
     }
 
+    /// Gets a constant pool entry.
     pub unsafe fn GetConstantPoolEntry_AstRawString_ptr(this: *mut Self, raw_string: *const AstRawString) -> usize {
         ConstantArrayBuilder::Insert_AstRawString_ptr(Self::constant_array_builder(this), raw_string)
     }
@@ -5854,6 +6000,8 @@ impl BytecodeArrayBuilder {
         ConstantArrayBuilder::InsertNaN(Self::constant_array_builder(this))
     }
 
+    /// Allocates a new jump table of given |size| and |case_value_base| in the
+    /// constant pool.
     pub unsafe fn AllocateJumpTable(this: *mut Self, size: i32, case_value_base: i32) -> *mut BytecodeJumpTable {
         let constant_pool_index =
             ConstantArrayBuilder::InsertJumpTable(Self::constant_array_builder(this), size as usize);
@@ -5870,10 +6018,12 @@ impl BytecodeArrayBuilder {
         BytecodeArrayWriter::PatchJumpTableSize(&raw mut (*this).bytecode_array_writer_, jump_table, size);
     }
 
+    /// Allocates a slot in the constant pool which can later be set.
     pub unsafe fn AllocateDeferredConstantPoolEntry(this: *mut Self) -> usize {
         ConstantArrayBuilder::InsertDeferred(Self::constant_array_builder(this))
     }
 
+    /// Sets the deferred value into an allocated constant pool entry.
     pub unsafe fn SetDeferredConstantPoolEntry(this: *mut Self, entry: usize, object: Handle<Object>) {
         ConstantArrayBuilder::SetDeferredAt(Self::constant_array_builder(this), entry, object);
     }
@@ -5908,14 +6058,15 @@ impl BytecodeArrayBuilder {
         }
     }
 
-    pub unsafe fn PrepareToOutputBytecode<const bytecode: u8, const implicit_register_use: u8>(this: *mut Self) {
+    pub unsafe fn PrepareToOutputBytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(this: *mut Self) {
         if !(*this).register_optimizer_.is_null() {
-            BytecodeRegisterOptimizer::PrepareForBytecode::<bytecode, implicit_register_use>(
+            BytecodeRegisterOptimizer::PrepareForBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(
                 (*this).register_optimizer_,
             );
         }
     }
 
+    /// Returns the raw operand value for the given register or register list.
     pub unsafe fn GetInputRegisterOperand(this: *mut Self, mut reg: Register) -> u32 {
         if !(*this).register_optimizer_.is_null() {
             reg = BytecodeRegisterOptimizer::GetInputRegister((*this).register_optimizer_, reg);
@@ -6001,7 +6152,7 @@ impl BytecodeArrayBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ConstantArrayBuilder::dtor(&raw mut (*this).constant_array_builder_); }
 
-    // Get the number of parameters expected by function.
+    /// Get the number of parameters expected by function.
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_count_ }
 
@@ -6015,7 +6166,7 @@ impl BytecodeArrayBuilder {
         (*this).max_arguments_ = (*this).max_arguments_.max(max_arguments as u16);
     }
 
-    // Get the number of locals required for bytecode array.
+    /// Get the number of locals required for bytecode array.
     #[inline]
     pub unsafe fn locals_count(this: *const Self) -> i32 { (*this).local_register_count_ }
 
@@ -6024,11 +6175,11 @@ impl BytecodeArrayBuilder {
         (*this).potentially_throwing_bytecode_count_
     }
 
-    // Returns the number of fixed (non-temporary) registers.
+    /// Returns the number of fixed (non-temporary) registers.
     #[inline]
     pub unsafe fn fixed_register_count(this: *const Self) -> i32 { Self::locals_count(this) }
 
-    // Returns the number of fixed and temporary registers.
+    /// Returns the number of fixed and temporary registers.
     #[inline]
     pub unsafe fn total_register_count(this: *const Self) -> i32 {
         BytecodeRegisterAllocator::maximum_register_count(Self::register_allocator_const(this))
@@ -6037,18 +6188,20 @@ impl BytecodeArrayBuilder {
 
 pub type BytecodeArrayBuilder_ToBooleanMode = i32;
 pub mod bytecode_array_builder_to_boolean_mode {
+    /// Perform ToBoolean conversion on accumulator.
     pub const kConvertToBoolean: i32 = 0;
+    /// Accumulator is already a Boolean.
     pub const kAlreadyBoolean: i32 = 1;
 }
 
-// JavaScript defines two kinds of 'nil'.
+/// JavaScript defines two kinds of 'nil'.
 pub type BytecodeArrayBuilder_NilValue = u32;
 impl BytecodeArrayBuilder {
     pub const kNullValue: BytecodeArrayBuilder_NilValue = 0;
     pub const kUndefinedValue: BytecodeArrayBuilder_NilValue = 1;
 
-    // Creates a new handler table entry and returns a {hander_id} identifying the
-    // entry, so that it can be referenced by above exception handling support.
+    /// Creates a new handler table entry and returns a {hander_id} identifying the
+    /// entry, so that it can be referenced by above exception handling support.
     #[inline]
     pub unsafe fn NewHandlerEntry(this: *mut Self) -> i32 {
         HandlerTableBuilder::NewHandlerEntry(Self::handler_table_builder(this))
@@ -6136,7 +6289,7 @@ impl BytecodeArrayBuilder {
         BytecodeArrayWriter::current_bytecode_size(&raw const (*this).bytecode_array_writer_)
     }
 
-    // Accessors
+    /// Accessors
     #[inline]
     pub unsafe fn register_allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator {
         &raw mut (*this).register_allocator_

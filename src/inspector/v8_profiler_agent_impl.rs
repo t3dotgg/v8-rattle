@@ -108,7 +108,7 @@ pub unsafe fn buildInspectorObjectForPositionTicks(node: *const CpuProfileNode) 
                 ),
             );
             let _line = rt::guard(&raw mut line);
-            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_T_1088_e9251(array.op_arrow(), &raw mut line);
+            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_T_1091_e9251(array.op_arrow(), &raw mut line);
         }
     }
     core::mem::forget(_array);
@@ -167,7 +167,7 @@ pub unsafe fn buildInspectorObjectFor(
         let mut children = make_unique_T_712::<vector_i32>(vector_i32::new());
         let _children = rt::guard(&raw mut children);
         for i in 0..childrenCount {
-            vector_i32::emplace_back_u32_ref_1088(
+            vector_i32::emplace_back_u32_ref_1091(
                 children.op_arrow(),
                 CpuProfileNode::GetNodeId(CpuProfileNode::GetChild(node, i)),
             );
@@ -198,7 +198,7 @@ pub unsafe fn buildInspectorObjectForSamples(v8profile: *mut CpuProfile) -> uniq
     let _array = rt::guard(&raw mut array);
     let count = CpuProfile::GetSamplesCount(v8profile);
     for i in 0..count {
-        vector_i32::emplace_back_u32_ref_1088(
+        vector_i32::emplace_back_u32_ref_1091(
             array.op_arrow(),
             CpuProfileNode::GetNodeId(CpuProfile::GetSample(v8profile, i)),
         );
@@ -214,7 +214,7 @@ pub unsafe fn buildInspectorObjectForTimestamps(v8profile: *mut CpuProfile) -> u
     let mut lastTime = CpuProfile::GetStartTime(v8profile) as usize;
     for i in 0..count {
         let ts = CpuProfile::GetSampleTimestamp(v8profile, i) as usize;
-        vector_i32::__Cr_emplace_back_T_1088_2584d(array.op_arrow(), ts.wrapping_sub(lastTime) as i32);
+        vector_i32::__Cr_emplace_back_T_1091_2584d(array.op_arrow(), ts.wrapping_sub(lastTime) as i32);
         lastTime = ts;
     }
     core::mem::forget(_array);
@@ -226,7 +226,7 @@ pub unsafe fn flattenNodesTree(
     node: *const CpuProfileNode,
     list: *mut vector_unique_ptr_ProfileNode,
 ) {
-    vector_unique_ptr_ProfileNode::__Cr_emplace_back_T_1088_e9251(
+    vector_unique_ptr_ProfileNode::__Cr_emplace_back_T_1091_e9251(
         list,
         &mut rt::scoped(buildInspectorObjectFor(inspector, node)).0,
     );
@@ -909,7 +909,7 @@ pub unsafe fn coverageToProtocol(
                         make_unique_T_712::<vector_unique_ptr_CoverageRange>(vector_unique_ptr_CoverageRange::new());
                     let _ranges = rt::guard(&raw mut ranges);
                     // Add function range.
-                    vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1088_e9251(
+                    vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1091_e9251(
                         ranges.op_arrow(),
                         &mut rt::scoped(createCoverageRange(
                             Coverage_FunctionData::StartOffset(&raw const function_data),
@@ -924,7 +924,7 @@ pub unsafe fn coverageToProtocol(
                         {
                             let mut block_data = Coverage_FunctionData::GetBlockData(&raw const function_data, k);
                             let _block_data = rt::guard(&raw mut block_data);
-                            vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1088_e9251(
+                            vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1091_e9251(
                                 ranges.op_arrow(),
                                 &mut rt::scoped(createCoverageRange(
                                     Coverage_BlockData::StartOffset(&raw const block_data),
@@ -940,7 +940,7 @@ pub unsafe fn coverageToProtocol(
                         rt::temp!(t_2, FunctionCoverage_FunctionCoverageBuilder<0>);
                         rt::temp!(t_1, String16);
                         rt::temp!(t_3, unique_ptr_FunctionCoverage);
-                        vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_T_1088_e9251(functions.op_arrow(), {
+                        vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_T_1091_e9251(functions.op_arrow(), {
                             *t_2.p() = FunctionCoverage::create();
                             *t_3.p() = FunctionCoverage_FunctionCoverageBuilder::<14>::build(
                                 FunctionCoverage_FunctionCoverageBuilder::<6>::setIsBlockCoverage(
@@ -994,7 +994,7 @@ pub unsafe fn coverageToProtocol(
                 rt::temp!(t_7, ScriptCoverage_ScriptCoverageBuilder<0>);
                 rt::temp!(t_6, String16);
                 rt::temp!(t_8, unique_ptr_ScriptCoverage);
-                vector_unique_ptr_ScriptCoverage::__Cr_emplace_back_T_1088_e9251(result.op_arrow(), {
+                vector_unique_ptr_ScriptCoverage::__Cr_emplace_back_T_1091_e9251(result.op_arrow(), {
                     *t_7.p() = ScriptCoverage::create();
                     *t_8.p() = ScriptCoverage_ScriptCoverageBuilder::<14>::build(
                         ScriptCoverage_ScriptCoverageBuilder::<6>::setFunctions(
@@ -1147,7 +1147,7 @@ impl V8ProfilerAgentImpl {
             options,
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
-            0,
+            /* sampling_interval_us */ 0,
             MaybeLocal::<Context>::new(),
             cpu_profile_source::kInspector,
         );

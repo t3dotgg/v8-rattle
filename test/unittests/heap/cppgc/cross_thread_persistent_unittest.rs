@@ -249,8 +249,7 @@ impl CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test {
             rt::local!(runner, Runner);
             {
                 rt::temp!(t_1, CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_TestBody_Lambda);
-                let v_2 = t_1.p();
-                BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::internal_ctor_BasicCrossThreadPersistent_GCed_9b4e_ref_Source_e9311(&raw mut (*v_2).obj, holder, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78198.p() }));
+                BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::internal_ctor_BasicCrossThreadPersistent_GCed_9b4e_ref_Source_e9311(&raw mut (*t_1.p()).obj, holder, SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_78198.p() }));
                 Runner::local_ctor_Lambda_Lambda_31_75c08(runner, t_1.live());
             }
             let _runner = rt::guard(runner);

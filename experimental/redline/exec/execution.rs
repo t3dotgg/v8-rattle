@@ -22,8 +22,8 @@ pub unsafe fn OutcomeName(outcome: Outcome) -> *const i8 {
     c"unknown".as_ptr()
 }
 
-// Finds "<Name>Error: ..." in `line` (d8 prints "file:line: TypeError: msg"
-// first, then the source line, then the bare "TypeError: msg" + stack).
+/// Finds "<Name>Error: ..." in `line` (d8 prints "file:line: TypeError: msg"
+/// first, then the source line, then the bare "TypeError: msg" + stack).
 pub unsafe fn ErrorIn(line: basic_string_view<i8, char_traits_i8>) -> basic_string_view<i8, char_traits_i8> {
     let pos = line.__Cr_find_i8_ptr_usize_const_47807(c"Error: ".as_ptr(), 0);
     if pos == usize::MAX {
@@ -41,6 +41,10 @@ pub unsafe fn ErrorIn(line: basic_string_view<i8, char_traits_i8>) -> basic_stri
 }
 
 impl Execution {
+    /// For failed executions: the uncaught exception as d8 reports it, e.g.
+    /// "TypeError: Cannot read properties of undefined (reading 'length')"
+    /// (the first "<Name>Error: <message>" line of the output, without the
+    /// "file:line:" prefix). Empty if no such line was captured.
     pub unsafe fn ExceptionSignature(ret: *mut string, this: *const Self) {
         {
             let mut t_1 = rt::room!([*const string; 2]);
@@ -68,6 +72,10 @@ impl Execution {
         string::ctor(ret);
     }
 
+    /// True if the target rejected the script itself as invalid JavaScript:
+    /// an uncaught SyntaxError reported without any stack frame. (A
+    /// SyntaxError thrown while running, by JSON.parse, new RegExp or eval,
+    /// comes with "    at ..." frames.) Needs the output to be captured.
     pub unsafe fn IsParseError(this: *const Self) -> bool {
         if (*this).outcome != outcome::kFailed {
             return false;
@@ -94,14 +102,14 @@ impl Execution {
     }
 }
 
-// How a script execution in the target ended. The classification follows
-// Fuzzilli's so that numbers are directly comparable:
-//  - kSucceeded: the target exited the REPRL iteration with status 0.
-//  - kFailed:    the script terminated with an uncaught exception (or the
-//                target reported a non-zero exit code for the iteration).
-//  - kCrashed:   the target process died from a signal.
-//  - kTimedOut:  the execution exceeded the timeout and the target was
-//                killed.
+/// How a script execution in the target ended. The classification follows
+/// Fuzzilli's so that numbers are directly comparable:
+///  - kSucceeded: the target exited the REPRL iteration with status 0.
+///  - kFailed:    the script terminated with an uncaught exception (or the
+///                target reported a non-zero exit code for the iteration).
+///  - kCrashed:   the target process died from a signal.
+///  - kTimedOut:  the execution exceeded the timeout and the target was
+///                killed.
 pub type Outcome = u8;
 pub mod outcome {
     pub const kSucceeded: u8 = 0;
@@ -114,14 +122,14 @@ pub mod outcome {
 #[derive(Clone, Copy)]
 pub struct Execution {
     pub outcome: Outcome,
-    // Exit code for kSucceeded/kFailed, terminating signal for kCrashed.
+    /// Exit code for kSucceeded/kFailed, terminating signal for kCrashed.
     pub exit_code: i32,
     pub signal: i32,
-    // Wall time spent waiting for the target, in microseconds.
+    /// Wall time spent waiting for the target, in microseconds.
     pub exec_time_us: usize,
-    // Output produced by the target during this execution. The "fuzzout"
-    // channel is what redline('REDLINE_PRINT', ...) writes to. stdout and
-    // stderr are only captured when enabled on the ReprlChild.
+    /// Output produced by the target during this execution. The "fuzzout"
+    /// channel is what redline('REDLINE_PRINT', ...) writes to. stdout and
+    /// stderr are only captured when enabled on the ReprlChild.
     pub fuzzout: string,
     pub stdout_output: string,
     pub stderr_output: string,

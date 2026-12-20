@@ -178,6 +178,8 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 
 pub const kFastApiReceiverTag: u16 = 1;
 
+// Helper methods
+
 pub unsafe fn CollectSample(info: *const FunctionCallbackInfo<Value>) {
     CpuProfiler::CollectSample(
         FunctionCallbackInfo::<Value>::GetIsolate::<
@@ -256,7 +258,7 @@ pub unsafe fn TestStartStop() {
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
-        None,
+        /* sample_context_extractor */ None,
     );
     let mut processor = unique_ptr_ProfilerEventsProcessor::new_165(p_1 as *mut ProfilerEventsProcessor);
     let _processor = rt::guard(&raw mut processor);
@@ -391,7 +393,7 @@ pub unsafe fn TestCodeEvents() {
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
-        None,
+        /* sample_context_extractor */ None,
     );
     let processor = p_3 as *mut ProfilerEventsProcessor;
     rt::check!(Thread::Start(processor as *mut Thread), V8_Fatal, c"processor->Start()");
@@ -557,7 +559,7 @@ pub unsafe fn TestTickEvents() {
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
-        None,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -932,6 +934,8 @@ pub unsafe fn start_register_test_CodeMapNotClearedBetweenProfilesWithEagerLoggi
     rt::at_exit!(register_test_CodeMapNotClearedBetweenProfilesWithEagerLogging.p());
 }
 
+/// http://crbug/51594
+/// This test must not crash.
 pub unsafe fn TestCrashIfStoppingLastNonExistentProfile() {
     CcTest::InitializeVM();
     let _test_setup = rt::scoped(TestSetup::new());
@@ -998,6 +1002,8 @@ pub unsafe fn start_register_test_CrashIfStoppingLastNonExistentProfile() {
     rt::at_exit!(register_test_CrashIfStoppingLastNonExistentProfile.p());
 }
 
+/// http://code.google.com/p/v8/issues/detail?id=1398
+/// Long stacks (exceeding max frames limit) must not be erased.
 pub unsafe fn TestIssue1398() {
     let _test_setup = rt::scoped(TestSetup::new());
     rt::local!(env, LocalContext);
@@ -1029,7 +1035,7 @@ pub unsafe fn TestIssue1398() {
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
-        None,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -1104,6 +1110,7 @@ pub unsafe fn TestIssue1398() {
         node = *vector_ProfileNode_ptr::back_const(ProfileNode::children(node));
         actual_depth = actual_depth.wrapping_add(1);
     }
+    // +1 for PC.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(1 + TickSample::kMaxFramesCount, actual_depth);
     rt::check!(_cmp, V8_Fatal, c"1 + TickSample::kMaxFramesCount == actual_depth");
 }
@@ -1654,6 +1661,23 @@ pub unsafe fn CheckBranch(mut node: *const CpuProfileNode, path: *mut NameLinePa
 
 pub static cpu_profiler_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(loop);\n%NeverOptimizeFunction(delay);\n%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(baz);\n%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(start);\nfunction loop() {\n  CollectSample();\n}\nfunction delay() { loop(); }\nfunction bar() { delay(); }\nfunction baz() { delay(); }\nfunction foo() {\n  delay();\n  bar();\n  delay();\n  baz();\n}\nfunction start() {\n  foo();\n}\n".as_ptr());
 
+/// Check that the profile tree for the script above will look like the
+/// following:
+///
+/// [Top down]:
+///  1062     0   (root) [-1]
+///  1054     0    start [-1]
+///  1054     1      foo [-1]
+///   265     0        baz [-1]
+///   265     1          delay [-1]
+///   264   264            loop [-1]
+///   525     3        delay [-1]
+///   522   522          loop [-1]
+///   263     0        bar [-1]
+///   263     1          delay [-1]
+///   262   262            loop [-1]
+///     2     2    (program) [-1]
+///     6     6    (garbage collector) [-1]
 pub unsafe fn TestCollectCpuProfile() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
@@ -1690,21 +1714,21 @@ pub unsafe fn TestCollectCpuProfile() {
         LocalContext::local(env),
         foo_node,
         &raw mut bar_branch as *mut *const i8,
-        size_of::<[i8; 3]>() as i32,
+        rt::len(&raw const bar_branch) as i32,
     );
     let mut baz_branch: [*const i8; 3] = [c"baz".as_ptr(), c"delay".as_ptr(), c"loop".as_ptr()];
     CheckSimpleBranch(
         LocalContext::local(env),
         foo_node,
         &raw mut baz_branch as *mut *const i8,
-        size_of::<[i8; 3]>() as i32,
+        rt::len(&raw const baz_branch) as i32,
     );
     let mut delay_branch: [*const i8; 2] = [c"delay".as_ptr(), c"loop".as_ptr()];
     CheckSimpleBranch(
         LocalContext::local(env),
         foo_node,
         &raw mut delay_branch as *mut *const i8,
-        size_of::<[i8; 2]>() as i32,
+        rt::len(&raw const delay_branch) as i32,
     );
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
@@ -1761,23 +1785,31 @@ pub unsafe fn TestCollectCpuProfileCallerLineNumbers() {
         NameLinePair { name: c"delay".as_ptr(), line_number: 11 },
         NameLinePair { name: c"loop".as_ptr(), line_number: 10 },
     ];
-    CheckBranch(foo_node, &raw mut bar_branch as *mut NameLinePair, size_of::<[i8; 3]>() as i32);
+    CheckBranch(foo_node, &raw mut bar_branch as *mut NameLinePair, rt::len(&raw const bar_branch) as i32);
     let mut baz_branch: [NameLinePair; 3] = [
         NameLinePair { name: c"baz".as_ptr(), line_number: 17 },
         NameLinePair { name: c"delay".as_ptr(), line_number: 12 },
         NameLinePair { name: c"loop".as_ptr(), line_number: 10 },
     ];
-    CheckBranch(foo_node, &raw mut baz_branch as *mut NameLinePair, size_of::<[i8; 3]>() as i32);
+    CheckBranch(foo_node, &raw mut baz_branch as *mut NameLinePair, rt::len(&raw const baz_branch) as i32);
     let mut delay_at22_branch: [NameLinePair; 2] = [
         NameLinePair { name: c"delay".as_ptr(), line_number: 16 },
         NameLinePair { name: c"loop".as_ptr(), line_number: 10 },
     ];
-    CheckBranch(foo_node, &raw mut delay_at22_branch as *mut NameLinePair, size_of::<[i8; 2]>() as i32);
+    CheckBranch(
+        foo_node,
+        &raw mut delay_at22_branch as *mut NameLinePair,
+        rt::len(&raw const delay_at22_branch) as i32,
+    );
     let mut delay_at24_branch: [NameLinePair; 2] = [
         NameLinePair { name: c"delay".as_ptr(), line_number: 14 },
         NameLinePair { name: c"loop".as_ptr(), line_number: 10 },
     ];
-    CheckBranch(foo_node, &raw mut delay_at24_branch as *mut NameLinePair, size_of::<[i8; 2]>() as i32);
+    CheckBranch(
+        foo_node,
+        &raw mut delay_at24_branch as *mut NameLinePair,
+        rt::len(&raw const delay_at24_branch) as i32,
+    );
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -1799,6 +1831,19 @@ pub unsafe fn start_register_test_CollectCpuProfileCallerLineNumbers() {
 
 pub static hot_deopt_no_frame_entry_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(start);\nfunction foo(a, b) {\n  return a + b;\n}\nfunction start(timeout) {\n  var start = Date.now();\n  do {\n    for (var i = 1; i < 1000; ++i) foo(1, i);\n    var duration = Date.now() - start;\n  } while (duration < timeout);\n  return duration;\n}\n".as_ptr());
 
+/// Check that the profile tree for the script above will look like the
+/// following:
+///
+/// [Top down]:
+///  1062     0  (root) [-1]
+///  1054     0    start [-1]
+///  1054     1      foo [-1]
+///     2     2    (program) [-1]
+///     6     6    (garbage collector) [-1]
+///
+/// The test checks no FP ranges are present in a deoptimized function.
+/// If 'foo' has no ranges the samples falling into the prologue will miss the
+/// 'start' function on the stack, so 'foo' will be attached to the (root).
 pub unsafe fn TestHotDeoptNoFrameEntry() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
@@ -1821,7 +1866,7 @@ pub unsafe fn TestHotDeoptNoFrameEntry() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         1000,
         0,
         kLeafNodeLineNumbers,
@@ -1833,7 +1878,7 @@ pub unsafe fn TestHotDeoptNoFrameEntry() {
         Local::<Function>::op_arrow(&raw const function),
         LocalContext::local(env),
         Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(env))),
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         &raw mut args as *mut Local<Value>,
     ));
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
@@ -1859,12 +1904,15 @@ pub unsafe fn start_register_test_HotDeoptNoFrameEntry() {
 }
 
 pub unsafe fn TestCollectCpuProfileSamplesOrder() {
+    // Deopt events trigger slightly-async samples and cause slight out-of-order
+    // samples.
+
     rt::local!(scope_turbofan0, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_turbofan0, &raw mut (*v8_flags.p()).turbofan, false);
-    let ___scope_turbofan0 = rt::guard(scope_turbofan0);
+    let _scope_turbofan0 = rt::guard(scope_turbofan0);
     rt::local!(scope_maglev1, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_maglev1, &raw mut (*v8_flags.p()).maglev, false);
-    let ___scope_maglev1 = rt::guard(scope_maglev1);
+    let _scope_maglev1 = rt::guard(scope_maglev1);
     if (*v8_flags.p()).turbofan.to_bool() {
         return;
     }
@@ -1874,7 +1922,7 @@ pub unsafe fn TestCollectCpuProfileSamplesOrder() {
         &raw mut (*v8_flags.p()).allow_natives_syntax,
         true,
     );
-    let ___scope_allow_natives_syntax2 = rt::guard(scope_allow_natives_syntax2);
+    let _scope_allow_natives_syntax2 = rt::guard(scope_allow_natives_syntax2);
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -1945,6 +1993,17 @@ pub unsafe fn start_register_test_CollectCpuProfileSamplesOrder() {
 
 pub static cpu_profiler_test_source2: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(loop);\n%NeverOptimizeFunction(delay);\n%NeverOptimizeFunction(start);\nfunction loop() {}\nfunction delay() { loop(); }\nfunction start(duration) {\n  var start = Date.now();\n  do {\n    for (var i = 0; i < 10000; ++i) delay();\n  } while (Date.now() - start < duration);\n}".as_ptr());
 
+/// Check that the profile tree doesn't contain unexpected traces:
+///  - 'loop' can be called only by 'delay'
+///  - 'delay' may be called only by 'start'
+/// The profile will look like the following:
+///
+/// [Top down]:
+///   135     0   (root) [-1] #1
+///   121    72    start [-1] #3
+///    49    33      delay [-1] #4
+///    16    16        loop [-1] #5
+///    14    14    (program) [-1] #2
 pub unsafe fn TestSampleWhenFrameIsNotSetup() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
@@ -1967,7 +2026,7 @@ pub unsafe fn TestSampleWhenFrameIsNotSetup() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         1000,
         0,
         kLeafNodeLineNumbers,
@@ -2000,8 +2059,8 @@ pub unsafe fn start_register_test_SampleWhenFrameIsNotSetup() {
 
 pub static native_accessor_test_source: rt::Global<*const i8> = rt::Global::new(c"function start(count) {\n  for (var i = 0; i < count; i++) {\n    var o = instance.foo;\n    instance.foo = o + 1;\n  }\n}\n".as_ptr());
 
-// This tag value has been picked arbitrarily between 0 and
-// V8_EXTERNAL_POINTER_TAG_COUNT.
+/// This tag value has been picked arbitrarily between 0 and
+/// V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kTestApiCallbacksTag: u16 = 19;
 
 #[repr(C)]
@@ -2098,6 +2157,10 @@ impl TestApiCallbacks {
     }
 }
 
+/// Test that native accessors are properly reported in the CPU profile.
+/// This test checks the case when the long-running accessors are called
+/// only once and the optimizer doesn't have chance to change the invocation
+/// code.
 pub unsafe fn TestNativeAccessorUninitializedIC() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -2160,7 +2223,7 @@ pub unsafe fn TestNativeAccessorUninitializedIC() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         100,
         kLeafNodeLineNumbers,
@@ -2191,6 +2254,9 @@ pub unsafe fn start_register_test_NativeAccessorUninitializedIC() {
     rt::at_exit!(register_test_NativeAccessorUninitializedIC.p());
 }
 
+/// Test that native accessors are properly reported in the CPU profile.
+/// This test makes sure that the accessors are called enough times to become
+/// hot and to trigger optimizations.
 pub unsafe fn TestNativeAccessorMonomorphicIC() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -2256,7 +2322,7 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
             Local::<Function>::op_arrow(&raw const function),
             LocalContext::local(env),
             Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(env))),
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const args) as i32,
             &raw mut args as *mut Local<Value>,
         ));
         TestApiCallbacks::set_warming_up(&raw mut accessors, false);
@@ -2269,7 +2335,7 @@ pub unsafe fn TestNativeAccessorMonomorphicIC() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         100,
         kLeafNodeLineNumbers,
@@ -2380,7 +2446,7 @@ pub unsafe fn TestNativeMethodUninitializedIC() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         100,
         kLeafNodeLineNumbers,
@@ -2489,7 +2555,7 @@ pub unsafe fn TestNativeMethodMonomorphicIC() {
             Local::<Function>::op_arrow(&raw const function),
             LocalContext::local(env),
             Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(env))),
-            size_of::<[i8; 1]>() as i32,
+            rt::len(&raw const args) as i32,
             &raw mut args as *mut Local<Value>,
         ));
         TestApiCallbacks::set_warming_up(&raw mut callbacks, false);
@@ -2502,7 +2568,7 @@ pub unsafe fn TestNativeMethodMonomorphicIC() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         200,
         kLeafNodeLineNumbers,
@@ -2585,7 +2651,7 @@ pub unsafe fn start_register_test_BoundFunctionCall() {
     rt::at_exit!(register_test_BoundFunctionCall.p());
 }
 
-// This tests checks distribution of the samples through the source lines.
+/// This tests checks distribution of the samples through the source lines.
 pub unsafe fn TickLines(optimize: bool) {
     if optimize && !(*v8_flags.p()).turbofan.to_bool() {
         return;
@@ -2695,7 +2761,7 @@ pub unsafe fn TickLines(optimize: bool) {
         profiles,
         TimeDelta::FromMicroseconds(100),
         true,
-        None,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -2807,6 +2873,7 @@ pub unsafe fn TickLines(optimize: bool) {
         ProfileNode::IncrementLineAndColumnTicks(func_node, LineAndColumn { line: hit_line, column: hit_col });
     }
     let line_count = ProfileNode::GetHitLineCount(func_node);
+    // Expect two hit source lines - #1 and #5.
     let _cmp = base_CmpEQImpl_T_T_424_88ed3(2, line_count);
     rt::check!(_cmp, V8_Fatal, c"2u == line_count");
     let mut entries = rt::room!(UniqueArray<CpuProfileNode_LineTick, *mut CpuProfileNode_LineTick>);
@@ -2893,6 +2960,18 @@ pub unsafe fn start_register_test_TickLinesOptimized() {
 
 pub static call_function_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(start);\nfunction bar(n) {\n  var s = 0;\n  for (var i = 0; i < n; i++) s += i * i * i;\n  return s;\n}\nfunction start(duration) {\n  var start = Date.now();\n  do {\n    for (var i = 0; i < 100; ++i)\n      bar.call(this, 1000);\n  } while (Date.now() - start < duration);\n}".as_ptr());
 
+/// Test that if we sampled thread when it was inside FunctionCall builtin then
+/// its caller frame will be '(unresolved function)' as we have no reliable way
+/// to resolve it.
+///
+/// [Top down]:
+///    96     0   (root) [-1] #1
+///     1     1    (garbage collector) [-1] #4
+///     5     0    (unresolved function) [-1] #5
+///     5     5      call [-1] #6
+///    71    70    start [-1] #3
+///     1     1      bar [-1] #7
+///    19    19    (program) [-1] #2
 pub unsafe fn TestFunctionCallSample() {
     // Skip test if concurrent sparkplug is enabled. The test becomes flaky,
     // since it requires a precise trace.
@@ -2923,7 +3002,7 @@ pub unsafe fn TestFunctionCallSample() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         1000,
         0,
         kLeafNodeLineNumbers,
@@ -2963,6 +3042,15 @@ pub unsafe fn start_register_test_FunctionCallSample() {
 
 pub static function_apply_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(test);\n%NeverOptimizeFunction(start);\nfunction bar() {\n  CollectSample();\n}\nfunction test() {\n  bar.apply(this);\n}\nfunction start(duration) {\n  var start = Date.now();\n  do {\n    for (var i = 0; i < 100; ++i) test();\n  } while (Date.now() - start < duration);\n}".as_ptr());
 
+/// [Top down]:
+///    94     0   (root) [-1] #0 1
+///     2     2    (garbage collector) [-1] #0 7
+///    82    49    start [-1] #16 3
+///     1     0      (unresolved function) [-1] #0 8
+///     1     1        apply [-1] #0 9
+///    32    21      test [-1] #16 4
+///     2     2        bar [-1] #16 6
+///    10    10    (program) [-1] #0 2
 pub unsafe fn TestFunctionApplySample() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
@@ -3024,6 +3112,16 @@ pub unsafe fn start_register_test_FunctionApplySample() {
 
 pub static cpu_profiler_deep_stack_test_source: rt::Global<*const i8> = rt::Global::new(c"function foo(n) {\n  if (n)\n    foo(n - 1);\n  else\n    collectSample();\n}\nfunction start() {\n  startProfiling('my_profile');\n  foo(250);\n}\n".as_ptr());
 
+/// Check a deep stack
+///
+/// [Top down]:
+///    0  (root) 0 #1
+///    2    (program) 0 #2
+///    0    start 21 #3 no reason
+///    0      foo 21 #4 no reason
+///    0        foo 21 #5 no reason
+///                ....
+///    0          foo 21 #254 no reason
 pub unsafe fn TestCpuProfileDeepStack() {
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::NewContext_initializer_list_CcTestExtensionId(
@@ -3103,11 +3201,18 @@ pub unsafe fn CallJsFunction(info: *const FunctionCallbackInfo<Value>) {
         Local::<Value>::new_T_373::<Object>(FunctionCallbackInfo::<Value>::This::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
         >(info)),
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const argv) as i32,
         &raw mut argv as *mut Local<Value>,
     ));
 }
 
+/// [Top down]:
+///    58     0   (root) #0 1
+///     2     2    (program) #0 2
+///    56     1    start #16 3
+///    55     0      CallJsFunction #0 4
+///    55     1        bar #16 5
+///    54    54          foo #16 6
 pub unsafe fn TestJsNativeJsSample() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
@@ -3187,6 +3292,13 @@ pub unsafe fn start_register_test_JsNativeJsSample() {
 
 pub static js_native_js_runtime_js_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(start);\nfunction foo(n) {\n  var s = 0;\n  for (var i = 0; i < n; i++) s += i * i * i;\n  return s;\n}\nvar bound = foo.bind(this);\nfunction bar() {\n  bound(1000);\n}\nfunction start() {\n  CallJsFunction(bar);\n}".as_ptr());
 
+/// [Top down]:
+///    57     0   (root) #0 1
+///    55     1    start #16 3
+///    54     0      CallJsFunction #0 4
+///    54     3        bar #16 5
+///    51    51          foo #16 6
+///     2     2    (program) #0 2
 pub unsafe fn TestJsNativeJsRuntimeJsSample() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
@@ -3271,6 +3383,14 @@ pub unsafe fn CallJsFunction2(info: *const FunctionCallbackInfo<Value>) {
 
 pub static js_native1_js_native2_js_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(start);\nfunction foo() {\n  var s = 0;\n  for (var i = 0; i < 1000; i++) s += i * i * i;\n  return s;\n}\nfunction bar() {\n  CallJsFunction2(foo);\n}\nfunction start() {\n  CallJsFunction1(bar);\n}".as_ptr());
 
+/// [Top down]:
+///    57     0   (root) #0 1
+///    55     1    start #16 3
+///    54     0      CallJsFunction1 #0 4
+///    54     0        bar #16 5
+///    54     0          CallJsFunction2 #0 6
+///    54    54            foo #16 7
+///     2     2    (program) #0 2
 pub unsafe fn TestJsNative1JsNative2JsSample() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
@@ -3429,6 +3549,15 @@ pub unsafe fn start_register_test_CollectSampleAPI() {
 
 pub static js_native_js_runtime_multiple_test_source: rt::Global<*const i8> = rt::Global::new(c"%NeverOptimizeFunction(foo);\n%NeverOptimizeFunction(bar);\n%NeverOptimizeFunction(start);\nfunction foo() {\n  return Math.sin(Math.random());\n}\nvar bound = foo.bind(this);\nfunction bar() {\n  return bound();\n}\nfunction start() {\n  startProfiling('my_profile');\n  var startTime = Date.now();\n  do {\n    CallJsFunction(bar);\n  } while (Date.now() - startTime < 200);\n}".as_ptr());
 
+/// The test check multiple entrances/exits between JS and native code.
+///
+/// [Top down]:
+///    (root) #0 1
+///      start #16 3
+///        CallJsFunction #0 4
+///          bar #16 5
+///            foo #16 6
+///      (program) #0 2
 pub unsafe fn TestJsNativeJsRuntimeJsSampleMultiple() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
@@ -3508,6 +3637,16 @@ pub unsafe fn start_register_test_JsNativeJsRuntimeJsSampleMultiple() {
 
 pub static inlining_test_source: rt::Global<*const i8> = rt::Global::new(c"var finish = false;\nfunction action(n) {\n  var s = 0;\n  for (var i = 0; i < n; ++i) s += i*i*i;\n  if (finish)\n    startProfiling('my_profile');\n  return s;\n}\nfunction level3() { return action(100); }\nfunction level2() { return level3() * 2; }\nfunction level1() { return level2(); }\nfunction start() {\n  var n = 100;\n  while (--n)\n    level1();\n  finish = true;\n  level1();\n}%PrepareFunctionForOptimization(level1);\n%PrepareFunctionForOptimization(level2);\n%PrepareFunctionForOptimization(level3);\n%NeverOptimizeFunction(action);\n%NeverOptimizeFunction(start);\nlevel1();\n%OptimizeFunctionOnNextCall(level1);\n%OptimizeFunctionOnNextCall(level2);\n%OptimizeFunctionOnNextCall(level3);\n".as_ptr());
 
+/// The test check multiple entrances/exits between JS and native code.
+///
+/// [Top down]:
+///    (root) #0 1
+///      start #16 3
+///        level1 #0 4
+///          level2 #16 5
+///            level3 #16 6
+///              action #16 7
+///      (program) #0 2
 pub unsafe fn TestInlining() {
     if !(*v8_flags.p()).turbofan.to_bool() {
         return;
@@ -3572,6 +3711,17 @@ pub unsafe fn start_register_test_Inlining() {
 
 pub static inlining_top_level_test_source: rt::Global<*const i8> = rt::Global::new(c"function action(n = 100) {\n  var s = 0;\n  for (var i = 0; i < n; ++i) s += i*i*i;\n  collectSample();\n  return s;\n}\nfunction proxy() { return action(10); }\nfunction start() {\n  proxy();\n}%PrepareFunctionForOptimization(action);\n%PrepareFunctionForOptimization(proxy);\n%PrepareFunctionForOptimization(start);\nstart();\n%OptimizeFunctionOnNextCall(action);\n%OptimizeFunctionOnNextCall(proxy);\n%OptimizeFunctionOnNextCall(start);\n".as_ptr());
 
+/// https://issues.chromium.org/issues/436562902
+/// The test checks that the inlined stack for an optimized frame (start)
+/// at the top of the stack is restored correctly
+///
+/// [Top down]:
+///     0  (root):0:0 3 0 #1
+///     0    start:7:15 0 4 #4
+///     0      proxy:6:15 0 4 #5
+///    10        action:1:16 0 4 #6
+///    23    (program):0:0 3 0 #3
+///     0    (idle):0:0 3 0 #2
 pub unsafe fn TestInliningTopLevel() {
     if !(*v8_flags.p()).turbofan.to_bool() {
         return;
@@ -3634,6 +3784,30 @@ pub unsafe fn start_register_test_InliningTopLevel() {
 
 pub static inlining_test_source2: rt::Global<*const i8> = rt::Global::new(c"\n    function action(n) {\n      var s = 0;\n      for (var i = 0; i < n; ++i) s += i*i*i;\n      return s;\n    }\n    function level4() {\n      action(100);\n      return action(100);\n    }\n    function level3() {\n      const a = level4();\n      const b = level4();\n      return a + b * 1.1;\n    }\n    function level2() {\n      return level3() * 2;\n    }\n    function level1() {\n      action(1);\n      action(200);\n      action(1);\n      return level2();\n    }\n    function start(n) {\n      while (--n)\n        level1();\n    };\n    %NeverOptimizeFunction(action);\n    %NeverOptimizeFunction(start);\n    %PrepareFunctionForOptimization(level1);\n    %PrepareFunctionForOptimization(level2);\n    %PrepareFunctionForOptimization(level3);\n    %PrepareFunctionForOptimization(level4);\n    level1();\n    level1();\n    %OptimizeFunctionOnNextCall(level1);\n    %OptimizeFunctionOnNextCall(level2);\n    %OptimizeFunctionOnNextCall(level3);\n    %OptimizeFunctionOnNextCall(level4);\n    level1();\n  ".as_ptr());
 
+/// [Top down]:
+///     0  (root):0 0 #1
+///    13    start:34 6 #3
+///              bailed out due to 'Optimization is always disabled'
+///    19      level1:36 6 #4
+///    16        action:29 6 #14
+///                  bailed out due to 'Optimization is always disabled'
+///  2748        action:30 6 #10
+///                  bailed out due to 'Optimization is always disabled'
+///    18        action:31 6 #15
+///                  bailed out due to 'Optimization is always disabled'
+///     0        level2:32 6 #5
+///     0          level3:26 6 #6
+///    12            level4:22 6 #11
+///  1315              action:17 6 #13
+///                        bailed out due to 'Optimization is always disabled'
+///  1324              action:18 6 #12
+///                        bailed out due to 'Optimization is always disabled'
+///    16            level4:21 6 #7
+///  1268              action:17 6 #9
+///                        bailed out due to 'Optimization is always disabled'
+///  1322              action:18 6 #8
+///                        bailed out due to 'Optimization is always disabled'
+///     2    (program):0 0 #2
 pub unsafe fn TestInlining2() {
     if !(*v8_flags.p()).turbofan.to_bool() {
         return;
@@ -3668,7 +3842,7 @@ pub unsafe fn TestInlining2() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         TestInlining2_min_samples,
         TestInlining2_min_ext_samples,
         kCallerLineNumbers,
@@ -3686,7 +3860,7 @@ pub unsafe fn TestInlining2() {
         NameLinePair { name: c"level4".as_ptr(), line_number: 12 },
         NameLinePair { name: c"action".as_ptr(), line_number: 8 },
     ];
-    CheckBranch(start_node, &raw mut l421_a17 as *mut NameLinePair, size_of::<[i8; 5]>() as i32);
+    CheckBranch(start_node, &raw mut l421_a17 as *mut NameLinePair, rt::len(&raw const l421_a17) as i32);
     let mut l422_a17: [NameLinePair; 5] = [
         NameLinePair { name: c"level1".as_ptr(), line_number: 27 },
         NameLinePair { name: c"level2".as_ptr(), line_number: 23 },
@@ -3694,7 +3868,7 @@ pub unsafe fn TestInlining2() {
         NameLinePair { name: c"level4".as_ptr(), line_number: 13 },
         NameLinePair { name: c"action".as_ptr(), line_number: 8 },
     ];
-    CheckBranch(start_node, &raw mut l422_a17 as *mut NameLinePair, size_of::<[i8; 5]>() as i32);
+    CheckBranch(start_node, &raw mut l422_a17 as *mut NameLinePair, rt::len(&raw const l422_a17) as i32);
     let mut l421_a18: [NameLinePair; 5] = [
         NameLinePair { name: c"level1".as_ptr(), line_number: 27 },
         NameLinePair { name: c"level2".as_ptr(), line_number: 23 },
@@ -3702,7 +3876,7 @@ pub unsafe fn TestInlining2() {
         NameLinePair { name: c"level4".as_ptr(), line_number: 12 },
         NameLinePair { name: c"action".as_ptr(), line_number: 9 },
     ];
-    CheckBranch(start_node, &raw mut l421_a18 as *mut NameLinePair, size_of::<[i8; 5]>() as i32);
+    CheckBranch(start_node, &raw mut l421_a18 as *mut NameLinePair, rt::len(&raw const l421_a18) as i32);
     let mut l422_a18: [NameLinePair; 5] = [
         NameLinePair { name: c"level1".as_ptr(), line_number: 27 },
         NameLinePair { name: c"level2".as_ptr(), line_number: 23 },
@@ -3710,12 +3884,12 @@ pub unsafe fn TestInlining2() {
         NameLinePair { name: c"level4".as_ptr(), line_number: 13 },
         NameLinePair { name: c"action".as_ptr(), line_number: 9 },
     ];
-    CheckBranch(start_node, &raw mut l422_a18 as *mut NameLinePair, size_of::<[i8; 5]>() as i32);
+    CheckBranch(start_node, &raw mut l422_a18 as *mut NameLinePair, rt::len(&raw const l422_a18) as i32);
     let mut action_direct: [NameLinePair; 2] = [
         NameLinePair { name: c"level1".as_ptr(), line_number: 27 },
         NameLinePair { name: c"action".as_ptr(), line_number: 21 },
     ];
-    CheckBranch(start_node, &raw mut action_direct as *mut NameLinePair, size_of::<[i8; 2]>() as i32);
+    CheckBranch(start_node, &raw mut action_direct as *mut NameLinePair, rt::len(&raw const action_direct) as i32);
     crate::include::v8_profiler::CpuProfile::Delete(profile);
 }
 
@@ -3780,7 +3954,7 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         TestCrossScriptInliningCallerLineNumbers_min_samples,
         TestCrossScriptInliningCallerLineNumbers_min_ext_samples,
         kCallerLineNumbers,
@@ -3800,7 +3974,7 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers() {
         NameLinePair { name: c"level1".as_ptr(), line_number: 11 },
         NameLinePair { name: c"action".as_ptr(), line_number: 15 },
     ];
-    CheckBranch(start_node, &raw mut l19_a10 as *mut NameLinePair, size_of::<[i8; 2]>() as i32);
+    CheckBranch(start_node, &raw mut l19_a10 as *mut NameLinePair, rt::len(&raw const l19_a10) as i32);
     let level1_node = GetChild_Local_Context(LocalContext::local(env), start_node, c"level1".as_ptr());
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         0,
@@ -3890,7 +4064,7 @@ pub unsafe fn TestCrossScriptInliningCallerLineNumbers2() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         TestCrossScriptInliningCallerLineNumbers2_min_samples,
         TestCrossScriptInliningCallerLineNumbers2_min_ext_samples,
         kCallerLineNumbers,
@@ -3953,6 +4127,10 @@ pub const TestCrossScriptInliningCallerLineNumbers2_min_samples: u32 = 0;
 
 pub const TestCrossScriptInliningCallerLineNumbers2_min_ext_samples: u32 = 0;
 
+/// [Top down]:
+///     0   (root) #0 1
+///     2    (program) #0 2
+///     3    (idle) #0 3
 pub unsafe fn TestIdleTime() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -4190,12 +4368,25 @@ pub unsafe fn TestFunctionDetailsInlining() {
     Context_Scope::ctor(context_scope, env);
     let _context_scope = rt::guard(context_scope);
     let _helper = rt::scoped(ProfilerHelper::new(env, kLazyLogging));
+    // alpha is in a_script, beta in b_script. beta is
+    // inlined in alpha, but it should be attributed to b_script.
+
     let script_b = CompileWithOrigin(c"function beta(k) {\n  let sum = 2;\n  for(let i = 0; i < k; i ++) {\n    sum += i;\n    sum = sum + 'a';\n  }\n  return sum;\n}\n\n".as_ptr(), c"script_b".as_ptr(), true);
     let script_a = CompileWithOrigin(c"function alpha(p) {\n  let res = beta(p);\n  res = res + res;\n  return res;\n}\nlet p = 2;\n\n\n// Warm up before profiling or the inlining doesn't happen.\n%PrepareFunctionForOptimization(alpha);\np = alpha(p);\np = alpha(p);\n%OptimizeFunctionOnNextCall(alpha);\np = alpha(p);\n\n\nstartProfiling();\nfor(let i = 0; i < 10000; i++) {\n  p = alpha(p);\n}\nstopProfiling();\n\n\n".as_ptr(), c"script_a".as_ptr(), false);
     MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script_b), env));
     MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script_a), env));
     let profile = *ProfilerExtension_last_profile.p() as *const crate::include::v8_profiler::CpuProfile;
     CpuProfile::Print(profile as *const CpuProfile);
+    //   The tree should look like this:
+    //  0  (root) 0 #1
+    //  5    (program) 0 #6
+    //  2     14 #2 script_a:0
+    //    ;;; deopted at script_id: 14 position: 299 with reason 'Insufficient
+    //    type feedback for call'.
+    //  1      alpha 14 #4 script_a:1
+    //  9        beta 13 #5 script_b:0
+    //  0      startProfiling 0 #3
+
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
     let _cmp = CmpEQImpl_71bf(CpuProfileNode::GetParent(root), std::ptr::null_mut::<rt::c_void>());
     rt::check!(_cmp, V8_Fatal, c"root->GetParent() == nullptr");
@@ -4262,6 +4453,50 @@ pub unsafe fn start_register_test_FunctionDetailsInlining() {
 
 pub static pre_profiling_osr_script: rt::Global<*const i8> = rt::Global::new(c"\n    const kMinIterationDurationMs = 1;\n    function whenPass(pass, optDuration) {\n      if (pass == 5) startProfiling();\n    }\n    function hot(optDuration, deoptDuration) {\n      %PrepareFunctionForOptimization(hot);\n      for (let pass = 0; pass <= optDuration + deoptDuration; pass++) {\n        const startTime = Date.now();\n        // Let a few passes go by to ensure we have enough feeback info\n        if (pass == 3) %OptimizeOsr();\n        // Force deoptimization. %DeoptimizeNow and %DeoptimizeFunction don't\n        // doptimize OSRs.\n        if (pass == optDuration) whenPass = () => {};\n        whenPass(pass, optDuration);\n        while (Date.now() - startTime < kMinIterationDurationMs) {\n          for (let j = 0; j < 1000; j++) {\n            x = Math.random() * j;\n          }\n        }\n      }\n    }\n    function notHot(optDuration, deoptDuration) {\n      hot(optDuration, deoptDuration);\n      stopProfiling()\n    }\n  ".as_ptr());
 
+// Testing profiling of OSR code that was OSR optimized before profiling
+// started. Currently the behavior is not quite right so we're currently
+// testing a deopt event being sent to the sampling thread for a function
+// it knows nothing about. This deopt does mean we start getting samples
+// for hot so we expect some samples, just fewer than for notHot.
+//
+// We should get something like:
+//     0  (root):0 3 0 #1
+//    12    (garbage collector):0 3 0 #5
+//     5    notHot:22 0 4 #2
+//    85      hot:5 0 4 #6
+//     0      whenPass:2 0 4 #3
+//     0        startProfiling:0 2 0 #4
+//
+// But currently get something like:
+//     0  (root):0 3 0 #1
+//    12    (garbage collector):0 3 0 #5
+//    57    notHot:22 0 4 #2
+//    33      hot:5 0 4 #6
+//     0      whenPass:2 0 4 #3
+//     0        startProfiling:0 2 0 #4
+
+// Testing profiling of OSR code that was OSR optimized before profiling
+// started. Currently the behavior is not quite right so we're currently
+// testing a deopt event being sent to the sampling thread for a function
+// it knows nothing about. This deopt does mean we start getting samples
+// for hot so we expect some samples, just fewer than for notHot.
+//
+// We should get something like:
+//     0  (root):0 3 0 #1
+//    12    (garbage collector):0 3 0 #5
+//     5    notHot:22 0 4 #2
+//    85      hot:5 0 4 #6
+//     0      whenPass:2 0 4 #3
+//     0        startProfiling:0 2 0 #4
+//
+// But currently get something like:
+//     0  (root):0 3 0 #1
+//    12    (garbage collector):0 3 0 #5
+//    57    notHot:22 0 4 #2
+//    33      hot:5 0 4 #6
+//     0      whenPass:2 0 4 #3
+//     0        startProfiling:0 2 0 #4
+
 pub unsafe fn TestStartProfilingAfterOsr() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(CcTest::isolate()));
@@ -4290,7 +4525,7 @@ pub unsafe fn TestStartProfilingAfterOsr() {
         Local::<Function>::op_arrow(&raw const function),
         env,
         Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const env))),
-        size_of::<[i8; 2]>() as i32,
+        rt::len(&raw const args) as i32,
         &raw mut args as *mut Local<Value>,
     ));
     let profile = *ProfilerExtension_last_profile.p() as *const crate::include::v8_profiler::CpuProfile;
@@ -4299,6 +4534,9 @@ pub unsafe fn TestStartProfilingAfterOsr() {
     let root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(profile);
     let notHotNode = GetChild_Local_Context(env, root, c"notHot".as_ptr());
     GetChild_Local_Context(env, notHotNode, c"hot".as_ptr());
+    // If/when OSR sampling is fixed the following CHECK_GT could/should be
+    // uncommented and the node = node line deleted.
+    // CHECK_GT(hotNode->GetHitCount(), notHotNode->GetHitCount());
 }
 
 pub static register_test_StartProfilingAfterOsr: rt::Global<CcTest> = rt::Global::zeroed();
@@ -4399,6 +4637,7 @@ pub unsafe fn GetBranchDeoptReason(
     (*vector_CpuProfileDeoptInfo::op_index_const(ProfileNode::deopt_infos(iopt_function), 0)).deopt_reason
 }
 
+/// deopt at top function
 pub unsafe fn TestCollectDeoptEvents() {
     if !Isolate::use_optimizer(CcTest::i_isolate()) {
         return;
@@ -4445,10 +4684,28 @@ pub unsafe fn TestCollectDeoptEvents() {
     ));
     let iprofile = crate::src::profiler::cpu_profiler::CpuProfiler::GetProfile(iprofiler, 0);
     CpuProfile::Print(iprofile);
+    // The expected profile. Note that the deopt reasons can hang off either of
+    // the two nodes for each function, depending on the exact timing at runtime.
+    // [Top down]:
+    // 0  (root) 0 #1
+    // 23     32 #2
+    // 1      opt_function2 31 #7
+    // 1        opt_function2 31 #8
+    // ;;; deopted at script_id: 31 position: 106 with reason
+    // 'division by zero'.
+    // 2      opt_function0 29 #3
+    // 4        opt_function0 29 #4
+    // ;;; deopted at script_id: 29 position: 108 with reason 'not a
+    // heap number'.
+    // 0      opt_function1 30 #5
+    // 1        opt_function1 30 #6
+    // ;;; deopted at script_id: 30 position: 108 with reason 'lost
+    // precision or NaN'.
+
     {
         let mut branch: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"opt_function0".as_ptr(), c"opt_function0".as_ptr()];
         let deopt_reason =
-            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, size_of::<[i8; 3]>() as i32);
+            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
         if deopt_reason != reason(deoptimize_reason::kNotAHeapNumber)
             && deopt_reason != reason(deoptimize_reason::kNotASmi)
         {
@@ -4458,7 +4715,7 @@ pub unsafe fn TestCollectDeoptEvents() {
     {
         let mut branch: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"opt_function1".as_ptr(), c"opt_function1".as_ptr()];
         let deopt_reason =
-            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, size_of::<[i8; 3]>() as i32);
+            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
         if deopt_reason != reason(deoptimize_reason::kLostPrecisionOrNaN)
             && deopt_reason != reason(deoptimize_reason::kNotASmi)
         {
@@ -4468,7 +4725,7 @@ pub unsafe fn TestCollectDeoptEvents() {
     {
         let mut branch: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"opt_function2".as_ptr(), c"opt_function2".as_ptr()];
         let deopt_reason =
-            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, size_of::<[i8; 3]>() as i32);
+            GetBranchDeoptReason(env, iprofile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
         if deopt_reason != reason(deoptimize_reason::kDivisionByZero)
             && deopt_reason != reason(deoptimize_reason::kNotInt32)
         {
@@ -4537,6 +4794,11 @@ pub unsafe fn start_register_test_SourceLocation() {
 pub static inlined_source: rt::Global<*const i8> =
     rt::Global::new(c"function opt_function(left, right) { var k = left*right; return k + 1; }\n".as_ptr());
 
+//   0.........1.........2.........3.........4....*....5.........6......*..7
+
+//   0.........1.........2.........3.........4....*....5.........6......*..7
+
+/// deopt at the first level inlined function
 pub unsafe fn TestDeoptAtFirstLevelInlinedSource() {
     if !Isolate::use_optimizer(CcTest::i_isolate()) {
         return;
@@ -4577,7 +4839,8 @@ pub unsafe fn TestDeoptAtFirstLevelInlinedSource() {
     // 4        opt_function 29 #4
     let profile = iprofile as *mut crate::include::v8_profiler::CpuProfile;
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test".as_ptr()];
-    let itest_node = GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, size_of::<[i8; 2]>() as i32);
+    let itest_node =
+        GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
     let deopt_infos = ProfileNode::deopt_infos(itest_node);
     let _cmp = CmpEQImpl_usize(1, vector_CpuProfileDeoptInfo::size(deopt_infos));
     rt::check!(_cmp, V8_Fatal, c"1U == deopt_infos.size()");
@@ -4627,6 +4890,7 @@ pub unsafe fn start_register_test_DeoptAtFirstLevelInlinedSource() {
     rt::at_exit!(register_test_DeoptAtFirstLevelInlinedSource.p());
 }
 
+/// deopt at the second level inlined function
 pub unsafe fn TestDeoptAtSecondLevelInlinedSource() {
     if !Isolate::use_optimizer(CcTest::i_isolate()) {
         return;
@@ -4656,9 +4920,22 @@ pub unsafe fn TestDeoptAtSecondLevelInlinedSource() {
     let script_id = Script::ScriptId(Local::<Script>::op_arrow(&raw const script));
     let iprofile = crate::src::profiler::cpu_profiler::CpuProfiler::GetProfile(iprofiler, 0);
     CpuProfile::Print(iprofile);
+    // The expected profile output
+    // [Top down]:
+    // 0  (root) 0 #1
+    // 11     30 #2
+    // 1      test1 30 #3
+    // ;;; deopted at script_id: 29 position: 45 with reason 'not a
+    // heap number'.
+    // ;;;     Inline point: script_id 30 position: 37.
+    // ;;;     Inline point: script_id 30 position: 103.
+    // 1        test2 30 #4
+    // 3          opt_function 29 #5
+
     let profile = iprofile as *mut crate::include::v8_profiler::CpuProfile;
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test1".as_ptr()];
-    let itest_node = GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, size_of::<[i8; 2]>() as i32);
+    let itest_node =
+        GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
     let deopt_infos = ProfileNode::deopt_infos(itest_node);
     let _cmp = CmpEQImpl_usize(1, vector_CpuProfileDeoptInfo::size(deopt_infos));
     rt::check!(_cmp, V8_Fatal, c"1U == deopt_infos.size()");
@@ -4715,6 +4992,7 @@ pub unsafe fn start_register_test_DeoptAtSecondLevelInlinedSource() {
     rt::at_exit!(register_test_DeoptAtSecondLevelInlinedSource.p());
 }
 
+/// deopt in untracked function
 pub unsafe fn TestDeoptUntrackedFunction() {
     if !Isolate::use_optimizer(CcTest::i_isolate()) {
         return;
@@ -4735,6 +5013,7 @@ pub unsafe fn TestDeoptUntrackedFunction() {
     let _helper = rt::guard(&raw mut helper);
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
     //   0.........1.........2.........3.........4.........5.........6.........7
+    // profiler started after compilation.
     let source: *const i8 = c"function test(left, right) { return opt_function(left, right); }\n\n%EnsureFeedbackVectorForFunction(opt_function);%PrepareFunctionForOptimization(test);\n\ntest(10, 10);\n\n%OptimizeFunctionOnNextCall(test)\n\ntest(10, 10);\n\nstartProfiling();\n\ntest(undefined, 10);\n\nstopProfiling();\n\n".as_ptr();
     let inlined_script = v8_compile(*inlined_source.p());
     MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const inlined_script), env));
@@ -4744,7 +5023,8 @@ pub unsafe fn TestDeoptUntrackedFunction() {
     CpuProfile::Print(iprofile);
     let profile = iprofile as *mut crate::include::v8_profiler::CpuProfile;
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test".as_ptr()];
-    let itest_node = GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, size_of::<[i8; 2]>() as i32);
+    let itest_node =
+        GetSimpleBranch(env, profile, &raw mut branch as *mut *const i8, rt::len(&raw const branch) as i32);
     let _cmp = CmpEQImpl_usize(0, vector_CpuProfileDeoptInfo::size(ProfileNode::deopt_infos(itest_node)));
     rt::check!(_cmp, V8_Fatal, c"0U == itest_node->deopt_infos().size()");
     crate::src::profiler::cpu_profiler::CpuProfiler::DeleteProfile(iprofiler, iprofile);
@@ -5056,6 +5336,9 @@ pub unsafe fn TestIssue763073() {
     );
     let _env = rt::guard(env);
     let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
+    // Create first closure, optimize it, and deoptimize it.
+    // Create second closure, and optimize it. This will create another
+    // optimized code object and put in the (shared) type feedback vector.
     CompileRun(c"function f() { return function g(x) { }; }var g = f();%PrepareFunctionForOptimization(g);\ng(1);%OptimizeFunctionOnNextCall(g);g(1);%DeoptimizeFunction(g);var h = f();%PrepareFunctionForOptimization(h);\nh(1);%OptimizeFunctionOnNextCall(h);h(1);".as_ptr());
     // Start profiling.
     let cpu_profiler = CpuProfiler::New(LocalContext::isolate(env), kDebugNaming, kLazyLogging);
@@ -5336,6 +5619,8 @@ pub unsafe fn TestNativeFrameStackTrace() {
         let valid_samples_ratio: f64 =
             1.0 * js_function_samples as f64 / js_function_samples.wrapping_add(program_samples) as f64;
         PrintF(c"Ratio: %f\n".as_ptr(), rt::va!(valid_samples_ratio));
+        // TODO(alph): Investigate other causes of dropped frames. The ratio
+        // should be close to 99%.
         let _cmp = CmpGEImpl_f64_f64(valid_samples_ratio, 0.3);
         rt::check!(_cmp, V8_Fatal, c"valid_samples_ratio >= 0.3");
     }
@@ -5409,6 +5694,8 @@ pub unsafe fn TestSourcePositionTable() {
         LineAndColumn { line: 2, column: 0 },
         SourcePosition::kNotInlined,
     );
+    // The only valid return values are 1 or 2 - every pc maps to a line
+    // number.
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, SourcePositionTable::GetSourceLineNumber(&raw const info, i32::MIN));
     rt::check!(_cmp, V8_Fatal, c"1 == info.GetSourceLineNumber(std::numeric_limits<int>::min())");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(1, SourcePositionTable::GetSourceLineNumber(&raw const info, 0));
@@ -5563,6 +5850,8 @@ pub unsafe fn start_register_test_MultipleProfilers() {
     rt::at_exit!(register_test_MultipleProfilers.p());
 }
 
+/// Tests that logged CodeCreateEvent calls do not crash a reused CpuProfiler.
+/// crbug.com/929928
 pub unsafe fn TestCrashReusedProfiler() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -5638,6 +5927,8 @@ pub unsafe fn start_register_test_CrashReusedProfiler() {
     rt::at_exit!(register_test_CrashReusedProfiler.p());
 }
 
+/// Tests that samples from different profilers on the same isolate do not leak
+/// samples to each other. See crbug.com/v8/8835.
 pub unsafe fn TestMultipleProfilersSampleIndependently() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -5803,6 +6094,7 @@ impl IsolateThread {
     }
 }
 
+/// Checking for crashes and TSAN issues with multiple isolates profiling.
 pub unsafe fn TestMultipleIsolates() {
     rt::local!(thread1, IsolateThread);
     IsolateThread::ctor(thread1);
@@ -5832,9 +6124,9 @@ pub unsafe fn start_register_test_MultipleIsolates() {
     rt::at_exit!(register_test_MultipleIsolates.p());
 }
 
-// Varying called function frame sizes increases the chance of something going
-// wrong if sampling an unlocked frame. We also prevent optimization to prevent
-// inlining so each function call has its own frame.
+/// Varying called function frame sizes increases the chance of something going
+/// wrong if sampling an unlocked frame. We also prevent optimization to prevent
+/// inlining so each function call has its own frame.
 pub static varying_frame_size_script: rt::Global<*const i8> = rt::Global::new(c"\n    %NeverOptimizeFunction(maybeYield0);\n    %NeverOptimizeFunction(maybeYield1);\n    %NeverOptimizeFunction(maybeYield2);\n    %NeverOptimizeFunction(bar);\n    %NeverOptimizeFunction(foo);\n    function maybeYield0(n) {\n      YieldIsolate(Math.random() > yieldLimit);\n    }\n    function maybeYield1(n) {\n      YieldIsolate(Math.random() > yieldLimit);\n    }\n    function maybeYield2(n) {\n      YieldIsolate(Math.random() > yieldLimit);\n    }\n    maybeYield = [maybeYield0 ,maybeYield1, maybeYield2];\n    function bar(threadNumber, a, b, c, d) {\n      maybeYield[threadNumber](Math.random());\n      return a.length + b.length + c.length + d.length;\n    }\n    function foo(timeLimit, yieldProbability, threadNumber) {\n      yieldLimit = 1 - yieldProbability;\n      const startTime = Date.now();\n      for (let i = 0; i < 1e6; i++) {\n        maybeYield[threadNumber](1);\n        bar(threadNumber, \"Hickory\", \"Dickory\", \"Doc\", \"Mouse\");\n        YieldIsolate(Math.random() > 0.999);\n        if ((Date.now() - startTime) > timeLimit) break;\n      }\n    }\n  ".as_ptr());
 
 #[repr(C)]
@@ -5930,7 +6222,7 @@ impl UnlockingThread {
             Local::<Function>::op_arrow(&raw const function),
             env,
             Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const env))),
-            size_of::<[i8; 3]>() as i32,
+            rt::len(&raw const args) as i32,
             &raw mut args as *mut Local<Value>,
         ));
         let profile =
@@ -5958,6 +6250,7 @@ impl UnlockingThread {
     pub const maxThreads_: i32 = 3;
 }
 
+/// Checking for crashes with multiple thread/single Isolate profiling.
 pub unsafe fn TestMultipleThreadsSingleIsolate() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     let isolate = CcTest::isolate();
@@ -6056,6 +6349,8 @@ impl TestMultipleThreadsSingleIsolate_Lambda {
     }
 }
 
+/// Tests that StopProfiling doesn't wait for the next sample tick in order to
+/// stop, but rather exits early before a given wait threshold.
 pub unsafe fn TestFastStopProfiling() {
     let p_1 = rt::operator_new(size_of::<crate::src::profiler::cpu_profiler::CpuProfiler>())
         as *mut crate::src::profiler::cpu_profiler::CpuProfiler;
@@ -6116,6 +6411,9 @@ pub const TestFastStopProfiling_kWaitThreshold: TimeDelta = TimeDelta { delta_: 
 pub static TestFastStopProfiling_kWaitThreshold_: rt::Const<TimeDelta> =
     rt::Const::new(TestFastStopProfiling_kWaitThreshold);
 
+/// Tests that when current_profiles->size() is greater than the max allowable
+/// number of concurrent profiles (100), we don't allow a new Profile to be
+/// profiled
 pub unsafe fn TestMaxSimultaneousProfiles() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -6289,7 +6587,7 @@ pub unsafe fn TestLowPrecisionSamplingStartStopInternal() {
         profiles,
         TimeDelta::FromMicroseconds(100),
         false,
-        None,
+        /* sample_context_extractor */ None,
     );
     let mut processor = unique_ptr_ProfilerEventsProcessor::new_165(p_1 as *mut ProfilerEventsProcessor);
     let _processor = rt::guard(&raw mut processor);
@@ -6487,6 +6785,8 @@ pub unsafe fn start_register_test_SampleLimit() {
     rt::at_exit!(register_test_SampleLimit.p());
 }
 
+/// Tests that a CpuProfile instance subsamples from a stream of tick samples
+/// appropriately.
 pub unsafe fn TestProflilerSubsampling() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -6515,8 +6815,8 @@ pub unsafe fn TestProflilerSubsampling() {
         code_observer,
         profiles,
         TimeDelta::FromMicroseconds(1),
-        true,
-        None,
+        /* use_precise_sampling */ true,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -6555,11 +6855,13 @@ pub unsafe fn TestProflilerSubsampling() {
         );
     }
     let _profile = rt::guard(profile);
+    // Verify that the first sample is always included.
     rt::check!(
         CpuProfile::CheckSubsample(profile, TimeDelta::FromMicroseconds(10)),
         V8_Fatal,
         c"profile.CheckSubsample(base::TimeDelta::FromMicroseconds(10))"
     );
+    // 4 2us samples should result in one 8us sample.
     rt::check!(
         !CpuProfile::CheckSubsample(profile, TimeDelta::FromMicroseconds(2)),
         V8_Fatal,
@@ -6580,6 +6882,8 @@ pub unsafe fn TestProflilerSubsampling() {
         V8_Fatal,
         c"profile.CheckSubsample(base::TimeDelta::FromMicroseconds(2))"
     );
+    // Profiles should expect the source sample interval to change, in which case
+    // they should still take the first sample elapsed after their interval.
     rt::check!(
         !CpuProfile::CheckSubsample(profile, TimeDelta::FromMicroseconds(2)),
         V8_Fatal,
@@ -6600,11 +6904,13 @@ pub unsafe fn TestProflilerSubsampling() {
         V8_Fatal,
         c"profile.CheckSubsample(base::TimeDelta::FromMicroseconds(4))"
     );
+    // Aligned samples (at 8us) are always included.
     rt::check!(
         CpuProfile::CheckSubsample(profile, TimeDelta::FromMicroseconds(8)),
         V8_Fatal,
         c"profile.CheckSubsample(base::TimeDelta::FromMicroseconds(8))"
     );
+    // Samples with a rate of 0 should always be included.
     rt::check!(
         CpuProfile::CheckSubsample(profile, TimeDelta::FromMicroseconds(0)),
         V8_Fatal,
@@ -6628,6 +6934,8 @@ pub unsafe fn start_register_test_ProflilerSubsampling() {
     rt::at_exit!(register_test_ProflilerSubsampling.p());
 }
 
+/// Tests that the base sampling rate of a CpuProfilesCollection is dynamically
+/// chosen based on the GCD of its child profiles.
 pub unsafe fn TestDynamicResampling() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -6656,8 +6964,8 @@ pub unsafe fn TestDynamicResampling() {
         code_observer,
         profiles,
         TimeDelta::FromMicroseconds(1),
-        true,
-        None,
+        /* use_precise_sampling */ true,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -6674,6 +6982,7 @@ pub unsafe fn TestDynamicResampling() {
     let _profiler = rt::guard(profiler);
     // Set a 1us base sampling rate, dividing all possible intervals.
     crate::src::profiler::cpu_profiler::CpuProfiler::set_sampling_interval(profiler, TimeDelta::FromMicroseconds(1));
+    // Verify that the sampling interval with no started profilers is unset.
     let _cmp = CmpEQImpl_TimeDelta_ref_TimeDelta_ref(
         CpuProfilesCollection::GetCommonSamplingInterval(profiles),
         TimeDelta::new(),
@@ -6799,6 +7108,9 @@ pub unsafe fn start_register_test_DynamicResampling() {
     rt::at_exit!(register_test_DynamicResampling.p());
 }
 
+/// Ensures that when a non-unit base sampling interval is set on the profiler,
+/// that the sampling rate gets snapped to the nearest multiple prior to GCD
+/// computation.
 pub unsafe fn TestDynamicResamplingWithBaseInterval() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -6827,8 +7139,8 @@ pub unsafe fn TestDynamicResamplingWithBaseInterval() {
         code_observer,
         profiles,
         TimeDelta::FromMicroseconds(1),
-        true,
-        None,
+        /* use_precise_sampling */ true,
+        /* sample_context_extractor */ None,
     );
     let processor = p_4 as *mut ProfilerEventsProcessor;
     rt::local!(profiler, crate::src::profiler::cpu_profiler::CpuProfiler);
@@ -6844,6 +7156,7 @@ pub unsafe fn TestDynamicResamplingWithBaseInterval() {
     );
     let _profiler = rt::guard(profiler);
     crate::src::profiler::cpu_profiler::CpuProfiler::set_sampling_interval(profiler, TimeDelta::FromMicroseconds(7));
+    // Verify that the sampling interval with no started profilers is unset.
     let _cmp = CmpEQImpl_TimeDelta_ref_TimeDelta_ref(
         CpuProfilesCollection::GetCommonSamplingInterval(profiles),
         TimeDelta::new(),
@@ -6992,6 +7305,8 @@ pub unsafe fn start_register_test_DynamicResamplingWithBaseInterval() {
     rt::at_exit!(register_test_DynamicResamplingWithBaseInterval.p());
 }
 
+/// Tests that functions compiled after a started profiler is stopped are still
+/// visible when the profiler is started again. (https://crbug.com/v8/9151)
 pub unsafe fn TestBug9151StaleCodeEntries() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7038,6 +7353,8 @@ pub unsafe fn start_register_test_Bug9151StaleCodeEntries() {
     rt::at_exit!(register_test_Bug9151StaleCodeEntries.p());
 }
 
+/// Tests that functions from other contexts aren't recorded when filtering for
+/// another context.
 pub unsafe fn TestContextIsolation() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(execution_env, LocalContext);
@@ -7098,11 +7415,14 @@ pub unsafe fn TestContextIsolation() {
             None,
         );
         let diff_root = crate::include::v8_profiler::CpuProfile::GetTopDownRoot(diff_context_profile);
+        // Ensure that no children were recorded (including callbacks, builtins).
         rt::check!(FindChild(diff_root, c"start".as_ptr()).is_null(), V8_Fatal, c"!FindChild(diff_root, \"start\")");
         let _cmp = CmpGTImpl_i32_i32(crate::include::v8_profiler::CpuProfile::GetSamplesCount(diff_context_profile), 0);
         rt::check!(_cmp, V8_Fatal, c"diff_context_profile->GetSamplesCount() > 0");
         let mut i: i32 = 0;
         while i < crate::include::v8_profiler::CpuProfile::GetSamplesCount(diff_context_profile) {
+            // GC State do not have a context
+            // first frame and native code reports as external
             rt::check!(crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == IDLE || crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == GC || crate::include::v8_profiler::CpuProfile::GetSampleState(diff_context_profile, i) == EXTERNAL, V8_Fatal, c"diff_context_profile->GetSampleState(i) == StateTag::IDLE || diff_context_profile->GetSampleState(i) == StateTag::GC || diff_context_profile->GetSampleState(i) == StateTag::EXTERNAL");
             i = i.wrapping_add(1);
         }
@@ -7134,6 +7454,8 @@ pub unsafe fn ValidateEmbedderState(
         if crate::include::v8_profiler::CpuProfile::GetSampleState(profile, i) == GC
             || crate::include::v8_profiler::CpuProfile::GetSampleState(profile, i) == LOGGING
         {
+            // Samples captured during a GC (including logging during GC) might not
+            // have an EmbedderState
             rt::check!(crate::include::v8_profiler::CpuProfile::GetSampleEmbedderState(profile, i) == expected_tag || crate::include::v8_profiler::CpuProfile::GetSampleEmbedderState(profile, i) == embedder_state_tag::EMPTY, V8_Fatal, c"profile->GetSampleEmbedderState(i) == expected_tag || profile->GetSampleEmbedderState(i) == EmbedderStateTag::EMPTY");
         } else {
             let _cmp = base_CmpEQImpl_T_T_424_16181(
@@ -7146,6 +7468,7 @@ pub unsafe fn ValidateEmbedderState(
     }
 }
 
+/// Tests that embedder states from other contexts aren't recorded
 pub unsafe fn TestEmbedderContextIsolation() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(execution_env, LocalContext);
@@ -7230,6 +7553,7 @@ pub unsafe fn start_register_test_EmbedderContextIsolation() {
     rt::at_exit!(register_test_EmbedderContextIsolation.p());
 }
 
+/// Tests that embedder states from same context are recorded
 pub unsafe fn TestEmbedderStatePropagate() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(execution_env, LocalContext);
@@ -7295,6 +7619,8 @@ pub unsafe fn start_register_test_EmbedderStatePropagate() {
     rt::at_exit!(register_test_EmbedderStatePropagate.p());
 }
 
+/// Tests that embedder states from same context are recorded
+/// even after native context move
 pub unsafe fn TestEmbedderStatePropagateNativeContextMove() {
     // Reusing context addresses will cause this test to fail.
     if (*v8_flags.p()).gc_global.to_bool()
@@ -7453,11 +7779,11 @@ impl TestEmbedderStatePropagateNativeContextMove_Lambda {
     }
 }
 
-// Sentinel value returned by the test extractor. Must be a non-null,
-// non-trivial bit pattern so we can distinguish "extractor ran and stored
-// its value" from "context never set" (nullptr) and from accidental write
-// of zero/one. The extractor counter records how many times the extractor
-// was invoked, for sanity-checking.
+/// Sentinel value returned by the test extractor. Must be a non-null,
+/// non-trivial bit pattern so we can distinguish "extractor ran and stored
+/// its value" from "context never set" (nullptr) and from accidental write
+/// of zero/one. The extractor counter records how many times the extractor
+/// was invoked, for sanity-checking.
 pub static kSampleContextSentinel: rt::Const<*mut rt::c_void> = rt::Const::new(3405705229usize as *mut rt::c_void);
 
 pub static g_extractor_call_count: rt::Global<atomic_i32> = rt::Global::zeroed();
@@ -7471,14 +7797,17 @@ pub unsafe fn TestSampleContextExtractor_Isolate_ptr(p1: *mut crate::include::v8
     *kSampleContextSentinel.p()
 }
 
-// Samples are requested explicitly rather than waiting for the sampling
-// thread, so that the expectations below hold regardless of how slowly the
-// build under test executes.
+/// Samples are requested explicitly rather than waiting for the sampling
+/// thread, so that the expectations below hold regardless of how slowly the
+/// build under test executes.
 pub const kCollectSampleCount: i32 = 10;
 
 pub static sample_context_extractor_test_source: rt::Global<*const i8> =
     rt::Global::new(c"function start() {\n  for (var i = 0; i < 10; i++) {\n    CollectSample();\n  }\n}\n".as_ptr());
 
+/// Tests that an embedder SampleContextExtractor installed via
+/// CpuProfiler::SetSampleContextExtractor is invoked for each sample and its
+/// return value is retrievable through CpuProfile::GetSampleContext.
 pub unsafe fn TestSampleContextExtractor() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7507,6 +7836,8 @@ pub unsafe fn TestSampleContextExtractor() {
         Local::<Context>::new(),
         Some(TestSampleContextExtractor_Isolate_ptr),
     );
+    // Every explicitly collected sample is recorded, plus the stack captured
+    // when profiling started, plus however many the sampling thread managed.
     let _cmp =
         CmpGEImpl_i32_i32(crate::include::v8_profiler::CpuProfile::GetSamplesCount(profile), kCollectSampleCount);
     rt::check!(_cmp, V8_Fatal, c"profile->GetSamplesCount() >= kCollectSampleCount");
@@ -7522,6 +7853,8 @@ pub unsafe fn TestSampleContextExtractor() {
         rt::check!(_cmp, V8_Fatal, c"kSampleContextSentinel == profile->GetSampleContext(i)");
         i = i.wrapping_add(1);
     }
+    // The extractor runs once per captured sample, including any that were
+    // dropped before reaching the profile.
     let _cmp = CmpGEImpl_i32_i32(
         __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*g_extractor_call_count.p()).base.base,
@@ -7549,6 +7882,9 @@ pub unsafe fn start_register_test_SampleContextExtractor() {
     rt::at_exit!(register_test_SampleContextExtractor.p());
 }
 
+/// Tests that when no extractor is installed on the CpuProfiler, every
+/// sample's GetSampleContext() returns nullptr (i.e. the default carries
+/// through, no spurious writes).
 pub unsafe fn TestSampleContextExtractorAbsent() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7608,6 +7944,10 @@ pub unsafe fn start_register_test_SampleContextExtractorAbsent() {
     rt::at_exit!(register_test_SampleContextExtractorAbsent.p());
 }
 
+// Tests that two CpuProfiler instances on the same isolate keep their
+// extractors isolated from one another: each only sees the value its own
+// extractor returned.
+
 pub static kExtractorASentinel: rt::Const<*mut rt::c_void> = rt::Const::new(2863311530usize as *mut rt::c_void);
 
 pub static kExtractorBSentinel: rt::Const<*mut rt::c_void> = rt::Const::new(3149642683usize as *mut rt::c_void);
@@ -7635,8 +7975,8 @@ pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
     CpuProfiler::SetSampleContextExtractor(profiler_b, Some(ExtractorB));
     let name_a = v8_str(c"profile_a".as_ptr());
     let name_b = v8_str(c"profile_b".as_ptr());
-    let result_a = CpuProfiler::Start(profiler_a, name_a, true);
-    let result_b = CpuProfiler::Start(profiler_b, name_b, true);
+    let result_a = CpuProfiler::Start(profiler_a, name_a, /* record_samples */ true);
+    let result_b = CpuProfiler::Start(profiler_b, name_b, /* record_samples */ true);
     rt::check!(
         result_a.status == cpu_profiling_status::kStarted,
         V8_Fatal,
@@ -7660,6 +8000,8 @@ pub unsafe fn TestSampleContextExtractorPerProfilerIsolation() {
     let profile_b = CpuProfiler::StopProfiling(profiler_b, name_b);
     rt::check!(!profile_a.is_null(), V8_Fatal, c"profile_a");
     rt::check!(!profile_b.is_null(), V8_Fatal, c"profile_b");
+    // Each profile must contain only its own sentinel — confirming the
+    // extractor is scoped to its CpuProfiler instance.
     let _cmp =
         CmpGEImpl_i32_i32(crate::include::v8_profiler::CpuProfile::GetSamplesCount(profile_a), kCollectSampleCount);
     rt::check!(_cmp, V8_Fatal, c"profile_a->GetSamplesCount() >= kCollectSampleCount");
@@ -7706,6 +8048,8 @@ pub unsafe fn start_register_test_SampleContextExtractorPerProfilerIsolation() {
     rt::at_exit!(register_test_SampleContextExtractorPerProfilerIsolation.p());
 }
 
+/// Tests that the extractor installed on a CpuProfiler is read anew each time
+/// it starts profiling, so it can be replaced or removed between sessions.
 pub unsafe fn TestSampleContextExtractorReplaced() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7786,6 +8130,9 @@ pub static TestSampleContextExtractorReplaced_sessions: rt::Const<[TestSampleCon
         TestSampleContextExtractorReplaced_Struct { extractor: None, expected: std::ptr::null_mut::<rt::c_void>() },
     ]);
 
+/// Tests that the extractor keeps being invoked for as long as the CpuProfiler
+/// records any profile, including after the profile that was active when it
+/// started profiling has stopped.
 pub unsafe fn TestSampleContextExtractorOutlivesFirstProfile() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -7803,11 +8150,13 @@ pub unsafe fn TestSampleContextExtractorOutlivesFirstProfile() {
     CpuProfiler::SetSampleContextExtractor(profiler, Some(ExtractorA));
     let first = v8_str(c"first".as_ptr());
     let second = v8_str(c"second".as_ptr());
+    // record_samples
     rt::check!(
         CpuProfiler::Start(profiler, first, true).status == cpu_profiling_status::kStarted,
         V8_Fatal,
         c"profiler->Start(first, true).status == v8::CpuProfilingStatus::kStarted"
     );
+    // record_samples
     rt::check!(
         CpuProfiler::Start(profiler, second, true).status == cpu_profiling_status::kStarted,
         V8_Fatal,
@@ -7856,6 +8205,8 @@ pub unsafe fn start_register_test_SampleContextExtractorOutlivesFirstProfile() {
     rt::at_exit!(register_test_SampleContextExtractorOutlivesFirstProfile.p());
 }
 
+/// Tests that when a native context that's being filtered is moved, we continue
+/// to track its execution.
 pub unsafe fn TestContextFilterMovedNativeContext() {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(manual_gc_scope, ManualGCScope);
@@ -7981,7 +8332,7 @@ pub mod entry_count_mode {
     pub const kOnlyInlined: i32 = 1;
 }
 
-// Count the number of unique source positions.
+/// Count the number of unique source positions.
 pub unsafe fn GetSourcePositionEntryCount(isolate: *mut Isolate, source: *const i8, mode: EntryCountMode) -> i32 {
     let mut raw_position_set = unordered_set_isize::new();
     let _raw_position_set = rt::guard(&raw mut raw_position_set);
@@ -8169,6 +8520,8 @@ impl FastApiReceiver {
 
     #[inline]
     pub unsafe fn FastCallback(receiver_obj: Local<Object>, argument: i32, options: *mut FastApiCallbackOptions) {
+        // TODO(mslekova): The fallback is not used by the test. Replace this
+        // with a CHECK.
         rt::check!(
             IsValidUnwrapObject(Local::<Object>::op_deref(&raw const receiver_obj)),
             V8_Fatal,
@@ -8335,17 +8688,17 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     }
     rt::local!(scope_turbofan3, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_turbofan3, &raw mut (*v8_flags.p()).turbofan, true);
-    let ___scope_turbofan3 = rt::guard(scope_turbofan3);
+    let _scope_turbofan3 = rt::guard(scope_turbofan3);
     rt::local!(scope_maglev4, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_maglev4, &raw mut (*v8_flags.p()).maglev, true);
-    let ___scope_maglev4 = rt::guard(scope_maglev4);
+    let _scope_maglev4 = rt::guard(scope_maglev4);
     rt::local!(scope_allow_natives_syntax5, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_allow_natives_syntax5,
         &raw mut (*v8_flags.p()).allow_natives_syntax,
         true,
     );
-    let ___scope_allow_natives_syntax5 = rt::guard(scope_allow_natives_syntax5);
+    let _scope_allow_natives_syntax5 = rt::guard(scope_allow_natives_syntax5);
     CcTest::InitializeVM();
     rt::local!(env, LocalContext);
     LocalContext::ctor(
@@ -8436,6 +8789,7 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     // Run some code to ensure that interrupt request that should invalidate
     // NoProfilingProtector is processed.
     CompileRun(c"(function () {})();".as_ptr());
+    // Enabling of the profiler should trigger code deoptimization.
     rt::check!(!Protectors::IsNoProfilingIntact(i_isolate), V8_Fatal, c"!Protectors::IsNoProfilingIntact(i_isolate)");
     rt::check!(
         Code::marked_for_deoptimization(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -8450,7 +8804,7 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         external_samples,
         kLeafNodeLineNumbers,
@@ -8470,8 +8824,15 @@ pub unsafe fn TestNoProfilingProtectorCPUProfiler() {
     rt::check!(api_func_node2.is_null(), V8_Fatal, c"(api_func_node2) == nullptr");
     let foo_ticks = CpuProfileNode::GetHitCount(foo_node) as i32;
     let api_func_ticks = CpuProfileNode::GetHitCount(api_func_node) as i32;
+    // Check that at least 80% of the samples in foo hit the fast callback.
     let _cmp = CmpLEImpl_i32_f64(foo_ticks, api_func_ticks as f64 * 0.2);
     rt::check!(_cmp, V8_Fatal, c"foo_ticks <= api_func_ticks * 0.2");
+    // The following constant in the CHECK is because above we expect at least
+    // 1000 samples with EXTERNAL type (see external_samples). Since the only
+    // thing that generates those kind of samples is the fast callback, then
+    // we're supposed to have close to 1000 ticks in its node. Since the CPU
+    // profiler is nondeterministic, we've allowed for some slack, otherwise
+    // this could be 1000 instead of 800.
     let _cmp = CmpGEImpl_i32_i32(api_func_ticks, 800);
     rt::check!(_cmp, V8_Fatal, c"api_func_ticks >= 800");
     crate::include::v8_profiler::CpuProfile::Delete(profile);
@@ -8525,38 +8886,38 @@ pub unsafe fn TestFastApiCPUProfiler() {
     }
     rt::local!(scope_turbofan6, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_turbofan6, &raw mut (*v8_flags.p()).turbofan, true);
-    let ___scope_turbofan6 = rt::guard(scope_turbofan6);
+    let _scope_turbofan6 = rt::guard(scope_turbofan6);
     rt::local!(scope_turbo_fast_api_calls7, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_turbo_fast_api_calls7,
         &raw mut (*v8_flags.p()).turbo_fast_api_calls,
         true,
     );
-    let ___scope_turbo_fast_api_calls7 = rt::guard(scope_turbo_fast_api_calls7);
+    let _scope_turbo_fast_api_calls7 = rt::guard(scope_turbo_fast_api_calls7);
     rt::local!(scope_allow_natives_syntax8, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_allow_natives_syntax8,
         &raw mut (*v8_flags.p()).allow_natives_syntax,
         true,
     );
-    let ___scope_allow_natives_syntax8 = rt::guard(scope_allow_natives_syntax8);
+    let _scope_allow_natives_syntax8 = rt::guard(scope_allow_natives_syntax8);
     rt::local!(scope_prof_browser_mode9, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_prof_browser_mode9,
         &raw mut (*v8_flags.p()).prof_browser_mode,
         false,
     );
-    let ___scope_prof_browser_mode9 = rt::guard(scope_prof_browser_mode9);
+    let _scope_prof_browser_mode9 = rt::guard(scope_prof_browser_mode9);
     rt::local!(scope_maglev10, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_maglev10, &raw mut (*v8_flags.p()).maglev, false);
-    let ___scope_maglev10 = rt::guard(scope_maglev10);
+    let _scope_maglev10 = rt::guard(scope_maglev10);
     rt::local!(scope_optimize_on_next_call_optimizes_to_maglev11, FlagScope<bool>);
     FlagScope::<bool>::ctor_FlagValue_bool_ptr(
         scope_optimize_on_next_call_optimizes_to_maglev11,
         &raw mut (*v8_flags.p()).optimize_on_next_call_optimizes_to_maglev,
         false,
     );
-    let ___scope_optimize_on_next_call_optimizes_to_maglev11 =
+    let _scope_optimize_on_next_call_optimizes_to_maglev11 =
         rt::guard(scope_optimize_on_next_call_optimizes_to_maglev11);
     CcTest::InitializeVM();
     rt::local!(env, LocalContext);
@@ -8637,7 +8998,7 @@ pub unsafe fn TestFastApiCPUProfiler() {
         &raw mut helper,
         function,
         &raw mut args as *mut Local<Value>,
-        size_of::<[i8; 1]>() as i32,
+        rt::len(&raw const args) as i32,
         0,
         external_samples,
         kLeafNodeLineNumbers,
@@ -8645,6 +9006,7 @@ pub unsafe fn TestFastApiCPUProfiler() {
         Local::<Context>::new(),
         None,
     );
+    // Check if the fast and slow callbacks got executed.
     rt::check!(FastApiReceiver::DidCallFast(&raw const receiver), V8_Fatal, c"receiver.DidCallFast()");
     rt::check!(FastApiReceiver::DidCallSlow(&raw const receiver), V8_Fatal, c"receiver.DidCallSlow()");
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
@@ -8672,8 +9034,15 @@ pub unsafe fn TestFastApiCPUProfiler() {
     rt::check!(_cmp, V8_Fatal, c"code_entry == expected_code_entry");
     let foo_ticks = CpuProfileNode::GetHitCount(foo_node) as i32;
     let api_func_ticks = CpuProfileNode::GetHitCount(api_func_node) as i32;
+    // Check that at least 80% of the samples in foo hit the fast callback.
     let _cmp = CmpLEImpl_i32_f64(foo_ticks, api_func_ticks as f64 * 0.2);
     rt::check!(_cmp, V8_Fatal, c"foo_ticks <= api_func_ticks * 0.2");
+    // The following constant in the CHECK is because above we expect at least
+    // 1000 samples with EXTERNAL type (see external_samples). Since the only
+    // thing that generates those kind of samples is the fast callback, then
+    // we're supposed to have close to 1000 ticks in its node. Since the CPU
+    // profiler is nondeterministic, we've allowed for some slack, otherwise
+    // this could be 1000 instead of 800.
     let _cmp = CmpGEImpl_i32_i32(api_func_ticks, 800);
     rt::check!(_cmp, V8_Fatal, c"api_func_ticks >= 800");
     crate::include::v8_profiler::CpuProfile::Delete(profile);
@@ -8792,6 +9161,7 @@ pub unsafe fn TestBytecodeFlushEventsEagerLogging() {
             function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
         InvokeMajorGC(CcTest::heap());
+        // foo should no longer be in the compilation cache
         rt::check!(
             !SharedFunctionInfo::is_compiled(
                 JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
@@ -8832,6 +9202,7 @@ pub unsafe fn start_register_test_BytecodeFlushEventsEagerLogging() {
     rt::at_exit!(register_test_BytecodeFlushEventsEagerLogging.p());
 }
 
+/// Ensure that unused code entries are removed after GC with eager logging.
 pub unsafe fn TestClearUnusedWithEagerLogging() {
     rt::local!(manual_gc, ManualGCScope);
     ManualGCScope::ctor(manual_gc, *CcTest_isolate_.p() as *mut Isolate);
@@ -8895,6 +9266,7 @@ pub unsafe fn TestClearUnusedWithEagerLogging() {
     // given two functions.
     CompilationCache::Clear(Isolate::compilation_cache(isolate));
     InvokeMajorGC(CcTest::heap());
+    // Verify that the InstructionStreamMap's size is unchanged post-GC.
     let _cmp = CmpEQImpl_usize_usize(InstructionStreamMap::size(instruction_stream_map), initial_size);
     rt::check!(_cmp, V8_Fatal, c"instruction_stream_map->size() == initial_size");
     let _cmp = CmpEQImpl_usize_usize(
@@ -8925,6 +9297,8 @@ pub unsafe fn start_register_test_ClearUnusedWithEagerLogging() {
     rt::at_exit!(register_test_ClearUnusedWithEagerLogging.p());
 }
 
+/// Ensure that ProfilerCodeObserver doesn't compute estimated size when race
+/// condition potential
 pub unsafe fn TestSkipEstimatedSizeWhenActiveProfiling() {
     rt::local!(manual_gc, ManualGCScope);
     ManualGCScope::ctor(manual_gc, *CcTest_isolate_.p() as *mut Isolate);
@@ -9300,6 +9674,9 @@ pub unsafe fn start_register_test_CpuProfileJSONSerializationWithEscapedStrings(
 pub unsafe fn TestUnalignedFastCCallFP() {
     CcTest::InitializeVM();
     let isolate = CcTest::i_isolate();
+    // We want to construct a fake stack that looks like an EntryFrame,
+    // but with an unaligned next_fast_c_call_fp.
+
     // Allocate some memory to act as our stack.
     rt::local!(stack, [u8; 1024]);
     let fp = &raw mut (*stack)[512] as usize;
@@ -9310,9 +9687,9 @@ pub unsafe fn TestUnalignedFastCCallFP() {
     *Memory::<usize>(fp.wrapping_add(TypedFrameConstants::kFrameTypeOffset as usize)) =
         StackFrame::TypeToMarker(StackFrame::ENTRY) as usize;
     // Set up kNextFastCallFrameFPOffset
-    *Memory::<usize>(fp.wrapping_add(EntryFrameConstants::kNextFastCallFrameFPOffset as usize)) = fp.wrapping_add(1);
+    *Memory::<usize>(fp.wrapping_add(EntryFrameConstants::kNextFastCallFrameFPOffset as usize)) = fp.wrapping_add(1); // Unaligned but valid stack address!
     // Set up kNextExitFrameFPOffset to a valid value just in case
-    *Memory::<usize>(fp.wrapping_add(EntryFrameConstants::kNextExitFrameFPOffset as usize)) = fp.wrapping_add(128);
+    *Memory::<usize>(fp.wrapping_add(EntryFrameConstants::kNextExitFrameFPOffset as usize)) = fp.wrapping_add(128); // valid-ish
     // Iterate over it.
     rt::local!(it, StackFrameIteratorForProfilerForTesting);
     StackFrameIteratorForProfilerForTesting::ctor(it, isolate, pc, fp, sp, kNullAddress, sp);

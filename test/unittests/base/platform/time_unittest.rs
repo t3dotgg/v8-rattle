@@ -451,6 +451,42 @@ impl TimeDelta_MaxConversions_Test {
                 }
             }
         }
+        // TODO(v8-team): Import overflow support from Chromium's base.
+
+        // EXPECT_TRUE(TimeDelta::FromDays(std::numeric_limits<int>::max()).IsMax());
+
+        // EXPECT_TRUE(
+        //     TimeDelta::FromHours(std::numeric_limits<int>::max()).IsMax());
+
+        // EXPECT_TRUE(
+        //     TimeDelta::FromMinutes(std::numeric_limits<int>::max()).IsMax());
+
+        // constexpr int64_t max_int = std::numeric_limits<int64_t>::max();
+        // constexpr int64_t min_int = std::numeric_limits<int64_t>::min();
+
+        // EXPECT_TRUE(
+        //     TimeDelta::FromSeconds(max_int / Time::kMicrosecondsPerSecond + 1)
+        //         .IsMax());
+
+        // EXPECT_TRUE(TimeDelta::FromMilliseconds(
+        //                 max_int / Time::kMillisecondsPerSecond + 1)
+        //                 .IsMax());
+
+        // EXPECT_TRUE(TimeDelta::FromMicroseconds(max_int).IsMax());
+
+        // EXPECT_TRUE(
+        //     TimeDelta::FromSeconds(min_int / Time::kMicrosecondsPerSecond - 1)
+        //         .IsMin());
+
+        // EXPECT_TRUE(TimeDelta::FromMilliseconds(
+        //                 min_int / Time::kMillisecondsPerSecond - 1)
+        //                 .IsMin());
+
+        // EXPECT_TRUE(TimeDelta::FromMicroseconds(min_int).IsMin());
+
+        // EXPECT_TRUE(
+        //     TimeDelta::FromMicroseconds(std::numeric_limits<int64_t>::min())
+        //         .IsMin());
     }
 
     #[inline]
@@ -939,6 +975,7 @@ impl TimeDelta_NumericOperators_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// TODO(v8-team): Import support for overflow from Chromium's base.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimeDelta_DISABLED_Overflows_Test {
@@ -1082,6 +1119,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             }
         }
         let kOneSecond = TimeDelta::FromSeconds(1);
+        // Test +, -, * and / operators.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(large_delta.op_add(kOneSecond).IsMax()),
@@ -1500,10 +1538,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
                 }
             }
         }
+        // Test operations with Time and TimeTicks.
         {
-            let a_58 = Time::Now();
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_add(large_delta, a_58).base.IsMax()),
+                assertion_result: AssertionResult::new_bool_0(op_add(large_delta, Time::Now()).base.IsMax()),
                 expected_result: true,
             };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
@@ -1539,9 +1577,10 @@ impl TimeDelta_DISABLED_Overflows_Test {
             }
         }
         {
-            let a_64 = TimeTicks::Now();
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(op_add_TimeTicks_ref(large_delta, a_64).base.IsMax()),
+                assertion_result: AssertionResult::new_bool_0(
+                    op_add_TimeTicks_ref(large_delta, TimeTicks::Now()).base.IsMax(),
+                ),
                 expected_result: true,
             };
             let _gtest_are__15 = rt::guard(&raw mut gtest_are_);
@@ -1770,6 +1809,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const TimeDelta_DISABLED_Overflows_Test_VTABLE.0.0.slots as *const rt::Table;
+        // TODO(v8-team): Import support for overflow from Chromium's base.
     }
 }
 
@@ -3544,12 +3584,12 @@ pub unsafe fn ResolutionTest_TimeTicks(Now: Option<unsafe fn() -> TimeTicks>, ta
     }
 }
 
-// We're trying to measure that intervals increment in a VERY small amount
-// of time -- according to the specified target granularity. Unfortunately,
-// if we happen to have a context switch in the middle of our test, the
-// context switch could easily exceed our limit. So, we iterate on this
-// several times. As long as we're able to detect the fine-granularity
-// timers at least once, then the test has succeeded.
+/// We're trying to measure that intervals increment in a VERY small amount
+/// of time -- according to the specified target granularity. Unfortunately,
+/// if we happen to have a context switch in the middle of our test, the
+/// context switch could easily exceed our limit. So, we iterate on this
+/// several times. As long as we're able to detect the fine-granularity
+/// timers at least once, then the test has succeeded.
 pub const ResolutionTest_kExpirationTimeout: TimeDelta = TimeDelta { delta_: 1000000 };
 
 #[repr(C)]
@@ -3653,7 +3693,7 @@ impl Time_NowResolution_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-// We assume that Time::Now() has at least 16ms resolution.
+/// We assume that Time::Now() has at least 16ms resolution.
 pub const Time_NowResolution_Test_TestBody_kTargetGranularity: TimeDelta = TimeDelta { delta_: 16000 };
 
 #[repr(C)]
@@ -4564,6 +4604,7 @@ impl ThreadTicks_ThreadNow_Test {
             let mut end_thread = ThreadTicks::new();
             let begin_thread = ThreadTicks::Now();
             let mut delta = TimeDelta::new();
+            // Make sure that ThreadNow value is non-zero.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGT_ThreadTicks_ThreadTicks(
@@ -4665,8 +4706,9 @@ impl ThreadTicks_ThreadNow_Test {
                 if TimeDelta::InMicroseconds(&raw const delta) >= limit_us as isize {
                     break;
                 }
-            }
+            } // Make sure that the OS did sleep for at least 10 ms.
             let delta_thread = end_thread.base.op_sub_ThreadTicks(begin_thread);
+            // Make sure that some thread time have elapsed.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGT_isize_i32(

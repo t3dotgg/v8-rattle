@@ -28,7 +28,10 @@ pub unsafe fn ToMemoryPermission(permissions: PagePermissions) -> OS_MemoryPermi
         page_permissions::kReadWrite => os_memory_permission::kReadWrite,
         page_permissions::kReadWriteExecute => os_memory_permission::kReadWriteExecute,
         page_permissions::kReadExecute => os_memory_permission::kReadExecute,
-        _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        _ => {
+            // Other combinations are currently not supported.
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        }
     }
 }
 
@@ -222,6 +225,8 @@ impl VirtualAddressSubspace {
         (*this).pkey_ = key;
         string::ctor(&raw mut (*this).name_);
         if (*this).pkey_.__Cr_to_bool_const_b2e93() {
+            // Here we assume that the initial page permissions are kNoAccess, which is
+            // currently always the case.
             rt::check!(
                 MemoryProtectionKey::HasMemoryProtectionKeyAPIs(),
                 V8_Fatal,
@@ -302,6 +307,7 @@ impl VirtualAddressSubspace {
             size,
             ToMemoryPermission(permissions),
         ) {
+            // This most likely means that we ran out of memory.
             let _cmp = CmpEQImpl_usize_usize(
                 size,
                 RegionAllocator::FreeRegion(
@@ -336,6 +342,8 @@ impl VirtualAddressSubspace {
         );
         rt::check!(_cmp, V8_Fatal, c"size == region_allocator_.FreeRegion(address)");
         if !string::__Cr_empty_const_672c8(&raw const (*this).name_) {
+            // Freeing pages (via MAP_FIXED) resets the name of the mapping.
+            // So we need to set it again here.
             rt::check!(
                 OS::SetMemoryRegionName(
                     address as *mut rt::c_void,
@@ -347,6 +355,12 @@ impl VirtualAddressSubspace {
             );
         }
         if (*this).pkey_.__Cr_to_bool_const_b2e93() {
+            // Freeing pages in a subspace effectively means replacing them with fresh
+            // pages. As such, we need to re-set the protection key on the new pages.
+            //
+            // TODO(saelo): consider making AddressSpaceReservation aware of memory
+            // protection keys to move this logic closer to where the pages are
+            // replaced to make this more clear.
             rt::check!(MemoryProtectionKey::SetPermissionsAndKey(AddressRegion::new_usize(address, size), page_permissions::kNoAccess, *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut (*this).pkey_)), V8_Fatal, c"base::MemoryProtectionKey::SetPermissionsAndKey( {address, size}, PagePermissions::kNoAccess, *pkey_)");
         }
     }
@@ -434,6 +448,9 @@ impl VirtualAddressSubspace {
 
     pub unsafe fn FreeSharedPages(this: *mut Self, address: usize, size: usize) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        // The order here is important: on Windows, the allocation first has to be
+        // freed to a placeholder before the placeholder can be merged (during the
+        // merge_callback) with any surrounding placeholder mappings.
         rt::check!(
             AddressSpaceReservation::FreeShared(&raw mut (*this).reservation_, address as *mut rt::c_void, size),
             V8_Fatal,
@@ -449,6 +466,8 @@ impl VirtualAddressSubspace {
         );
         rt::check!(_cmp, V8_Fatal, c"size == region_allocator_.FreeRegion(address)");
         if !string::__Cr_empty_const_672c8(&raw const (*this).name_) {
+            // Freeing pages (via MAP_FIXED) resets the name of the mapping.
+            // So we need to set it again here.
             rt::check!(
                 OS::SetMemoryRegionName(
                     address as *mut rt::c_void,
@@ -470,6 +489,11 @@ impl VirtualAddressSubspace {
         key: __Cr_optional_15d95<i32>,
         handle: __Cr_optional_15d95<SharedMemoryHandle>,
     ) -> unique_ptr_VirtualAddressSpace {
+        // File backed mapping isn't supported for subspaces.
+        // We don't allow subspaces with different keys as that could be unexpected.
+        // If we ever want to support this, we should probably require specifying
+        // some flag like kSubspacesMayUseDifferentMemoryProtectionKey when creating
+        // the initial subspace and checking that flag here.
         rt::check!(
             !(*this).pkey_.__Cr_to_bool_const_b2e93() || op_eq_i32_i32_0(&raw const (*this).pkey_, &raw const key),
             V8_Fatal,
@@ -530,6 +554,8 @@ impl VirtualAddressSubspace {
         let success =
             AddressSpaceReservation::DecommitPages(&raw mut (*this).reservation_, address as *mut rt::c_void, size);
         if success && !string::__Cr_empty_const_672c8(&raw const (*this).name_) {
+            // Decommitting pages (via MAP_FIXED) resets the name of the mapping.
+            // So we need to set it again here.
             rt::check!(
                 OS::SetMemoryRegionName(
                     address as *mut rt::c_void,
@@ -541,6 +567,13 @@ impl VirtualAddressSubspace {
             );
         }
         if success && (*this).pkey_.__Cr_to_bool_const_b2e93() {
+            // Decommitting pages in a subspace effectively means replacing them with
+            // fresh pages. As such, we need to re-set the protection key on the new
+            // pages.
+            //
+            // TODO(saelo): consider making AddressSpaceReservation aware of memory
+            // protection keys to move this logic closer to where the pages are
+            // replaced to make this more clear.
             rt::check!(MemoryProtectionKey::SetPermissionsAndKey(AddressRegion::new_usize(address, size), page_permissions::kNoAccess, *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut (*this).pkey_)), V8_Fatal, c"base::MemoryProtectionKey::SetPermissionsAndKey( {address, size}, PagePermissions::kNoAccess, *pkey_)");
         }
         success
@@ -580,7 +613,7 @@ pub const kNullAddress: usize = 0;
 
 pub static kNullAddress_: rt::Const<usize> = rt::Const::new(kNullAddress);
 
-// Common parent class to implement deletion of subspaces.
+/// Common parent class to implement deletion of subspaces.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpaceBase {
@@ -677,10 +710,10 @@ impl VirtualAddressSpaceBase {
     }
 }
 
-// The virtual address space of the current process. Conceptionally, there
-// should only be one such "root" instance. However, in practice there is no
-// issue with having multiple instances as the actual resources are managed by
-// the OS kernel.
+/// The virtual address space of the current process. Conceptionally, there
+/// should only be one such "root" instance. However, in practice there is no
+/// issue with having multiple instances as the actual resources are managed by
+/// the OS kernel.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpace {
@@ -757,41 +790,41 @@ impl VirtualAddressSpace {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { VirtualAddressSpaceBase::dtor(this as *mut VirtualAddressSpaceBase); }
 
-    // It's not possible to assign a name to the root virtual address space.
+    /// It's not possible to assign a name to the root virtual address space.
     #[inline]
     pub unsafe fn SetName(this: *mut Self, name: *const string) -> bool { false }
 }
 
-// A subspace of a parent virtual address space. This represents a reserved
-// contiguous region of virtual address space in the current process.
+/// A subspace of a parent virtual address space. This represents a reserved
+/// contiguous region of virtual address space in the current process.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSubspace {
     pub base: VirtualAddressSpaceBase,
-    // The address space reservation backing this subspace.
+    /// The address space reservation backing this subspace.
     pub reservation_: AddressSpaceReservation,
-    // Mutex guarding the non-threadsafe RegionAllocator and
-    // RandomNumberGenerator.
+    /// Mutex guarding the non-threadsafe RegionAllocator and
+    /// RandomNumberGenerator.
     pub mutex_: Mutex,
-    // RegionAllocator to manage the virtual address reservation and divide it
-    // into further regions as necessary.
+    /// RegionAllocator to manage the virtual address reservation and divide it
+    /// into further regions as necessary.
     pub region_allocator_: RegionAllocator,
-    // Random number generator for generating random addresses.
+    /// Random number generator for generating random addresses.
     pub rng_: RandomNumberGenerator,
-    // Pointer to the parent space. Must be kept alive by the owner of this
-    // instance during its lifetime.
+    /// Pointer to the parent space. Must be kept alive by the owner of this
+    /// instance during its lifetime.
     pub parent_space_: *mut VirtualAddressSpaceBase,
-    // Memory protection key for this virtual address subspace.
-    // If set, all memory pages allocated in this subspace will use this key.
-    //
-    // The way this is implemented is that we initially set the key for the
-    // entire backing memory and then ensure that we re-set it whenever we
-    // replace pages in for example FreePages() and DecommitPages(). This way,
-    // all memory pages in this space always have this key set.
+    /// Memory protection key for this virtual address subspace.
+    /// If set, all memory pages allocated in this subspace will use this key.
+    ///
+    /// The way this is implemented is that we initially set the key for the
+    /// entire backing memory and then ensure that we re-set it whenever we
+    /// replace pages in for example FreePages() and DecommitPages(). This way,
+    /// all memory pages in this space always have this key set.
     pub pkey_: __Cr_optional_15d95<i32>,
-    // The name assigned to this virtual address space. Only used if SetName is
-    // called and completes successfully, meaning that the OS supports names for
-    // anonymous memory regions.
+    /// The name assigned to this virtual address space. Only used if SetName is
+    /// called and completes successfully, meaning that the OS supports names for
+    /// anonymous memory regions.
     pub name_: string,
 }
 

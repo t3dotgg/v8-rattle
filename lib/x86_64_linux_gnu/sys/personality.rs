@@ -17,8 +17,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/personality.h
 
-// Flags for bug emulation.
-// These occupy the top three bytes.
+// Taken verbatim from Linux 2.6 (include/linux/personality.h).
+
+/// Flags for bug emulation.
+/// These occupy the top three bytes.
 pub type Enum = u32;
 pub const UNAME26: Enum = 0x0020000;
 pub const ADDR_NO_RANDOMIZE: Enum = 0x0040000;

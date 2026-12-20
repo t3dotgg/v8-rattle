@@ -11,6 +11,8 @@
 use crate::lib::__locale_dir::locale::locale_facet;
 use crate::lib::x86_64_linux_gnu::bits::types::__mbstate_t::__mbstate_t;
 
+// codecvt_base
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct codecvt_base {
@@ -24,6 +26,8 @@ impl codecvt_base {
     pub const error: codecvt_base_result = 2;
     pub const noconv: codecvt_base_result = 3;
 }
+
+// template <> class codecvt<char, char, mbstate_t>
 
 #[repr(C)]
 #[derive(Clone, Copy)]

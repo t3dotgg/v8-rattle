@@ -12,7 +12,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::fuzzer_common::WasmExecutionFuzzer;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
-// Fuzzer that generates SIMD expressions which may be revectorized.
+/// Fuzzer that generates SIMD expressions which may be revectorized.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCompileRevecFuzzer {

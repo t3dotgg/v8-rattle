@@ -342,7 +342,10 @@ fn main() {
 #[global_allocator]
 static HEAP: std::alloc::Heap = std::alloc::Heap;
 
-// When the library is loaded.
+// When the library is loaded: first this, from which thread.c learns what Rattle's runtime does for a thread.
+#[cfg(feature = "libv8_debug_helper.so")]
+#[unsafe(no_mangle)]
+unsafe extern "C" fn rt_first_call() -> usize { rt::begin_thread() }
 #[cfg(feature = "libv8_debug_helper.so")]
 #[unsafe(no_mangle)]
 unsafe extern "C" fn rt_start_library() {

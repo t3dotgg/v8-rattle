@@ -25,8 +25,10 @@ use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::src::wasm::c_api::{FuncData, ManagedData};
 use rt::offset_of;
 
-// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
-// to actually delete the shared pointer and decrement the shared refcount.
+// Include the non-inl header before the rest of the headers.
+
+/// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
+/// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn Destructor_FuncData(ptr: *mut rt::c_void) {
     let shared_ptr_ptr = ptr as *mut shared_ptr<FuncData, *mut FuncData>;
     if !shared_ptr_ptr.is_null() {
@@ -44,7 +46,6 @@ pub unsafe fn Destructor_ManagedData(ptr: *mut rt::c_void) {
 }
 
 impl CppGCManaged<FuncData> {
-    // static
     pub unsafe fn Create_shared_ptr_FuncData(
         isolate: *mut Isolate,
         mut estimated_size: usize,

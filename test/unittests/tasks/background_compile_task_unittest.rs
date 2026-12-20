@@ -843,6 +843,9 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
         string::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _raw_script = rt::guard(raw_script);
         for _ in 0..10000i32 {
+            // TODO(leszeks): Figure out a more "unit-test-y" way of forcing an analysis
+            // failure than a binop stack overflow.
+
             // Alternate + and - to avoid n-ary operation nodes.
             string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
@@ -1669,6 +1672,8 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
+        // There's already a task for this SFI.
+
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
             TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),

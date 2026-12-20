@@ -7,7 +7,7 @@
 use crate::src::base::enum_set::EnumSet;
 use crate::src::codegen::assembler::{CpuFeatures_initialized_, CpuFeatures_supported_};
 
-// CPU feature flags.
+/// CPU feature flags.
 pub type CpuFeature = u32;
 pub const SSE4_2: CpuFeature = 0;
 pub const SSE4_1: CpuFeature = 1;
@@ -31,15 +31,15 @@ pub const APX_F: CpuFeature = 18;
 pub const AVX10_1: CpuFeature = 19;
 pub const NUMBER_OF_CPU_FEATURES: CpuFeature = 20;
 
-// CpuFeatures keeps track of which features are supported by the target CPU.
-// Supported features must be enabled by a CpuFeatureScope before use.
-// Example:
-//   if (assembler->IsSupported(SSE3)) {
-//     CpuFeatureScope fscope(assembler, SSE3);
-//     // Generate code containing SSE3 instructions.
-//   } else {
-//     // Generate alternative code.
-//   }
+/// CpuFeatures keeps track of which features are supported by the target CPU.
+/// Supported features must be enabled by a CpuFeatureScope before use.
+/// Example:
+///   if (assembler->IsSupported(SSE3)) {
+///     CpuFeatureScope fscope(assembler, SSE3);
+///     // Generate code containing SSE3 instructions.
+///   } else {
+///     // Generate alternative code.
+///   }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuFeatures {

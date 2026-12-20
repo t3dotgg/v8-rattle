@@ -33,7 +33,9 @@ use crate::lib::string_view::basic_string_view;
 pub static active_weights: rt::Global<__Cr_atomic_d8969<*const FeatureWeights>> = rt::Global::zeroed();
 
 impl FeatureWeights {
-    // static
+    /// The table that the rarity strategy uses (nullptr: all weights are 1).
+    /// SetActive() must be called before the workers start, and the table must
+    /// stay alive until they stop.
     pub unsafe fn Active() -> *const Self {
         __atomic_base_const_FeatureWeights_ptr_0::__Cr_load_memory_order_const_a0a8f(
             active_weights.p() as *const __atomic_base_const_FeatureWeights_ptr_0,
@@ -41,7 +43,6 @@ impl FeatureWeights {
         )
     }
 
-    // static
     pub unsafe fn SetActive(weights: *const Self) {
         __atomic_base_const_FeatureWeights_ptr_0::store(
             active_weights.p() as *mut __atomic_base_const_FeatureWeights_ptr_0,
@@ -50,7 +51,8 @@ impl FeatureWeights {
         );
     }
 
-    // static
+    /// `targets` maps edge indices to target weights (pairs of edge and weight).
+    /// `focus` holds the focus edges (empty: no focus).
     pub unsafe fn Build(
         coverage: *const CoverageMap,
         params: *const FeatureWeights_Params,
@@ -230,6 +232,10 @@ impl FeatureWeights {
     }
 }
 
+/// Reads a targets file written by tools/change_targets.py. Returns the pairs of
+/// edge and weight, and the focus ranges (empty if the file has no focus).
+/// Also returns the number of code edges of the d8 that the file was made for
+/// (0 if the file does not say).
 pub unsafe fn ReadTargetsFile(
     path: *const string,
     targets: *mut vector_pair_u32_f64,
@@ -352,7 +358,7 @@ pub unsafe fn ReadTargetsFile(
             }
             return false;
         }
-        vector_pair_u32_f64::__Cr_emplace_back_T_T_1088_e37cb(targets, edge as u32, weight);
+        vector_pair_u32_f64::__Cr_emplace_back_T_T_1091_e37cb(targets, edge as u32, weight);
     }
     let ranges = JsonValue::Get(
         JsonValue::Get(
@@ -422,38 +428,38 @@ pub unsafe fn ReadTargetsFile(
                 }
                 return false;
             }
-            vector_pair_u32_u32::__Cr_emplace_back_T_T_1088_e37cb(focus, first as u32, last as u32);
+            vector_pair_u32_u32::__Cr_emplace_back_T_T_1091_e37cb(focus, first as u32, last as u32);
         }
     }
     true
 }
 
-// The weight of each coverage feature for the rarity strategy
-// (corpus/corpus.cc). A feature is an edge or a hit count bucket of a watched
-// edge (exec/coverage.h). The weight is
-//
-//   w(f) = region_weight(f) * (1 + target_boost * target(e)) * bucket_factor(f)
-//          * focus_factor(f)
-//
-// where e is the edge of f. target(e) is the target weight of e: 1.0 for a
-// changed line, 0.3 for a changed function, 0 for other edges (see
-// tools/change_targets.py). bucket_factor(f) is `bucket` for a bucket feature
-// and 1 for an edge. Bucket 0 (the edge ran once) repeats the edge bit, so
-// its weight is 0.
-//
-// The focus is a set of code edges (for example, all edges of src/maglev/).
-// With a focus, the focused features are the focus edges, the target edges and
-// their buckets. Optimized code features are also focused when
-// optimized_in_focus is true. Without a focus, all non-optimized and target
-// features pass InFocus(). Optimized code features then pass InFocus() only
-// when optimized_in_focus is true. focus_factor(f) is 1 for a feature in the
-// focus and `unfocused` for non-optimized features outside a code-edge focus.
-// The fuzzer keeps a new program only if it has a new feature in the focus
-// (Fuzzer::KeepFocused).
-//
-// The fuzzer builds the table once, after the targets start, and publishes it
-// with SetActive(). The rarity strategy reads it with Active(). Without a
-// table, all weights are 1.
+/// The weight of each coverage feature for the rarity strategy
+/// (corpus/corpus.cc). A feature is an edge or a hit count bucket of a watched
+/// edge (exec/coverage.h). The weight is
+///
+///   w(f) = region_weight(f) * (1 + target_boost * target(e)) * bucket_factor(f)
+///          * focus_factor(f)
+///
+/// where e is the edge of f. target(e) is the target weight of e: 1.0 for a
+/// changed line, 0.3 for a changed function, 0 for other edges (see
+/// tools/change_targets.py). bucket_factor(f) is `bucket` for a bucket feature
+/// and 1 for an edge. Bucket 0 (the edge ran once) repeats the edge bit, so
+/// its weight is 0.
+///
+/// The focus is a set of code edges (for example, all edges of src/maglev/).
+/// With a focus, the focused features are the focus edges, the target edges and
+/// their buckets. Optimized code features are also focused when
+/// optimized_in_focus is true. Without a focus, all non-optimized and target
+/// features pass InFocus(). Optimized code features then pass InFocus() only
+/// when optimized_in_focus is true. focus_factor(f) is 1 for a feature in the
+/// focus and `unfocused` for non-optimized features outside a code-edge focus.
+/// The fuzzer keeps a new program only if it has a new feature in the focus
+/// (Fuzzer::KeepFocused).
+///
+/// The fuzzer builds the table once, after the targets start, and publishes it
+/// with SetActive(). The rarity strategy reads it with Active(). Without a
+/// table, all weights are 1.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeatureWeights {
@@ -499,14 +505,14 @@ pub struct FeatureWeights_Params {
     pub bucket: f64,
     pub target_boost: f64,
     pub unfocused: f64,
-    // Whether optimized code features pass Fuzzer::KeepFocused. When false,
-    // they only weigh in the rarity strategy, and a new program needs a new
-    // non-optimized or target feature.
+    /// Whether optimized code features pass Fuzzer::KeepFocused. When false,
+    /// they only weigh in the rarity strategy, and a new program needs a new
+    /// non-optimized or target feature.
     pub optimized_in_focus: bool,
-    // With a focus: whether Fuzzer::KeepFocused drops a new program whose new
-    // code edges are all outside the focus. When false, such a program enters
-    // the corpus, and the focus only lowers the weight of its edges
-    // (`unfocused`).
+    /// With a focus: whether Fuzzer::KeepFocused drops a new program whose new
+    /// code edges are all outside the focus. When false, such a program enters
+    /// the corpus, and the focus only lowers the weight of its edges
+    /// (`unfocused`).
     pub drop_unfocused: bool,
 }
 
@@ -526,7 +532,7 @@ impl FeatureWeights_Params {
 }
 
 impl FeatureWeights {
-    // Weight of feature `index` (1.0 outside the table).
+    /// Weight of feature `index` (1.0 outside the table).
     #[inline]
     pub unsafe fn Of(this: *const Self, index: u32) -> f64 {
         if (index as usize) < vector_f32::size(&raw const (*this).weights_) {
@@ -536,23 +542,23 @@ impl FeatureWeights {
         }
     }
 
-    // True if feature `index` is a target edge or a bucket of a target edge.
+    /// True if feature `index` is a target edge or a bucket of a target edge.
     #[inline]
     pub unsafe fn IsTarget(this: *const Self, index: u32) -> bool {
         (index as usize) < vector_bool::size(&raw const (*this).is_target_)
             && vector_bool::op_index_const(&raw const (*this).is_target_, index as usize)
     }
 
-    // True if there is a code-edge focus.
+    /// True if there is a code-edge focus.
     #[inline]
     pub unsafe fn has_focus(this: *const Self) -> bool { !vector_pair_u32_u32::empty(&raw const (*this).focus_) }
 
-    // True if InFocus filters corpus admission (a focus is active or
-    // optimized_in_focus is false).
+    /// True if InFocus filters corpus admission (a focus is active or
+    /// optimized_in_focus is false).
     #[inline]
     pub unsafe fn filters_admission(this: *const Self) -> bool { !vector_bool::empty(&raw const (*this).in_focus_) }
 
-    // True if feature `index` passes corpus admission.
+    /// True if feature `index` passes corpus admission.
     #[inline]
     pub unsafe fn InFocus(this: *const Self, index: u32) -> bool {
         vector_bool::empty(&raw const (*this).in_focus_)
@@ -560,15 +566,15 @@ impl FeatureWeights {
                 && vector_bool::op_index_const(&raw const (*this).in_focus_, index as usize))
     }
 
-    // The focus edges (for the statistics).
+    /// The focus edges (for the statistics).
     #[inline]
     pub unsafe fn focus(this: *const Self) -> *const vector_pair_u32_u32 { &raw const (*this).focus_ }
 
     #[inline]
     pub unsafe fn focus_edges(this: *const Self) -> u32 { (*this).focus_edges_ }
 
-    // The target edges, sorted (for the statistics), and the subset on changed
-    // lines (target weight 1 or more).
+    /// The target edges, sorted (for the statistics), and the subset on changed
+    /// lines (target weight 1 or more).
     #[inline]
     pub unsafe fn target_edges(this: *const Self) -> *const vector_BigO { &raw const (*this).target_edges_ }
 

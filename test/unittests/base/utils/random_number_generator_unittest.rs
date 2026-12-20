@@ -869,6 +869,9 @@ impl RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test {
     pub unsafe fn dtor(this: *mut Self) { RandomNumberGeneratorTest::dtor(this as *mut RandomNumberGeneratorTest); }
 }
 
+// Official release builds strip all fatal messages for saving binary size,
+// see src/base/logging.h.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RandomNumberGenerator_NextSampleInvalidParam_Test {
@@ -911,6 +914,8 @@ impl RandomNumberGenerator_NextSampleInvalidParam_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const RandomNumberGenerator_NextSampleInvalidParam_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Official release builds strip all fatal messages for saving binary size,
+        // see src/base/logging.h.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3760,7 +3765,7 @@ impl RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut n: u32 = 0;
-        while (n as usize) < size_of::<[i8; 6]>() {
+        while (n as usize) < rt::len(kRandomSeeds.p()) {
             {
                 rt::local!(flag_scope, FlagScope<i32>);
                 FlagScope::<i32>::ctor(
@@ -3842,7 +3847,7 @@ impl RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test {
     }
 }
 
-// Chi squared for getting m 0s out of n bits.
+/// Chi squared for getting m 0s out of n bits.
 pub unsafe fn ChiSquared(m: i32, n: i32) -> f64 {
     let ys_minus_np1 = m as f64 - n as f64 / 2.0;
     let chi_squared_1 = ys_minus_np1 * ys_minus_np1 * 2.0 / n as f64;
@@ -3851,8 +3856,8 @@ pub unsafe fn ChiSquared(m: i32, n: i32) -> f64 {
     chi_squared_1 + chi_squared_2
 }
 
-// Test for correlations between recent bits from the PRNG, or bits that are
-// biased.
+/// Test for correlations between recent bits from the PRNG, or bits that are
+/// biased.
 pub unsafe fn RandomBitCorrelation(random_bit: i32) {
     rt::local!(flag_scope, FlagScope<i32>);
     FlagScope::<i32>::ctor(flag_scope, &raw mut (*v8_flags.p()).random_seed, 31415926);
@@ -3923,6 +3928,8 @@ pub unsafe fn RandomBitCorrelation(random_bit: i32) {
                     );
                 }
             }
+            // For 1 degree of freedom this corresponds to 1 in a million.  We are
+            // running ~8000 tests, so that would be surprising.
             let _cmp = CmpLEImpl_f64_i32(chi_squared, 24);
             rt::check!(_cmp, V8_Fatal, c"chi_squared <= 24");
             // If the predictor bit is a fixed 0 or 1 then it makes no sense to

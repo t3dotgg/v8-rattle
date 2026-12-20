@@ -35,6 +35,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
+// Test specific cases of the lazy/eager-parse decision.
+//
+// Note that presently most unit tests for parsing are found in
+// parsing-unittest.cc.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseDecisionTest {
@@ -104,7 +109,7 @@ impl ParseDecisionTest {
     }
 }
 
-// Record the 'compiled' state of all top level functions.
+/// Record the 'compiled' state of all top level functions.
 pub unsafe fn GetTopLevelFunctionInfo(
     isolate: *mut Isolate,
     script: Local<Script>,
@@ -213,6 +218,7 @@ impl ParseDecisionTest_GetTopLevelFunctionInfo_Test {
             ),
             &raw mut is_compiled,
         );
+        // Test that our helper function GetTopLevelFunctionInfo does what it claims:
     }
 }
 
@@ -399,9 +405,9 @@ impl ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test {
     pub unsafe fn dtor(this: *mut Self) { ParseDecisionTest::dtor(this as *mut ParseDecisionTest); }
 }
 
-// Test parenthesized, exclaimed, and regular functions. Make sure these
-// occur both intermixed and after each other, to make sure the 'reset'
-// mechanism works.
+/// Test parenthesized, exclaimed, and regular functions. Make sure these
+/// occur both intermixed and after each other, to make sure the 'reset'
+/// mechanism works.
 pub static ParseDecisionTest_EagerlyCompileImmediateUseFunctions_Test_TestBody_src: rt::Const<[i8; 274]> = rt::Const::new(rt::chars(b"function normal() { var a; }\n(function parenthesized() { var b; })()\n!function exclaimed() { var c; }() \nfunction normal2() { var d; }\n(function parenthesized2() { var e; })()\nfunction normal3() { var f; }\n!function exclaimed2() { var g; }() \nfunction normal4() { var h; }\n"));
 
 #[repr(C)]

@@ -118,6 +118,7 @@ impl FrameElider {
                             // of these.
                             continue;
                         }
+                        // The only cases when we need to deconstruct are ret and jump.
                         InstructionBlock::mark_must_deconstruct_frame(block);
                     }
                 }
@@ -239,8 +240,8 @@ impl FrameElider {
     }
 }
 
-// Determine which instruction blocks need a frame and where frames must be
-// constructed/deconstructed.
+/// Determine which instruction blocks need a frame and where frames must be
+/// constructed/deconstructed.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameElider {

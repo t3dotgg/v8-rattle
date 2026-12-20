@@ -282,7 +282,9 @@ impl DateTest_DaylightSavingsTime_Test {
             this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         )));
         let mut rules: [DateCacheMock_Rule; 4] = [
+            /* DST from March to November in any year. */
             DateCacheMock_Rule { year: 0, start_month: 2, start_day: 0, end_month: 10, end_day: 0, offset_sec: 3600 },
+            /* DST from March to August 20 in 2010. */
             DateCacheMock_Rule {
                 year: 2010,
                 start_month: 2,
@@ -291,7 +293,9 @@ impl DateTest_DaylightSavingsTime_Test {
                 end_day: 20,
                 offset_sec: 3600,
             },
+            /* No DST from August 20 to September 10 in 2010. */
             DateCacheMock_Rule { year: 2010, start_month: 7, start_day: 20, end_month: 8, end_day: 10, offset_sec: 0 },
+            /* DST from September 10 to November in 2010. */
             DateCacheMock_Rule {
                 year: 2010,
                 start_month: 8,
@@ -301,13 +305,13 @@ impl DateTest_DaylightSavingsTime_Test {
                 offset_sec: 3600,
             },
         ];
-        let local_offset_ms: i32 = -36000000;
+        let local_offset_ms: i32 = -36000000; // -10 hours.
         let date_cache = rt::operator_new(size_of::<DateCacheMock>()) as *mut DateCacheMock;
         DateCacheMock::ctor(
             date_cache,
             local_offset_ms,
             &raw mut rules as *mut DateCacheMock_Rule,
-            size_of::<[i8; 4]>() as i32,
+            rt::len(&raw const rules) as i32,
         );
         Isolate::set_date_cache(
             WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(

@@ -31,6 +31,8 @@ pub unsafe fn Runtime_AsyncFunctionAwait(args_length: i32, args_object: *mut usi
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncFunctionAwait(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -41,6 +43,8 @@ pub unsafe fn Runtime_AsyncFunctionEnter(args_length: i32, args_object: *mut usi
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncFunctionEnter(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -51,6 +55,8 @@ pub unsafe fn Runtime_AsyncFunctionReject(args_length: i32, args_object: *mut us
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncFunctionReject(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -61,6 +67,8 @@ pub unsafe fn Runtime_AsyncFunctionResolve(args_length: i32, args_object: *mut u
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncFunctionResolve(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -94,6 +102,7 @@ pub unsafe fn __RT_impl_Runtime_CreateJSGeneratorObject(args: Arguments<0>, isol
         V8_Fatal,
         c"IsResumableFunction(function->shared()->kind())"
     );
+    // Underlying function needs to have bytecode available.
     // TODO(40931165): load bytecode array from function's dispatch table entry
     // when available instead of shared function info.
     let bytecode = SharedFunctionInfo::GetBytecodeArray_Isolate(
@@ -150,6 +159,8 @@ pub unsafe fn Runtime_GeneratorClose(args_length: i32, args_object: *mut usize, 
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_GeneratorClose(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -174,6 +185,8 @@ pub unsafe fn Runtime_AsyncGeneratorAwait(args_length: i32, args_object: *mut us
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncGeneratorAwait(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -184,6 +197,8 @@ pub unsafe fn Runtime_AsyncGeneratorResolve(args_length: i32, args_object: *mut 
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncGeneratorResolve(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -194,6 +209,8 @@ pub unsafe fn Runtime_AsyncGeneratorReject(args_length: i32, args_object: *mut u
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_AsyncGeneratorReject(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -211,6 +228,8 @@ pub unsafe fn __RT_impl_Runtime_AsyncGeneratorYieldWithAwait(
     args: Arguments<0>,
     isolate: *mut Isolate,
 ) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -225,6 +244,8 @@ pub unsafe fn Runtime_GeneratorGetResumeMode(
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_GeneratorGetResumeMode(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
@@ -235,5 +256,7 @@ pub unsafe fn Runtime_GeneratorYieldResult(args_length: i32, args_object: *mut u
 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_GeneratorYieldResult(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
+    // Runtime call is implemented in InterpreterIntrinsics and lowered in
+    // JSIntrinsicLowering
     rt::fatal!(V8_Fatal, c"unreachable code")
 }

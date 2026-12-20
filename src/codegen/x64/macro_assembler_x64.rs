@@ -140,20 +140,26 @@ use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTable;
 use rt::offset_of;
 
 impl StackArgumentsAccessor {
+    // Satisfy cpplint check, but don't include platform-specific header. It is
+    // included recursively via macro-assembler.h.
+
     pub unsafe fn GetArgumentOperand(this: *const Self, index: i32) -> Operand {
         // arg[0] = rsp + kPCOnStackSize;
         // arg[i] = arg[0] + i * kSystemPointerSize;
-        {
-            rt::local!(v_1, Operand);
-            Operand::ctor_Register_i32(v_1, rsp, kPCOnStackSize.wrapping_add(index.wrapping_mul(kSystemPointerSize)));
-            *v_1
-        }
+        rt::local!(v_1, Operand);
+        Operand::ctor_Register_i32(v_1, rsp, kPCOnStackSize.wrapping_add(index.wrapping_mul(kSystemPointerSize)));
+        *v_1
     }
 }
 
 impl MacroAssembler {
+    // Control-flow integrity:
+
+    /// Define a function entrypoint which will emit a landing pad instruction if
+    /// required by the build config.
     pub unsafe fn CodeEntry(this: *mut Self) { Assembler::endbr64(this as *mut Assembler); }
 
+    /// Define an exception handler.
     pub unsafe fn ExceptionHandler(this: *mut Self) {
         Self::CodeEntry(this);
         // Exception handlers are always invoked in sandboxed execution mode.
@@ -166,6 +172,12 @@ impl MacroAssembler {
         }
     }
 
+    /// Loads and stores the value of an external reference.
+    /// Special case code for load and store to take advantage of
+    /// load_rax/store_rax if possible/necessary.
+    /// For other operations, just use:
+    ///   Operand operand = ExternalReferenceAsOperand(extref);
+    ///   operation(operand, ..);
     pub unsafe fn Load(this: *mut Self, destination: Register, source: ExternalReference) {
         if (*(this as *mut MacroAssemblerBase)).root_array_available_
             && (*AssemblerBase::options(this as *const AssemblerBase)).enable_root_relative_access
@@ -276,6 +288,8 @@ impl MacroAssembler {
         );
     }
 
+    /// Loads the address of the external reference into the destination
+    /// register.
     pub unsafe fn LoadAddress(this: *mut Self, destination: Register, source: ExternalReference) {
         if MacroAssemblerBase::root_array_available(this as *const MacroAssemblerBase) {
             if source.IsIsolateFieldId() {
@@ -311,6 +325,12 @@ impl MacroAssembler {
         Self::Move_Register_ExternalReference(this, destination, source);
     }
 
+    /// Operand pointing to an external reference.
+    /// May emit code to set up the scratch register. The operand is
+    /// only guaranteed to be correct as long as the scratch register
+    /// isn't changed.
+    /// If the operand is used more than once, use a scratch register
+    /// that is guaranteed not to be clobbered.
     pub unsafe fn ExternalReferenceAsOperand_ExternalReference(
         this: *mut Self,
         reference: ExternalReference,
@@ -388,11 +408,13 @@ impl MacroAssembler {
         }
     }
 
+    /// Pushes the address of the external reference onto the stack.
     pub unsafe fn PushAddress(this: *mut Self, source: ExternalReference, scratch: Register) {
         Self::LoadAddress(this, scratch, source);
         Self::Push_Register(this, scratch);
     }
 
+    /// Operations on roots in the root-array.
     pub unsafe fn RootAsOperand(this: *mut Self, index: RootIndex) -> Operand {
         rt::local!(v_1, Operand);
         Operand::ctor_Register_i32(v_1, kRootRegister, MacroAssemblerBase::RootRegisterOffsetForRootIndex(index));
@@ -436,6 +458,10 @@ impl MacroAssembler {
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, Self::RootAsOperand(this, index));
     }
 
+    /// Operations on roots in the root-array.
+    /// Load a root value where the index (or part of it) is variable.
+    /// The variable_offset register is added to the fixed_offset value
+    /// to get the index into the root-array.
     pub unsafe fn PushRoot(this: *mut Self, index: RootIndex) { Self::Push(this, Self::RootAsOperand(this, index)); }
 
     pub unsafe fn CompareRoot_Register(this: *mut Self, with: Register, index: RootIndex, mode: ComparisonMode) {
@@ -462,6 +488,7 @@ impl MacroAssembler {
             );
             return;
         }
+        // Some smi roots contain system pointer size values like stack limits.
         Assembler::cmp_tagged_Register_Operand(this as *mut Assembler, with, Self::RootAsOperand(this, index));
     }
 
@@ -562,10 +589,16 @@ impl MacroAssembler {
         );
     }
 
+    // ---------------------------------------------------------------------------
+    // Pointer compression support
+
+    /// Loads a field containing any tagged value and decompresses it if necessary.
     pub unsafe fn LoadTaggedField(this: *mut Self, destination: Register, field_operand: Operand) {
         Self::DecompressTagged_Operand(this, destination, field_operand);
     }
 
+    /// Loads a field containing any tagged value but does not decompress it when
+    /// pointer compression is enabled.
     pub unsafe fn LoadTaggedField_TaggedRegister(
         this: *mut Self,
         mut destination: TaggedRegister,
@@ -578,15 +611,21 @@ impl MacroAssembler {
         Assembler::mov_tagged_Register_Operand(this as *mut Assembler, destination, field_operand);
     }
 
+    /// Loads a field containing a Smi and decompresses it if pointer compression
+    /// is enabled.
     pub unsafe fn LoadTaggedSignedField(this: *mut Self, destination: Register, field_operand: Operand) {
         Self::DecompressTaggedSigned(this, destination, field_operand);
     }
 
+    /// Loads a field containing any tagged value, decompresses it if necessary and
+    /// pushes the full pointer to the stack. When pointer compression is enabled,
+    /// uses |scratch| to decompress the value.
     pub unsafe fn PushTaggedField(this: *mut Self, field_operand: Operand, scratch: Register) {
         Self::DecompressTagged_Operand(this, scratch, field_operand);
         Self::Push_Register(this, scratch);
     }
 
+    /// Loads a field containing smi value and untags it.
     pub unsafe fn SmiUntagField(this: *mut Self, dst: Register, src: Operand) {
         Self::SmiUntag_Operand(this, dst, src);
     }
@@ -595,6 +634,8 @@ impl MacroAssembler {
         Self::SmiUntagUnsigned_Operand(this, dst, src);
     }
 
+    /// Compresses tagged value if necessary and stores it to given on-heap
+    /// location.
     pub unsafe fn StoreTaggedField_Immediate(this: *mut Self, dst_field_operand: Operand, value: Immediate) {
         Assembler::movl_Operand_Immediate(this as *mut Assembler, dst_field_operand, value);
     }
@@ -617,6 +658,7 @@ impl MacroAssembler {
         Assembler::xchgl_Register_Operand(this as *mut Assembler, kScratchRegister, dst_field_operand);
     }
 
+    /// The following macros work even when pointer compression is not enabled.
     pub unsafe fn DecompressTaggedSigned(this: *mut Self, destination: Register, field_operand: Operand) {
         Assembler::movl_Register_Operand(this as *mut Assembler, destination, field_operand);
     }
@@ -648,6 +690,11 @@ impl MacroAssembler {
         });
     }
 
+    /// Notify the garbage collector that we wrote a pointer into an object.
+    /// |object| is the object being stored into, |value| is the object being
+    /// stored.  value and scratch registers are clobbered by the operation.
+    /// The offset is the offset from the start of the object, not the offset from
+    /// the tagged HeapObject pointer.  For use with FieldOperand(reg, off).
     pub unsafe fn RecordWriteField(
         this: *mut Self,
         object: Register,
@@ -669,6 +716,8 @@ impl MacroAssembler {
         if smi_check == smi_check::kInline {
             Self::JumpIfSmi(this, value, &raw mut done, Label::kFar);
         }
+        // Although the object register is tagged, the offset is relative to the start
+        // of the object, so the offset must be a multiple of kTaggedSize.
         Assembler::leaq_Register_Operand(this as *mut Assembler, slot_address, FieldOperand(object, offset));
         if FlagValues::slow_debug_code.to_bool() {
             let mut ok = Label::new();
@@ -687,12 +736,35 @@ impl MacroAssembler {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // V8 Sandbox support
+
+    /// Enter/exit sandboxed execution mode for the current thread.
+    ///
+    /// When in sandboxed mode, and if hardware sandboxing support is active,
+    /// out-of-sandbox memory cannot be written to (but can be read from). See
+    /// SandboxHardwareSupport for more details.
     pub unsafe fn EnterSandbox(this: *mut Self) {}
 
     pub unsafe fn ExitSandbox(this: *mut Self) {}
 
     pub unsafe fn AssertInSandboxedExecutionMode(this: *mut Self) {}
 
+    /// Helper functions for temporarily switching sandboxed execution mode if the
+    /// current code runs in the a different sandboxing mode than the call target.
+    ///
+    /// These are mostly useful inside shared routines that are used for both
+    /// sandboxed- and unsandboxed code. Examples include CallBuiltin and
+    /// CallCFunction which may both need to temporarily switch out of sandboxed
+    /// execution mode.
+    /// SwitchSandboxingModeBeforeCallIfNeeded will return the old sandboxing mode
+    /// which must then be passed into SwitchSandboxingModeAfterCallIfNeeded.
+    /// These function will also change the global sandboxing_mode(). As such,
+    /// there must not be any control-flow transfers in between the two function
+    /// calls.
+    ///
+    /// TODO(428152530): In the future, we might want to replace this mechanism
+    /// and instead use dedicated trampolines that perform the mode switching.
     pub unsafe fn SwitchSandboxingModeTo(this: *mut Self, mode: CodeSandboxingMode) {
         match mode {
             code_sandboxing_mode::kSandboxed => {
@@ -724,6 +796,9 @@ impl MacroAssembler {
         }
     }
 
+    /// Transform a SandboxedPointer from/to its encoded form, which is used when
+    /// the pointer is stored on the heap and ensures that the pointer will always
+    /// point into the sandbox.
     pub unsafe fn EncodeSandboxedPointer(this: *mut Self, value: Register) {
         Assembler::subq_Register_Register(this as *mut Assembler, value, kPtrComprCageBaseRegister);
         Assembler::shlq_Register(this as *mut Assembler, value, Immediate::new(kSandboxedPointerShift as i32));
@@ -734,17 +809,21 @@ impl MacroAssembler {
         Assembler::addq_Register_Register(this as *mut Assembler, value, kPtrComprCageBaseRegister);
     }
 
+    /// Load and decode a SandboxedPointer from the heap.
     pub unsafe fn LoadSandboxedPointerField(this: *mut Self, destination: Register, field_operand: Operand) {
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, field_operand);
         Self::DecodeSandboxedPointer(this, destination);
     }
 
+    /// Encode and store a SandboxedPointer to the heap.
     pub unsafe fn StoreSandboxedPointerField(this: *mut Self, dst_field_operand: Operand, value: Register) {
         Assembler::movq_Register_Register(this as *mut Assembler, kScratchRegister, value);
         Self::EncodeSandboxedPointer(this, kScratchRegister);
         Assembler::movq_Operand_Register(this as *mut Assembler, dst_field_operand, kScratchRegister);
     }
 
+    /// Loads a field containing off-heap pointer and does necessary decoding
+    /// if pointer compression is enabled.
     pub unsafe fn LoadExternalPointerField(
         this: *mut Self,
         destination: Register,
@@ -788,6 +867,12 @@ impl MacroAssembler {
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, scratch, destination, times_8, 0);
             *v_3
         });
+        // We don't expect to see empty fields here. If this is ever needed, consider
+        // using an dedicated empty value entry for those tags instead (i.e. an entry
+        // with the right tag and nullptr payload).
+        // Although interceptor callbacks can be empty in general, once we decide
+        // to generate a code loading a callback value it's guaranteed that the
+        // external pointer handle is not empty.
         if tag_range.Size() == 1 {
             // The common and simple case: we expect exactly one tag.
             Assembler::movq_Register_Register(this as *mut Assembler, scratch, destination);
@@ -806,10 +891,14 @@ impl MacroAssembler {
             );
             Assembler::andq_Register_Register(this as *mut Assembler, destination, scratch);
         } else {
+            // Not currently supported. Implement once needed.
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
     }
 
+    /// Load a trusted pointer field.
+    /// When the sandbox is enabled, these are indirect pointers using the trusted
+    /// pointer table. Otherwise they are regular tagged fields.
     pub unsafe fn LoadTrustedPointerField(
         this: *mut Self,
         destination: Register,
@@ -822,6 +911,15 @@ impl MacroAssembler {
         Self::ResolveTrustedPointerHandle(this, destination, handle, tag_range);
     }
 
+    /// As above, but for kUnknownTrustedPointerTag. The type of the loaded object
+    /// is unknown, so this helper will check for a series of expected types and
+    /// jump to the given labels if the loaded object has a matching type. If the
+    /// field is null (with enabled sandbox) or a Smi (with disabled sandbox) and
+    /// the provided is_unavailable label is not a nullptr, then the helper will
+    /// jump there. If the field is valid and the object has one of the expected
+    /// types, then the helper will jump to the corresponding label. In all other
+    /// cases, the destination register will be zeroed and execution continues as
+    /// fall-through.
     pub unsafe fn LoadTrustedUnknownPointerField(
         this: *mut Self,
         destination: Register,
@@ -858,6 +956,7 @@ impl MacroAssembler {
         Assembler::bind(this as *mut Assembler, &raw mut done);
     }
 
+    /// Store a trusted pointer field.
     pub unsafe fn StoreTrustedPointerField(this: *mut Self, dst_field_operand: Operand, value: Register) {
         Assembler::movl_Register_Operand(
             this as *mut Assembler,
@@ -867,6 +966,7 @@ impl MacroAssembler {
         Assembler::movl_Operand_Register(this as *mut Assembler, dst_field_operand, kScratchRegister);
     }
 
+    /// Retrieve the heap object referenced by the given trusted pointer handle.
     pub unsafe fn ResolveTrustedPointerHandle(
         this: *mut Self,
         destination: Register,
@@ -1118,6 +1218,8 @@ impl MacroAssembler {
         fp_mode: SaveFPRegsMode,
         mode: StubCallMode,
     ) {
+        // Use CallRecordWriteStubSaveRegisters if the object and slot registers
+        // need to be caller saved.
         if mode == stub_call_mode::kCallWasmRuntimeStub {
             // Use {near_call} for direct Wasm call within a module.
             let wasm_target = WasmCode::GetRecordWriteBuiltin(fp_mode);
@@ -1179,6 +1281,11 @@ impl MacroAssembler {
         );
     }
 
+    // ---------------------------------------------------------------------------
+    // GC Support
+
+    /// Performs a fast check for whether `value` is a read-only object or a small
+    /// Smi. Only enabled in some configurations.
     pub unsafe fn MaybeJumpIfReadOnlyOrSmallSmi(this: *mut Self, value: Register, dest: *mut Label) {
         // Quick check for Read-only and small Smi values.
         // This optimization requires contiguous compressed RO space to ensure RO
@@ -1187,6 +1294,11 @@ impl MacroAssembler {
         Self::JumpIfUnsignedLessThan(this, value, kContiguousReadOnlyReservationSize as i32, dest);
     }
 
+    /// For page containing |object| mark region covering |address|
+    /// dirty. |object| is the object being stored into, |value| is the
+    /// object being stored. The address and value registers are clobbered by the
+    /// operation.  RecordWrite filters out smis so it does not update
+    /// the write barrier if the value is a smi.
     pub unsafe fn RecordWrite(
         this: *mut Self,
         object: Register,
@@ -1203,9 +1315,9 @@ impl MacroAssembler {
         if FlagValues::slow_debug_code.to_bool() {
             let mut ok = Label::new();
             if slot.contains_trusted_pointer() {
-                Self::Push_Register(this, object);
+                Self::Push_Register(this, object); // Use object register as scratch
                 let scratch = object;
-                Self::Push_Register(this, slot_address);
+                Self::Push_Register(this, slot_address); // Use slot address register to load the value into
                 let value_in_slot = slot_address;
                 Self::LoadTrustedPointerField(
                     this,
@@ -1252,7 +1364,7 @@ impl MacroAssembler {
             Self::CheckPageFlag(
                 this,
                 value,
-                value,
+                /* Used as scratch. */ value,
                 MemoryChunk::kPointersToHereAreInterestingMask.to_usize() as i32,
                 zero,
                 &raw mut done,
@@ -1261,7 +1373,7 @@ impl MacroAssembler {
             Self::CheckPageFlag(
                 this,
                 object,
-                value,
+                /* Used as scratch. */ value,
                 MemoryChunk::kPointersFromHereAreInterestingMask.to_usize() as i32,
                 zero,
                 &raw mut done,
@@ -1282,6 +1394,7 @@ impl MacroAssembler {
         }
     }
 
+    /// Like Assert(), but always enabled.
     pub unsafe fn Check(this: *mut Self, cc: Condition, reason: AbortReason) {
         let mut L = Label::new();
         Assembler::j_Label_ptr(this as *mut Assembler, cc, &raw mut L, Label::kNear);
@@ -1290,6 +1403,7 @@ impl MacroAssembler {
         Assembler::bind(this as *mut Assembler, &raw mut L);
     }
 
+    /// Same as Check() but expresses that the check is needed for the sandbox.
     pub unsafe fn SbxCheck(this: *mut Self, cc: Condition, reason: AbortReason) { Self::Check(this, cc, reason); }
 
     pub unsafe fn CheckStackAlignment(this: *mut Self) {
@@ -1316,6 +1430,7 @@ impl MacroAssembler {
         }
     }
 
+    /// Print a message to stdout and abort execution.
     pub unsafe fn Abort(this: *mut Self, reason: AbortReason) {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
@@ -1366,7 +1481,14 @@ impl MacroAssembler {
         Assembler::int3(this as *mut Assembler);
     }
 
+    // ---------------------------------------------------------------------------
+    // Runtime calls
+
+    /// Call a runtime routine.
     pub unsafe fn CallRuntime_Function_ptr(this: *mut Self, f: *const Runtime_Function, num_arguments: i32) {
+        // If the expected number of arguments of the runtime function is
+        // constant, we check that the actual number of arguments match the
+        // expectation.
         rt::check!(
             (*f).nargs < 0 || (*f).nargs as i32 == num_arguments,
             V8_Fatal,
@@ -1382,6 +1504,7 @@ impl MacroAssembler {
         Self::CallBuiltin(this, Builtins::RuntimeCEntry((*f).result_size as i32, switch_to_central));
     }
 
+    /// Convenience function: tail call a runtime routine (jump)
     pub unsafe fn TailCallRuntime(this: *mut Self, fid: Runtime_FunctionId) {
         let function = Runtime::FunctionForId(fid);
         if (*function).nargs >= 0 {
@@ -1390,12 +1513,14 @@ impl MacroAssembler {
         Self::JumpToExternalReference(this, &ExternalReference::Create(fid), false);
     }
 
+    /// Jump to a runtime routines
     pub unsafe fn JumpToExternalReference(this: *mut Self, ext: *const ExternalReference, builtin_exit_frame: bool) {
         // Set the entry point and jump to the C entry runtime stub.
         Self::LoadAddress(this, rbx, *ext);
         Self::TailCallBuiltin(this, Builtins::CEntry(1, argv_mode::kStack, builtin_exit_frame, false));
     }
 
+    /// TODO(olivf): Rename to GenerateTailCallToUpdatedFunction.
     pub unsafe fn GenerateTailCallToReturnedCode(
         this: *mut Self,
         function_id: Runtime_FunctionId,
@@ -1413,6 +1538,9 @@ impl MacroAssembler {
             // Function is also the parameter to the runtime call.
             Self::Push_Register(this, kJavaScriptCallTargetRegister);
             Self::CallRuntime_i32(this, function_id, 1);
+            // Restore target function, new target, actual argument count and dispatch
+            // handle.
+
             Self::PopDispatchHandle(this, kJavaScriptCallDispatchHandleRegister, rcx);
             Self::Pop_Register(this, kJavaScriptCallArgCountRegister);
             Self::SmiUntagUnsigned(this, kJavaScriptCallArgCountRegister);
@@ -1423,6 +1551,8 @@ impl MacroAssembler {
         Assembler::jmp_Register(this as *mut Assembler, rcx, false);
     }
 
+    /// Calculate how much stack space (in bytes) are required to store caller
+    /// registers excluding those specified in the arguments.
     pub unsafe fn RequiredStackSizeForCallerSaved(
         this: *const Self,
         fp_mode: SaveFPRegsMode,
@@ -1440,6 +1570,13 @@ impl MacroAssembler {
         bytes
     }
 
+    // PushCallerSaved and PopCallerSaved do not arrange the registers in any
+    // particular order so they are not useful for calls that can cause a GC.
+    // The caller can exclude a register that does not need to be saved and
+    // restored.
+
+    /// Push caller saved registers on the stack, and return the number of bytes
+    /// stack pointer is adjusted.
     pub unsafe fn PushCallerSaved(this: *mut Self, fp_mode: SaveFPRegsMode, exclusion: Register) -> i32 {
         let mut bytes: i32 = 0;
         bytes = bytes.wrapping_add(Self::PushAll(this, kCallerSaved.op_sub_Register(exclusion)));
@@ -1453,6 +1590,8 @@ impl MacroAssembler {
         bytes
     }
 
+    /// Restore caller saved registers from the stack, and return the number of
+    /// bytes stack pointer is adjusted.
     pub unsafe fn PopCallerSaved(this: *mut Self, fp_mode: SaveFPRegsMode, exclusion: Register) -> i32 {
         let mut bytes: i32 = 0;
         if fp_mode == save_fp_regs_mode::kSave {
@@ -1569,6 +1708,9 @@ impl MacroAssembler {
         delta
     }
 
+    /// Define movq here instead of using AVX_OP. movq is defined using templates
+    /// and there is a function template `void movq(P1)`, while technically
+    /// impossible, will be selected when deducing the arguments for AvxHelper.
     pub unsafe fn Movq_XMMRegister(this: *mut Self, dst: XMMRegister, src: Register) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovq_XMMRegister_Register(this as *mut Assembler, dst, src);
@@ -1661,6 +1803,11 @@ impl MacroAssembler {
         }
     }
 
+    /// cvtsi2sd and cvtsi2ss instructions only write to the low 64/32-bit of dst
+    /// register, which hinders register renaming and makes dependence chains
+    /// longer. So we use xorpd to clear the dst register before cvtsi2sd for
+    /// non-AVX and a scratch XMM register as first src for AVX to solve this
+    /// issue.
     pub unsafe fn Cvtqsi2ss_Register(this: *mut Self, dst: XMMRegister, src: Register) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcvtqsi2ss_Register(this as *mut Assembler, dst, kScratchDoubleReg, src);
@@ -2253,6 +2400,7 @@ impl MacroAssembler {
         }
     }
 
+    /// AVX10 path requires dst == mask.
     pub unsafe fn S256Select(
         this: *mut Self,
         dst: YMMRegister,
@@ -2262,6 +2410,8 @@ impl MacroAssembler {
         scratch: YMMRegister,
     ) {
         if UseAvx10_1() {
+            // 0xCA = dst ? src1 : src2,
+            // so the destination must already hold the mask.
             let _cmp = CmpEQImpl_YMMRegister_ref_YMMRegister_ref(dst, mask);
             rt::check!(_cmp, V8_Fatal, c"dst == mask");
             Assembler::vpternlogd_YMMRegister(
@@ -2282,6 +2432,11 @@ impl MacroAssembler {
         Assembler::vpor_YMMRegister(this as *mut Assembler, dst, dst, scratch);
     }
 
+    // ----------------------------------------------------------------------------
+    // Smi tagging, untagging and tag detection.
+
+    /// Returns a register holding the smi value. The register MUST NOT be
+    /// modified. It may be the "smi 1 constant" register.
     pub unsafe fn GetSmiConstant(this: *mut Self, source: Tagged_Smi) -> Register {
         Self::Move_Register_Tagged_Smi(this, kScratchRegister, source);
         kScratchRegister
@@ -2311,6 +2466,7 @@ impl MacroAssembler {
         }
     }
 
+    /// SIMD128
     pub unsafe fn I64x2Abs(this: *mut Self, dst: XMMRegister, src: XMMRegister, scratch: XMMRegister) {
         if UseAvx10_1() {
             Assembler::vpabsq(this as *mut Assembler, dst, src);
@@ -2404,6 +2560,7 @@ impl MacroAssembler {
         SharedMacroAssemblerBase::S128NotPreAvx10(this as *mut SharedMacroAssemblerBase, dst, src, scratch);
     }
 
+    /// AVX10 and SSE paths require dst == mask.
     pub unsafe fn S128Select(
         this: *mut Self,
         dst: XMMRegister,
@@ -2413,6 +2570,8 @@ impl MacroAssembler {
         scratch: XMMRegister,
     ) {
         if UseAvx10_1() {
+            // 0xCA = dst ? src1 : src2,
+            // so the destination must already hold the mask.
             let _cmp = CmpEQImpl_XMMRegister_ref_XMMRegister_ref(dst, mask);
             rt::check!(_cmp, V8_Fatal, c"dst == mask");
             Assembler::vpternlogd(this as *mut Assembler, dst, src1, src2, 0xca, Assembler::k0, Assembler::kMerging);
@@ -2428,6 +2587,7 @@ impl MacroAssembler {
         );
     }
 
+    /// SIMD256
     pub unsafe fn I64x4Mul(
         this: *mut Self,
         dst: YMMRegister,
@@ -2685,12 +2845,12 @@ impl MacroAssembler {
         Assembler::vcvtps2ph_YMMRegister(this as *mut Assembler, dst.base, dst, 0);
     }
 
-    // 1. Zero extend 4 packed 32-bit integers in src1 to 4 packed 64-bit integers
-    // in scratch
-    // 2. Zero extend 4 packed 32-bit integers in src2 to 4 packed 64-bit integers
-    // in dst
-    // 3. Multiply packed doubleword integers in scratch with dst, the extended zero
-    // are ignored
+    /// 1. Zero extend 4 packed 32-bit integers in src1 to 4 packed 64-bit integers
+    /// in scratch
+    /// 2. Zero extend 4 packed 32-bit integers in src2 to 4 packed 64-bit integers
+    /// in dst
+    /// 3. Multiply packed doubleword integers in scratch with dst, the extended zero
+    /// are ignored
     pub unsafe fn I64x4ExtMul(
         this: *mut Self,
         dst: YMMRegister,
@@ -2708,11 +2868,11 @@ impl MacroAssembler {
         }
     }
 
-    // 1. Extend 8 packed 16-bit integers in src1 to 8 packed 32-bit integers in
-    // scratch
-    // 2. Extend 8 packed 16-bit integers in src2 to 8 packed 32-bit integers in dst
-    // 3. Multiply the packed doubleword integers in scratch and dst and store the
-    // low 32 bits of each product in dst.
+    /// 1. Extend 8 packed 16-bit integers in src1 to 8 packed 32-bit integers in
+    /// scratch
+    /// 2. Extend 8 packed 16-bit integers in src2 to 8 packed 32-bit integers in dst
+    /// 3. Multiply the packed doubleword integers in scratch and dst and store the
+    /// low 32 bits of each product in dst.
     pub unsafe fn I32x8ExtMul(
         this: *mut Self,
         dst: YMMRegister,
@@ -3121,6 +3281,7 @@ impl MacroAssembler {
         scratch: YMMRegister,
         splat_reg: YMMRegister,
     ) {
+        // It's guaranteed in instruction selector
         if CpuFeatures::IsSupported(AVX_VNNI_INT8) {
             Assembler::vpdpbssd_YMMRegister(this as *mut Assembler, dst, src2, src1);
             return;
@@ -3148,8 +3309,8 @@ impl MacroAssembler {
         Assembler::vmaxps_YMMRegister_YMMRegister_YMMRegister(this as *mut Assembler, dst, src, scratch1);
         // scratch1: float representation of max_signed.
         Assembler::vpcmpeqd_YMMRegister(this as *mut Assembler, scratch1, scratch1, scratch1);
-        Assembler::vpsrld_YMMRegister_YMMRegister_u8(this as *mut Assembler, scratch1, scratch1, 1);
-        Assembler::vcvtdq2ps_YMMRegister_YMMRegister(this as *mut Assembler, scratch1, scratch1);
+        Assembler::vpsrld_YMMRegister_YMMRegister_u8(this as *mut Assembler, scratch1, scratch1, 1); // 0x7fffffff
+        Assembler::vcvtdq2ps_YMMRegister_YMMRegister(this as *mut Assembler, scratch1, scratch1); // 0x4f000000
         // scratch2: convert (src-max_signed).
         // Set positive overflow lanes to 0x7FFFFFFF.
         // Set negative lanes to 0.
@@ -3189,10 +3350,15 @@ impl MacroAssembler {
         }
     }
 
+    // ---------------------------------------------------------------------------
+    // Conversions between tagged smi values and non-tagged integer values.
+
+    /// Tag an word-size value. The result must be known to be a valid smi value.
     pub unsafe fn SmiTag(this: *mut Self, reg: Register) {
         Assembler::addl_Register_Register(this as *mut Assembler, reg, reg);
     }
 
+    /// Requires dst != src
     pub unsafe fn SmiTag_Register(this: *mut Self, dst: Register, src: Register) {
         if dst.base.op_ne(src.base) {
             Assembler::movl_Register_Register(this as *mut Assembler, dst, src);
@@ -3200,6 +3366,7 @@ impl MacroAssembler {
         Self::SmiTag(this, dst);
     }
 
+    /// Convert smi to word-size sign-extended value.
     pub unsafe fn SmiUntag(this: *mut Self, reg: Register) {
         // TODO(v8:7703): Is there a way to avoid this sign extension when pointer
         // compression is enabled?
@@ -3213,6 +3380,7 @@ impl MacroAssembler {
         Assembler::shrl_Register(this as *mut Assembler, reg, Immediate::new(Self::kSmiShift));
     }
 
+    /// Requires dst != src
     pub unsafe fn SmiUntag_Register(this: *mut Self, dst: Register, src: Register) {
         Assembler::movsxlq_Register(this as *mut Assembler, dst, src);
         // TODO(v8:7703): Call SmiUntag(reg) if we can find a way to avoid the extra
@@ -3250,6 +3418,7 @@ impl MacroAssembler {
         }
     }
 
+    /// Convert smi to 32-bit value.
     pub unsafe fn SmiToInt32(this: *mut Self, reg: Register) {
         Assembler::sarl_Register(this as *mut Assembler, reg, Immediate::new(Self::kSmiShift));
     }
@@ -3261,6 +3430,8 @@ impl MacroAssembler {
         Self::SmiToInt32(this, dst);
     }
 
+    /// Simple comparison of smis.  Both sides must be known smis to use these,
+    /// otherwise use Cmp.
     pub unsafe fn SmiCompare_Register_Register(this: *mut Self, smi1: Register, smi2: Register) {
         Assembler::cmp_tagged_Register_Register(this as *mut Assembler, smi1, smi2);
     }
@@ -3307,6 +3478,8 @@ impl MacroAssembler {
         Assembler::cmp_tagged_Operand_Register(this as *mut Assembler, dst, smi_reg);
     }
 
+    /// This can be used in testing to ensure we never rely on what is in the
+    /// unused smi bits.
     pub unsafe fn ClobberDecompressedSmiBits(this: *mut Self, src: Register) {
         Assembler::rolq_Register(
             this as *mut Assembler,
@@ -3332,6 +3505,8 @@ pub const MacroAssembler_ClobberDecompressedSmiBits_rot_to_unused: i32 =
     64 - kSmiShiftSize - kSmiTagSize - kSmiValueSize;
 
 impl MacroAssembler {
+    /// Functions performing a check on a known or potential smi. Returns
+    /// a condition that is satisfied if the check is successful.
     pub unsafe fn CheckSmi_Register(this: *mut Self, src: Register) -> Condition {
         Assembler::testb_Register_Immediate(this as *mut Assembler, src, Immediate::new(kSmiTagMask as i32));
         zero
@@ -3342,11 +3517,16 @@ impl MacroAssembler {
         zero
     }
 
+    // Test-and-jump functions. Typically combines a check function
+    // above with a conditional jump.
+
+    /// Jump to label if the value is a tagged smi.
     pub unsafe fn JumpIfSmi(this: *mut Self, src: Register, on_smi: *mut Label, near_jump: Label_Distance) {
         let smi = Self::CheckSmi_Register(this, src);
         Assembler::j_Label_ptr(this as *mut Assembler, smi, on_smi, near_jump);
     }
 
+    /// Jump to label if the value is not a tagged smi.
     pub unsafe fn JumpIfNotSmi_Register(
         this: *mut Self,
         src: Register,
@@ -3357,11 +3537,19 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, NegateCondition(smi), on_not_smi, near_jump);
     }
 
+    /// Jump to label if the value is not a tagged smi.
     pub unsafe fn JumpIfNotSmi(this: *mut Self, src: Operand, on_not_smi: *mut Label, near_jump: Label_Distance) {
         let smi = Self::CheckSmi(this, src);
         Assembler::j_Label_ptr(this as *mut Assembler, NegateCondition(smi), on_not_smi, near_jump);
     }
 
+    // Operations on tagged smi values.
+
+    // Smis represent a subset of integers. The subset is always equivalent to
+    // a two's complement interpretation of a fixed number of bits.
+
+    /// Add an integer constant to a tagged smi, giving a tagged smi as result.
+    /// No overflow testing on the result is done.
     pub unsafe fn SmiAddConstant(this: *mut Self, dst: Operand, constant: Tagged_Smi) {
         if constant.value() != 0 {
             if SmiValuesAre32Bits() {
@@ -3390,6 +3578,16 @@ impl MacroAssembler {
         }
     }
 
+    // Specialized operations
+
+    /// Converts, if necessary, a smi to a combination of number and
+    /// multiplier to be used as a scaled index.
+    /// The src register contains a *positive* smi value. The shift is the
+    /// power of two to multiply the index value by (e.g. to index by
+    /// smi-value * kSystemPointerSize, pass the smi and kSystemPointerSizeLog2).
+    /// The returned index register may be either src or dst, depending
+    /// on what is most efficient. If src and dst are different registers,
+    /// src is always unchanged.
     pub unsafe fn SmiToIndex(this: *mut Self, dst: Register, src: Register, shift: i32) -> SmiIndex {
         if SmiValuesAre32Bits() {
             // There is a possible optimization if shift is in the range 60-63, but that
@@ -3435,6 +3633,8 @@ impl MacroAssembler {
         }
     }
 
+    /// Caution: if {reg} is a 32-bit negative int, it should be sign-extended to
+    /// 64-bit before calling this function.
     pub unsafe fn Switch(
         this: *mut Self,
         scratch: Register,
@@ -3496,6 +3696,8 @@ impl MacroAssembler {
         Self::Push_Register(this, constant);
     }
 
+    // ----------------------------------------------------------------------------
+
     pub unsafe fn Move_Register_Tagged_Smi(this: *mut Self, dst: Register, source: Tagged_Smi) {
         let value = source.value();
         if value == 0 {
@@ -3538,6 +3740,8 @@ impl MacroAssembler {
                 return;
             }
         }
+        // External references should not get created with IDs if
+        // `!root_array_available()`.
         rt::check!(!ext.IsIsolateFieldId(), V8_Fatal, c"!ext.IsIsolateFieldId()");
         Assembler::movq_Register_Immediate64(
             this as *mut Assembler,
@@ -3546,6 +3750,7 @@ impl MacroAssembler {
         );
     }
 
+    /// Move if the registers are not identical.
     pub unsafe fn Move_Register_Register(this: *mut Self, dst: Register, src: Register) {
         if dst.base.op_ne(src.base) {
             Assembler::movq_Register_Register(this as *mut Assembler, dst, src);
@@ -3570,6 +3775,7 @@ impl MacroAssembler {
         }
     }
 
+    /// Move src0 to dst0 and src1 to dst1, handling possible overlaps.
     pub unsafe fn MovePair(this: *mut Self, dst0: Register, src0: Register, dst1: Register, src1: Register) {
         if dst0.base.op_ne(src1.base) {
             // Normal case: Writing to dst0 does not destroy src1.
@@ -3694,6 +3900,11 @@ impl MacroAssembler {
         Self::Pinsrq_Register(this, dst, dst, kScratchRegister, 1, std::ptr::null_mut::<u32>());
     }
 
+    // ---------------------------------------------------------------------------
+    // Macro instructions.
+
+    // ----------------------------------------------------------------------------
+
     pub unsafe fn Cmp_Handle_Object(this: *mut Self, dst: Register, source: Handle<Object>) {
         if IsSmi_Tagged_Object(source.internal_op_deref_const_2e33d()) {
             Self::Cmp_Tagged_Smi(
@@ -3774,6 +3985,9 @@ impl MacroAssembler {
         }
     }
 
+    /// Checks if value is in range [lower_limit, higher_limit] using a single
+    /// comparison. Flags CF=1 or ZF=1 indicate the value is in the range
+    /// (condition below_equal).
     pub unsafe fn CompareRange(this: *mut Self, value: Register, lower_limit: u32, higher_limit: u32) {
         if lower_limit != 0 {
             Assembler::leal_Register_Operand(this as *mut Assembler, kScratchRegister, {
@@ -3808,6 +4022,8 @@ impl MacroAssembler {
         Self::Push_Register(this, kScratchRegister);
     }
 
+    /// `array` points to the first element (the lowest address).
+    /// `array` and `size` are not modified.
     pub unsafe fn PushArray(
         this: *mut Self,
         array: Register,
@@ -3887,6 +4103,8 @@ impl MacroAssembler {
         Assembler::movq_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
     }
 
+    /// Emit code to discard a non-negative number of pointer-sized elements
+    /// from the stack, clobbering only the rsp register.
     pub unsafe fn Drop_(this: *mut Self, stack_elements: i32) {
         if stack_elements > 0 {
             Assembler::addq_Register_Immediate(
@@ -3897,6 +4115,9 @@ impl MacroAssembler {
         }
     }
 
+    /// Emit code to discard a positive number of pointer-sized elements
+    /// from the stack under the return address which remains on the top,
+    /// clobbering the rsp register.
     pub unsafe fn DropUnderReturnAddress(this: *mut Self, stack_elements: i32, scratch: Register) {
         if stack_elements == 1 {
             Assembler::popq(this as *mut Assembler, {
@@ -3911,11 +4132,16 @@ impl MacroAssembler {
         Self::PushReturnAddressFrom(this, scratch);
     }
 
+    // Helpers for argument handling.
+
+    /// Pushes a single tagged-safe (Smi zero) padding slot. Callers decide
+    /// whether a padding slot is needed, usually via ShouldPadArguments().
     pub unsafe fn PushTaggedStackPadding(this: *mut Self) {
         // Smi zero is a valid tagged value in case the slot is visited by the GC.
         Self::Push_Immediate(this, Immediate::new(0));
     }
 
+    /// Drops a single padding slot. Does not clobber EFLAGS.
     pub unsafe fn DropStackPadding(this: *mut Self) {
         // leaq instead of addq to preserve EFLAGS.
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
@@ -3925,6 +4151,9 @@ impl MacroAssembler {
         });
     }
 
+    /// Pushes a single stack argument, preceded by a padding slot when the
+    /// target requires 16-byte stack alignment. Intended for the common
+    /// "Push(arg); CallRuntime(fid, 1)" pattern.
     pub unsafe fn PushArgument_Register(this: *mut Self, arg: Register) {
         if ShouldPadArguments(1) {
             Self::PushTaggedStackPadding(this);
@@ -3939,6 +4168,9 @@ impl MacroAssembler {
         Self::Push(this, arg);
     }
 
+    /// Drops arguments assuming that the return address was already popped.
+    /// With 16-byte stack alignment, also drops the caller's padding slot if
+    /// {count} is odd.
     pub unsafe fn DropArguments(this: *mut Self, count: Register) {
         Assembler::leaq_Register_Operand(this as *mut Assembler, rsp, {
             rt::local!(v_1, Operand);
@@ -3947,12 +4179,17 @@ impl MacroAssembler {
         });
     }
 
+    /// Drops {count} arguments and the return address stays on top of the stack.
+    /// With 16-byte stack alignment, also drops the padding slot that the caller
+    /// pushed if {count} is odd. {count} is not modified.
     pub unsafe fn DropArguments_Register(this: *mut Self, count: Register, scratch: Register) {
         Self::PopReturnAddressTo(this, scratch);
         Self::DropArguments(this, count);
         Self::PushReturnAddressFrom(this, scratch);
     }
 
+    /// Drops {argc} (padded, see above) arguments and pushes {receiver} as the
+    /// single (padded) stack argument for the following call.
     pub unsafe fn DropArgumentsAndPushNewReceiver_Register(
         this: *mut Self,
         argc: Register,
@@ -4115,7 +4352,7 @@ impl MacroAssembler {
     pub unsafe fn EntryFromBuiltinIndexAsOperand(this: *mut Self, builtin_index: Register) -> Operand {
         if SmiValuesAre32Bits() {
             // The builtin_index register contains the builtin index as a Smi.
-            Self::Move_Register_Register(this, kScratchRegister, builtin_index);
+            Self::Move_Register_Register(this, kScratchRegister, builtin_index); // Callee checks for equality.
             Self::SmiUntagUnsigned(this, kScratchRegister);
             {
                 rt::local!(v_1, Operand);
@@ -4132,17 +4369,15 @@ impl MacroAssembler {
             // The builtin_index register contains the builtin index as a Smi.
             // Untagging is folded into the indexing operand below (we use
             // times_half_system_pointer_size since smis are already shifted by one).
-            {
-                rt::local!(v_2, Operand);
-                Operand::ctor_Register_Register_ScaleFactor_i32(
-                    v_2,
-                    kRootRegister,
-                    builtin_index,
-                    times_half_system_pointer_size,
-                    IsolateData::builtin_entry_table_offset(),
-                );
-                *v_2
-            }
+            rt::local!(v_2, Operand);
+            Operand::ctor_Register_Register_ScaleFactor_i32(
+                v_2,
+                kRootRegister,
+                builtin_index,
+                times_half_system_pointer_size,
+                IsolateData::builtin_entry_table_offset(),
+            );
+            *v_2
         }
     }
 
@@ -4181,6 +4416,7 @@ impl MacroAssembler {
     }
 
     pub unsafe fn TailCallBuiltin(this: *mut Self, builtin: Builtin) {
+        // We cannot (currently) switch the sandboxing mode on tail calls.
         match (*AssemblerBase::options(this as *const AssemblerBase)).builtin_call_jump_mode {
             builtin_call_jump_mode::kAbsolute => {
                 Self::Jump_usize_Mode(
@@ -4207,6 +4443,7 @@ impl MacroAssembler {
     }
 
     pub unsafe fn TailCallBuiltin_Condition(this: *mut Self, builtin: Builtin, cc: Condition) {
+        // We cannot (currently) switch the sandboxing mode on tail calls.
         match (*AssemblerBase::options(this as *const AssemblerBase)).builtin_call_jump_mode {
             builtin_call_jump_mode::kAbsolute => {
                 Self::Jump_usize_Mode_Condition(
@@ -4233,6 +4470,7 @@ impl MacroAssembler {
         }
     }
 
+    /// Load the code entry point from the Code object.
     pub unsafe fn LoadCodeInstructionStart(
         this: *mut Self,
         destination: Register,
@@ -4276,6 +4514,11 @@ impl MacroAssembler {
         }
     }
 
+    /// Convenience functions to call/jmp to the code of a JSFunction object.
+    /// TODO(42204201): These don't work properly with leaptiering as we need to
+    /// validate the parameter count at runtime. Instead, we should replace them
+    /// with CallJSDispatchEntry that generates a call to a given (compile-time
+    /// constant) JSDispatchHandle.
     pub unsafe fn CallJSFunction(this: *mut Self, function_object: Register, expected_parameter_count: u16) {
         Assembler::movl_Register_Operand(
             this as *mut Assembler,
@@ -4408,9 +4651,9 @@ impl MacroAssembler {
     }
 }
 
-// Execute a left shift followed by right shift to achieve two things:
-// - Only keep `kNumRelevantBits` bits (to avoid OOB access to the table),
-// - shift by `kLeftShift` to translate from index to offset into the table.
+/// Execute a left shift followed by right shift to achieve two things:
+/// - Only keep `kNumRelevantBits` bits (to avoid OOB access to the table),
+/// - shift by `kLeftShift` to translate from index to offset into the table.
 pub const MacroAssembler_CallWasmCodePointer_kLeftShift: i32 = 4;
 
 pub const MacroAssembler_CallWasmCodePointer_kNumClearedHighBits: i32 = 9;
@@ -4442,9 +4685,9 @@ impl MacroAssembler {
     }
 }
 
-// Execute a left shift followed by right shift to achieve two things:
-// - Only keep `kNumRelevantBits` bits (to avoid OOB access to the table),
-// - shift by `kLeftShift` to translate from index to offset into the table.
+/// Execute a left shift followed by right shift to achieve two things:
+/// - Only keep `kNumRelevantBits` bits (to avoid OOB access to the table),
+/// - shift by `kLeftShift` to translate from index to offset into the table.
 pub const MacroAssembler_CallWasmCodePointerNoSignatureCheck_kLeftShift: i32 = 4;
 
 pub const MacroAssembler_CallWasmCodePointerNoSignatureCheck_kNumClearedHighBits: i32 = 9;
@@ -4575,9 +4818,9 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsrl_Register(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 63);
+        Self::Move_Register_isize(this, dst, 63); // 63^31 == 32
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
-        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(31));
+        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(31)); // for x in [0..31], 31^x == 31 - x
     }
 
     pub unsafe fn Lzcntl(this: *mut Self, dst: Register, src: Operand) {
@@ -4588,9 +4831,9 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsrl(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 63);
+        Self::Move_Register_isize(this, dst, 63); // 63^31 == 32
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
-        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(31));
+        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(31)); // for x in [0..31], 31^x == 31 - x
     }
 
     pub unsafe fn Lzcntq_Register(this: *mut Self, dst: Register, src: Register) {
@@ -4601,9 +4844,9 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsrq_Register(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 127);
+        Self::Move_Register_isize(this, dst, 127); // 127^63 == 64
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
-        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(63));
+        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(63)); // for x in [0..63], 63^x == 63 - x
     }
 
     pub unsafe fn Lzcntq(this: *mut Self, dst: Register, src: Operand) {
@@ -4614,9 +4857,9 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsrq(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 127);
+        Self::Move_Register_isize(this, dst, 127); // 127^63 == 64
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
-        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(63));
+        Assembler::xorl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(63)); // for x in [0..63], 63^x == 63 - x
     }
 
     pub unsafe fn Tzcntq_Register(this: *mut Self, dst: Register, src: Register) {
@@ -4653,7 +4896,7 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsfl_Register(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 32);
+        Self::Move_Register_isize(this, dst, 32); // The result of tzcnt is 32 if src = 0.
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
     }
 
@@ -4665,7 +4908,7 @@ impl MacroAssembler {
         let mut not_zero_src = Label::new();
         Assembler::bsfl(this as *mut Assembler, dst, src);
         Assembler::j_Label_ptr(this as *mut Assembler, not_zero, &raw mut not_zero_src, Label::kNear);
-        Self::Move_Register_isize(this, dst, 32);
+        Self::Move_Register_isize(this, dst, 32); // The result of tzcnt is 32 if src = 0.
         Assembler::bind(this as *mut Assembler, &raw mut not_zero_src);
     }
 
@@ -4701,9 +4944,13 @@ impl MacroAssembler {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
+    // ---------------------------------------------------------------------------
+    // Exception handling
+
+    /// Push a new stack handler and link it into stack handler chain.
     pub unsafe fn PushStackHandler(this: *mut Self) {
         // Adjust this code if not the case.
-        Self::Push_Immediate(this, Immediate::new(0));
+        Self::Push_Immediate(this, Immediate::new(0)); // Padding.
         // Link the current handler as the next handler.
         Self::Push(this, Self::AsMemOperand(this, isolate_field_id::kHandler));
         // Set this new handler as the current one.
@@ -4714,6 +4961,7 @@ impl MacroAssembler {
         );
     }
 
+    /// Unlink the stack handler on top of the stack from the stack handler chain.
     pub unsafe fn PopStackHandler(this: *mut Self) {
         Self::Pop(this, Self::AsMemOperand(this, isolate_field_id::kHandler));
         Assembler::addq_Register_Immediate(
@@ -4725,6 +4973,8 @@ impl MacroAssembler {
 
     pub unsafe fn Ret(this: *mut Self) { Assembler::ret_(this as *mut Assembler, 0); }
 
+    /// Return and drop arguments from stack, where the number of arguments
+    /// may be bigger than 2^16 - 1.  Requires a scratch register.
     pub unsafe fn Ret_i32(this: *mut Self, bytes_dropped: i32, scratch: Register) {
         if is_uint16_i32(bytes_dropped) {
             Assembler::ret_(this as *mut Assembler, bytes_dropped);
@@ -4738,7 +4988,12 @@ impl MacroAssembler {
         }
     }
 
+    /// Call incsspq with {number_of_words} only if the cpu supports it.
+    /// NOTE: This shouldn't be embedded in optimized code, since the check
+    /// for CPU support would be redundant (we could check at compiler time).
     pub unsafe fn IncsspqIfSupported(this: *mut Self, number_of_words: Register, scratch: Register) {
+        // Optimized code can validate at runtime whether the cpu supports the
+        // incsspq instruction, so it shouldn't use this method.
         rt::check!(
             (*AssemblerBase::options(this as *const AssemblerBase)).generating_embedded_builtin,
             V8_Fatal,
@@ -4763,6 +5018,8 @@ impl MacroAssembler {
         Assembler::cmp_tagged_Register_Immediate(this as *mut Assembler, map, Immediate::new(expected_ptr as i32));
     }
 
+    /// Fast variant which is guaranteed to not actually load the instance type
+    /// from the map.
     pub unsafe fn IsObjectTypeFast(
         this: *mut Self,
         object: Register,
@@ -4778,6 +5035,8 @@ impl MacroAssembler {
         Self::CompareInstanceTypeWithUniqueCompressedMap(this, compressed_map_scratch, type_);
     }
 
+    /// Variant of the above, which only guarantees to set the correct
+    /// equal/not_equal flag. Map might not be loaded.
     pub unsafe fn IsObjectType(this: *mut Self, heap_object: Register, type_: InstanceType, map: Register) {
         if UniqueMapOfInstanceType(type_).__Cr_to_bool_const_b2e93() {
             Self::LoadCompressedMap(this, map, heap_object);
@@ -4787,6 +5046,10 @@ impl MacroAssembler {
         Self::CmpObjectType(this, heap_object, type_, map);
     }
 
+    /// Variant of the above, which compares against a type range rather than a
+    /// single type (lower_limit and higher_limit are inclusive).
+    ///
+    /// Always use unsigned comparisons: below for a positive result.
     pub unsafe fn IsObjectTypeInRange(
         this: *mut Self,
         heap_object: Register,
@@ -4809,6 +5072,8 @@ impl MacroAssembler {
         Self::CmpInstanceTypeRange(this, scratch, scratch, lower_limit, higher_limit);
     }
 
+    /// Fast check if the object is a js receiver type. Assumes only primitive
+    /// objects or js receivers are passed.
     pub unsafe fn JumpIfJSAnyIsNotPrimitive(
         this: *mut Self,
         heap_object: Register,
@@ -4834,11 +5099,17 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, cc, target, distance);
     }
 
+    /// Compare object type for heap object.
+    /// Always use unsigned comparisons: above and below, not less and greater.
+    /// Incoming register is heap_object and outgoing register is map.
+    /// They may be the same register, and may be kScratchRegister.
     pub unsafe fn CmpObjectType(this: *mut Self, heap_object: Register, type_: InstanceType, map: Register) {
         Self::LoadMap(this, map, heap_object);
         Self::CmpInstanceType(this, map, type_);
     }
 
+    /// Compare instance type for map.
+    /// Always use unsigned comparisons: above and below, not less and greater.
     pub unsafe fn CmpInstanceType(this: *mut Self, map: Register, type_: InstanceType) {
         Assembler::cmpw_Immediate(
             this as *mut Assembler,
@@ -4847,6 +5118,8 @@ impl MacroAssembler {
         );
     }
 
+    /// Compare instance type ranges for a map (low and high inclusive)
+    /// Always use unsigned comparisons: below_equal for a positive result.
     pub unsafe fn CmpInstanceTypeRange(
         this: *mut Self,
         map: Register,
@@ -4901,6 +5174,8 @@ impl MacroAssembler {
         );
     }
 
+    /// ---------------------------------------------------------------------------
+    /// In-place weak references.
     pub unsafe fn LoadWeakValue(this: *mut Self, in_out: Register, target_if_cleared: *mut Label) {
         Assembler::cmpl_Register_Immediate(
             this as *mut Assembler,
@@ -4951,6 +5226,8 @@ impl MacroAssembler {
         }
     }
 
+    /// Invoke the JavaScript function in the given register. Changes the
+    /// current context to the context in the function before invoking.
     pub unsafe fn InvokeFunction(
         this: *mut Self,
         function: Register,
@@ -4963,6 +5240,15 @@ impl MacroAssembler {
         Self::InvokeFunctionCode(this, rdi, new_target, actual_parameter_count, type_, argument_adaption_mode);
     }
 
+    // ---------------------------------------------------------------------------
+    // JavaScript invokes
+
+    // The way we invoke JSFunctions differs depending on whether leaptiering is
+    // enabled. As such, these functions exist in two variants. In the future,
+    // leaptiering will be used on all platforms. At that point, the
+    // non-leaptiering variants will disappear.
+
+    /// Invoke the JavaScript function code by either calling or jumping.
     pub unsafe fn InvokeFunctionCode(
         this: *mut Self,
         function: Register,
@@ -4971,6 +5257,7 @@ impl MacroAssembler {
         type_: InvokeType,
         argument_adaption_mode: ArgumentAdaptionMode,
     ) {
+        // You can't call a function without a valid frame.
         let dispatch_handle = kJavaScriptCallDispatchHandleRegister;
         Assembler::movl_Register_Operand(
             this as *mut Assembler,
@@ -5021,6 +5308,8 @@ impl MacroAssembler {
         Assembler::bind(this as *mut Assembler, &raw mut done);
     }
 
+    /// ---------------------------------------------------------------------------
+    /// Stack limit utilities
     pub unsafe fn StackLimitAsOperand(this: *mut Self, kind: StackLimitKind) -> Operand {
         let offset = if kind == stack_limit_kind::kRealStackLimit {
             IsolateData::real_jslimit_offset()
@@ -5063,6 +5352,7 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, less_equal, stack_overflow, stack_overflow_distance);
     }
 
+    /// Helper functions for generating invokes.
     pub unsafe fn InvokePrologue(
         this: *mut Self,
         expected_parameter_count: Register,
@@ -5101,7 +5391,7 @@ impl MacroAssembler {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_i32(v_2, rax, extra_words);
             *v_2
-        });
+        }); // Number of words to copy.
         Self::Move_Register_isize(this, current, 0);
         // Fall-through to the loop body because there are non-zero words to copy.
         Assembler::bind(this as *mut Assembler, &raw mut copy);
@@ -5162,11 +5452,12 @@ impl MacroAssembler {
                 SourceLocation::new(),
             ));
             Self::CallRuntime(this, Runtime::kThrowStackOverflow);
-            Assembler::int3(this as *mut Assembler);
+            Assembler::int3(this as *mut Assembler); // This should be unreachable.
         }
         Assembler::bind(this as *mut Assembler, &raw mut regular_invoke);
     }
 
+    /// On function call, call into the debugger.
     pub unsafe fn CallDebugOnFunctionCall(
         this: *mut Self,
         fun: Register,
@@ -5218,20 +5509,22 @@ impl MacroAssembler {
         Self::Pop_Register(this, dispatch_handle);
     }
 
+    /// Generates function and stub prologue code.
     pub unsafe fn StubPrologue(this: *mut Self, type_: StackFrame_Type) {
-        Assembler::pushq_Register(this as *mut Assembler, rbp);
+        Assembler::pushq_Register(this as *mut Assembler, rbp); // Caller's frame pointer.
         Assembler::movq_Register_Register(this as *mut Assembler, rbp, rsp);
         Self::Push_Immediate(this, Immediate::new(StackFrame::TypeToMarker(type_)));
     }
 
     pub unsafe fn Prologue(this: *mut Self) {
-        Assembler::pushq_Register(this as *mut Assembler, rbp);
+        Assembler::pushq_Register(this as *mut Assembler, rbp); // Caller's frame pointer.
         Assembler::movq_Register_Register(this as *mut Assembler, rbp, rsp);
-        Self::Push_Register(this, kContextRegister);
-        Self::Push_Register(this, kJSFunctionRegister);
-        Self::Push_Register(this, kJavaScriptCallArgCountRegister);
+        Self::Push_Register(this, kContextRegister); // Callee's context.
+        Self::Push_Register(this, kJSFunctionRegister); // Callee's JS function.
+        Self::Push_Register(this, kJavaScriptCallArgCountRegister); // Actual argument count.
     }
 
+    /// Activation support.
     pub unsafe fn EnterFrame(this: *mut Self, type_: StackFrame_Type) {
         Assembler::pushq_Register(this as *mut Assembler, rbp);
         Assembler::movq_Register_Register(this as *mut Assembler, rbp, rsp);
@@ -5266,11 +5559,15 @@ impl MacroAssembler {
         Assembler::popq_Register(this as *mut Assembler, rbp);
     }
 
+    /// Allocates an EXIT/BUILTIN_EXIT/API_CALLBACK_EXIT frame with given number
+    /// of slots in non-GCed area.
     pub unsafe fn EnterExitFrame(this: *mut Self, extra_slots: i32, frame_type: StackFrame_Type) {
+        // Set up the frame structure on the stack.
+        // All constants are relative to the frame pointer of the exit frame.
         Assembler::pushq_Register(this as *mut Assembler, rbp);
         Assembler::movq_Register_Register(this as *mut Assembler, rbp, rsp);
         Self::Push_Immediate(this, Immediate::new(StackFrame::TypeToMarker(frame_type)));
-        Self::Push_Immediate(this, Immediate::new(0));
+        Self::Push_Immediate(this, Immediate::new(0)); // Saved entry sp, patched below.
         Assembler::movq_Operand_Register(
             this as *mut Assembler,
             Self::AsMemOperand(this, isolate_field_id::kCEntryFP),
@@ -5307,6 +5604,7 @@ impl MacroAssembler {
         Self::Move(this, Self::AsMemOperand(this, isolate_field_id::kCEntryFP), 0);
     }
 
+    /// Load the native context slot with the current index.
     pub unsafe fn LoadNativeContextSlot(this: *mut Self, dst: Register, index: i32) {
         // Load native context.
         Self::LoadMap(this, dst, rsi);
@@ -5323,6 +5621,8 @@ impl MacroAssembler {
         });
     }
 
+    /// Falls through and sets scratch_and_result to 0 on failure, jumps to
+    /// on_result on success.
     pub unsafe fn TryLoadOptimizedOsrCode(
         this: *mut Self,
         scratch_and_result: Register,
@@ -5367,10 +5667,19 @@ impl MacroAssembler {
         Self::Move_Register_isize(this, scratch_and_result, 0);
     }
 
+    /// Calculate the number of stack slots to reserve for arguments when calling a
+    /// C function.
     pub unsafe fn ArgumentStackSlotsForCFunctionCall(num_arguments: i32) -> i32 {
         num_arguments.wrapping_sub(kRegisterPassedArguments).max(0)
     }
 
+    /// Before calling a C-function from generated code, align arguments on stack.
+    /// After aligning the frame, arguments must be stored in rsp[0], rsp[8],
+    /// etc., not pushed. The argument count assumes all arguments are word sized.
+    /// The number of slots reserved for arguments depends on platform. On Windows
+    /// stack slots are reserved for the arguments passed in registers. On other
+    /// platforms stack slots are only reserved for the arguments actually passed
+    /// on the stack.
     pub unsafe fn PrepareCallCFunction(this: *mut Self, num_arguments: i32) {
         let frame_alignment = OS::ActivationFrameAlignment();
         // Make stack end at alignment and allocate space for arguments and old rsp.
@@ -5389,6 +5698,11 @@ impl MacroAssembler {
         );
     }
 
+    /// Calls a C function and cleans up the space for arguments allocated
+    /// by PrepareCallCFunction. The called function is not allowed to trigger a
+    /// garbage collection, since that might move the code and invalidate the
+    /// return address (unless this is somehow accounted for by the called
+    /// function).
     pub unsafe fn CallCFunction(
         this: *mut Self,
         function: ExternalReference,
@@ -5565,6 +5879,10 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, equal, ok, Label::kFar);
         Self::JumpIfUnsignedLessThan(this, value, kContiguousReadOnlyReservationSize as i32, ok);
         let mut not_ok = Label::new();
+        // Handle allocation folding, allow WB removal if:
+        //   LAB start <= last_young_allocation_ < (object address+1) < LAB top
+        // Note that object has tag bit set, so object == object address+1.
+
         // Check LAB start <= last_young_allocation_.
         Assembler::movq_Register_Operand(this as *mut Assembler, scratch, {
             rt::local!(v_3, Operand);
@@ -5676,6 +5994,8 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, cc, condition_met, condition_met_distance);
     }
 
+    /// Compute the start of the generated instruction stream from the current PC.
+    /// This is an alternative to embedding the {CodeObject} handle as a reference.
     pub unsafe fn ComputeCodeStartAddress(this: *mut Self, dst: Register) {
         let mut current = Label::new();
         Assembler::bind(this as *mut Assembler, &raw mut current);
@@ -5718,12 +6038,12 @@ impl MacroAssembler {
     pub unsafe fn DebugBreak(this: *mut Self) { Assembler::int3(this as *mut Assembler); }
 }
 
-// Calls an API function. Allocates HandleScope, extracts returned value
-// from handle and propagates exceptions. Clobbers C argument registers
-// and C caller-saved registers. Restores context. On return removes
-//   (*argc_operand + slots_to_drop_on_return) * kSystemPointerSize
-// (GCed, includes the call JS arguments space and the additional space
-// allocated for the fast call).
+/// Calls an API function. Allocates HandleScope, extracts returned value
+/// from handle and propagates exceptions. Clobbers C argument registers
+/// and C caller-saved registers. Restores context. On return removes
+///   (*argc_operand + slots_to_drop_on_return) * kSystemPointerSize
+/// (GCed, includes the call JS arguments space and the additional space
+/// allocated for the fast call).
 pub unsafe fn CallApiFunctionAndReturn(
     masm: *mut MacroAssembler,
     with_profiling: bool,
@@ -5761,6 +6081,12 @@ pub unsafe fn CallApiFunctionAndReturn(
     // by allocating it in callee-saved registers it'll be preserved by C code.
     let prev_next_address_reg = r12;
     let prev_limit_reg = r15;
+    // C arguments (kCArgRegs[0/1/2]) are expected to be initialized outside, so
+    // this function must not corrupt them. kScratchRegister might be used
+    // implicitly by the macro assembler.
+    // function_address and thunk_arg might overlap but this function must not
+    // corrupt them until the call is made (i.e. overlap with return_value is
+    // fine).
     Assembler::movq_Register_Operand(masm as *mut Assembler, prev_next_address_reg, next_mem_op);
     Assembler::movq_Register_Operand(masm as *mut Assembler, prev_limit_reg, limit_mem_op);
     Assembler::addl_Operand_Immediate(masm as *mut Assembler, level_mem_op, Immediate::new(1));
@@ -5862,6 +6188,7 @@ pub unsafe fn CallApiFunctionAndReturn(
         Assembler::bind(masm as *mut Assembler, &raw mut ok);
     }
     if argc_operand.is_null() {
+        // {slots_to_drop_on_return} is expected to account for argument padding.
         MacroAssembler::Ret_i32(masm, slots_to_drop_on_return.wrapping_mul(kSystemPointerSize), scratch);
     } else {
         MacroAssembler::PopReturnAddressTo(masm, scratch);
@@ -5877,10 +6204,13 @@ pub unsafe fn CallApiFunctionAndReturn(
             );
             *v_1
         });
+        // Push and ret (instead of jmp) to keep the RSB and the CET shadow stack
+        // balanced.
         MacroAssembler::PushReturnAddressFrom(masm, scratch);
         Assembler::ret_(masm as *mut Assembler, 0);
     }
     if with_profiling {
+        // Call the api function via thunk wrapper.
         Assembler::bind(masm as *mut Assembler, &raw mut profiler_or_side_effects_check_enabled);
         // Additional parameter if provided.
         if thunk_arg.base.is_valid() {
@@ -5925,15 +6255,15 @@ impl SmiIndex {
     pub unsafe fn new(index_register: Register, scale: ScaleFactor) -> Self { Self { reg: index_register, scale } }
 }
 
-// TODO(victorgomes): Move definition to macro-assembler.h, once all other
-// platforms are updated.
+/// TODO(victorgomes): Move definition to macro-assembler.h, once all other
+/// platforms are updated.
 pub type StackLimitKind = i32;
 pub mod stack_limit_kind {
     pub const kInterruptStackLimit: i32 = 0;
     pub const kRealStackLimit: i32 = 1;
 }
 
-// Convenient class to access arguments below the stack pointer.
+/// Convenient class to access arguments below the stack pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackArgumentsAccessor {
@@ -5941,11 +6271,11 @@ pub struct StackArgumentsAccessor {
 }
 
 impl StackArgumentsAccessor {
-    // argc = the number of arguments not including the receiver.
+    /// argc = the number of arguments not including the receiver.
     #[inline]
     pub unsafe fn new(argc: Register) -> Self { Self { argc_: argc } }
 
-    // Argument 0 is the receiver (despite argc not including the receiver).
+    /// Argument 0 is the receiver (despite argc not including the receiver).
     #[inline]
     pub unsafe fn op_index(this: *const Self, index: i32) -> Operand { Self::GetArgumentOperand(this, index) }
 
@@ -5953,10 +6283,10 @@ impl StackArgumentsAccessor {
     pub unsafe fn GetReceiverOperand(this: *const Self) -> Operand { Self::GetArgumentOperand(this, 0) }
 }
 
-// When generating a TSAN-aware load, we sometimes pass the register of the base
-// object of the load, if the object is shared. If the register holds the
-// compressed object value, we must decompress it before passing it to the
-// runtime function.
+/// When generating a TSAN-aware load, we sometimes pass the register of the base
+/// object of the load, if the object is shared. If the register holds the
+/// compressed object value, we must decompress it before passing it to the
+/// runtime function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedBaseTsanArgument {
@@ -6159,6 +6489,9 @@ impl MacroAssembler {
     pub unsafe fn Move_Register_isize(this: *mut Self, dst: Register, x: isize) {
         if x == 0 {
             Assembler::xorl_Register_Register(this as *mut Assembler, dst, dst);
+            // The following shorter sequence for uint8 causes performance
+            // regressions:
+            // xorl(dst, dst); movb(dst, Immediate(static_cast<uint32_t>(x)));
         } else if is_uint32_isize(x) {
             Assembler::movl_Register_Immediate(this as *mut Assembler, dst, Immediate::new(x as i32));
         } else if is_int32(x) {
@@ -6190,9 +6523,11 @@ impl MacroAssembler {
         Self::Move_XMMRegister_usize(this, dst, base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const src));
     }
 
-    // Loads a pointer into a register with a relocation mode.
+    /// Loads a pointer into a register with a relocation mode.
     #[inline]
     pub unsafe fn Move_Register_usize_Mode(this: *mut Self, dst: Register, ptr: usize, rmode: RelocInfo_Mode) {
+        // This method must not be used with heap object references. The stored
+        // address is not GC safe. Use the handle version instead.
         Assembler::movq_Register_Immediate64(this as *mut Assembler, dst, Immediate64::new_usize(ptr, rmode));
     }
 
@@ -6218,13 +6553,13 @@ impl MacroAssembler {
         Assembler::call_Label_ptr(this as *mut Assembler, target);
     }
 
-    // Calls Abort(msg) if the condition cc is not satisfied.
-    // Use --debug_code to enable.
+    /// Calls Abort(msg) if the condition cc is not satisfied.
+    /// Use --debug_code to enable.
     #[inline]
     pub unsafe fn Assert(this: *mut Self, cc: Condition, reason: AbortReason) {}
 
-    // Abort execution if a 64 bit register containing a 32 bit payload does not
-    // have zeros in the top 32 bits, enabled via --debug-code.
+    /// Abort execution if a 64 bit register containing a 32 bit payload does not
+    /// have zeros in the top 32 bits, enabled via --debug-code.
     #[inline]
     pub unsafe fn AssertZeroExtended(this: *mut Self, reg: Register) {}
 
@@ -6254,11 +6589,11 @@ impl MacroAssembler {
         Self::LoadRootRelative(this, kPtrComprCageBaseRegister, IsolateData::cage_base_offset());
     }
 
-    // Define an exception handler and bind a label.
+    /// Define an exception handler and bind a label.
     #[inline]
     pub unsafe fn BindExceptionHandler(this: *mut Self, label: *mut Label) { Self::BindJumpTarget(this, label); }
 
-    // Bind a jump target and mark it as a valid code entry.
+    /// Bind a jump target and mark it as a valid code entry.
     #[inline]
     pub unsafe fn BindJumpTarget(this: *mut Self, label: *mut Label) {
         Assembler::bind(this as *mut Assembler, label);
@@ -6273,9 +6608,9 @@ pub mod macro_assembler_isolate_root_location {
 }
 
 impl MacroAssembler {
-    // Load a code pointer field.
-    // These are special versions of trusted pointers that, when the sandbox is
-    // enabled, reference code objects through the trusted pointer table.
+    /// Load a code pointer field.
+    /// These are special versions of trusted pointers that, when the sandbox is
+    /// enabled, reference code objects through the trusted pointer table.
     #[inline]
     pub unsafe fn LoadCodePointerField(
         this: *mut Self,
@@ -6286,7 +6621,7 @@ impl MacroAssembler {
         Self::LoadTrustedPointerField(this, destination, field_operand, TagRange::new(kCodeTrustedPointerTag), scratch);
     }
 
-    // Compare the object in a register to a value and jump if they are equal.
+    /// Compare the object in a register to a value and jump if they are equal.
     #[inline]
     pub unsafe fn JumpIfRoot(
         this: *mut Self,
@@ -6299,7 +6634,7 @@ impl MacroAssembler {
         Assembler::j_Label_ptr(this as *mut Assembler, equal, if_equal, if_equal_distance);
     }
 
-    // Compare the object in a register to a value and jump if they are not equal.
+    /// Compare the object in a register to a value and jump if they are not equal.
     #[inline]
     pub unsafe fn JumpIfNotRoot(
         this: *mut Self,
@@ -6352,20 +6687,23 @@ pub const MacroAssembler_DecodeField_BitField_i32_0_10_mask: i32 =
     (BitField_i32_0_10::base_kMask_8d526 >> base_kShift_185f4) as i32;
 
 impl MacroAssembler {
-    // Load the global proxy from the current context.
+    // ---------------------------------------------------------------------------
+    // Support functions.
+
+    /// Load the global proxy from the current context.
     #[inline]
     pub unsafe fn LoadGlobalProxy(this: *mut Self, dst: Register) {
         Self::LoadNativeContextSlot(this, dst, Context::GLOBAL_PROXY_INDEX as i32);
     }
 
-    // Convenience function: Same as above, but takes the fid instead.
+    /// Convenience function: Same as above, but takes the fid instead.
     #[inline]
     pub unsafe fn CallRuntime(this: *mut Self, fid: Runtime_FunctionId) {
         let function = Runtime::FunctionForId(fid);
         Self::CallRuntime_Function_ptr(this, function, (*function).nargs as i32);
     }
 
-    // Convenience function: Same as above, but takes the fid instead.
+    /// Convenience function: Same as above, but takes the fid instead.
     #[inline]
     pub unsafe fn CallRuntime_i32(this: *mut Self, fid: Runtime_FunctionId, num_arguments: i32) {
         Self::CallRuntime_Function_ptr(this, Runtime::FunctionForId(fid), num_arguments);
@@ -6374,7 +6712,10 @@ impl MacroAssembler {
     pub const kSmiShift: i32 = kSmiTagSize + kSmiShiftSize;
 }
 
-// Generate an Operand for loading a field from an object.
+// -----------------------------------------------------------------------------
+// Static helper functions.
+
+/// Generate an Operand for loading a field from an object.
 #[inline]
 pub unsafe fn FieldOperand(object: Register, offset: i32) -> Operand {
     rt::local!(v_1, Operand);
@@ -6382,7 +6723,7 @@ pub unsafe fn FieldOperand(object: Register, offset: i32) -> Operand {
     *v_1
 }
 
-// For compatibility with platform-independent code.
+/// For compatibility with platform-independent code.
 #[inline]
 pub unsafe fn FieldMemOperand(object: Register, offset: i32) -> Operand {
     rt::local!(v_1, Operand);
@@ -6390,8 +6731,8 @@ pub unsafe fn FieldMemOperand(object: Register, offset: i32) -> Operand {
     *v_1
 }
 
-// Generate an Operand for loading a field from an object. Object pointer is a
-// compressed pointer when pointer compression is enabled.
+/// Generate an Operand for loading a field from an object. Object pointer is a
+/// compressed pointer when pointer compression is enabled.
 #[inline]
 pub unsafe fn FieldOperand_TaggedRegister(mut object: TaggedRegister, offset: i32) -> Operand {
     rt::local!(v_1, Operand);
@@ -6405,7 +6746,7 @@ pub unsafe fn FieldOperand_TaggedRegister(mut object: TaggedRegister, offset: i3
     *v_1
 }
 
-// Generate an Operand for loading an indexed field from an object.
+/// Generate an Operand for loading an indexed field from an object.
 #[inline]
 pub unsafe fn FieldOperand_Register(object: Register, index: Register, scale: ScaleFactor, offset: i32) -> Operand {
     rt::local!(v_1, Operand);
@@ -6413,7 +6754,7 @@ pub unsafe fn FieldOperand_Register(object: Register, index: Register, scale: Sc
     *v_1
 }
 
-// Provides access to exit frame stack space (not GC-ed).
+/// Provides access to exit frame stack space (not GC-ed).
 #[inline]
 pub unsafe fn ExitFrameStackSlotOperand(offset: i32) -> Operand {
     rt::local!(v_1, Operand);
@@ -6424,7 +6765,7 @@ pub unsafe fn ExitFrameStackSlotOperand(offset: i32) -> Operand {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MoveCycleState {
-    // Whether a move in the cycle needs the scratch or double scratch register.
+    /// Whether a move in the cycle needs the scratch or double scratch register.
     pub pending_scratch_register_use: bool,
     pub pending_double_scratch_register_use: bool,
 }

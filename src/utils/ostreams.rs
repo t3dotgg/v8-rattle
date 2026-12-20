@@ -117,7 +117,7 @@ impl StdoutStream {
     }
 }
 
-// Locale-independent predicates.
+/// Locale-independent predicates.
 pub unsafe fn IsPrint(c: u16) -> bool { 0x20 <= c && c <= 0x7E }
 
 pub unsafe fn IsSpace(c: u16) -> bool { (9 <= c && c <= 0xD) || c == 0x20 }
@@ -153,6 +153,9 @@ pub unsafe fn PrintUC32(os: *mut ostream, c: i32, pred: Option<unsafe fn(u16) ->
     op_shl_char_traits_i8_i8_ptr(os, buf as *const i8)
 }
 
+/// Writes the given character to the output escaping everything outside of
+/// printable/space ASCII range. Additionally escapes '\' making escaping
+/// reversible.
 pub unsafe fn op_shl_AsReversiblyEscapedUC16_ref(os: *mut ostream, c: *const AsReversiblyEscapedUC16) -> *mut ostream {
     PrintUC16(os, (*c).value, Some(IsOK))
 }
@@ -173,15 +176,21 @@ pub unsafe fn op_shl_AsEscapedUC16ForJSON_ref(os: *mut ostream, c: *const AsEsca
     PrintUC16ForJSON(os, (*c).value, Some(IsOK))
 }
 
+/// Writes the given character to the output escaping everything outside
+/// of printable ASCII range.
 pub unsafe fn op_shl_AsUC16_ref(os: *mut ostream, c: *const AsUC16) -> *mut ostream {
     PrintUC16(os, (*c).value, Some(IsPrint))
 }
 
+/// Writes the given character to the output escaping everything outside
+/// of printable ASCII range.
 pub unsafe fn op_shl_AsUC32_ref(os: *mut ostream, c: *const AsUC32) -> *mut ostream {
     PrintUC32(os, (*c).value, Some(IsPrint))
 }
 
 pub unsafe fn op_shl(os: *mut ostream, hex: *const AsHex) -> *mut ostream {
+    // Each byte uses up to two characters. Plus two characters for the prefix,
+    // plus null terminator.
     rt::local!(buf, [i8; 3 + size_of::<usize>() * 2]);
     rt::snprintf(
         buf as *mut i8,
@@ -306,7 +315,7 @@ impl OFStreamBase {
     pub unsafe fn dtor(this: *mut Self) { streambuf::dtor(this as *mut streambuf); }
 }
 
-// Output buffer and stream writing into debugger's command window.
+/// Output buffer and stream writing into debugger's command window.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DbgStreamBuf {
@@ -478,7 +487,7 @@ impl DbgStdoutStream {
     }
 }
 
-// An output stream writing to a file.
+/// An output stream writing to a file.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OFStream_vtable {
@@ -851,7 +860,7 @@ impl StderrStream {
     }
 }
 
-// Wrappers to disambiguate uint16_t and base::uc16.
+/// Wrappers to disambiguate uint16_t and base::uc16.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsUC16 {
@@ -896,9 +905,9 @@ impl AsEscapedUC16ForJSON {
     pub unsafe fn new(v: u16) -> Self { Self { value: v } }
 }
 
-// Output the given value as hex, with a minimum width and optional prefix (0x).
-// E.g. AsHex(23, 3, true) produces "0x017". Produces an empty string if both
-// {min_width} and the value are 0.
+/// Output the given value as hex, with a minimum width and optional prefix (0x).
+/// E.g. AsHex(23, 3, true) produces "0x017". Produces an empty string if both
+/// {min_width} and the value are 0.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsHex {
@@ -915,10 +924,10 @@ impl AsHex {
     pub unsafe fn Address(a: usize) -> Self { Self::new(a, kSystemPointerHexDigits as u8, true) }
 }
 
-// Output the given value as hex, separated in individual bytes.
-// E.g. AsHexBytes(0x231712, 4) produces "12 17 23 00" if output as little
-// endian (default), and "00 23 17 12" as big endian. Produces an empty string
-// if both {min_bytes} and the value are 0.
+/// Output the given value as hex, separated in individual bytes.
+/// E.g. AsHexBytes(0x231712, 4) produces "12 17 23 00" if output as little
+/// endian (default), and "00 23 17 12" as big endian. Produces an empty string
+/// if both {min_bytes} and the value are 0.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsHexBytes {
@@ -964,9 +973,9 @@ impl<T: Copy> PrintIteratorRange<__wrap_iter<*const T>> {
     }
 }
 
-// Print any collection which can be iterated via std::begin and std::end.
-// {Iterator} is the common type of {std::begin} and {std::end} called on a
-// {const T&}. This function is only instantiable if that type exists.
+/// Print any collection which can be iterated via std::begin and std::end.
+/// {Iterator} is the common type of {std::begin} and {std::end} called on a
+/// {const T&}. This function is only instantiable if that type exists.
 pub unsafe fn internal_PrintCollection_T_186_4a817<T: Copy>(
     collection: *const __Cr_vector_a38e9<T, allocator<T>>,
 ) -> PrintIteratorRange<__wrap_iter<*const T>> {

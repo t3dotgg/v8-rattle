@@ -6,23 +6,31 @@
 
 use crate::src::base::logging::V8_Fatal;
 
+// -----------------------------------------------------------------------------
+// Labels represent pc locations; they are typically jump or call targets.
+// After declaration, a label can be freely used to denote known or (yet)
+// unknown pc location. Assembler::bind() is used to bind a label to the
+// current pc. A label can be bound only once.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Label {
-    // pos_ encodes both the binding state (via its sign)
-    // and the binding position (via its value) of a label.
-    //
-    // pos_ <  0  bound label, pos() returns the jump target position
-    // pos_ == 0  unused label
-    // pos_ >  0  linked label, pos() returns the last reference position
+    /// pos_ encodes both the binding state (via its sign)
+    /// and the binding position (via its value) of a label.
+    ///
+    /// pos_ <  0  bound label, pos() returns the jump target position
+    /// pos_ == 0  unused label
+    /// pos_ >  0  linked label, pos() returns the last reference position
     pub pos_: i32,
-    // Behaves like |pos_| in the "> 0" case, but for near jumps to this label.
+    /// Behaves like |pos_| in the "> 0" case, but for near jumps to this label.
     pub near_link_pos_: i32,
 }
 
 pub type Label_Distance = u32;
 impl Label {
+    /// near jump: 8 bit displacement (signed)
     pub const kNear: Label_Distance = 0;
+    /// far jump: 32 bit displacement (signed)
     pub const kFar: Label_Distance = 1;
 
     #[inline]
@@ -46,8 +54,8 @@ impl Label {
     #[inline(always)]
     pub unsafe fn is_near_linked(self) -> bool { self.near_link_pos_ > 0 }
 
-    // Returns the position of bound or linked labels. Cannot be used
-    // for unused labels.
+    /// Returns the position of bound or linked labels. Cannot be used
+    /// for unused labels.
     #[inline]
     pub unsafe fn pos(self) -> i32 {
         if self.pos_ < 0 {

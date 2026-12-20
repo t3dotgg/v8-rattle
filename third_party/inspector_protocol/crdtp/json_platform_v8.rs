@@ -11,14 +11,20 @@ use crate::lib::string::string;
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::numbers::conversions::{DoubleToStringView, NO_CONVERSION_FLAG, StringToDouble};
 
-// Parses |str| into |result|. Returns false iff there are
-// leftover characters or parsing errors.
+// These routines are implemented in json_platform.cc, or in a
+// platform-dependent (code-base dependent) custom replacement.
+// E.g., json_platform_chromium.cc, json_platform_v8.cc.
+
+// This file is V8 specific. It's not rolled from the upstream project.
+
+/// Parses |str| into |result|. Returns false iff there are
+/// leftover characters or parsing errors.
 pub unsafe fn StrToD(str_: *const i8, result: *mut f64) -> bool {
     *result = StringToDouble(str_, NO_CONVERSION_FLAG, 0.0);
     isfinite_f64(*result)
 }
 
-// Prints |value| in a format suitable for JSON.
+/// Prints |value| in a format suitable for JSON.
 pub unsafe fn DToStr(ret: *mut string, value: f64) {
     rt::local!(buffer, __Cr_array_b7f31<i8, 100>);
     string::ctor_string_view_0(

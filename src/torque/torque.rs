@@ -124,7 +124,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                     }
                 }
                 // Otherwise it's a .tq file. Remember it for compilation.
-                vector_string::__Cr_emplace_back_string_string_ref_1088_b6829(&raw mut files, argument);
+                vector_string::__Cr_emplace_back_string_string_ref_1091_b6829(&raw mut files, argument);
                 if {
                     rt::temp!(t_5, string);
                     !StringEndsWith(vector_string::back(&raw mut files), {

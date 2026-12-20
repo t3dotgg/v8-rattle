@@ -23,6 +23,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::rune::{Runeerror, chartorune, runetochar};
 
+/// Encode a sequence of code points as UTF-8 string.
 pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
     string::ctor(ret);
     let _out = rt::guard(ret);
@@ -49,6 +50,8 @@ pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
 
 pub static EncodeAsUTF8_ReplacementChars: rt::Const<[i8; 3]> = rt::Const::new([-17, -65, -67]);
 
+/// Decode a UTF-8 string into a sequence of code points. Returns nullopt if the
+/// string is not valid UTF-8.
 pub unsafe fn DecodeFromUTF8(
     ret: *mut __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>,
     utf8: *const string,

@@ -33,7 +33,7 @@ use crate::src::compiler::node::{Control, Effect, Node};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::property_access_builder::PropertyAccessBuilder;
-use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
+use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -149,10 +149,10 @@ pub unsafe fn IsContextParameter(node: *mut Node) -> bool {
         == StartNode::new(NodeProperties::GetValueInput(node, 0)).ContextParameterIndex_MaybeNonStandardLayout()
 }
 
-// Given a context {node} and the {distance} from that context to the target
-// context (which we want to read from or store to), try to return a
-// specialization context.  If successful, update {distance} to whatever
-// distance remains from the specialization context.
+/// Given a context {node} and the {distance} from that context to the target
+/// context (which we want to read from or store to), try to return a
+/// specialization context.  If successful, update {distance} to whatever
+/// distance remains from the specialization context.
 pub unsafe fn GetSpecializationContext(
     broker: *mut JSHeapBroker,
     node: *mut Node,
@@ -437,20 +437,17 @@ impl JSContextSpecialization {
             &mut maybe_value.compiler_op_arrow_const_e4f7d(),
         )) {
             // Do a normal context load.
-            let load: *mut Node = {
-                let mut t_3 = rt::room!(FieldAccess);
-                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                    MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
-                    SimplifiedOperatorBuilder::LoadField(JSGraph::simplified((*this).jsgraph_), {
-                        t_3 = AccessBuilder::ForContextSlot((*access).index());
-                        &raw const t_3
-                    }),
-                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, concrete.base.base, Self::broker(this)),
-                    effect,
-                    control,
-                );
-                effect
-            };
+            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
+                SimplifiedOperatorBuilder::LoadField(
+                    JSGraph::simplified((*this).jsgraph_),
+                    &AccessBuilder::ForContextSlot((*access).index()),
+                ),
+                JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, concrete.base.base, Self::broker(this)),
+                effect,
+                control,
+            );
+            let load = effect;
             AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, load, effect, control);
             return Reducer::Changed(node);
         }
@@ -494,20 +491,17 @@ impl JSContextSpecialization {
                     slot_ref,
                     state,
                 );
-                let load: *mut Node = {
-                    let mut t_4 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
-                        SimplifiedOperatorBuilder::LoadField(JSGraph::simplified((*this).jsgraph_), {
-                            t_4 = AccessBuilder::ForContextCellTaggedValue();
-                            &raw const t_4
-                        }),
-                        JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
-                        effect,
-                        control,
-                    );
-                    effect
-                };
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
+                    SimplifiedOperatorBuilder::LoadField(
+                        JSGraph::simplified((*this).jsgraph_),
+                        &AccessBuilder::ForContextCellTaggedValue(),
+                    ),
+                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
+                    effect,
+                    control,
+                );
+                let load = effect;
                 AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, load, effect, control);
                 return Reducer::Changed(node);
             }
@@ -517,20 +511,17 @@ impl JSContextSpecialization {
                     slot_ref,
                     state,
                 );
-                let int32_load: *mut Node = {
-                    let mut t_5 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
-                        SimplifiedOperatorBuilder::LoadField(JSGraph::simplified((*this).jsgraph_), {
-                            t_5 = AccessBuilder::ForContextCellInt32Value();
-                            &raw const t_5
-                        }),
-                        JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
-                        effect,
-                        control,
-                    );
-                    effect
-                };
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
+                    SimplifiedOperatorBuilder::LoadField(
+                        JSGraph::simplified((*this).jsgraph_),
+                        &AccessBuilder::ForContextCellInt32Value(),
+                    ),
+                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
+                    effect,
+                    control,
+                );
+                let int32_load = effect;
                 AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, int32_load, effect, control);
                 return Reducer::Changed(node);
             }
@@ -540,38 +531,32 @@ impl JSContextSpecialization {
                     slot_ref,
                     state,
                 );
-                let double_load: *mut Node = {
-                    let mut t_6 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
-                        SimplifiedOperatorBuilder::LoadField(JSGraph::simplified((*this).jsgraph_), {
-                            t_6 = AccessBuilder::ForContextCellFloat64Value();
-                            &raw const t_6
-                        }),
-                        JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
-                        effect,
-                        control,
-                    );
-                    effect
-                };
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
+                    SimplifiedOperatorBuilder::LoadField(
+                        JSGraph::simplified((*this).jsgraph_),
+                        &AccessBuilder::ForContextCellFloat64Value(),
+                    ),
+                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, slot_ref.base.base, Self::broker(this)),
+                    effect,
+                    control,
+                );
+                let double_load = effect;
                 AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, double_load, effect, control);
                 return Reducer::Changed(node);
             }
             ContextCell::kDetached => {
-                let load: *mut Node = {
-                    let mut t_7 = rt::room!(FieldAccess);
-                    effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                        MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
-                        SimplifiedOperatorBuilder::LoadField(JSGraph::simplified((*this).jsgraph_), {
-                            t_7 = AccessBuilder::ForContextSlot((*access).index());
-                            &raw const t_7
-                        }),
-                        JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, concrete.base.base, Self::broker(this)),
-                        effect,
-                        control,
-                    );
-                    effect
-                };
+                effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                    MachineGraph::graph((*this).jsgraph_ as *const MachineGraph),
+                    SimplifiedOperatorBuilder::LoadField(
+                        JSGraph::simplified((*this).jsgraph_),
+                        &AccessBuilder::ForContextSlot((*access).index()),
+                    ),
+                    JSGraph::ConstantNoHole_ObjectRef((*this).jsgraph_, concrete.base.base, Self::broker(this)),
+                    effect,
+                    control,
+                );
+                let load = effect;
                 AdvancedReducer::ReplaceWithValue(this as *mut AdvancedReducer, node, load, effect, control);
                 return Reducer::Changed(node);
             }
@@ -1033,7 +1018,7 @@ impl JSContextSpecialization {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
 }
 
-// Pair of a context and its distance from some point of reference.
+/// Pair of a context and its distance from some point of reference.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OuterContext {
@@ -1051,14 +1036,14 @@ impl OuterContext {
     }
 }
 
-// Specializes a given JSGraph to a given context, potentially constant folding
-// some {LoadContextNoCell} nodes or strength reducing some {StoreContextNoCell}
-// nodes. Additionally, constant-folds the function parameter if {closure} is
-// given, and constant-folds import.meta loads if the corresponding object
-// already exists.
-//
-// The context can be the incoming function context or any outer context
-// thereof, as indicated by {outer}'s {distance}.
+/// Specializes a given JSGraph to a given context, potentially constant folding
+/// some {LoadContextNoCell} nodes or strength reducing some {StoreContextNoCell}
+/// nodes. Additionally, constant-folds the function parameter if {closure} is
+/// given, and constant-folds import.meta loads if the corresponding object
+/// already exists.
+///
+/// The context can be the incoming function context or any outer context
+/// thereof, as indicated by {outer}'s {distance}.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSContextSpecialization {

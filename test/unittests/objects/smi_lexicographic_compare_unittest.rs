@@ -36,7 +36,7 @@ pub unsafe fn AddSigned(smis: *mut set_Tagged_Smi, x: isize) {
     set_Tagged_Smi::insert_Tagged_Smi_ref(smis, &mut Smi::FromInt(x.wrapping_neg() as i32));
 }
 
-// Uses std::lexicographical_compare twice to convert the result to -1, 0 or 1.
+/// Uses std::lexicographical_compare twice to convert the result to -1, 0 or 1.
 pub unsafe fn ExpectedCompareResult(a: Tagged_Smi, b: Tagged_Smi) -> i32 {
     rt::local!(str_a, string);
     to_string_i32(str_a, a.value());

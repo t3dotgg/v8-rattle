@@ -1383,14 +1383,22 @@ pub struct TypeInferenceReducerArgs {
 
 pub type TypeInferenceReducerArgs_InputGraphTyping = i32;
 pub mod type_inference_reducer_args_input_graph_typing {
+    /// Do not compute types for the input graph.
     pub const kNone: i32 = 0;
+    /// Run a complete fixpoint analysis on the input graph.
     pub const kPrecise: i32 = 1;
 }
 
 pub type TypeInferenceReducerArgs_OutputGraphTyping = i32;
 pub mod type_inference_reducer_args_output_graph_typing {
+    /// Do not compute types for the output graph.
     pub const kNone: i32 = 0;
+    /// Reuse types of the input graph where
+    /// possible.
     pub const kPreserveFromInputGraph: i32 = 1;
+    /// Reuse types of the input graph and compute types
+    /// for new nodes and more precise types where
+    /// possible.
     pub const kRefineFromInputGraph: i32 = 2;
 }
 
@@ -1404,24 +1412,24 @@ impl TypeInferenceReducerArgs {
     }
 }
 
-// TypeInferenceReducer is the central component to infer types for Turboshaft
-// graphs. It comes with different options for how the input and output graph
-// should be typed:
-//
-// - InputGraphTyping::kNone: No types are computed for the input graph.
-// - InputGraphTyping::kPrecise: We run a full fixpoint analysis on the input
-// graph to infer the most precise types possible (see TypeInferenceAnalysis).
-//
-// - OutputGraphTyping::kNone: No types will be set for the output graph.
-// - OutputGraphTyping::kPreserveFromInputGraph: Types from the input graph will
-// be preserved for the output graph. Where this is not possible (e.g. new
-// operations introduced during lowering), the output operation will be untyped.
-// - OutputGraphTyping::kRefineFromInputGraph: Types from the input graph will
-// be used where they provide additional precision (e.g loop phis). For new
-// operations, the reducer reruns the typer to make sure that the output graph
-// is fully typed.
-//
-// NOTE: The TypeInferenceReducer has to be the last reducer in the stack!
+/// TypeInferenceReducer is the central component to infer types for Turboshaft
+/// graphs. It comes with different options for how the input and output graph
+/// should be typed:
+///
+/// - InputGraphTyping::kNone: No types are computed for the input graph.
+/// - InputGraphTyping::kPrecise: We run a full fixpoint analysis on the input
+/// graph to infer the most precise types possible (see TypeInferenceAnalysis).
+///
+/// - OutputGraphTyping::kNone: No types will be set for the output graph.
+/// - OutputGraphTyping::kPreserveFromInputGraph: Types from the input graph will
+/// be preserved for the output graph. Where this is not possible (e.g. new
+/// operations introduced during lowering), the output operation will be untyped.
+/// - OutputGraphTyping::kRefineFromInputGraph: Types from the input graph will
+/// be used where they provide additional precision (e.g loop phis). For new
+/// operations, the reducer reruns the typer to make sure that the output graph
+/// is fully typed.
+///
+/// NOTE: The TypeInferenceReducer has to be the last reducer in the stack!
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeInferenceReducer<Next> {
@@ -1433,8 +1441,8 @@ pub struct TypeInferenceReducer<Next> {
     pub current_block_: *const Block,
     pub op_to_key_mapping_: GrowingOpIndexSidetable<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>,
     pub block_to_snapshot_mapping_: GrowingBlockSidetable<__Cr_optional_Snapshot_bb3db>,
-    // {predecessors_} is used during merging, but we use an instance variable for
-    // it, in order to save memory and not reallocate it for each merge.
+    /// {predecessors_} is used during merging, but we use an instance variable for
+    /// it, in order to save memory and not reallocate it for each merge.
     pub predecessors_: internal_ZoneVector_Snapshot_59d5b,
     pub analyzer_: TypeInferenceAnalysis,
 }
@@ -1485,6 +1493,7 @@ impl TypeInferenceReducer_7c92 {
             Assembler_GraphVisitor_18f2::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
             Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
         );
+        // It is not reasonable to try to reuse input graph types if there are none.
     }
 
     #[inline]
@@ -13718,6 +13727,8 @@ impl TypeInferenceReducer_7c92 {
     pub unsafe fn turboshaft_Bind_Block_ptr_42e04(this: *mut Self, new_block: *mut Block) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+            // If we bind a new block while the previous one is still unsealed, we
+            // finalize it.
             let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
             __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
                 GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
@@ -14099,6 +14110,10 @@ impl TypeInferenceReducer_7c92 {
         og_type: *const Type,
         ig_type: *const Type,
     ) {
+        // Refinement should happen when we just lowered the corresponding
+        // operation, so we should be at the point where the operation is defined
+        // (e.g. not in a refinement after a branch). So the current block must
+        // contain the operation.
         Self::RefineOperationType(
             this,
             Assembler_GraphVisitor_18f2::current_block(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
@@ -14196,6 +14211,7 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
             Assembler_GraphVisitor_c1bf::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
             Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
         );
+        // It is not reasonable to try to reuse input graph types if there are none.
     }
 
     #[inline]
@@ -26652,6 +26668,8 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
     pub unsafe fn turboshaft_Bind_Block_ptr_846d5(this: *mut Self, new_block: *mut Block) {
         // Seal the current block first.
         if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+            // If we bind a new block while the previous one is still unsealed, we
+            // finalize it.
             let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
             __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
                 GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
@@ -27010,6 +27028,10 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
         og_type: *const Type,
         ig_type: *const Type,
     ) {
+        // Refinement should happen when we just lowered the corresponding
+        // operation, so we should be at the point where the operation is defined
+        // (e.g. not in a refinement after a branch). So the current block must
+        // contain the operation.
         Self::RefineOperationType(
             this,
             Assembler_GraphVisitor_c1bf::current_block(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
@@ -27088,6 +27110,8 @@ impl<Next: Copy> TypeInferenceReducer<Next> {
                 *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
                 *type_,
             );
+            // TODO(nicohartmann@): One could push the refined type deeper into the
+            // operations.
         }
     }
 
@@ -27127,6 +27151,10 @@ impl<Next: Copy> TypeInferenceReducer<Next> {
             let to_2 =
                 GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375((*this).output_graph_types_, index);
             *to_2 = *result_type;
+        }
+        if is_fallback_for_unsupported_operation {
+            // TODO(nicohartmann@): Remove the fallback case once all operations are
+            // supported.
         }
     }
 

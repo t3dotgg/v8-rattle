@@ -10418,8 +10418,8 @@ pub unsafe fn IsSpeculativeToNumber(
     );
 }
 
-// Special-case Bitcast operators which are disabled when ENABLE_VERIFY_CSA is
-// not enabled.
+/// Special-case Bitcast operators which are disabled when ENABLE_VERIFY_CSA is
+/// not enabled.
 pub unsafe fn IsBitcastTaggedToWord(
     ret: *mut Matcher<*mut Node, *mut Node>,
     input_matcher: *const Matcher<*mut Node, *mut Node>,
@@ -10450,7 +10450,7 @@ pub unsafe fn IsBitcastWordToTaggedSigned(
     );
 }
 
-// Helpers
+/// Helpers
 #[inline]
 pub unsafe fn IsIntPtrConstant(ret: *mut Matcher<*mut Node, *mut Node>, value: isize) {
     {

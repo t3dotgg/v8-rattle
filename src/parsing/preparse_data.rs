@@ -52,6 +52,51 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::src::zone::zone_utils::CloneVector_PreparseDataBuilder_ptr;
 
 impl PreparseDataBuilder {
+    //
+    // Internal data format for the backing store of PreparseDataBuilder and
+    // PreparseData::scope_data (on the heap):
+    //
+    // (Skippable function data:)
+    // ------------------------------------
+    // | scope_data_start (debug only)    |
+    // ------------------------------------
+    // | data for inner function n        |
+    // | ...                              |
+    // ------------------------------------
+    // | data for inner function 1        |
+    // | ...                              |
+    // ------------------------------------
+    // (Scope allocation data:)             << scope_data_start points here in debug
+    // ------------------------------------
+    // magic value (debug only)
+    // ------------------------------------
+    // scope positions (debug only)
+    // ------------------------------------
+    // | scope type << only in debug      |
+    // | eval                             |
+    // | ----------------------           |
+    // | | data for variables |           |
+    // | | ...                |           |
+    // | ----------------------           |
+    // ------------------------------------
+    // ------------------------------------
+    // | data for inner scope m           | << but not for function scopes
+    // | ...                              |
+    // ------------------------------------
+    // ...
+    // ------------------------------------
+    // | data for inner scope 1           |
+    // | ...                              |
+    // ------------------------------------
+    //
+    // PreparseData::child_data is an array of PreparseData objects, one
+    // for each skippable inner function.
+    //
+    // ConsumedPreparseData wraps a PreparseData and reads data from it.
+    //
+
+    /// Create a PreparseDataBuilder object which will collect data as we
+    /// parse.
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
@@ -114,6 +159,7 @@ impl PreparseDataBuilder_ByteData {
     }
 
     pub unsafe fn Reserve(this: *mut Self, bytes: usize) {
+        // Make sure we have at least {bytes} capacity left in the buffer_.
         let capacity = vector_JsType::size(*(*this).byte_data_()).wrapping_sub(Self::length(this) as usize);
         if capacity >= bytes {
             return;
@@ -277,6 +323,8 @@ impl PreparseDataBuilder {
         has_data
     }
 
+    /// Saves the information needed for allocating the Scope's (and its
+    /// subscopes') variables.
     pub unsafe fn SaveScopeAllocationData(this: *mut Self, scope: *mut DeclarationScope, parser: *mut Parser) {
         if !(*this).has_data_() {
             return;
@@ -356,6 +404,8 @@ impl PreparseDataBuilder {
         while !inner.is_null() {
             'next: {
                 if Scope::IsSkippableFunctionScope(inner) {
+                    // Don't save data about function scopes, since they'll have their own
+                    // PreparseDataBuilder where their data is saved.
                     break 'next;
                 }
                 if !Self::ScopeNeedsData(inner) {
@@ -568,6 +618,7 @@ impl OnHeapProducedPreparseData {
 
     #[inline]
     pub unsafe fn Serialize(this: *mut Self, zone: *mut Zone) -> *mut ZonePreparseData {
+        // Not required.
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -627,16 +678,22 @@ impl ZoneProducedPreparseData {
 }
 
 impl ProducedPreparseData {
+    /// Create a ProducedPreparseData which is a proxy for a previous
+    /// produced PreparseData in zone.
     pub unsafe fn For_PreparseDataBuilder_ptr(builder: *mut PreparseDataBuilder, zone: *mut Zone) -> *mut Self {
         Zone::internal_New_T_102_41a51::<BuilderProducedPreparseData>(zone, BuilderProducedPreparseData::new(builder))
             as *mut Self
     }
 
+    /// Create a ProducedPreparseData which is a proxy for a previous
+    /// produced PreparseData on the heap.
     pub unsafe fn For(data: Handle<PreparseData>, zone: *mut Zone) -> *mut Self {
         Zone::internal_New_T_102_41a51::<OnHeapProducedPreparseData>(zone, OnHeapProducedPreparseData::new(data))
             as *mut Self
     }
 
+    /// Create a ProducedPreparseData which is a proxy for a previous
+    /// produced PreparseData in zone.
     pub unsafe fn For_ZonePreparseData_ptr(data: *mut ZonePreparseData, zone: *mut Zone) -> *mut Self {
         Zone::internal_New_T_102_41a51::<ZoneProducedPreparseData>(zone, ZoneProducedPreparseData::new(data))
             as *mut Self
@@ -734,6 +791,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
             ast_value_factory,
             zone,
         );
+        // Check that we consumed all scope data.
     }
 
     pub unsafe fn internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_9b97b(
@@ -752,6 +810,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
         if !PreparseDataBuilder::ScopeNeedsData(scope) {
             return;
         }
+        // scope_type is stored only in debug mode.
         rt::check!(
             (*(*this).scope_data_.op_arrow())
                 .internal_HasRemainingBytes_usize_const_e8c1c(PreparseByteDataConstants::kUint8Size),
@@ -951,6 +1010,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
             ast_value_factory,
             zone,
         );
+        // Check that we consumed all scope data.
     }
 
     pub unsafe fn internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_3c4c2(
@@ -969,6 +1029,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
         if !PreparseDataBuilder::ScopeNeedsData(scope) {
             return;
         }
+        // scope_type is stored only in debug mode.
         rt::check!(
             BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_HasRemainingBytes_usize_const_33acb(
                 (*this).scope_data_.op_arrow(),
@@ -1203,6 +1264,8 @@ impl ConsumedPreparseData {
         )
     }
 
+    /// Creates a ConsumedPreparseData representing the data of an off-heap
+    /// ZonePreparseData |data|.
     pub unsafe fn For(zone: *mut Zone, data: *mut ZonePreparseData) -> unique_ptr_ConsumedPreparseData {
         if data.is_null() {
             return unique_ptr_ConsumedPreparseData::new_157();
@@ -1210,6 +1273,45 @@ impl ConsumedPreparseData {
         unique_ptr_ConsumedPreparseData::new_9349(&mut rt::scoped(make_unique_ZoneConsumedPreparseData_0(zone, data)).0)
     }
 }
+
+//
+// Skipping inner functions.
+//
+// Consider the following code:
+// (function eager_outer() {
+// function lazy_inner() {
+// let a;
+// function skip_me() { a; }
+// }
+//
+// return lazy_inner;
+// })();
+//
+// ... lazy_inner(); ...
+//
+// When parsing the code the first time, eager_outer is parsed and lazy_inner
+// (and everything inside it) is preparsed. When lazy_inner is called, we don't
+// want to parse or preparse skip_me again. Instead, we want to skip over it,
+// since it has already been preparsed once.
+//
+// In order to be able to do this, we need to store the information needed for
+// allocating the variables in lazy_inner when we preparse it, and then later do
+// scope allocation based on that data.
+//
+// We need the following data for each scope in lazy_inner's scope tree:
+// For each Variable:
+// - is_used
+// - maybe_assigned
+// - has_forced_context_allocation
+//
+// For each Scope:
+// - inner_scope_calls_eval_.
+//
+// ProducedPreparseData implements storing the above mentioned data and
+// ConsumedPreparseData implements restoring it (= setting the context
+// allocation status of the variables in a Scope (and its subscopes) based on the
+// data).
+//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1226,10 +1328,10 @@ impl PreparseByteDataConstants {
 
     pub const kSkippableFunctionMinDataSize: usize = 4 * Self::kVarint32MinSize + 1 * Self::kUint8Size;
 
-    // A skippable function writes up to 5 Varint32s (start_position,
-    // end_position, has_data_and_num_parameters, function_length when
-    // length != num_parameters, and num_inner_functions) plus 1 Quarter
-    // (language_and_super).
+    /// A skippable function writes up to 5 Varint32s (start_position,
+    /// end_position, has_data_and_num_parameters, function_length when
+    /// length != num_parameters, and num_inner_functions) plus 1 Quarter
+    /// (language_and_super).
     pub const kSkippableFunctionMaxDataSize: usize = 5 * Self::kVarint32MaxSize + 1 * Self::kUint8Size;
 }
 
@@ -1252,7 +1354,7 @@ impl PreparseDataBuilder {
         (&raw const *self as *mut u8).add(32) as *mut base_Vector_02473<*mut PreparseDataBuilder>
     }
 
-    // Whether we've given up producing the data for this function.
+    /// Whether we've given up producing the data for this function.
     #[inline(always)]
     pub unsafe fn bailed_out_(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
@@ -1266,9 +1368,9 @@ impl PreparseDataBuilder {
     pub unsafe fn set_has_data_(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
 }
 
-// For gathering the inner function data and splitting it up according to the
-// laziness boundaries. Each lazy function gets its own
-// ProducedPreparseData, and so do all lazy functions inside it.
+/// For gathering the inner function data and splitting it up according to the
+/// laziness boundaries. Each lazy function gets its own
+/// ProducedPreparseData, and so do all lazy functions inside it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreparseDataBuilder_DataGatheringScope {
@@ -1301,14 +1403,14 @@ impl PreparseDataBuilder_DataGatheringScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreparseDataBuilder_ByteData {
-    // Once the data is finalized, it lives in a Zone, this implies
-    // is_finalized_ == true.
+    /// Once the data is finalized, it lives in a Zone, this implies
+    /// is_finalized_ == true.
     pub zone_byte_data_: base_Vector_02473<u8>,
     pub free_quarters_in_last_byte_: u8,
 }
 
 impl PreparseDataBuilder_ByteData {
-    // Only used during construction (is_finalized_ == false).
+    /// Only used during construction (is_finalized_ == false).
     #[inline(always)]
     pub unsafe fn byte_data_(&self) -> *mut *mut vector_JsType { &raw const *self as *mut *mut vector_JsType }
 

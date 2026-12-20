@@ -59,6 +59,7 @@ pub unsafe fn rbegin_set_Segment_ref<T: Copy, const N: usize>(
         *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
     >,
 > {
+    // --------
     set::<
         SegmentedTable_Segment<T, N>,
         __Cr_less_755af<SegmentedTable_Segment<T, N>>,
@@ -75,6 +76,7 @@ pub unsafe fn rbegin_set_Segment_ref<T: Copy, const N: usize>(
 pub unsafe fn __Cr_rbegin_T_50_96cbd<T: Copy>(
     __c: *mut __Cr_vector_a38e9<T, allocator<T>>,
 ) -> reverse_iterator<__wrap_iter<*mut T>> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::rbegin(__c)
 }
 
@@ -83,29 +85,36 @@ pub unsafe fn __Cr_rbegin_T_50_96cbd<T: Copy>(
 pub unsafe fn __Cr_rbegin_T_50_4b6e1<T: Copy, const N: usize, const M: usize>(
     __c: *mut base_SmallVector_fb147<T, N, M>,
 ) -> reverse_iterator<*mut T> {
+    // --------
     base_SmallVector_fb147::<T, N, M>::rbegin(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rbegin_T_50_e47e1<T: Copy>(__c: base_Vector_d161b<T>) -> reverse_iterator<*const T> { __c.rbegin() }
+pub unsafe fn __Cr_rbegin_T_50_e47e1<T: Copy>(__c: base_Vector_d161b<T>) -> reverse_iterator<*const T> {
+    // --------
+    __c.rbegin()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn rbegin_Vector_LogEntry_ref<T: Copy, U: Copy, V: Copy>(
     __c: base_Vector_02473<SnapshotTable_LogEntry<T, U, V>>,
 ) -> reverse_iterator<*mut SnapshotTable_LogEntry<T, U, V>> {
+    // --------
     __c.rbegin()
 }
 
 #[inline]
 pub unsafe fn __Cr_rbegin_T_50_aab0b<T: Copy>(__c: *mut iterator_range<T>) -> reverse_iterator<T> {
+    // --------
     iterator_range::<T>::base_rbegin_const_a117b(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_rbegin_T_50_a94bd<T: Copy>(__c: *mut ZoneVector<T>) -> reverse_iterator<*mut T> {
+    // --------
     ZoneVector::<T>::rbegin(__c)
 }
 
@@ -113,6 +122,7 @@ pub unsafe fn __Cr_rbegin_T_50_a94bd<T: Copy>(__c: *mut ZoneVector<T>) -> revers
 pub unsafe fn __Cr_rbegin_T_57_e4473<T: Copy>(
     __c: *const __Cr_vector_a38e9<T, allocator<T>>,
 ) -> reverse_iterator<__wrap_iter<*const T>> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::rbegin_const(__c)
 }
 
@@ -120,17 +130,22 @@ pub unsafe fn __Cr_rbegin_T_57_e4473<T: Copy>(
 pub unsafe fn __Cr_rbegin_T_57_94589<T: Copy>(
     __c: iterator_range<DerefPtrIterator<T>>,
 ) -> reverse_iterator<DerefPtrIterator<T>> {
+    // --------
     __c.base_rbegin_const_841eb()
 }
 
 #[inline]
 pub unsafe fn __Cr_rbegin_T_57_e764d<T: Copy>(__c: *const iterator_range<T>) -> reverse_iterator<T> {
+    // --------
     iterator_range::<T>::base_rbegin_const_a117b(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rbegin_T_57_d514f<T: Copy>(__c: RegListBase<T>) -> RegListBase_ReverseIterator<T> { __c.rbegin() }
+pub unsafe fn __Cr_rbegin_T_57_d514f<T: Copy>(__c: RegListBase<T>) -> RegListBase_ReverseIterator<T> {
+    // --------
+    __c.rbegin()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
@@ -151,6 +166,7 @@ pub unsafe fn rend_set_Segment_ref<T: Copy, const N: usize>(
         *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
     >,
 > {
+    // --------
     set::<
         SegmentedTable_Segment<T, N>,
         __Cr_less_755af<SegmentedTable_Segment<T, N>>,
@@ -167,6 +183,7 @@ pub unsafe fn rend_set_Segment_ref<T: Copy, const N: usize>(
 pub unsafe fn __Cr_rend_T_64_7f7bb<T: Copy>(
     __c: *mut __Cr_vector_a38e9<T, allocator<T>>,
 ) -> reverse_iterator<__wrap_iter<*mut T>> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::rend(__c)
 }
 
@@ -175,29 +192,36 @@ pub unsafe fn __Cr_rend_T_64_7f7bb<T: Copy>(
 pub unsafe fn __Cr_rend_T_64_be621<T: Copy, const N: usize, const M: usize>(
     __c: *mut base_SmallVector_fb147<T, N, M>,
 ) -> reverse_iterator<*mut T> {
+    // --------
     base_SmallVector_fb147::<T, N, M>::rend(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rend_T_64_fcc33<T: Copy>(__c: base_Vector_d161b<T>) -> reverse_iterator<*const T> { __c.rend() }
+pub unsafe fn __Cr_rend_T_64_fcc33<T: Copy>(__c: base_Vector_d161b<T>) -> reverse_iterator<*const T> {
+    // --------
+    __c.rend()
+}
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn rend_Vector_LogEntry_ref<T: Copy, U: Copy, V: Copy>(
     __c: base_Vector_02473<SnapshotTable_LogEntry<T, U, V>>,
 ) -> reverse_iterator<*mut SnapshotTable_LogEntry<T, U, V>> {
+    // --------
     __c.rend()
 }
 
 #[inline]
 pub unsafe fn __Cr_rend_T_64_e8be5<T: Copy>(__c: *mut iterator_range<T>) -> reverse_iterator<T> {
+    // --------
     iterator_range::<T>::base_rend_const_5328d(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr_rend_T_64_e88bb<T: Copy>(__c: *mut ZoneVector<T>) -> reverse_iterator<*mut T> {
+    // --------
     ZoneVector::<T>::rend(__c)
 }
 
@@ -205,6 +229,7 @@ pub unsafe fn __Cr_rend_T_64_e88bb<T: Copy>(__c: *mut ZoneVector<T>) -> reverse_
 pub unsafe fn __Cr_rend_T_71_52f89<T: Copy>(
     __c: *const __Cr_vector_a38e9<T, allocator<T>>,
 ) -> reverse_iterator<__wrap_iter<*const T>> {
+    // --------
     __Cr_vector_a38e9::<T, allocator<T>>::rend_const(__c)
 }
 
@@ -212,14 +237,19 @@ pub unsafe fn __Cr_rend_T_71_52f89<T: Copy>(
 pub unsafe fn __Cr_rend_T_71_a28af<T: Copy>(
     __c: iterator_range<DerefPtrIterator<T>>,
 ) -> reverse_iterator<DerefPtrIterator<T>> {
+    // --------
     __c.base_rend_const_4ca6f()
 }
 
 #[inline]
 pub unsafe fn __Cr_rend_T_71_29dd7<T: Copy>(__c: *const iterator_range<T>) -> reverse_iterator<T> {
+    // --------
     iterator_range::<T>::base_rend_const_5328d(__c)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_rend_T_71_110b1<T: Copy>(__c: RegListBase<T>) -> RegListBase_ReverseIterator<T> { __c.rend() }
+pub unsafe fn __Cr_rend_T_71_110b1<T: Copy>(__c: RegListBase<T>) -> RegListBase_ReverseIterator<T> {
+    // --------
+    __c.rend()
+}

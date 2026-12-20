@@ -17,7 +17,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/pthread.h
 
-// Mutex types.
+/// Mutex types.
 pub type Enum = u32;
 pub const PTHREAD_MUTEX_TIMED_NP: Enum = 0;
 pub const PTHREAD_MUTEX_RECURSIVE_NP: Enum = 1;
@@ -29,5 +29,7 @@ pub const PTHREAD_MUTEX_ERRORCHECK: Enum = PTHREAD_MUTEX_ERRORCHECK_NP;
 pub const PTHREAD_MUTEX_DEFAULT: Enum = PTHREAD_MUTEX_NORMAL;
 pub const PTHREAD_MUTEX_FAST_NP: Enum = PTHREAD_MUTEX_TIMED_NP;
 
+/// Compare two thread identifiers.
+/// Optimizations.
 #[inline]
 pub unsafe fn pthread_equal(__thread1: usize, __thread2: usize) -> i32 { (__thread1 == __thread2) as i32 }

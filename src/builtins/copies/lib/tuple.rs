@@ -376,7 +376,7 @@ pub unsafe fn __memberwise_forward_assign_4eb7(
 }
 
 impl tuple_d86c {
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new__And_0_TNode_JSArray_ref(__t: *mut TNode<JSArray>, __t_2: *mut TNode<FixedArrayBase>) -> Self {
         Self {
@@ -628,6 +628,8 @@ impl tuple_TNode_JSAny_TNode_Map {
     }
 }
 
+// get
+
 #[inline]
 pub unsafe fn get_0_8857(__t: *mut tuple_d86c) -> *mut TNode<JSArray> {
     __tuple_leaf_0_TNode_JSArray_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_TNode_JSArray_ref_0)
@@ -768,6 +770,8 @@ pub unsafe fn get_2_55b4(__t: *mut tuple_TNode_JSAny_ref_9775) -> *mut TNode<Int
 pub unsafe fn get_2_TNode_JSAny_0c2d(__t: *mut tuple_TNode_JSAny_92e7) -> *mut TNode<IntPtrT> {
     __tuple_leaf_2_TNode_IntPtrT_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_2_TNode_IntPtrT_0)
 }
+
+// tie
 
 #[inline]
 pub unsafe fn tie_TNode_JSArray_bea5(__t: *mut TNode<JSArray>, __t_2: *mut TNode<FixedArrayBase>) -> tuple_d86c {

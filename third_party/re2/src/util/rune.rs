@@ -33,6 +33,8 @@ pub const Rune1: Enum = ((1i32 << (Bit1 as i32 + 0 * Bitx as i32)) - 1) as u32;
 pub const Rune2: Enum = ((1i32 << (Bit2 as i32 + 1 * Bitx as i32)) - 1) as u32;
 pub const Rune3: Enum = ((1i32 << (Bit3 as i32 + 2 * Bitx as i32)) - 1) as u32;
 pub const Rune4: Enum = ((1i32 << (Bit4 as i32 + 3 * Bitx as i32)) - 1) as u32;
+// 0001 1111 1111 1111 1111 1111
+
 pub const Maskx: Enum = ((1i32 << Bitx as i32) - 1) as u32;
 pub const Testx: Enum = Maskx ^ 0xFF;
 pub const Bad: Enum = Runeerror;
@@ -95,6 +97,9 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             return 4;
         }
     }
+    // Support for 5-byte or longer UTF-8 would go here, but
+    // since we don't have that, we'll just fall through to bad.
+
     // bad decoding
     *rune = Bad as i32;
     1
@@ -187,6 +192,7 @@ pub unsafe fn utfrune(mut s: *const i8, c: i32) -> *mut i8 {
     let mut c1: i32 = 0;
     let mut r: i32 = 0;
     let mut n: i32 = 0;
+    // not part of utf sequence
     if c < Runesync as i32 {
         return strchr_i8_ptr_i32_64851(s as *mut i8, c);
     }

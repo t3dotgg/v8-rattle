@@ -51,8 +51,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// Removes trailing '0' digits (modifies {representation}). Can create an empty
-// string if all digits are 0.
+/// Removes trailing '0' digits (modifies {representation}). Can create an empty
+/// string if all digits are 0.
 pub unsafe fn TrimRepresentation(representation: *mut i8) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len.wrapping_sub(1)) as u8 == b'0' {

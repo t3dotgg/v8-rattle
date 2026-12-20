@@ -21,6 +21,24 @@ use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingRed
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
 
+// Lowers Select operations to diamonds.
+//
+// A Select is conceptually somewhat similar to a ternary if:
+//
+//       res = Select(cond, val_true, val_false)
+//
+// means:
+//
+//       res = cond ? val_true : val_false
+//
+// SelectLoweringReducer lowers such operations into:
+//
+//     if (cond) {
+//         res = val_true
+//     } else {
+//         res = val_false
+//     }
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SelectLoweringReducer<Next> {

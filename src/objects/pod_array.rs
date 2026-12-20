@@ -28,6 +28,10 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::wasm::wasm_module::WireBytesRef;
 
 impl PodArrayBase_pair_i32_i32_ByteArray {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn internal_length_const_e3235(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
         StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(
@@ -66,7 +70,6 @@ impl PodArrayBase<InliningPosition, TrustedByteArray> {
 }
 
 impl<T: Copy> PodArray<T> {
-    // static
     pub unsafe fn New(isolate: *mut Isolate, length: u32, allocation: AllocationType) -> Handle<Self> {
         let mut byte_length: u32 = 0;
         let mut checked_byte_length = CheckedNumeric::<u32>::new_u32(length);
@@ -89,7 +92,6 @@ impl<T: Copy> PodArray<T> {
 }
 
 impl TrustedPodArray<WireBytesRef> {
-    // static
     pub unsafe fn New(isolate: *mut Isolate, length: u32) -> DirectHandle<TrustedPodArray<WireBytesRef>> {
         let mut byte_length: u32 = 0;
         let mut checked_byte_length = CheckedNumeric::<u32>::new_u32(length);
@@ -113,7 +115,6 @@ impl TrustedPodArray<WireBytesRef> {
 }
 
 impl TrustedPodArray<InliningPosition> {
-    // static
     pub unsafe fn New_LocalIsolate_ptr(
         isolate: *mut LocalIsolate,
         length: u32,

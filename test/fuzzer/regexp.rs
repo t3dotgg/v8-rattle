@@ -36,6 +36,7 @@ pub unsafe fn Test(
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
+    // Exceptions will be swallowed by the try/catch above.
     let unused_tmp_array_for_use_macro: [Use; 1] =
         [Use::new::<MaybeDirectHandle<Object>>(&mut RegExp::Exec_Single(i_isolate, regexp, subject, 0, results_array))];
 }

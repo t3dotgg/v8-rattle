@@ -7,8 +7,10 @@
 use crate::src::zone::zone::Zone;
 
 impl Segment {
+    /// Zap the contents of the segment (but not the header).
     pub unsafe fn ZapContents(this: *mut Self) {}
 
+    /// Zaps the header and makes the segment unusable this way.
     pub unsafe fn ZapHeader(this: *mut Self) {}
 }
 
@@ -30,8 +32,8 @@ impl Segment {
     #[inline]
     pub unsafe fn set_next(this: *mut Self, next: *mut Self) { (*this).next_ = next; }
 
-    // {total_size} returns the allocated size including the bookkeeping bytes of
-    // the {Segment}.
+    /// {total_size} returns the allocated size including the bookkeeping bytes of
+    /// the {Segment}.
     #[inline]
     pub unsafe fn total_size(this: *const Self) -> usize { (*this).size_ }
 
@@ -46,7 +48,7 @@ impl Segment {
         Self { zone_: std::ptr::null_mut::<Zone>(), next_: std::ptr::null_mut::<Self>(), size_: size }
     }
 
-    // Computes the address of the nth byte in this segment.
+    /// Computes the address of the nth byte in this segment.
     #[inline]
     pub unsafe fn address(this: *const Self, n: usize) -> usize { (this as usize).wrapping_add(n) }
 }

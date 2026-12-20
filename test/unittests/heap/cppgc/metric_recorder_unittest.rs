@@ -107,7 +107,6 @@ impl MetricRecorderImpl {
     }
 }
 
-// static
 pub static MetricRecorderImpl_GCCycle_callcount: rt::Global<usize> = rt::Global::new(0);
 
 pub static MetricRecorderImpl_GCCycle_event: rt::Global<MetricRecorder_GCCycle> = rt::Global::zeroed();
@@ -1117,6 +1116,7 @@ impl MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test {
             );
         }
         MetricRecorderTest::EndGC(this as *mut MetricRecorderTest, 300);
+        // Check durations.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_isize_i32(
@@ -1495,6 +1495,7 @@ impl MetricRecorderTest_CycleEndHistogramReportsCorrectValues_Test {
                 }
             }
         }
+        // Check collection rate and efficiency.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperFloatingPointEQ_f64(

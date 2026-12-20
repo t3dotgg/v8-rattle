@@ -100,7 +100,7 @@ impl CodeTracer_Scope {
 #[derive(Clone, Copy)]
 pub struct CodeTracer_StreamScope {
     pub base: CodeTracer_Scope,
-    // Exactly one of these two will be initialized.
+    /// Exactly one of these two will be initialized.
     pub stdout_stream_: __Cr_optional_695cf<StdoutStream, __optional_move_base_StdoutStream_0>,
     pub file_stream_: __Cr_optional_695cf<OFStream, __optional_move_base_OFStream_0>,
 }

@@ -99,7 +99,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_FieldAccess_Node_ptr};
 use rt::offset_of;
 
-// Retrieves the frame state holding actual argument values.
+/// Retrieves the frame state holding actual argument values.
 pub unsafe fn GetArgumentsFrameState(mut frame_state: FrameState) -> FrameState {
     let mut outer_state = FrameState::new(NodeProperties::GetFrameStateInput(frame_state.base.base.to_Node_ptr()));
     *if FrameStateInfo::type_(outer_state.frame_state_info()) == frame_state_type::kInlinedExtraArguments {
@@ -109,11 +109,11 @@ pub unsafe fn GetArgumentsFrameState(mut frame_state: FrameState) -> FrameState 
     }
 }
 
-// When initializing arrays, we'll unfold the loop if the number of
-// elements is known to be of this type.
+/// When initializing arrays, we'll unfold the loop if the number of
+/// elements is known to be of this type.
 pub const kElementLoopUnrollLimit: i32 = 16;
 
-// Limits up to which context allocations are inlined.
+/// Limits up to which context allocations are inlined.
 pub const kFunctionContextAllocationLimit: i32 = 16;
 
 pub const kBlockContextAllocationLimit: i32 = 16;
@@ -410,6 +410,8 @@ impl JSCreateLowering {
             }
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
+        // Use inline allocation for all mapped arguments objects within inlined
+        // (i.e. non-outermost) frames, independent of the object size.
         match type_ {
             create_arguments_type::kMappedArguments => {
                 let callee = NodeProperties::GetValueInput(node, 0);
@@ -726,8 +728,8 @@ impl JSCreateLowering {
         Reducer::NoChange()
     }
 
-    // Constructs an array with a variable {length} when no upper bound
-    // is known for the capacity.
+    /// Constructs an array with a variable {length} when no upper bound
+    /// is known for the capacity.
     pub unsafe fn ReduceNewArray(
         this: *mut Self,
         node: *mut Node,
@@ -821,8 +823,8 @@ impl JSCreateLowering {
         Reducer::Changed(node)
     }
 
-    // Constructs an array with a variable {length} when an actual
-    // upper bound is known for the {capacity}.
+    /// Constructs an array with a variable {length} when an actual
+    /// upper bound is known for the {capacity}.
     pub unsafe fn ReduceNewArray_i32(
         this: *mut Self,
         node: *mut Node,
@@ -896,6 +898,7 @@ impl JSCreateLowering {
     ) -> Reduction {
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
+        // Determine the appropriate elements kind.
         let maybe_initial_map = MapRef::AsElementsKind(&raw const initial_map, Self::broker(this), elements_kind);
         if !maybe_initial_map.has_value() {
             return Reducer::NoChange();
@@ -1127,25 +1130,25 @@ impl JSCreateLowering {
                 __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut values, value);
             }
             // Try to figure out the ideal elements kind statically.
-            if !values_all_smis {
-                if values_all_numbers {
-                    elements_kind = GetMoreGeneralElementsKind(
-                        elements_kind,
-                        if IsHoleyElementsKind(elements_kind) { HOLEY_DOUBLE_ELEMENTS } else { PACKED_DOUBLE_ELEMENTS },
-                    );
-                } else if values_any_nonnumber {
-                    elements_kind = GetMoreGeneralElementsKind(
-                        elements_kind,
-                        if IsHoleyElementsKind(elements_kind) { HOLEY_ELEMENTS } else { PACKED_ELEMENTS },
-                    );
-                } else if !can_speculate_call {
-                    // We have some crazy combination of types for the {values} where
-                    // there's no clear decision on the elements kind statically. And
-                    // we don't have a protection against deoptimization loops for the
-                    // checks that are introduced in the call to ReduceNewArray, so
-                    // we cannot inline this invocation of the Array constructor here.
-                    return Reducer::NoChange();
-                }
+            if values_all_smis {
+                // Smis can be stored with any elements kind.
+            } else if values_all_numbers {
+                elements_kind = GetMoreGeneralElementsKind(
+                    elements_kind,
+                    if IsHoleyElementsKind(elements_kind) { HOLEY_DOUBLE_ELEMENTS } else { PACKED_DOUBLE_ELEMENTS },
+                );
+            } else if values_any_nonnumber {
+                elements_kind = GetMoreGeneralElementsKind(
+                    elements_kind,
+                    if IsHoleyElementsKind(elements_kind) { HOLEY_ELEMENTS } else { PACKED_ELEMENTS },
+                );
+            } else if !can_speculate_call {
+                // We have some crazy combination of types for the {values} where
+                // there's no clear decision on the elements kind statically. And
+                // we don't have a protection against deoptimization loops for the
+                // checks that are introduced in the call to ReduceNewArray, so
+                // we cannot inline this invocation of the Array constructor here.
+                return Reducer::NoChange();
             }
             return {
                 rt::temp!(t_3, __Cr_vector_Node_ptr_6063a);
@@ -1339,20 +1342,14 @@ impl JSCreateLowering {
         let mut effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
         // Load the OrderedHashTable from the {receiver}.
-        let table: *mut Node = {
-            let mut t_1 = rt::room!(FieldAccess);
-            effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
-                Self::graph(this),
-                SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForJSCollectionTable();
-                    &raw const t_1
-                }),
-                iterated_object,
-                effect,
-                control,
-            );
-            effect
-        };
+        effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+            Self::graph(this),
+            SimplifiedOperatorBuilder::LoadField(Self::simplified(this), &AccessBuilder::ForJSCollectionTable()),
+            iterated_object,
+            effect,
+            control,
+        );
+        let table = effect;
         // Create the JSCollectionIterator result.
         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
         AllocationBuilder::Allocate(
@@ -2269,8 +2266,10 @@ impl JSCreateLowering {
         Reducer::Changed(node)
     }
 
-    // Helper that allocates a FixedArray holding argument values recorded in the
-    // given {frame_state}. Serves as backing store for JSCreateArguments nodes.
+    /// The following functions all return nullptr iff there are too many arguments
+    /// for inline allocation.
+    /// Helper that allocates a FixedArray holding argument values recorded in the
+    /// given {frame_state}. Serves as backing store for JSCreateArguments nodes.
     pub unsafe fn TryAllocateArguments(
         this: *mut Self,
         effect: *mut Node,
@@ -2307,8 +2306,8 @@ impl JSCreateLowering {
         AllocationBuilder::Finish(&raw mut ab)
     }
 
-    // Helper that allocates a FixedArray holding argument values recorded in the
-    // given {frame_state}. Serves as backing store for JSCreateArguments nodes.
+    /// Helper that allocates a FixedArray holding argument values recorded in the
+    /// given {frame_state}. Serves as backing store for JSCreateArguments nodes.
     pub unsafe fn TryAllocateRestArguments(
         this: *mut Self,
         effect: *mut Node,
@@ -2348,9 +2347,9 @@ impl JSCreateLowering {
         AllocationBuilder::Finish(&raw mut ab)
     }
 
-    // Helper that allocates a FixedArray serving as a parameter map for values
-    // recorded in the given {frame_state}. Some elements map to slots within the
-    // given {context}. Serves as backing store for JSCreateArguments nodes.
+    /// Helper that allocates a FixedArray serving as a parameter map for values
+    /// recorded in the given {frame_state}. Some elements map to slots within the
+    /// given {context}. Serves as backing store for JSCreateArguments nodes.
     pub unsafe fn TryAllocateAliasedArguments_FrameState(
         this: *mut Self,
         effect: *mut Node,
@@ -2442,10 +2441,10 @@ impl JSCreateLowering {
         AllocationBuilder::Finish(&raw mut a)
     }
 
-    // Helper that allocates a FixedArray serving as a parameter map for values
-    // unknown at compile-time, the true {arguments_length} and {arguments_frame}
-    // values can only be determined dynamically at run-time and are provided.
-    // Serves as backing store for JSCreateArguments nodes.
+    /// Helper that allocates a FixedArray serving as a parameter map for values
+    /// unknown at compile-time, the true {arguments_length} and {arguments_frame}
+    /// values can only be determined dynamically at run-time and are provided.
+    /// Serves as backing store for JSCreateArguments nodes.
     pub unsafe fn TryAllocateAliasedArguments(
         this: *mut Self,
         mut effect: *mut Node,
@@ -2808,6 +2807,9 @@ impl JSCreateLowering {
                     effect = AllocationBuilder::Finish(&raw mut builder);
                     effect
                 } else {
+                    // It's fine to store the 'uninitialized' marker into a Smi field since
+                    // it will get overwritten anyways and the store's MachineType (AnyTagged)
+                    // is compatible with it.
                     JSGraph::ConstantMaybeHole(Self::jsgraph(this), boilerplate_value, Self::broker(this))
                 };
                 ZoneVector_pair_FieldAccess_Node_ptr::internal_push_back_T_687cb(
@@ -3090,7 +3092,7 @@ impl JSCreateLowering {
     }
 }
 
-// Lowers JSCreate-level operators to fast (inline) allocations.
+/// Lowers JSCreate-level operators to fast (inline) allocations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCreateLowering {

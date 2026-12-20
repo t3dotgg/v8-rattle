@@ -59,7 +59,7 @@ use crate::test_::unittests::copies::lib::tuple::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::NativeArray_u32;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::RelationToSourceReference;
 
-// This specialization is used when RawContainer is a native array type.
+/// This specialization is used when RawContainer is a native array type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StlContainerView_u32_array {
@@ -207,7 +207,7 @@ pub unsafe fn ApplyImpl_function_fn_ref_bbe7(
     );
 }
 
-// Apply the function to a tuple of arguments.
+/// Apply the function to a tuple of arguments.
 pub unsafe fn Apply_function_fn_ref_e862(f: *const __Cr_function_fn_0dc22, args: *mut tuple_FunctionRef_fn) -> bool {
     ApplyImpl_function_fn_ref_01ea(f, args, rt::zeroed!(integer_sequence_usize_0))
 }

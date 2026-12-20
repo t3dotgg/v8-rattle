@@ -340,7 +340,7 @@ impl MockReducer {
     }
 }
 
-// Replaces all "A" operators with "B" operators without creating new nodes.
+/// Replaces all "A" operators with "B" operators without creating new nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InPlaceABReducer {
@@ -452,7 +452,7 @@ impl InPlaceABReducer {
     }
 }
 
-// Replaces all "A" operators with "B" operators by allocating new nodes.
+/// Replaces all "A" operators with "B" operators by allocating new nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewABReducer {
@@ -562,7 +562,7 @@ impl NewABReducer {
     }
 }
 
-// Wraps all "kOpA0" nodes in "kOpB1" operators by allocating new nodes.
+/// Wraps all "kOpA0" nodes in "kOpB1" operators by allocating new nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct A0Wrapper {
@@ -636,7 +636,7 @@ impl A0Wrapper {
     }
 }
 
-// Wraps all "kOpB0" nodes in two "kOpC1" operators by allocating new nodes.
+/// Wraps all "kOpB0" nodes in two "kOpC1" operators by allocating new nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct B0Wrapper {
@@ -710,7 +710,7 @@ impl B0Wrapper {
     }
 }
 
-// Replaces all "kOpA1" nodes with the first input.
+/// Replaces all "kOpA1" nodes with the first input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct A1Forwarder {
@@ -783,7 +783,7 @@ impl A1Forwarder {
     }
 }
 
-// Replaces all "kOpB1" nodes with the first input.
+/// Replaces all "kOpB1" nodes with the first input.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct B1Forwarder {
@@ -856,7 +856,7 @@ impl B1Forwarder {
     }
 }
 
-// Replaces all "B" operators with "C" operators without creating new nodes.
+/// Replaces all "B" operators with "C" operators without creating new nodes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InPlaceBCReducer {
@@ -968,7 +968,7 @@ impl InPlaceBCReducer {
     }
 }
 
-// Swaps the inputs to "kOp2A" and "kOp2B" nodes based on ids.
+/// Swaps the inputs to "kOp2A" and "kOp2B" nodes based on ids.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AB2Sorter {
@@ -7334,7 +7334,7 @@ impl GraphReducerTest_Sorter1_Test {
                 kOpA1.p() as *const Operator,
                 n1,
             );
-            let mut end: *mut Node = std::ptr::null_mut::<Node>();
+            let mut end: *mut Node = std::ptr::null_mut::<Node>(); // Initialize to please the compiler.
             if i == 0 {
                 end = TFGraph::NewNode_Node_ptr_Node_ptr(
                     GraphReducerTest::graph(this as *mut GraphReducerTest),
@@ -7633,7 +7633,7 @@ impl GraphReducerTest_Sorter1_Test {
     pub unsafe fn dtor(this: *mut Self) { GraphReducerTest::dtor(this as *mut GraphReducerTest); }
 }
 
-// Generate a node graph with the given permutations.
+/// Generate a node graph with the given permutations.
 pub unsafe fn GenDAG(graph: *mut TFGraph, p3: *mut i32, p2: *mut i32, p1: *mut i32) {
     let level4 = TFGraph::NewNode(graph, kOpA0.p() as *const Operator);
     let mut level3: [*mut Node; 2] = [
@@ -7735,10 +7735,12 @@ impl GraphReducerTest_SortForwardReduce_Test {
             for m in 0..2i32 {
                 let mut p1: [i32; 2] = [m, 1i32.wrapping_sub(m)];
                 for k in 0..24i32 {
+                    // All permutations of 0, 1, 2, 3
                     let mut p2: [i32; 4] = [-1, -1, -1, -1];
                     let mut n = k;
                     let mut d: i32 = 4;
                     while d >= 1 {
+                        // Construct permutation.
                         let mut p: i32 = rt::rem(n, d);
                         for z in 0..4i32 {
                             if *(&raw mut p2 as *mut i32).offset(z as isize) == -1 {

@@ -22,6 +22,65 @@ pub const PI: NumberPair_f64 = NumberPair_f64 { lo: 1.2246467991473532e-16, hi: 
 
 pub const PI_OVER_TWO: NumberPair_f64 = NumberPair_f64 { lo: 6.123233995736766e-17, hi: 1.5707963267948966 };
 
+// The Taylor expansion of asin(x) around 0 is:
+//   asin(x) = x + x^3/6 + 3x^5/40 + ...
+//           ~ x * P(x^2).
+// Let u = x^2, then P(x^2) = P(u), and |x| = sqrt(u).  Note that when
+// |x| <= 0.5, we have |u| <= 0.25.
+// We approximate P(u) by breaking it down by performing range reduction mod
+//   2^-5 = 1/32.
+// So for:
+//   k = round(u * 32),
+//   y = u - k/32,
+// we have that:
+//   x = sqrt(u) = sqrt(k/32 + y),
+//   |y| <= 2^-5 = 1/32,
+// and:
+//   P(u) = P(k/32 + y) = Q_k(y).
+// Hence :
+//   asin(x) = sqrt(k/32 + y) * Q_k(y),
+// Or equivalently:
+//   Q_k(y) = asin(sqrt(k/32 + y)) / sqrt(k/32 + y).
+// We generate the coefficients of Q_k by Sollya as following:
+// > procedure ASIN_APPROX(N, Deg) {
+//     abs_error = 0;
+//     rel_error = 0;
+//     deg = [||];
+//     for i from 2 to Deg do deg = deg :. i;
+//     for i from 1 to N/4 do {
+//       F = asin(sqrt(i/N + x))/sqrt(i/N + x);
+//       T = taylor(F, 1, 0);
+//       T_DD = roundcoefficients(T, [|DD...|]);
+//       I = [-1/(2*N), 1/(2*N)];
+//       Q = fpminimax(F, deg, [|D...|], I, T_DD);
+//       abs_err = dirtyinfnorm(F - Q, I);
+//       rel_err = dirtyinfnorm((F - Q)/x^2, I);
+//       if (abs_err > abs_error) then abs_error = abs_err;
+//       if (rel_err > rel_error) then rel_error = rel_err;
+//       d0 = D(coeff(Q, 0));
+//       d1 = coeff(Q, 0) - d0;
+//       write("{", d0, ", ", d1);
+//       d0 = D(coeff(Q, 1)); d1 = coeff(Q, 1) - d0;  write(", ", d0, ", ", d1);
+//       for j from 2 to Deg do {
+//         write(", ", coeff(Q, j));
+//       };
+//       print("},");
+//     };
+//     print("Absolute Errors:", D(abs_error));
+//     print("Relative Errors:", D(rel_error));
+//  };
+// > ASIN_APPROX(32, 9);
+// Absolute Errors: 0x1.69837b5183654p-72
+// Relative Errors: 0x1.4d7f82835bf64p-55
+
+// For k = 0, we use the degree-18 Taylor polynomial of asin(x)/x:
+//
+// > P = 1 + x^2 * DD(1/6) + x^4 * D(3/40) + x^6 * D(5/112) + x^8 * D(35/1152) +
+//       x^10 * D(63/2816) + x^12 * D(231/13312) + x^14 * D(143/10240) +
+//       x^16 * D(6435/557056) + x^18 * D(12155/1245184);
+// > dirtyinfnorm(asin(x)/x - P, [-1/64, 1/64]);
+// 0x1.999075402cafp-83
+
 pub static ASIN_COEFFS: rt::Const<[[f64; 12]; 9]> = rt::Const::new([
     [
         1.0,
@@ -151,13 +210,14 @@ pub static ASIN_COEFFS: rt::Const<[[f64; 12]; 9]> = rt::Const::new([
     ],
 ]);
 
+/// We calculate the lower part of the approximation P(u).
 #[inline]
 pub unsafe fn asin_eval_NumberPair_f64_ref(u: *const NumberPair_f64, idx: *mut u32, err: *mut f64) -> NumberPair_f64 {
     // k = round(u * 32).
     let k = nearest_integer((*u).hi * 32.0);
     *idx = rt::f64_to_u32(k);
     // y = u - k/32.
-    let y_hi = multiply_add(k, -0.03125, (*u).hi);
+    let y_hi = multiply_add(k, -0.03125, (*u).hi); // Exact
     let y = exact_add_1_f64(y_hi, (*u).lo);
     let y2 = y.hi * y.hi;
     // Add double-double errors in addition to the relative errors from y2.
@@ -197,6 +257,49 @@ pub unsafe fn asin_eval_NumberPair_f64_ref(u: *const NumberPair_f64, idx: *mut u
     r.lo = multiply_add(y2, e1, (*(ASIN_COEFFS.p() as *const [f64; 12]).offset(*idx as isize))[1] + c0.lo + r.lo);
     r
 }
+
+// Follow the discussion above, we generate the coefficients of Q_k by Sollya as
+// following:
+// > procedure PRINTF128(a) {
+//   write("{");
+//   if (a < 0)
+//     then write("Sign::NEG, ") else write("Sign::POS, ");
+//   a_exp = floor(log2(a)) + 1;
+//   write((a + 2 ^ a_exp) * 2 ^ -128);
+//   print("},");
+// };
+// > verbosity = 0;
+// > procedure ASIN_APPROX(N, Deg) {
+//     abs_error = 0;
+//     rel_error = 0;
+//     for i from 1 to N / 4 do {
+//       Q = fpminimax(asin(sqrt(i / N + x)) / sqrt(i / N + x), Deg,
+//                     [| 128... | ], [ -1 / (2 * N), 1 / (2 * N) ]);
+//       abs_err = dirtyinfnorm(asin(sqrt(i / N + x)) - sqrt(i / N + x) * Q,
+//                              [ -1 / (2 * N), 1 / (2 * N) ]);
+//       rel_err = dirtyinfnorm(asin(sqrt(i / N + x)) / sqrt(i / N + x) - Q,
+//                              [ -1 / (2 * N), 1 / (2 * N) ]);
+//       if (abs_err > abs_error) then abs_error = abs_err;
+//       if (rel_err > rel_error) then rel_error = rel_err;
+//       write("{");
+//       for j from 0 to Deg do PRINTF128(coeff(Q, j));
+//       print("},");
+//     };
+//     print("Absolute Errors:", abs_error);
+//     print("Relative Errors:", rel_error);
+//   };
+// > ASIN_APPROX(64, 15);
+// ...
+// Absolute Errors: 0x1.0b3...p-129
+// Relative Errors: 0x1.1db...p-128
+//
+// For k = 0, we use Taylor polynomial of asin(x)/x around x = 0.
+//   asin(x)/x ~ 1 + x^2/6 + (3 x^4)/40 + (5 x^6)/112 + (35 x^8)/1152 +
+//               + (63 x^10)/2816 + (231 x^12)/13312 + (143 x^14)/10240 +
+//               + (6435 x^16)/557056 + (12155 x^18)/1245184 +
+//               + (46189 x^20)/5505024 + (88179 x^22)/12058624 +
+//               + (676039 x^24)/104857600 + (1300075 x^26)/226492416 +
+//               + (5014575 x^28)/973078528 + (9694845 x^30)/2080374784.
 
 pub static ASIN_COEFFS_F128: rt::Const<[[DyadicFloat<128, 2>; 16]; 17]> = rt::Const::new([
     [

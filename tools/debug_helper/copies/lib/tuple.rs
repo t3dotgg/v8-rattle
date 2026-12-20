@@ -100,7 +100,9 @@ pub unsafe fn __memberwise_forward_assign_f3d2(
 }
 
 impl tuple_usize_isize_isize {
-    // tuple() constructors (including allocator_arg_t variants)
+    // [tuple.cnstr]
+
+    /// tuple() constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new_61d7() -> Self { Self { __base_: __tuple_impl_a571::new(), _of: std::marker::PhantomData } }
 
@@ -119,7 +121,7 @@ impl tuple_usize_isize_isize {
 }
 
 impl tuple_usize_ref_isize_ref_isize_ref {
-    // tuple(const T&...) constructors (including allocator_arg_t variants)
+    /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
     pub unsafe fn new__And_0_usize_ref(__t: *mut usize, __t_2: *mut isize, __t_3: *mut isize) -> Self {
         Self {
@@ -144,6 +146,8 @@ impl tuple_usize_ref_isize_ref_isize_ref {
         this
     }
 }
+
+// get
 
 #[inline]
 pub unsafe fn get_0_usize_ref_isize_ref_isize_ref(__t: *mut tuple_usize_ref_isize_ref_isize_ref) -> *mut usize {
@@ -174,6 +178,8 @@ pub unsafe fn get_2_usize_ref_isize_ref_isize_ref(__t: *mut tuple_usize_ref_isiz
 pub unsafe fn get_2_usize_isize_isize(__t: *mut tuple_usize_isize_isize) -> *mut isize {
     __Cr___tuple_leaf_ee905::<2, isize>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_2_isize_0)
 }
+
+// tie
 
 #[inline]
 pub unsafe fn tie_usize_isize_isize(

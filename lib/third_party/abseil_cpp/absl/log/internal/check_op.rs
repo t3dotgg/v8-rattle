@@ -26,14 +26,14 @@ use crate::imports::{ForVar2, NewString, log_internal_ctor_i8_ptr};
 use crate::lib::sstream::ostringstream;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 
-// Convert a Status or a StatusOr to its underlying status value.
-//
-// (This implementation does not require a dep on absl::Status to work.)
+/// Convert a Status or a StatusOr to its underlying status value.
+///
+/// (This implementation does not require a dep on absl::Status to work.)
 #[inline]
 pub unsafe fn AsStatus(s: *const Status) -> *const Status { s }
 
-// A helper class for formatting `expr (V1 vs. V2)` in a `CHECK_XX` statement.
-// See `MakeCheckOpString` for sample usage.
+/// A helper class for formatting `expr (V1 vs. V2)` in a `CHECK_XX` statement.
+/// See `MakeCheckOpString` for sample usage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckOpMessageBuilder {
@@ -49,19 +49,20 @@ impl CheckOpMessageBuilder {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { ostringstream::dtor(&raw mut (*this).stream_); }
 
-    // For inserting the first variable.
+    /// For inserting the first variable.
     #[inline]
     pub unsafe fn ForVar1(this: *mut Self) -> *mut ostream { &raw mut (*this).stream_ as *mut ostream }
 }
 
-// This formats a value for a failing `CHECK_XX` statement.  Ordinarily, it uses
-// the definition for `operator<<`, with a few special cases below.
+/// This formats a value for a failing `CHECK_XX` statement.  Ordinarily, it uses
+/// the definition for `operator<<`, with a few special cases below.
 #[inline]
 pub unsafe fn MakeCheckOpValueString_isize(os: *mut ostream, v: isize) { ostream::op_shl_isize(os, v); }
 
 #[inline]
 pub unsafe fn MakeCheckOpValueString_usize(os: *mut ostream, v: usize) { ostream::op_shl_usize(os, v); }
 
+/// Build the error message string.  Specify no inlining for code size.
 #[inline(never)]
 pub unsafe fn MakeCheckOpString_isize_isize(v1: isize, v2: isize, exprtext: *const i8) -> *const i8 {
     rt::local!(comb, CheckOpMessageBuilder);

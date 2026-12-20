@@ -9,6 +9,8 @@ use crate::lib::__vector::vector::vector_JsType;
 use crate::src::objects::js_number_format::IntlMathematicalValue;
 
 impl Maybe<IntlMathematicalValue> {
+    /// *
+    /// An alias for |FromJust|. Will crash if the Maybe<> is nothing.
     #[inline(always)]
     pub unsafe fn v8_ToChecked_const_e66b7(this: *const Self) -> IntlMathematicalValue {
         Self::v8_FromJust_const_4ae7b(this)
@@ -16,6 +18,9 @@ impl Maybe<IntlMathematicalValue> {
 }
 
 impl Maybe<vector_JsType> {
+    /// *
+    /// Converts this Maybe<> to a value of type T. If this Maybe<> is
+    /// nothing (empty), |false| is returned and |out| is left untouched.
     #[inline(always)]
     pub unsafe fn To_vector_u8_ptr(this: *const Self, out: *mut vector_JsType) -> bool {
         if Self::v8_IsJust_const_781cf(this) {

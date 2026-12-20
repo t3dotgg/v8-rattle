@@ -20,11 +20,10 @@ pub unsafe fn __is_sorted_until_Lambda_ref_9abf(
 ) -> __wrap_iter<*mut MemoryRange> {
     if !__Cr_op_eq_T_T_bc68b::<MemoryRange>(__first, __last) {
         let mut i = __first;
-        while !{
-            let p_1 =
-                __wrap_iter::<*mut MemoryRange>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut MemoryRange>;
-            __Cr_op_eq_T_T_bc68b::<MemoryRange>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<MemoryRange>(
+            *__wrap_iter::<*mut MemoryRange>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if CodePagesTest_Sorted_Test_TestBody_Lambda::call(__comp, *i.op_deref(), *__first.op_deref()) {
                 return i;
             }

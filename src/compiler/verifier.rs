@@ -273,6 +273,7 @@ impl Verifier_Visitor {
             rt::check!(AllNodes::IsLive(all, use_), V8_Fatal, c"all.IsLive(use)");
             match Node::opcode(use_) {
                 IrOpcode::kIfValue => {
+                    // Check if each value is unique.
                     rt::check!(
                         unordered_set_i32::emplace::<i32>(
                             &raw mut if_value_parameters,
@@ -285,6 +286,7 @@ impl Verifier_Visitor {
                     case_count = case_count.wrapping_add(1);
                 }
                 IrOpcode::kIfDefault => {
+                    // We expect exactly one {kIfDefault}.
                     rt::check!(expect_default, V8_Fatal, c"expect_default");
                     expect_default = false;
                 }
@@ -298,6 +300,7 @@ impl Verifier_Visitor {
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
         rt::check!(!expect_default, V8_Fatal, c"!expect_default");
+        // + 1 because of the one {kIfDefault}.
         let _cmp =
             base_CmpEQImpl_T_T_424_52daf(Operator::ControlOutputCount(Node::op(node)), case_count.wrapping_add(1));
         rt::check!(_cmp, V8_Fatal, c"node->op()->ControlOutputCount() == case_count + 1");
@@ -323,12 +326,15 @@ impl Verifier_Visitor {
         // Verify that frame state has been inserted for the nodes that need it.
         for _ in 0..frame_state_count {
             let frame_state = NodeProperties::GetFrameStateInput(node);
+            // kFrameState uses Start as a sentinel.
             rt::check!(Node::opcode(frame_state) == IrOpcode::kFrameState || (Node::opcode(node) == IrOpcode::kFrameState && Node::opcode(frame_state) == IrOpcode::kStart), V8_Fatal, c"frame_state->opcode() == IrOpcode::kFrameState || (node->opcode() == IrOpcode::kFrameState && frame_state->opcode() == IrOpcode::kStart)");
         }
         // Verify all value inputs actually produce a value.
         for i in 0..value_count {
             let value = NodeProperties::GetValueInput(node, i);
             Self::CheckOutput(this, value, node, Operator::ValueOutputCount(Node::op(value)), c"value".as_ptr());
+            // Verify that only parameters and projections can have input nodes with
+            // multiple outputs.
             rt::check!(Node::opcode(node) == IrOpcode::kParameter || Node::opcode(node) == IrOpcode::kProjection || Operator::ValueOutputCount(Node::op(value)) <= 1, V8_Fatal, c"node->opcode() == IrOpcode::kParameter || node->opcode() == IrOpcode::kProjection || value->op()->ValueOutputCount() <= 1");
         }
         // Verify all context inputs are value nodes.
@@ -378,6 +384,7 @@ impl Verifier_Visitor {
                         total_number_of_control_uses = total_number_of_control_uses.wrapping_add(1);
                         let control_use = edge.from();
                         if Node::opcode(control_use) == IrOpcode::kIfSuccess {
+                            // Only one allowed.
                             rt::check!(
                                 discovered_if_success.is_null(),
                                 V8_Fatal,
@@ -385,6 +392,7 @@ impl Verifier_Visitor {
                             );
                             discovered_if_success = control_use;
                         } else if Node::opcode(control_use) == IrOpcode::kIfException {
+                            // Only one allowed.
                             rt::check!(
                                 discovered_if_exception.is_null(),
                                 V8_Fatal,
@@ -430,6 +438,7 @@ impl Verifier_Visitor {
         }
         match Node::opcode(node) {
             IrOpcode::kStart => {
+                // Start has no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Type is a tuple.
@@ -459,6 +468,7 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kEnd => {
+                // End has no outputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::ValueOutputCount(Node::op(node)));
                 rt::check!(_cmp, V8_Fatal, c"0 == node->op()->ValueOutputCount()");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, Operator::EffectOutputCount(Node::op(node)));
@@ -481,6 +491,7 @@ impl Verifier_Visitor {
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kDead => {
+                // Dead is never connected to the graph.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kDeadValue => {
@@ -498,6 +509,8 @@ impl Verifier_Visitor {
                     let edge = begin_4.op_deref();
                     let use_ = edge.from();
                     if NodeProperties::IsValueEdge(edge) && AllNodes::IsLive(all, use_) {
+                        // {Unreachable} nodes can only be used by {DeadValue}, because they
+                        // don't actually produce a value.
                         let _cmp = base_CmpEQImpl_T_T_424_88ed3(IrOpcode::kDeadValue, Node::opcode(use_));
                         rt::check!(_cmp, V8_Fatal, c"IrOpcode::kDeadValue == use->opcode()");
                     }
@@ -624,6 +637,7 @@ impl Verifier_Visitor {
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kTerminate => {
+                // Terminates take one loop and effect.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, effect_count);
@@ -649,19 +663,26 @@ impl Verifier_Visitor {
                 }
                 Self::CheckNotTyped(this, node);
             }
+            // Common operators
+            // ----------------
             IrOpcode::kParameter => {
+                // Parameters have the start node as inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, input_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == input_count");
                 // Parameter has an input that produces enough values.
                 let index = ParameterIndexOf(Node::op(node));
                 let start = StartNode::new(NodeProperties::GetValueInput(node, 0));
+                // Currently, parameter indices start at -1 instead of 0.
                 let _cmp = CmpLEImpl_i32_i32(-1, index);
                 rt::check!(_cmp, V8_Fatal, c"-1 <= index");
                 let _cmp = CmpLEImpl_i32_i32(index, start.LastParameterIndex_MaybeNonStandardLayout());
                 rt::check!(_cmp, V8_Fatal, c"index <= start.LastParameterIndex_MaybeNonStandardLayout()");
                 Self::CheckTypeIs(this, node, Type::Any());
             }
+            // TODO(turbofan): rename Word32Constant?
             IrOpcode::kInt32Constant | IrOpcode::kInt64Constant => {
+                // TODO(turbofan): rename Word64Constant?
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Wasm numeric constants have types. However, since wasm only gets
@@ -672,6 +693,7 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kFloat32Constant | IrOpcode::kFloat64Constant => {
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 // Wasm numeric constants have types. However, since wasm only gets
@@ -684,26 +706,31 @@ impl Verifier_Visitor {
             IrOpcode::kTaggedIndexConstant
             | IrOpcode::kRelocatableInt32Constant
             | IrOpcode::kRelocatableInt64Constant => {
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kNumberConstant => {
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::Number());
             }
             IrOpcode::kHeapConstant | IrOpcode::kCompressedHeapConstant | IrOpcode::kTrustedHeapConstant => {
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kExternalConstant | IrOpcode::kPointerConstant => {
+                // Constants have no inputs.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, input_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == input_count");
                 Self::CheckTypeIs(this, node, Type::ExternalPointer());
             }
             IrOpcode::kOsrValue => {
+                // OSR values have a value and a control input.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
                 rt::check!(_cmp, V8_Fatal, c"1 == control_count");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, input_count);
@@ -739,6 +766,7 @@ impl Verifier_Visitor {
                 Self::CheckTypeIs(this, node, Type::Any());
             }
             IrOpcode::kPhi => {
+                // Phi input count matches parent control node.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, effect_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == effect_count");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
@@ -755,9 +783,11 @@ impl Verifier_Visitor {
                 // }
             }
             IrOpcode::kInductionVariablePhi => {
+                // This is only a temporary node for the typer.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kEffectPhi => {
+                // EffectPhi input count matches parent control node.
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, value_count);
                 rt::check!(_cmp, V8_Fatal, c"0 == value_count");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(1, control_count);
@@ -827,6 +857,7 @@ impl Verifier_Visitor {
                 }
             }
             IrOpcode::kFrameState => {
+                // TODO(jarin): what are the constraints on these?
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(5, value_count);
                 rt::check!(_cmp, V8_Fatal, c"5 == value_count");
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(0, control_count);
@@ -857,6 +888,9 @@ impl Verifier_Visitor {
                 rt::check!(_cmp, V8_Fatal, c"func_info->local_count() == StateValuesAccess(state.locals()).size()");
                 let accumulator = state.stack();
                 if FrameStateFunctionInfo::type_(func_info) == frame_state_type::kUnoptimizedFunction {
+                    // The accumulator (InputAt(2)) cannot be kStateValues.
+                    // It can be kTypedStateValues (to signal the type) and it can have
+                    // other Node types including that of the optimized_out HeapConstant.
                     let _cmp = base_CmpNEImpl_T_T_425_f2b8f(Node::opcode(accumulator), IrOpcode::kStateValues);
                     rt::check!(_cmp, V8_Fatal, c"accumulator->opcode() != IrOpcode::kStateValues");
                     if Node::opcode(accumulator) == IrOpcode::kTypedStateValues {
@@ -896,6 +930,8 @@ impl Verifier_Visitor {
             IrOpcode::kLoadTrustedPointer => {
                 // TODO(manoskouk): what are the constraints here?
             }
+            // JavaScript operators
+            // --------------------
             IrOpcode::kJSEqual
             | IrOpcode::kJSStrictEqual
             | IrOpcode::kJSLessThan
@@ -1251,6 +1287,8 @@ impl Verifier_Visitor {
             | IrOpcode::kRuntimeAbort => {
                 Self::CheckNotTyped(this, node);
             }
+            // Simplified operators
+            // -------------------------------
             IrOpcode::kBooleanNot => {
                 Self::CheckValueInputIs(this, node, 0, Type::Boolean());
                 Self::CheckTypeIs(this, node, Type::Boolean());
@@ -2040,7 +2078,7 @@ impl Verifier_Visitor {
             IrOpcode::kFastApiCall => {
                 let _cmp = CmpGEImpl_i32_i32(value_count, 1);
                 rt::check!(_cmp, V8_Fatal, c"value_count >= 1");
-                Self::CheckValueInputIs(this, node, 0, Type::Any());
+                Self::CheckValueInputIs(this, node, 0, Type::Any()); // receiver
             }
             IrOpcode::kGetContinuationPreservedEmbedderData => {
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(value_count, 0);
@@ -2058,13 +2096,15 @@ impl Verifier_Visitor {
                 Self::CheckNotTyped(this, node);
             }
             IrOpcode::kSLVerifierHint => {
+                // SLVerifierHint is internal to SimplifiedLowering and should never be
+                // seen by the verifier.
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kJSWasmCall => {
                 let _cmp = CmpGEImpl_i32_i32(value_count, 3);
                 rt::check!(_cmp, V8_Fatal, c"value_count >= 3");
                 Self::CheckTypeIs(this, node, Type::Any());
-                Self::CheckValueInputIs(this, node, 0, Type::Any());
+                Self::CheckValueInputIs(this, node, 0, Type::Any()); // callee
             }
             IrOpcode::kWasmTypeCheck
             | IrOpcode::kWasmTypeCheckAbstract
@@ -2089,6 +2129,8 @@ impl Verifier_Visitor {
             | IrOpcode::kSetStackPointer => {
                 // TODO(7748): What are the constraints here?
             }
+            // Machine operators
+            // -----------------------
             IrOpcode::kLoad
             | IrOpcode::kLoadImmutable
             | IrOpcode::kTrappingLoad
@@ -2665,6 +2707,8 @@ impl Verifier {
     }
 }
 
+// -----------------------------------------------------------------------------
+
 pub unsafe fn HasDominatingDef(
     schedule: *mut Schedule,
     node: *mut Node,
@@ -2757,6 +2801,7 @@ impl ScheduleVerifier {
         let zone = tmp_zone;
         let start = Schedule::start(schedule);
         let rpo_order = Schedule::rpo_order(schedule);
+        // Verify the RPO order contains only blocks from this schedule.
         let _cmp = CmpGEImpl_usize_usize(count, ZoneVector::<*mut BasicBlock>::size(rpo_order));
         rt::check!(_cmp, V8_Fatal, c"count >= rpo_order->size()");
         let mut b = ZoneVector::<*mut BasicBlock>::begin(rpo_order);
@@ -2793,6 +2838,8 @@ impl ScheduleVerifier {
             }
             b = b.add(1);
         }
+        // Verify RPO numbers of blocks.
+        // Start should be first.
         let _cmp = base_CmpEQImpl_T_T_424_b1ce5::<BasicBlock>(start, *ZoneVector::<*mut BasicBlock>::at(rpo_order, 0));
         rt::check!(_cmp, V8_Fatal, c"start == rpo_order->at(0)");
         for b in 0..ZoneVector::<*mut BasicBlock>::size(rpo_order) {
@@ -2801,8 +2848,10 @@ impl ScheduleVerifier {
             rt::check!(_cmp, V8_Fatal, c"static_cast<int>(b) == block->rpo_number()");
             let dom = BasicBlock::dominator(block);
             if b == 0 {
+                // All blocks except start should have a dominator.
                 rt::check!(dom.is_null(), V8_Fatal, c"(dom) == nullptr");
             } else {
+                // Check that the immediate dominator appears somewhere before the block.
                 rt::check!(!dom.is_null(), V8_Fatal, c"(dom) != nullptr");
                 let _cmp = CmpLTImpl_i32_i32(BasicBlock::rpo_number(dom), BasicBlock::rpo_number(block));
                 rt::check!(_cmp, V8_Fatal, c"dom->rpo_number() < block->rpo_number()");
@@ -2989,8 +3038,8 @@ impl ScheduleVerifier {
     }
 }
 
-// Verifies properties of a graph, such as the well-formedness of inputs to
-// each node, etc.
+/// Verifies properties of a graph, such as the well-formedness of inputs to
+/// each node, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Verifier {
@@ -3015,7 +3064,7 @@ impl Verifier {
     pub const kWasm: Verifier_CodeType = 1;
 }
 
-// Verifies properties of a schedule, such as dominance, phi placement, etc.
+/// Verifies properties of a schedule, such as dominance, phi placement, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleVerifier {

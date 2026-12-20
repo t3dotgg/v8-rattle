@@ -10,6 +10,8 @@ use crate::src::base::memory::{base_ReadUnalignedValue_usize_28_77a81, base_Writ
 use crate::src::common::globals::PtrComprCageBase;
 use crate::src::sandbox::sandbox::Sandbox;
 
+// Include the non-inl header before the rest of the headers.
+
 #[inline(always)]
 pub unsafe fn ReadSandboxedPointerField(field_address: usize, cage_base: PtrComprCageBase) -> usize {
     let sandboxed_pointer = base_ReadUnalignedValue_usize_28_77a81::<usize>(field_address);
@@ -20,6 +22,7 @@ pub unsafe fn ReadSandboxedPointerField(field_address: usize, cage_base: PtrComp
 
 #[inline(always)]
 pub unsafe fn WriteSandboxedPointerField(field_address: usize, cage_base: PtrComprCageBase, pointer: usize) {
+    // The pointer must point into the sandbox.
     rt::check!(Sandbox::Contains(Sandbox::current(), pointer), V8_Fatal, c"Sandbox::current()->Contains(pointer)");
     let offset = pointer.wrapping_sub(cage_base.address());
     let sandboxed_pointer = offset.wrapping_shl(kSandboxedPointerShift as u32);

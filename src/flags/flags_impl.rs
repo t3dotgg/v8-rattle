@@ -44,7 +44,7 @@ impl FlagHelpers {
     pub unsafe fn EqualNames(a: *const i8, b: *const i8) -> bool { Self::FlagNamesCmp(a, b) == 0 }
 }
 
-// Helper struct for printing normalized flag names.
+/// Helper struct for printing normalized flag names.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagName {
@@ -62,18 +62,22 @@ impl FlagName {
     }
 }
 
-// This structure represents a single entry in the flag system, with a pointer
-// to the actual flag, default value, comment, etc.  This is designed to be POD
-// initialized as to avoid requiring static constructors.
+/// This structure represents a single entry in the flag system, with a pointer
+/// to the actual flag, default value, comment, etc.  This is designed to be POD
+/// initialized as to avoid requiring static constructors.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Flag {
+    /// What type of flag, bool, int, or string.
     pub type_: Flag_FlagType,
+    /// Pointer to the global flag variable.
     pub valptr_: *mut rt::c_void,
+    /// Pointer to the default value.
     pub defptr_: *const rt::c_void,
+    /// Does the flag own its string value?
     pub owns_ptr_: bool,
     pub set_by_: Flag_SetBy,
-    // Name of the flag implying this flag, if any.
+    /// Name of the flag implying this flag, if any.
     pub implied_by_: *const i8,
 }
 

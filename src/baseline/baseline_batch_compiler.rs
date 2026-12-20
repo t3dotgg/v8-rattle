@@ -112,7 +112,7 @@ impl BaselineCompilerTask {
         this
     }
 
-    // Executed in the background thread.
+    /// Executed in the background thread.
     #[inline]
     pub unsafe fn Compile(this: *mut Self, local_isolate: *mut LocalIsolate) {
         let _timer = rt::scoped(ScopedTimer::new(if (*v8_flags.p()).log_function_events.to_bool() {
@@ -130,7 +130,7 @@ impl BaselineCompilerTask {
         );
     }
 
-    // Executed in the main thread.
+    /// Executed in the main thread.
     #[inline]
     pub unsafe fn Install(this: *mut Self, isolate: *mut Isolate) {
         SharedFunctionInfo::set_is_sparkplug_compiling(
@@ -290,7 +290,7 @@ impl BaselineBatchCompilerJob {
         }
     }
 
-    // Executed in the background thread.
+    /// Executed in the background thread.
     #[inline]
     pub unsafe fn Compile(this: *mut Self, local_isolate: *mut LocalIsolate) {
         LocalHeap::AttachPersistentHandles(
@@ -310,7 +310,7 @@ impl BaselineBatchCompilerJob {
         );
     }
 
-    // Executed in the main thread.
+    /// Executed in the main thread.
     #[inline]
     pub unsafe fn Install(this: *mut Self, isolate: *mut Isolate) {
         let _local_scope = rt::scoped(HandleScope::new(isolate));
@@ -539,6 +539,7 @@ impl BaselineBatchCompiler {
         (*v8_flags.p()).concurrent_sparkplug.to_bool() && !Isolate::EfficiencyModeEnabled((*this).isolate_)
     }
 
+    /// Enqueues SharedFunctionInfo of |function| for compilation.
     pub unsafe fn EnqueueFunction(this: *mut Self, function: DirectHandle<JSFunction>) {
         let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -583,6 +584,7 @@ impl BaselineBatchCompiler {
         }
     }
 
+    /// Enqueues SharedFunctionInfo.
     pub unsafe fn Enqueue(this: *mut Self, shared: DirectHandle<SharedFunctionInfo>) {
         Self::EnsureQueueCapacity(this);
         TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
@@ -604,6 +606,8 @@ impl BaselineBatchCompiler {
         ConcurrentBaselineCompiler::InstallBatch((*this).concurrent_compiler_.op_arrow());
     }
 
+    /// Ensure there is enough space in the compilation queue to enqueue another
+    /// function, growing the queue if necessary.
     pub unsafe fn EnsureQueueCapacity(this: *mut Self) {
         if (*this).compilation_queue_.base.is_null() {
             (*this).compilation_queue_ = GlobalHandles::internal_Create_T_19_50ebd::<WeakFixedArray>(
@@ -635,6 +639,7 @@ impl BaselineBatchCompiler {
         }
     }
 
+    /// Compiles the current batch.
     pub unsafe fn CompileBatch(this: *mut Self, function: DirectHandle<JSFunction>) {
         let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
             JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -661,6 +666,7 @@ impl BaselineBatchCompiler {
         Self::ClearBatch(this);
     }
 
+    /// Compiles the current batch concurrently.
     pub unsafe fn CompileBatchConcurrent(
         this: *mut Self,
         shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -677,6 +683,8 @@ impl BaselineBatchCompiler {
         Self::ClearBatch(this);
     }
 
+    /// Returns true if the current batch exceeds the threshold and should be
+    /// compiled.
     pub unsafe fn ShouldCompileBatch(
         this: *mut Self,
         shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
@@ -735,6 +743,8 @@ impl BaselineBatchCompiler {
         false
     }
 
+    /// Tries to compile |maybe_sfi|. Returns false if compilation was not possible
+    /// (e.g. bytecode was fushed, weak handle no longer valid, ...).
     pub unsafe fn MaybeCompileFunction(this: *mut Self, maybe_sfi: Tagged_MaybeObject) -> bool {
         let mut heapobj = Tagged_HeapObject::new();
         // Skip functions where the weak reference is no longer valid.
@@ -767,6 +777,7 @@ impl BaselineBatchCompiler {
         )
     }
 
+    /// Resets the current batch.
     pub unsafe fn ClearBatch(this: *mut Self) {
         (*this).estimated_instruction_size_ = 0;
         (*this).last_index_ = 0;
@@ -777,17 +788,17 @@ impl BaselineBatchCompiler {
 #[derive(Clone, Copy)]
 pub struct BaselineBatchCompiler {
     pub isolate_: *mut Isolate,
-    // Global handle to shared function infos enqueued for compilation in the
-    // current batch.
+    /// Global handle to shared function infos enqueued for compilation in the
+    /// current batch.
     pub compilation_queue_: Handle<WeakFixedArray>,
-    // Last index set in compilation_queue_;
+    /// Last index set in compilation_queue_;
     pub last_index_: u32,
-    // Estimated insturction size of current batch.
+    /// Estimated insturction size of current batch.
     pub estimated_instruction_size_: i32,
-    // Flag indicating whether batch compilation is enabled.
-    // Batch compilation can be dynamically disabled e.g. when creating snapshots.
+    /// Flag indicating whether batch compilation is enabled.
+    /// Batch compilation can be dynamically disabled e.g. when creating snapshots.
     pub enabled_: bool,
-    // Handle to the background compilation jobs.
+    /// Handle to the background compilation jobs.
     pub concurrent_compiler_: unique_ptr_ConcurrentBaselineCompiler,
 }
 

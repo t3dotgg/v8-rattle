@@ -93,7 +93,6 @@ impl Binary {
         String16::v8_inspector_ctor_u16string_ref_a15d9(ret, result);
     }
 
-    // static
     pub unsafe fn fromBase64(base64: *const String16, success: *mut bool) -> Self {
         if String16::isEmpty(base64) {
             *success = true;
@@ -209,6 +208,7 @@ pub unsafe fn toV8String_StringView_ref(isolate: *mut Isolate, string: *const St
     ))
 }
 
+/// TODO(dgozman): rename to toString16.
 pub unsafe fn toProtocolString(ret: *mut String16, isolate: *mut Isolate, value: Local<String_>) {
     if value.base.base.IsEmpty()
         || Value::IsNullOrUndefined(Local::<String_>::op_arrow(&raw const value) as *const Value)
@@ -231,6 +231,12 @@ pub unsafe fn toProtocolString(ret: *mut String16, isolate: *mut Isolate, value:
     String16::v8_inspector_ctor_u16_ptr_usize_d7b1a(ret, buffer.get(), length as usize);
 }
 
+/// Converts a v8::String to String16 truncated to at most |maxLength| UTF-16
+/// code units (appending U+2026 '…' when truncated, without splitting a UTF-16
+/// surrogate pair). Copies only the prefix via v8::String::Write so arbitrarily
+/// large JS strings (e.g. Symbol.toStringTag values up to
+/// v8::String::kMaxLength) never materialize large intermediate String16
+/// allocations on the C++ heap.
 pub unsafe fn toProtocolStringTruncated(
     ret: *mut String16,
     isolate: *mut Isolate,
@@ -252,8 +258,9 @@ pub unsafe fn toProtocolStringTruncated(
         toProtocolString(ret, isolate, value);
         return;
     }
-    let n_1 = maxLength.wrapping_add(1);
-    let mut buffer = unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(n_1, 0)) as *mut u16);
+    let mut buffer = unique_ptr_u16_array::new_445(
+        rt::operator_new(rt::array_size::<u16>(maxLength.wrapping_add(1), 0)) as *mut u16,
+    );
     let _buffer = rt::guard(&raw mut buffer);
     String_::Write(
         Local::<String_>::op_arrow(&raw const value),
@@ -273,7 +280,7 @@ pub unsafe fn toProtocolStringTruncated(
     {
         cutIndex = cutIndex.wrapping_sub(1);
     }
-    let kHorizontalEllipsis: u16 = 0x2026;
+    let kHorizontalEllipsis: u16 = 0x2026; // U+2026 HORIZONTAL ELLIPSIS ('…')
     *buffer.__Cr_op_index_usize_const_49957(cutIndex) = kHorizontalEllipsis;
     String16::v8_inspector_ctor_u16_ptr_usize_d7b1a(ret, buffer.get(), cutIndex.wrapping_add(1));
 }
@@ -333,8 +340,8 @@ pub unsafe fn stringViewStartsWith(string: *const StringView, prefix: *const i8)
     true
 }
 
-// An empty string buffer doesn't own any string data; its ::string() returns a
-// default-constructed StringView instance.
+/// An empty string buffer doesn't own any string data; its ::string() returns a
+/// default-constructed StringView instance.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmptyStringBuffer {
@@ -378,7 +385,7 @@ impl EmptyStringBuffer {
     pub unsafe fn string(this: *const Self) -> StringView { StringView::new() }
 }
 
-// Contains LATIN1 text data or CBOR encoded binary data in a vector.
+/// Contains LATIN1 text data or CBOR encoded binary data in a vector.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuffer8 {
@@ -431,7 +438,7 @@ impl StringBuffer8 {
     }
 }
 
-// Contains a 16 bit string (String16).
+/// Contains a 16 bit string (String16).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringBuffer16 {
@@ -485,7 +492,7 @@ impl StringBuffer16 {
 }
 
 impl StringBuffer {
-    // static
+    /// This method copies contents.
     pub unsafe fn create(string: StringView) -> unique_ptr_StringBuffer {
         if StringView::length(&raw const string) == 0 {
             return unique_ptr_StringBuffer::__Cr_new_T_192_5224d::<EmptyStringBuffer>(
@@ -519,6 +526,7 @@ impl StringBuffer {
     }
 }
 
+/// Creates a string buffer instance which owns |str|, a 16 bit string.
 pub unsafe fn StringBufferFrom(str_: *mut String16) -> unique_ptr_StringBuffer {
     if String16::isEmpty(str_) {
         return unique_ptr_StringBuffer::__Cr_new_T_192_5224d::<EmptyStringBuffer>(
@@ -530,6 +538,9 @@ pub unsafe fn StringBufferFrom(str_: *mut String16) -> unique_ptr_StringBuffer {
     )
 }
 
+/// Creates a string buffer instance which owns |str|, an 8 bit string.
+/// 8 bit strings are used for LATIN1 text (which subsumes 7 bit ASCII, e.g.
+/// our generated JSON), as well as for CBOR encoded binary messages.
 pub unsafe fn StringBufferFrom_vector_u8(str_: *mut vector_JsType) -> unique_ptr_StringBuffer {
     if vector_JsType::empty(str_) {
         return unique_ptr_StringBuffer::__Cr_new_T_192_5224d::<EmptyStringBuffer>(
@@ -550,7 +561,6 @@ pub unsafe fn stackTraceIdToString(ret: *mut String16, id: usize) {
 }
 
 impl ProtocolTypeTraits_String16 {
-    // static
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut String16) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::STRING8 {
@@ -575,7 +585,6 @@ impl ProtocolTypeTraits_String16 {
         false
     }
 
-    // static
     pub unsafe fn Serialize(value: *const String16, bytes: *mut vector_JsType) {
         EncodeFromUTF16(
             __Cr_span_af3c9::<u16, *const u16>::__Cr_new_T_usize_439_c8865(
@@ -588,7 +597,6 @@ impl ProtocolTypeTraits_String16 {
 }
 
 impl ProtocolTypeTraits_Binary {
-    // static
     pub unsafe fn Deserialize(state: *mut DeserializerState, value: *mut Binary) -> bool {
         let tokenizer = DeserializerState::tokenizer(state);
         if CBORTokenizer::TokenTag(tokenizer) == cbor_token_tag::BINARY {
@@ -614,7 +622,6 @@ impl ProtocolTypeTraits_Binary {
         false
     }
 
-    // static
     pub unsafe fn Serialize(value: *const Binary, bytes: *mut vector_JsType) {
         EncodeBinary(
             __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865((*value).data(), (*value).size()),
@@ -653,7 +660,7 @@ impl StringUtil {
     pub unsafe fn CharacterCount(s: *const String16) -> usize { String16::length(s) }
 }
 
-// A read-only sequence of uninterpreted bytes with reference-counted storage.
+/// A read-only sequence of uninterpreted bytes with reference-counted storage.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Binary {
@@ -721,6 +728,8 @@ impl Binary {
         Self { bytes_: shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_new_T_d58d3(bytes) }
     }
 }
+
+// See third_party/inspector_protocol/crdtp/serializer_traits.h.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

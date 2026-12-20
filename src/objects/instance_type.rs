@@ -21,6 +21,10 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::roots::roots::{RootIndex, root_index};
 
 impl Map {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn TryGetMapRootIdxFor(type_: InstanceType) -> __Cr_optional_15d95<u16> {
         match type_ {
@@ -5134,13 +5138,13 @@ impl kUniqueMapRangeOfStringType {
     };
 }
 
-// This one is very sneaky. String maps are laid out sequentially, and
-// alternate between two-byte and one-byte. Since they're sequential, each
-// address is one Map::kSize larger than the previous. This means that the LSB
-// of the map size alternates being set and unset for alternating string map
-// addresses, and therefore is on/off for all two-byte/one-byte strings. Which
-// of the two has the on-bit depends on the current RO heap layout, so just
-// sniff this by checking an arbitrary one-byte map's value.
+/// This one is very sneaky. String maps are laid out sequentially, and
+/// alternate between two-byte and one-byte. Since they're sequential, each
+/// address is one Map::kSize larger than the previous. This means that the LSB
+/// of the map size alternates being set and unset for alternating string map
+/// addresses, and therefore is on/off for all two-byte/one-byte strings. Which
+/// of the two has the on-bit depends on the current RO heap layout, so just
+/// sniff this by checking an arbitrary one-byte map's value.
 pub const kStringMapEncodingMask: u32 = 8;
 
 pub const kOneByteStringMapBit: u32 = crate::static_roots::SeqOneByteStringMap & kStringMapEncodingMask;
@@ -7905,6 +7909,8 @@ pub unsafe fn IsWithContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapOb
     IsWithContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
+/// Checks if value is in range [lower_limit, higher_limit] using a single
+/// branch. Assumes that the input instance type is valid.
 #[inline(always)]
 pub unsafe fn IsInstanceTypeInRange(value: InstanceType, lower_limit: InstanceType, upper_limit: InstanceType) -> bool {
     if lower_limit == instance_types::FIRST_TYPE {
@@ -8868,6 +8874,10 @@ pub unsafe fn IsFreeSpaceOrFiller(map: internal_Tagged_c3d49<Map, Tagged_HeapObj
     )
 }
 
+/// These JSObject types are wrappers around a set of primitive values
+/// and exist only for the purpose of passing the data across V8 Api.
+/// They are not supposed to be ever leaked to user JS code and their maps
+/// are not supposed to be ever extended or changed.
 #[inline(always)]
 pub unsafe fn IsMaybeReadOnlyJSObject_InstanceType(instance_type: InstanceType) -> bool {
     IsJSExternalObject_InstanceType(instance_type) || IsJSMessageObject_InstanceType(instance_type)
@@ -8988,15 +8998,15 @@ pub unsafe fn IsAnyWasmObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObje
     IsWasmObjectMap(map) || IsWasmCustomMapMap(map)
 }
 
-// We use the full 16 bits of the instance_type field to encode heap object
-// instance types. All the high-order bits (bits 7-15) are cleared if the object
-// is a string, and contain set bits if it is not a string.
+/// We use the full 16 bits of the instance_type field to encode heap object
+/// instance types. All the high-order bits (bits 7-15) are cleared if the object
+/// is a string, and contain set bits if it is not a string.
 pub const kIsNotStringMask: u32 = !((1i32 << 7) - 1) as u32;
 
 pub const kStringTag: u32 = 0;
 
-// For strings, bits 0-2 indicate the representation of the string. In
-// particular, bit 0 indicates whether the string is direct or indirect.
+/// For strings, bits 0-2 indicate the representation of the string. In
+/// particular, bit 0 indicates whether the string is direct or indirect.
 pub const kStringRepresentationMask: u32 = (1 << 3) - 1;
 
 pub type StringRepresentationTag = u32;
@@ -9010,62 +9020,62 @@ pub const kIsIndirectStringMask: u32 = 1 << 0;
 
 pub const kThinStringTagBit: u32 = 1 << 2;
 
-// For strings, bit 3 indicates whether the string consists of two-byte
-// characters or one-byte characters.
+/// For strings, bit 3 indicates whether the string consists of two-byte
+/// characters or one-byte characters.
 pub const kStringEncodingMask: u32 = 1 << 3;
 
 pub const kTwoByteStringTag: u32 = 0;
 
 pub const kOneByteStringTag: u32 = 1 << 3;
 
-// Combined tags for convenience (add more if needed).
+/// Combined tags for convenience (add more if needed).
 pub const kStringRepresentationAndEncodingMask: u32 = kStringRepresentationMask | kStringEncodingMask;
 
 pub const kSeqOneByteStringTag: u32 = kSeqStringTag | kOneByteStringTag;
 
 pub const kSeqTwoByteStringTag: u32 = kSeqStringTag | kTwoByteStringTag;
 
-// For strings, bit 4 indicates whether the data pointer of an external string
-// is cached. Note that the string representation is expected to be
-// kExternalStringTag.
+/// For strings, bit 4 indicates whether the data pointer of an external string
+/// is cached. Note that the string representation is expected to be
+/// kExternalStringTag.
 pub const kUncachedExternalStringMask: u32 = 1 << 4;
 
 pub const kUncachedExternalStringTag: u32 = 1 << 4;
 
-// For strings, bit 5 indicates that the string is accessible by more than one
-// thread. Note that a string that is allocated in the shared heap is not
-// accessible by more than one thread until it is explicitly shared (e.g. by
-// postMessage).
-//
-// Runtime code that shares strings with other threads directly need to manually
-// set this bit.
-//
-// TODO(v8:12007): External strings cannot be shared yet.
-//
-// TODO(v8:12007): This bit is currently ignored on internalized strings, which
-// are either always shared or always not shared depending on
-// v8_flags.shared_string_table. This will be hardcoded once
-// v8_flags.shared_string_table is removed.
+/// For strings, bit 5 indicates that the string is accessible by more than one
+/// thread. Note that a string that is allocated in the shared heap is not
+/// accessible by more than one thread until it is explicitly shared (e.g. by
+/// postMessage).
+///
+/// Runtime code that shares strings with other threads directly need to manually
+/// set this bit.
+///
+/// TODO(v8:12007): External strings cannot be shared yet.
+///
+/// TODO(v8:12007): This bit is currently ignored on internalized strings, which
+/// are either always shared or always not shared depending on
+/// v8_flags.shared_string_table. This will be hardcoded once
+/// v8_flags.shared_string_table is removed.
 pub const kSharedStringMask: u32 = 1 << 5;
 
 pub const kSharedStringTag: u32 = 1 << 5;
 
-// For strings, bit 6 indicates that the string is internalized (if not set) or
-// isn't (if set). It is the highest string bit so that it forms a contiguous
-// run with kIsNotStringMask: the combined "is not an internalized string" mask
-// is then a logical immediate on arm64.
+/// For strings, bit 6 indicates that the string is internalized (if not set) or
+/// isn't (if set). It is the highest string bit so that it forms a contiguous
+/// run with kIsNotStringMask: the combined "is not an internalized string" mask
+/// is then a logical immediate on arm64.
 pub const kIsNotInternalizedMask: u32 = 1 << 6;
 
 pub const kNotInternalizedTag: u32 = 1 << 6;
 
 pub const kInternalizedTag: u32 = 0;
 
-// A ConsString with an empty string as the right side is a candidate
-// for being shortcut by the garbage collector. We don't allocate any
-// non-flat internalized strings, so we do not shortcut them thereby
-// avoiding turning internalized strings into strings. The bit-masks
-// below contain the internalized bit as additional safety.
-// See heap.cc, mark-compact.cc and heap-visitor.cc.
+/// A ConsString with an empty string as the right side is a candidate
+/// for being shortcut by the garbage collector. We don't allocate any
+/// non-flat internalized strings, so we do not shortcut them thereby
+/// avoiding turning internalized strings into strings. The bit-masks
+/// below contain the internalized bit as additional safety.
+/// See heap.cc, mark-compact.cc and heap-visitor.cc.
 pub const kShortcutTypeMask: u32 = kIsNotStringMask | kIsNotInternalizedMask | kStringRepresentationMask;
 
 pub const kShortcutTypeTag: u32 = kConsStringTag | kNotInternalizedTag;
@@ -9075,9 +9085,13 @@ pub unsafe fn IsShortcutCandidate(type_: i32) -> bool { (type_ as u32 & kShortcu
 
 pub type InstanceType = u16;
 
-// This constant is defined outside of the InstanceType enum because the
-// string instance types are sparse and there's no such string instance type.
-// But it's still useful for range checks to have such a value.
+// See the comment on the matching guard inside the enum above. Same
+// rationale: file-scope references to symbols the harvest hasn't
+// emitted yet are skipped during metagen's bootstrap parse.
+
+/// This constant is defined outside of the InstanceType enum because the
+/// string instance types are sparse and there's no such string instance type.
+/// But it's still useful for range checks to have such a value.
 pub const LAST_STRING_TYPE: InstanceType = (instance_types::FIRST_NONSTRING_TYPE as i32 - 1) as InstanceType;
 
 pub const PROPERTY_DICTIONARY_TYPE: InstanceType = instance_types::NAME_DICTIONARY_TYPE;

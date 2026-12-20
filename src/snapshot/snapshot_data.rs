@@ -23,6 +23,9 @@ impl SerializedData {
         (*this).owns_data_ = true;
     }
 
+    /// Allocates a header of |header_size| bytes, of which only the magic number
+    /// and payload lengths are set, followed by the trusted section, which starts
+    /// with the external references, and then the untrusted section.
     pub unsafe fn AllocateWithPayload(
         this: *mut Self,
         header_size: u32,
@@ -71,6 +74,7 @@ impl SerializedData_AllocateWithPayload_Lambda {
 }
 
 impl SnapshotData {
+    /// Used when producing.
     pub unsafe fn ctor(this: *mut Self, serializer: *const Serializer) {
         let made_1 = SerializedData::new();
         rt::copy_bytes(this as *mut u8, &raw const made_1 as *const u8, 21usize);
@@ -189,11 +193,11 @@ impl SerializedData {
     #[inline]
     pub unsafe fn GetMagicNumber(this: *const Self) -> u32 { Self::GetHeaderValue(this, Self::kMagicNumberOffset) }
 
-    // The header starts with uint32_t-sized entries:
-    // [0] magic number and (internal) external reference count
-    // [1] payload length, including the trusted section
-    // [2] trusted section length
-    // ... further header entries of subclasses, then the serialized payload
+    /// The header starts with uint32_t-sized entries:
+    /// [0] magic number and (internal) external reference count
+    /// [1] payload length, including the trusted section
+    /// [2] trusted section length
+    /// ... further header entries of subclasses, then the serialized payload
     pub const kMagicNumberOffset: u32 = 0;
 
     pub const kPayloadLengthOffset: u32 = Self::kMagicNumberOffset + kUInt32Size as u32;
@@ -222,7 +226,7 @@ impl SerializedData {
     }
 }
 
-// Wrapper around reservation sizes and the serialization payload.
+/// Wrapper around reservation sizes and the serialization payload.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotData {
@@ -259,7 +263,7 @@ impl SnapshotData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { SerializedData::dtor(this as *mut SerializedData); }
 
-    // Used when consuming.
+    /// Used when consuming.
     #[inline]
     pub unsafe fn new(snapshot: base_Vector_d161b<u8>) -> Self {
         let mut this = Self { base: SerializedData::new_u8_ptr(snapshot.begin() as *mut u8, snapshot.length()) };
@@ -272,6 +276,6 @@ impl SnapshotData {
         base_Vector_d161b::<u8>::new_T_usize((*this).base.data_, (*this).base.size_ as usize)
     }
 
-    // The header has no entries other than those of SerializedData.
+    /// The header has no entries other than those of SerializedData.
     pub const kHeaderSize: u32 = SerializedData::kTrustedPayloadLengthOffset + kUInt32Size as u32;
 }

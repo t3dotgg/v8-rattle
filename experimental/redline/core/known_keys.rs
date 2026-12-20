@@ -45,7 +45,7 @@ pub unsafe fn start_kKnownKeysMaxClassDepth() {
     );
 }
 
-// The number of parameters before a rest parameter.
+/// The number of parameters before a rest parameter.
 pub unsafe fn Arity(fn_: *const FunctionData) -> i32 {
     if fn_.is_null() {
         return -1;
@@ -64,8 +64,8 @@ pub unsafe fn Arity(fn_: *const FunctionData) -> i32 {
     n
 }
 
-// Adds the keys of the `this.<name> = value` statements at the top level of
-// the body of `fn`.
+/// Adds the keys of the `this.<name> = value` statements at the top level of
+/// the body of `fn`.
 pub unsafe fn AddThisStores(tree: *mut Tree, fn_: *const FunctionData, on_instance: bool, keys: *mut vector_KnownKey) {
     if fn_.is_null() || (*fn_).body.is_null() {
         return;
@@ -108,7 +108,7 @@ pub unsafe fn AddThisStores(tree: *mut Tree, fn_: *const FunctionData, on_instan
     }
 }
 
-// The class that `binding` names, or nullptr.
+/// The class that `binding` names, or nullptr.
 pub unsafe fn ClassOfBinding(binding: *const Binding) -> *const ClassData {
     let declaration = (*binding).declaration;
     if declaration.is_null() {
@@ -132,8 +132,8 @@ pub unsafe fn ClassOfBinding(binding: *const Binding) -> *const ClassData {
     std::ptr::null::<ClassData>()
 }
 
-// Adds the keys of `cls` and of its superclasses that the program declares.
-// The keys of a subclass replace the keys of its superclasses.
+/// Adds the keys of `cls` and of its superclasses that the program declares.
+/// The keys of a subclass replace the keys of its superclasses.
 pub unsafe fn AddClassChainKeys(builder: *mut Builder, mut cls: *const ClassData, keys: *mut vector_KnownKey) {
     let mut depth: i32 = 0;
     while !cls.is_null() && depth <= Tunable::AsInt(kKnownKeysMaxClassDepth.p()) {
@@ -168,6 +168,14 @@ pub unsafe fn AddClassChainKeys(builder: *mut Builder, mut cls: *const ClassData
     }
 }
 
+// The property keys that the program text gives a value: the keys of an
+// object literal, the members of a class and the stores `x.p = v`. The
+// Builder derives BindingInfo::keys with these functions, and generators
+// record the keys of the values that they declare.
+
+/// The name of a property key that is not computed or that is a literal: an
+/// identifier, a string or an integer. Empty for other keys, for example
+/// private names. Interns the name in `tree`.
 pub unsafe fn KeyName(
     tree: *mut Tree,
     key: *const Expression,
@@ -200,6 +208,8 @@ pub unsafe fn KeyName(
     basic_string_view::<i8, char_traits_i8>::new()
 }
 
+/// Adds `key` to `keys`. A key that is already there takes the type of the
+/// later fact: the type of the last store is the type of the property.
 pub unsafe fn AddKnownKey(keys: *mut vector_KnownKey, key: *const KnownKey) {
     for known in rt::each(vector_KnownKey::begin(keys).__i_, vector_KnownKey::end(keys).__i_) {
         if op_eq_i8_char_traits_i8_1((*known).name, (*key).name) && (*known).on_instance == (*key).on_instance {
@@ -211,6 +221,7 @@ pub unsafe fn AddKnownKey(keys: *mut vector_KnownKey, key: *const KnownKey) {
     vector_KnownKey::__Cr_push_back_T_e0fab(keys, key);
 }
 
+/// Adds the keys of an object literal.
 pub unsafe fn AddObjectLiteralKeys(tree: *mut Tree, object: *const ObjectExpression, keys: *mut vector_KnownKey) {
     let mut begin_1 = __Cr_vector_Node_ptr_bfb49::begin_const(&raw const (*object).properties);
     let end_1 = __Cr_vector_Node_ptr_bfb49::end_const(&raw const (*object).properties);
@@ -219,6 +230,7 @@ pub unsafe fn AddObjectLiteralKeys(tree: *mut Tree, object: *const ObjectExpress
             let node = *begin_1.op_deref() as *const Node;
             let property = Node::As_const::<Property, { Property::kKind }>(node);
             if property.is_null() {
+                // a spread
                 break 'next;
             }
             let name = KeyName(tree, (*property).key, (*property).computed);
@@ -268,6 +280,8 @@ pub unsafe fn AddObjectLiteralKeys(tree: *mut Tree, object: *const ObjectExpress
     }
 }
 
+/// Adds the public keys of a class: static keys, and the keys of its
+/// instances (on_instance), with the `this.x = v` stores of its constructor.
 pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut vector_KnownKey) {
     let mut begin_1 = __Cr_vector_Node_ptr_bfb49::begin_const(&raw const (*body).members);
     let end_1 = __Cr_vector_Node_ptr_bfb49::end_const(&raw const (*body).members);
@@ -297,6 +311,7 @@ pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut v
             }
             let method = Node::As_const::<MethodDefinition, { MethodDefinition::kKind }>(member);
             if method.is_null() {
+                // a static block
                 break 'next;
             }
             if (*method).method_kind == method_kind::kConstructor {
@@ -341,6 +356,8 @@ pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut v
     }
 }
 
+/// Adds to `keys` the keys of the instances of a class. These are the keys
+/// of `class_keys` that are on_instance. The copies are not on_instance.
 pub unsafe fn AddInstanceKeys(class_keys: *const vector_KnownKey, keys: *mut vector_KnownKey) {
     for key in rt::each(vector_KnownKey::begin_const(class_keys).__i_, vector_KnownKey::end_const(class_keys).__i_) {
         if (*key).on_instance {
@@ -351,6 +368,9 @@ pub unsafe fn AddInstanceKeys(class_keys: *const vector_KnownKey, keys: *mut vec
     }
 }
 
+/// The keys of the value of `binding`, derived from the program text. They
+/// come from its initializer (an object literal, a class or `new C(...)` of
+/// a known class) and from the stores `binding.p = v`.
 pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, keys: *mut vector_KnownKey) {
     let tree = Builder::tree(builder);
     let cls = ClassOfBinding(binding);

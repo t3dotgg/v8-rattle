@@ -7658,9 +7658,9 @@ pub static TypeIdHelper_ConvertJSONToCBORTest_vector_u8_dummy_: rt::Global<bool>
 
 pub static TypeIdHelper_JsonParserTest_dummy_: rt::Global<bool> = rt::Global::new(false);
 
-// GetTypeId<T>() returns the ID of type T.  Different values will be
-// returned for different types.  Calling the function twice with the
-// same type argument is guaranteed to return the same ID.
+/// GetTypeId<T>() returns the ID of type T.  Different values will be
+/// returned for different types.  Calling the function twice with the
+/// same type argument is guaranteed to return the same ID.
 pub unsafe fn GetTypeId_SignalHandlerFallbackTest() -> *const rt::c_void {
     // The compiler is required to allocate a different
     // TypeIdHelper<T>::dummy_ variable for each T used to instantiate
@@ -10701,8 +10701,8 @@ pub unsafe fn GetTypeId_JsonParserTest() -> *const rt::c_void {
     TypeIdHelper_JsonParserTest_dummy_.p() as *const rt::c_void
 }
 
-// This class provides implementation of TestFactoryBase interface.
-// It is used in TEST and TEST_F macros.
+/// This class provides implementation of TestFactoryBase interface.
+/// It is used in TEST and TEST_F macros.
 pub static TestFactoryImpl_074f_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImpl_vtable<ModuleTest_AsyncEvaluatingInEvaluateEntryPoint_Test>>,
 )> = rt::Const::new((rt::VTable {
@@ -371015,10 +371015,10 @@ pub unsafe fn GenerateNames_f320(ret: *mut vector_string) {
 }
 
 impl TypeParameterizedTest_42a1 {
-    // 'index' is the index of the test in the type list 'Types'
-    // specified in INSTANTIATE_TYPED_TEST_SUITE_P(Prefix, TestSuite,
-    // Types).  Valid values for 'index' are [0, N - 1] where N is the
-    // length of Types.
+    /// 'index' is the index of the test in the type list 'Types'
+    /// specified in INSTANTIATE_TYPED_TEST_SUITE_P(Prefix, TestSuite,
+    /// Types).  Valid values for 'index' are [0, N - 1] where N is the
+    /// length of Types.
     #[inline]
     pub unsafe fn internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_78d72(
         prefix: *const i8,
@@ -371082,7 +371082,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371180,7 +371180,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371278,7 +371278,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371376,7 +371376,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371474,7 +371474,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371572,7 +371572,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371670,7 +371670,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371768,7 +371768,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371866,7 +371866,7 @@ impl TypeParameterizedTest_42a1 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -371966,7 +371966,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372064,7 +372064,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372162,7 +372162,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372260,7 +372260,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372358,7 +372358,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372456,7 +372456,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372554,7 +372554,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372652,7 +372652,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372750,7 +372750,7 @@ impl internal_TypeParameterizedTest_97c4b<gtest_type_params_MinorGCTestForType_>
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -372846,7 +372846,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f64>>::internal_new_01b21()) as *mut TestFactoryBase);
@@ -372929,7 +372929,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                     GetTypeName_f64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -373024,7 +373024,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f64>>::internal_new_608d6()) as *mut TestFactoryBase);
@@ -373103,7 +373103,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f64>>::internal_new_a819a()) as *mut TestFactoryBase);
@@ -373186,7 +373186,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
                     GetTypeName_f64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -373281,7 +373281,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f64>>::internal_new_5f356()) as *mut TestFactoryBase);
@@ -373360,7 +373360,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f64>>::internal_new_00b2f()) as *mut TestFactoryBase);
@@ -373439,7 +373439,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<f64>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f64>>::internal_new_0d091()) as *mut TestFactoryBase);
@@ -373520,7 +373520,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<f32>>::internal_new_ce1f1()) as *mut TestFactoryBase);
@@ -373596,7 +373596,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                     GetTypeName_f32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -373684,7 +373684,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<f32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<f32>>::internal_new_7c01f()) as *mut TestFactoryBase);
@@ -373756,7 +373756,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<f32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<f32>>::internal_new_eb6c7()) as *mut TestFactoryBase);
@@ -373832,7 +373832,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
                     GetTypeName_f32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -373920,7 +373920,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<f32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<f32>>::internal_new_8a1d9()) as *mut TestFactoryBase);
@@ -373992,7 +373992,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<f32>>::internal_new_58d74()) as *mut TestFactoryBase);
@@ -374064,7 +374064,7 @@ impl TypeParameterizedTest_HashingTest_8ef0 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_f32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_f32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<f32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<f32>>::internal_new_7f283()) as *mut TestFactoryBase);
@@ -374138,7 +374138,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
@@ -374214,7 +374214,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -374302,7 +374302,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
@@ -374374,7 +374374,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
@@ -374450,7 +374450,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -374538,7 +374538,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
@@ -374610,7 +374610,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
@@ -374682,7 +374682,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
@@ -374756,7 +374756,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i32>>::internal_new_52438()) as *mut TestFactoryBase);
@@ -374832,7 +374832,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -374920,7 +374920,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i32>>::internal_new_22e0d()) as *mut TestFactoryBase);
@@ -374992,7 +374992,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i32>>::internal_new_6cea7()) as *mut TestFactoryBase);
@@ -375068,7 +375068,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -375156,7 +375156,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i32>>::internal_new_7d99e()) as *mut TestFactoryBase);
@@ -375228,7 +375228,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i32>>::internal_new_bc5ae()) as *mut TestFactoryBase);
@@ -375300,7 +375300,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_a525> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i32>>::internal_new_32b2a()) as *mut TestFactoryBase);
@@ -375374,7 +375374,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i64>>::internal_new_a6e56760a533c4f5()) as *mut TestFactoryBase);
@@ -375450,7 +375450,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -375538,7 +375538,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i64>>::internal_new_3441e()) as *mut TestFactoryBase);
@@ -375610,7 +375610,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i64>>::internal_new_713dc()) as *mut TestFactoryBase);
@@ -375686,7 +375686,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -375774,7 +375774,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i64>>::internal_new_0426d()) as *mut TestFactoryBase);
@@ -375846,7 +375846,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i64>>::internal_new_b647c()) as *mut TestFactoryBase);
@@ -375918,7 +375918,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_7ba2> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i64>>::internal_new_e6566()) as *mut TestFactoryBase);
@@ -375992,7 +375992,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
@@ -376064,7 +376064,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
@@ -376136,7 +376136,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
@@ -376208,7 +376208,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
@@ -376280,7 +376280,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
@@ -376352,7 +376352,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
@@ -376424,7 +376424,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
@@ -376496,7 +376496,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
@@ -376570,7 +376570,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<isize>>::internal_new_b64b6()) as *mut TestFactoryBase);
@@ -376642,7 +376642,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<isize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<isize>>::internal_new_b1a72()) as *mut TestFactoryBase);
@@ -376714,7 +376714,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<isize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<isize>>::internal_new_c9389()) as *mut TestFactoryBase);
@@ -376786,7 +376786,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<isize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<isize>>::internal_new_84243()) as *mut TestFactoryBase);
@@ -376858,7 +376858,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<isize>>::internal_new_7c13a()) as *mut TestFactoryBase);
@@ -376930,7 +376930,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<isize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<isize>>::internal_new_0c17f()) as *mut TestFactoryBase);
@@ -377002,7 +377002,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<isize>>::internal_new_62bbc()) as *mut TestFactoryBase);
@@ -377074,7 +377074,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_0b86> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_isize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_isize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<isize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<isize>>::internal_new_4f1a7()) as *mut TestFactoryBase);
@@ -377148,7 +377148,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
@@ -377224,7 +377224,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -377312,7 +377312,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
@@ -377384,7 +377384,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
@@ -377460,7 +377460,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -377548,7 +377548,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
@@ -377620,7 +377620,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
@@ -377692,7 +377692,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_3085> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
@@ -377766,7 +377766,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i16>>::internal_new_6c7b6()) as *mut TestFactoryBase);
@@ -377842,7 +377842,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -377930,7 +377930,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i16>>::internal_new_3fc0b()) as *mut TestFactoryBase);
@@ -378002,7 +378002,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i16>>::internal_new_23822()) as *mut TestFactoryBase);
@@ -378078,7 +378078,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -378166,7 +378166,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i16>>::internal_new_30cfe()) as *mut TestFactoryBase);
@@ -378238,7 +378238,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i16>>::internal_new_6bd8f()) as *mut TestFactoryBase);
@@ -378310,7 +378310,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_af59> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i16>>::internal_new_bc38a()) as *mut TestFactoryBase);
@@ -378384,7 +378384,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
@@ -378460,7 +378460,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -378548,7 +378548,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
@@ -378620,7 +378620,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
@@ -378696,7 +378696,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -378784,7 +378784,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
@@ -378856,7 +378856,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
@@ -378928,7 +378928,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_156c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
@@ -379002,7 +379002,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<i8>>::internal_new_2100199701ec68ea()) as *mut TestFactoryBase);
@@ -379078,7 +379078,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -379166,7 +379166,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<i8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<i8>>::internal_new_6d053()) as *mut TestFactoryBase);
@@ -379238,7 +379238,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<i8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<i8>>::internal_new_02759()) as *mut TestFactoryBase);
@@ -379314,7 +379314,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -379402,7 +379402,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<i8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<i8>>::internal_new_42ece()) as *mut TestFactoryBase);
@@ -379474,7 +379474,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<i8>>::internal_new_aec04()) as *mut TestFactoryBase);
@@ -379546,7 +379546,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_425d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_i8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_i8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<i8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<i8>>::internal_new_f035d()) as *mut TestFactoryBase);
@@ -379620,7 +379620,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
@@ -379696,7 +379696,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -379784,7 +379784,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
@@ -379856,7 +379856,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
@@ -379932,7 +379932,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -380020,7 +380020,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
@@ -380092,7 +380092,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
@@ -380164,7 +380164,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_0122> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
@@ -380238,7 +380238,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u8>>::internal_new_4dea4()) as *mut TestFactoryBase);
@@ -380314,7 +380314,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -380402,7 +380402,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u8>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u8>>::internal_new_2d82ec491e244484()) as *mut TestFactoryBase);
@@ -380474,7 +380474,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u8>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u8>>::internal_new_3e288()) as *mut TestFactoryBase);
@@ -380550,7 +380550,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -380638,7 +380638,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u8>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u8>>::internal_new_9fa4d()) as *mut TestFactoryBase);
@@ -380710,7 +380710,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u8>>::internal_new_053ea()) as *mut TestFactoryBase);
@@ -380782,7 +380782,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_a488> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u8(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u8(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u8>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u8>>::internal_new_bed38()) as *mut TestFactoryBase);
@@ -380856,7 +380856,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
@@ -380932,7 +380932,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -381020,7 +381020,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
@@ -381092,7 +381092,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
@@ -381168,7 +381168,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -381256,7 +381256,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
@@ -381328,7 +381328,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
@@ -381400,7 +381400,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
@@ -381474,7 +381474,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u32>>::internal_new_d2bc1()) as *mut TestFactoryBase);
@@ -381550,7 +381550,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -381638,7 +381638,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u32>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u32>>::internal_new_2779f()) as *mut TestFactoryBase);
@@ -381710,7 +381710,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u32>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u32>>::internal_new_a1dfc()) as *mut TestFactoryBase);
@@ -381786,7 +381786,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -381874,7 +381874,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u32>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u32>>::internal_new_d2d99()) as *mut TestFactoryBase);
@@ -381946,7 +381946,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u32>>::internal_new_0a70a()) as *mut TestFactoryBase);
@@ -382018,7 +382018,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_c7ba> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u32(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u32(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u32>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u32>>::internal_new_11dd5()) as *mut TestFactoryBase);
@@ -382092,7 +382092,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u64>>::internal_new_d2a27()) as *mut TestFactoryBase);
@@ -382168,7 +382168,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -382256,7 +382256,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u64>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u64>>::internal_new_6b9fc()) as *mut TestFactoryBase);
@@ -382328,7 +382328,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u64>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u64>>::internal_new_5b015377b7888eed()) as *mut TestFactoryBase);
@@ -382404,7 +382404,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -382492,7 +382492,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u64>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u64>>::internal_new_b9968()) as *mut TestFactoryBase);
@@ -382564,7 +382564,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u64>>::internal_new_58355()) as *mut TestFactoryBase);
@@ -382636,7 +382636,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_7e9d> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u64(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u64(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u64>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u64>>::internal_new_790cc()) as *mut TestFactoryBase);
@@ -382710,7 +382710,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
@@ -382782,7 +382782,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
@@ -382854,7 +382854,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
@@ -382926,7 +382926,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
@@ -382998,7 +382998,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
@@ -383070,7 +383070,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
@@ -383142,7 +383142,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
@@ -383214,7 +383214,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_f32_f64> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
@@ -383288,7 +383288,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<usize>>::internal_new_1b5a9()) as *mut TestFactoryBase);
@@ -383360,7 +383360,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualTo_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualTo_Test<usize>>, TestFactoryImpl::<HashingTest_BitEqualTo_Test<usize>>::internal_new_9e304()) as *mut TestFactoryBase);
@@ -383432,7 +383432,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<usize>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<usize>>::internal_new_7b488()) as *mut TestFactoryBase);
@@ -383504,7 +383504,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<usize>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<usize>>::internal_new_5eb4a()) as *mut TestFactoryBase);
@@ -383576,7 +383576,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsOkish_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsOkish_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsOkish_Test<usize>>::internal_new_d7ccb()) as *mut TestFactoryBase);
@@ -383648,7 +383648,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<usize>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<usize>>::internal_new_63528()) as *mut TestFactoryBase);
@@ -383720,7 +383720,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<usize>>::internal_new_30329()) as *mut TestFactoryBase);
@@ -383792,7 +383792,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_2638> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_usize(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_usize(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<usize>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<usize>>::internal_new_03684()) as *mut TestFactoryBase);
@@ -383866,7 +383866,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
@@ -383942,7 +383942,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -384030,7 +384030,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
@@ -384102,7 +384102,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
@@ -384178,7 +384178,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -384266,7 +384266,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
@@ -384338,7 +384338,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
@@ -384410,7 +384410,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize_f32_f64>
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
@@ -384484,7 +384484,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>, TestFactoryImpl::<HashingTest_BitEqualToImpliesSameBitHash_Test<u16>>::internal_new_37e6b()) as *mut TestFactoryBase);
@@ -384560,7 +384560,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -384648,7 +384648,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_EqualToImpliesSameHashCode_Test<u16>>, TestFactoryImpl::<HashingTest_EqualToImpliesSameHashCode_Test<u16>>::internal_new_ecea8()) as *mut TestFactoryBase);
@@ -384720,7 +384720,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashEqualsHashValue_Test<u16>>, TestFactoryImpl::<HashingTest_HashEqualsHashValue_Test<u16>>::internal_new_2e549()) as *mut TestFactoryBase);
@@ -384796,7 +384796,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -384884,7 +384884,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashIsStateless_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashIsStateless_Test<u16>>, TestFactoryImpl::<HashingTest_HashIsStateless_Test<u16>>::internal_new_1895e()) as *mut TestFactoryBase);
@@ -384956,7 +384956,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashSpanUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashSpanUsesHashRange_Test<u16>>::internal_new_38496()) as *mut TestFactoryBase);
@@ -385028,7 +385028,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_1762> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName_u16(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_HashingTest_u16(), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>>()) as *mut TestFactoryImpl<HashingTest_HashValueArrayUsesHashRange_Test<u16>>, TestFactoryImpl::<HashingTest_HashValueArrayUsesHashRange_Test<u16>>::internal_new_7ef6a()) as *mut TestFactoryBase);
@@ -385106,7 +385106,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385197,7 +385197,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Float32Type_Float64Type> {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385290,7 +385290,7 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385388,7 +385388,7 @@ impl TypeParameterizedTest_FloatTyperTest_bc87 {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385488,7 +385488,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385579,7 +385579,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_Word32Type_Word64Type> {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385672,7 +385672,7 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385770,7 +385770,7 @@ impl TypeParameterizedTest_WordTyperTest_5d9b {
                     GetTypeName(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -385866,7 +385866,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl>>::internal_new_8a3c1()) as *mut TestFactoryBase);
@@ -385945,7 +385945,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupPortableImpl>>::internal_new_d36bf()) as *mut TestFactoryBase);
@@ -386024,7 +386024,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<GroupPortableImpl
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_189a(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupPortableImpl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupPortableImpl>>::internal_new_748b5()) as *mut TestFactoryBase);
@@ -386105,7 +386105,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl>>::internal_new_d2f88()) as *mut TestFactoryBase);
@@ -386184,7 +386184,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Impl>>::internal_new_c6ebb()) as *mut TestFactoryBase);
@@ -386263,7 +386263,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_GroupSse2Impl_383c> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_a5d1(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Impl>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Impl>>::internal_new_35d65()) as *mut TestFactoryBase);
@@ -386344,7 +386344,7 @@ impl TypeParameterizedTest_27ca {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill>>::internal_new_cac77()) as *mut TestFactoryBase);
@@ -386416,7 +386416,7 @@ impl TypeParameterizedTest_27ca {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_MatchEmpty_Test<GroupSse2Polyfill>>::internal_new_13dc1()) as *mut TestFactoryBase);
@@ -386488,7 +386488,7 @@ impl TypeParameterizedTest_27ca {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_eacc(), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>>()) as *mut TestFactoryImpl<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>, TestFactoryImpl::<SwissTableGroupTest_Match_Test<GroupSse2Polyfill>>::internal_new_1700b()) as *mut TestFactoryBase);
@@ -386566,7 +386566,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -386658,7 +386658,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_dfe4> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -386752,7 +386752,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -386844,7 +386844,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i32_u32_isize_usize> {
                     GetTypeName_i32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -386938,7 +386938,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387030,7 +387030,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i64_u64_i8_u8_a7f2> {
                     GetTypeName_i64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387124,7 +387124,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387216,7 +387216,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_isize_usize_i64_ef7e> {
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387310,7 +387310,7 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387402,7 +387402,7 @@ impl TypeParameterizedTest_UtilsTest_c6c3 {
                     GetTypeName_isize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387496,7 +387496,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387588,7 +387588,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_00bf> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387682,7 +387682,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387774,7 +387774,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i16_u16_i32_u32_isize_usize> {
                     GetTypeName_i16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387868,7 +387868,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -387960,7 +387960,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_d9f0> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388054,7 +388054,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388146,7 +388146,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_i8_u8_i16_u16_05e1> {
                     GetTypeName_i8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388240,7 +388240,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388332,7 +388332,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_4ba8> {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388426,7 +388426,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388518,7 +388518,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u8_i16_u16_i32_u32_isize_usize> 
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388612,7 +388612,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388704,7 +388704,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize_8df7> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388798,7 +388798,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388890,7 +388890,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u32_isize_usize> {
                     GetTypeName_u32(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -388984,7 +388984,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389076,7 +389076,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u64_i8_u8_i16_f5e0> {
                     GetTypeName_u64(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389170,7 +389170,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389262,7 +389262,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_usize_i64_u64_i8_bf1c> {
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389356,7 +389356,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389455,7 +389455,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<usize>> {
                     GetTypeName_usize(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389556,7 +389556,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389648,7 +389648,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_43bb> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389742,7 +389742,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389834,7 +389834,7 @@ impl internal_TypeParameterizedTest_97c4b<Types_u16_i32_u32_isize_usize> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -389928,7 +389928,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390020,7 +390020,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390112,7 +390112,7 @@ impl TypeParameterizedTest_SpanTest_25ba {
                     GetTypeName_u8(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390206,7 +390206,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390305,7 +390305,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390404,7 +390404,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<u16>> {
                     GetTypeName_u16(t_8.p());
                     t_8.live()
                 }),
-                std::ptr::null::<i8>(),
+                /* No value parameter. */ std::ptr::null::<i8>(),
                 {
                     CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                     t_9.live()
@@ -390501,7 +390501,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_a0b2(), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>>()) as *mut TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>, TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<string>>::internal_new_a5dbf()) as *mut TestFactoryBase);
@@ -390580,7 +390580,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_ConvertJSONToCBORTest_string(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<string>>::internal_new_95c68()) as *mut TestFactoryBase);
@@ -390659,7 +390659,7 @@ impl internal_TypeParameterizedTest_97c4b<internal_Types_02d3f<string>> {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_ConvertJSONToCBORTest_string(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<string>>::internal_new_03a9a()) as *mut TestFactoryBase);
@@ -390740,7 +390740,7 @@ impl TypeParameterizedTest_2698 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_2d03(), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>>()) as *mut TestFactoryImpl<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>, TestFactoryImpl::<AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType>>::internal_new_30d16()) as *mut TestFactoryBase);
@@ -390812,7 +390812,7 @@ impl TypeParameterizedTest_2698 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson16_Test<vector_JsType>>::internal_new_27f9e()) as *mut TestFactoryBase);
@@ -390884,7 +390884,7 @@ impl TypeParameterizedTest_2698 {
             }), string::__Cr_c_str_const_e0295({
                 GetTypeName(t_8.p());
                 t_8.live()
-            }), std::ptr::null::<i8>(), {
+            }), /* No value parameter. */ std::ptr::null::<i8>(), {
                 CodeLocation::internal_ctor_CodeLocation_ref_6ea72(t_9.p(), code_location);
                 t_9.live()
             }, GetTypeId_ConvertJSONToCBORTest_vector_u8(), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), SuiteApiResolver::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(string::__Cr_c_str_const_e0295(&raw const (*code_location).file), (*code_location).line), rt::new_at(rt::operator_new(size_of::<TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>>()) as *mut TestFactoryImpl<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>, TestFactoryImpl::<ConvertJSONToCBORTest_RoundTripValidJson_Test<vector_JsType>>::internal_new_d2f50()) as *mut TestFactoryBase);
@@ -390898,14 +390898,14 @@ impl TypeParameterizedTest_2698 {
     }
 }
 
-// Adapts a native array to a read-only STL-style container.  Instead
-// of the complete STL container concept, this adaptor only implements
-// members useful for Google Mock's container matchers.  New members
-// should be added as needed.  To simplify the implementation, we only
-// support Element being a raw type (i.e. having no top-level const or
-// reference modifier).  It's the client's responsibility to satisfy
-// this requirement.  Element can be an array type itself (hence
-// multi-dimensional arrays are supported).
+/// Adapts a native array to a read-only STL-style container.  Instead
+/// of the complete STL container concept, this adaptor only implements
+/// members useful for Google Mock's container matchers.  New members
+/// should be added as needed.  To simplify the implementation, we only
+/// support Element being a raw type (i.e. having no top-level const or
+/// reference modifier).  It's the client's responsibility to satisfy
+/// this requirement.  Element can be an array type itself (hence
+/// multi-dimensional arrays are supported).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NativeArray_u32 {
@@ -390920,7 +390920,7 @@ impl rt::Destroy for NativeArray_u32 {
 }
 
 impl NativeArray_u32 {
-    // Constructs from a native array. References the source.
+    /// Constructs from a native array. References the source.
     #[inline]
     pub unsafe fn new(array: *const u32, count: usize, p3: RelationToSourceReference) -> Self {
         let mut this = Self { array_: std::ptr::null::<u32>(), size_: 0, clone_: rt::zeroed!(rt::MemberFn) };
@@ -390943,7 +390943,7 @@ impl NativeArray_u32 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> *const u32 { (*this).array_.add((*this).size_) }
 
-    // Initializes this object with a reference of the input.
+    /// Initializes this object with a reference of the input.
     #[inline]
     pub unsafe fn InitRef(this: *mut Self, array: *const u32, a_size: usize) {
         (*this).array_ = array;
@@ -391809,15 +391809,15 @@ impl FlatTupleBase_ac4b {
     }
 }
 
-// Analog to std::tuple but with different tradeoffs.
-// This class minimizes the template instantiation depth, thus allowing more
-// elements than std::tuple would. std::tuple has been seen to require an
-// instantiation depth of more than 10x the number of elements in some
-// implementations.
-// FlatTuple and ElemFromList are not recursive and have a fixed depth
-// regardless of T...
-// std::make_index_sequence, on the other hand, it is recursive but with an
-// instantiation depth of O(ln(N)).
+/// Analog to std::tuple but with different tradeoffs.
+/// This class minimizes the template instantiation depth, thus allowing more
+/// elements than std::tuple would. std::tuple has been seen to require an
+/// instantiation depth of more than 10x the number of elements in some
+/// implementations.
+/// FlatTuple and ElemFromList are not recursive and have a fixed depth
+/// regardless of T...
+/// std::make_index_sequence, on the other hand, it is recursive but with an
+/// instantiation depth of O(ln(N)).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlatTuple_2b9d {

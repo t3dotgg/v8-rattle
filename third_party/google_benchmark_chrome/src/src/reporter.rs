@@ -174,7 +174,7 @@ impl BenchmarkReporter {
     }
 }
 
-// No initializer because it's already initialized to NULL.
+/// No initializer because it's already initialized to NULL.
 pub static BenchmarkReporter_Context_executable_name: rt::Global<*const i8> = rt::Global::zeroed();
 
 impl BenchmarkReporter_Context {
@@ -217,6 +217,9 @@ impl BenchmarkReporter_Run {
 }
 
 impl BenchmarkReporter {
+    /// Called instead of running the benchmarks when `--benchmark_list_tests`
+    /// is specified, with the benchmarks that were selected to run. The default
+    /// implementation prints one benchmark name per line without any markup.
     pub unsafe fn List(this: *mut Self, benchmarks: *const vector_BenchmarkInstance) {
         let out = Self::GetOutputStream(this);
         for benchmark in rt::each(

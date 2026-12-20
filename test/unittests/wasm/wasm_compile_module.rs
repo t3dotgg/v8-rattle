@@ -170,6 +170,7 @@ impl WasmCompileHelper {
         let rng = Isolate::random_number_generator(isolate);
         let mut remaining_bytes = bytes;
         while !remaining_bytes.empty() {
+            // Split randomly; with 10% probability do not split.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperGE_usize_usize(

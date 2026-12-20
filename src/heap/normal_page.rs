@@ -35,7 +35,11 @@ use crate::src::objects::tagged::Tagged_HeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 
 impl NormalPage {
-    // static
+    // Include the non-inl header before the rest of the headers.
+
+    /// Returns the page containing a given address. The address ranges
+    /// from [page_addr .. page_addr + kPageSize]. This only works if the object is
+    /// in fact in a page.
     #[inline(always)]
     pub unsafe fn FromAddress(addr: usize) -> *mut Self {
         SbxCast_NormalPage_BasePage(
@@ -44,7 +48,6 @@ impl NormalPage {
         )
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn FromAddress_Isolate_ptr(isolate: *const Isolate, addr: usize) -> *mut Self {
         SbxCast_NormalPage_BasePage(
@@ -53,11 +56,13 @@ impl NormalPage {
         )
     }
 
-    // static
     #[inline(always)]
     pub unsafe fn FromHeapObject(o: Tagged_HeapObject) -> *mut Self { Self::FromAddress(o.base.ptr()) }
 
-    // static
+    /// Returns the page containing the address provided. The address can
+    /// potentially point righter after the page. To be also safe for tagged values
+    /// we subtract a hole word. The valid address ranges from
+    /// [page_addr + area_start_ .. page_addr + kPageSize + kTaggedSize].
     #[inline(always)]
     pub unsafe fn FromAllocationAreaAddress(address: usize) -> *mut Self {
         Self::FromAddress(address.wrapping_sub(kTaggedSize as usize))
@@ -261,7 +266,7 @@ impl NormalPage {
     }
 }
 
-// A mutable page of `kRegularPageSize` bytes.
+/// A mutable page of `kRegularPageSize` bytes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NormalPage {
@@ -272,10 +277,10 @@ impl NormalPage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { MutablePage::dtor(this as *mut MutablePage); }
 
-    // Page size in bytes. This must be a multiple of the OS page size.
+    /// Page size in bytes. This must be a multiple of the OS page size.
     pub const kPageSize: i32 = kRegularPageSize;
 
-    // Checks whether an address is page aligned.
+    /// Checks whether an address is page aligned.
     #[inline]
     pub unsafe fn IsAlignedToPageSize(addr: usize) -> bool { MemoryChunk::IsAligned(addr) }
 

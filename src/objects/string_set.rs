@@ -14,6 +14,10 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tag
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl StringSetShape {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn IsMatch(key: internal_Tagged_c3d49<String_, Tagged_HeapObject>, value: Tagged_Object) -> bool {
         String_::Equals(
@@ -35,6 +39,8 @@ impl StringSetShape {
         )
     }
 }
+
+// Has to be the last include (doesn't have include guards):
 
 #[repr(C)]
 #[derive(Clone, Copy)]

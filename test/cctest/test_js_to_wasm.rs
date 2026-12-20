@@ -76,7 +76,7 @@ use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usiz
 
 pub const kDeoptLoopCount: i32 = 1000;
 
-// Validates the type of the result returned by a test function.
+/// Validates the type of the result returned by a test function.
 pub unsafe fn CheckType(result: Local<Value>) -> bool { Value::IsNumber(Local::<Value>::op_arrow(&raw const result)) }
 
 pub unsafe fn CheckType_void(result: Local<Value>) -> bool {
@@ -445,10 +445,10 @@ pub unsafe fn start_k_store_i32() {
     rt::at_exit!(k_store_i32.p());
 }
 
-// int32_t test(int32_t v0, int32_t v1, int32_t v2, int32_t v3, int32_t v4,
-//              int32_t v5, int32_t v6, int32_t v7, int32_t v8, int32_t v9) {
-//   return v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8 + v9;
-// }
+/// int32_t test(int32_t v0, int32_t v1, int32_t v2, int32_t v3, int32_t v4,
+///              int32_t v5, int32_t v6, int32_t v7, int32_t v8, int32_t v9) {
+///   return v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8 + v9;
+/// }
 pub static kIntTypes11: rt::Const<[ValueType; 11]> = rt::Const::new([
     ValueType { base: ValueTypeBase { bit_field_: 11808 } },
     ValueType { base: ValueTypeBase { bit_field_: 11808 } },
@@ -515,9 +515,9 @@ pub unsafe fn start_k_sum10() {
     rt::at_exit!(k_sum10.p());
 }
 
-// double test(int32_t i32, int64_t i64, float f32, double f64) {
-//   return i32 + i64 + f32 + f64;
-// }
+/// double test(int32_t i32, int64_t i64, float f32, double f64) {
+///   return i32 + i64 + f32 + f64;
+/// }
 pub static kMixedTypes5: rt::Const<[ValueType; 5]> = rt::Const::new([
     ValueType { base: ValueTypeBase { bit_field_: 13344 } },
     ValueType { base: ValueTypeBase { bit_field_: 11808 } },
@@ -563,6 +563,13 @@ pub unsafe fn start_k_sum_mixed() {
     rt::at_exit!(k_sum_mixed.p());
 }
 
+/// float f32_square_deopt(float f32) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///      callback(f32);
+///   }
+///   return f32 * f32;
+/// }
 pub static k_f32_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_f32_square_deopt() {
@@ -637,6 +644,13 @@ pub unsafe fn start_k_f32_square_deopt() {
     rt::at_exit!(k_f32_square_deopt.p());
 }
 
+/// double f64_square_deopt(double f64) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///      callback(f64);
+///   }
+///   return f64 * f64;
+/// }
 pub static k_f64_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_f64_square_deopt() {
@@ -710,6 +724,13 @@ pub unsafe fn start_k_f64_square_deopt() {
     rt::at_exit!(k_f64_square_deopt.p());
 }
 
+/// int32_t i32_square_deopt(int32_t i32) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///      callback(i32);
+///   }
+///   return i32 * i32;
+/// }
 pub static k_i32_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_i32_square_deopt() {
@@ -784,6 +805,13 @@ pub unsafe fn start_k_i32_square_deopt() {
     rt::at_exit!(k_i32_square_deopt.p());
 }
 
+/// int64_t i64_square_deopt(int64_t i64) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///      callback(i64);
+///   }
+///   return i64 * i64;
+/// }
 pub static k_i64_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_i64_square_deopt() {
@@ -858,6 +886,12 @@ pub unsafe fn start_k_i64_square_deopt() {
     rt::at_exit!(k_i64_square_deopt.p());
 }
 
+/// void void_square_deopt(int32_t i32) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///     callback(i32);
+///   }
+/// }
 pub static k_void_square_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub unsafe fn start_k_void_square_deopt() {
@@ -958,7 +992,7 @@ impl FastJSWasmCallTester {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).turbo_inline_js_wasm_calls, true);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_background_compile, false);
-        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_osr, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_osr, false); // Seems to mess with %ObserveNode.
         FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).invocation_count_for_turbofan, 20);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).maglev, false);
     }
@@ -1010,7 +1044,7 @@ impl FastJSWasmCallTester {
         );
     }
 
-    // Executes a test function that returns a value of type T.
+    /// Executes a test function that returns a value of type T.
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction_f64(
         this: *mut Self,
@@ -1142,7 +1176,7 @@ impl FastJSWasmCallTester {
         rt::check!(_cmp, V8_Fatal, c"result_value == expected_result");
     }
 
-    // Executes a test function that returns an externref.
+    /// Executes a test function that returns an externref.
     #[inline]
     pub unsafe fn CallAndCheckWasmGCFunction(
         this: *mut Self,
@@ -1167,7 +1201,7 @@ impl FastJSWasmCallTester {
         );
     }
 
-    // Executes a test function that returns NaN.
+    /// Executes a test function that returns NaN.
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionNaN(
         this: *mut Self,
@@ -1191,7 +1225,7 @@ impl FastJSWasmCallTester {
         rt::check!(isnan_f64(result), V8_Fatal, c"std::isnan(result)");
     }
 
-    // Executes a test function that returns a BigInt.
+    /// Executes a test function that returns a BigInt.
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionBigInt(
         this: *mut Self,
@@ -1222,7 +1256,7 @@ impl FastJSWasmCallTester {
         rt::check!(_cmp, V8_Fatal, c"result->Int64Value() == expected_result->Int64Value()");
     }
 
-    // Executes a test function that returns void.
+    /// Executes a test function that returns void.
     #[inline]
     pub unsafe fn CallAndCheckWasmFunction(
         this: *mut Self,
@@ -1240,6 +1274,7 @@ impl FastJSWasmCallTester {
         let _env = rt::guard(env);
         let result_value =
             Self::DoCallAndCheckWasmFunction(this, env, exported_function_name, args, test_lazy_deopt, false);
+        // NaN
         rt::check!(
             if test_lazy_deopt {
                 Value::IsNumber(Local::<Value>::op_arrow(&raw const result_value))
@@ -1251,7 +1286,7 @@ impl FastJSWasmCallTester {
         );
     }
 
-    // Executes a test function that triggers eager deoptimization.
+    /// Executes a test function that triggers eager deoptimization.
     #[inline]
     pub unsafe fn CallAndCheckWasmFunctionWithEagerDeopt_f32(
         this: *mut Self,
@@ -1349,7 +1384,7 @@ impl FastJSWasmCallTester {
         Maybe::<f32>::v8_ToChecked_const_dd023(&ConvertJSValue_f32::Get(result_value, LocalContext::local(env)))
     }
 
-    // Executes a test function that throws an exception.
+    /// Executes a test function that throws an exception.
     #[inline]
     pub unsafe fn CallAndCheckExceptionCaught(
         this: *mut Self,
@@ -1448,7 +1483,7 @@ impl FastJSWasmCallTester {
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     }
 
-    // Executes a test function with a try/catch.
+    /// Executes a test function with a try/catch.
     #[inline]
     pub unsafe fn CallAndCheckWithTryCatch(this: *mut Self, exported_function_name: *const string, arg: Local<Value>) {
         rt::local!(env, LocalContext);
@@ -1544,8 +1579,8 @@ impl FastJSWasmCallTester {
         rt::check!(_cmp, V8_Fatal, c"result_interpreted == result_compiled");
     }
 
-    // Executes a test function with a try/catch calling a Wasm function returning
-    // void.
+    /// Executes a test function with a try/catch calling a Wasm function returning
+    /// void.
     #[inline]
     pub unsafe fn CallAndCheckWithTryCatch_void(
         this: *mut Self,
@@ -1683,9 +1718,9 @@ impl FastJSWasmCallTester {
         )
     }
 
-    // Convert the code of a Wasm module into a string that represents the content
-    // of a JavaScript Uint8Array, that can be loaded with
-    // WebAssembly.Module(buf).
+    /// Convert the code of a Wasm module into a string that represents the content
+    /// of a JavaScript Uint8Array, that can be loaded with
+    /// WebAssembly.Module(buf).
     #[inline]
     pub unsafe fn WasmModuleAsJSArray(ret: *mut string, this: *mut Self) {
         let mut buffer = ZoneBuffer::new(&raw mut (*this).zone_, ZoneBuffer::kInitialSize);
@@ -1849,6 +1884,8 @@ impl FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650 {
         if ObservableNodeState::opcode(old_state) as i32 != Node::opcode(node) as i32 {
             let _cmp = CmpEQImpl_Value_i16(IrOpcode::kJSCall, ObservableNodeState::opcode(old_state));
             rt::check!(_cmp, V8_Fatal, c"compiler::IrOpcode::kJSCall == old_state.opcode()");
+            // JS-to-Wasm inlining is disabled when targeting 32 bits if the
+            // Wasm function signature contains an I64.
             let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                 if (*this).test_mode == kJSToWasmInliningEnabled { IrOpcode::kJSWasmCall } else { IrOpcode::kCall },
                 Node::opcode(node),
@@ -1861,14 +1898,14 @@ impl FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650 {
 }
 
 impl FastJSWasmCallTester {
-    // Format the JS test code that loads and instantiates a Wasm module and
-    // calls a Wasm exported function, making sure that it is compiled by
-    // TurboFan:
-    //
-    // function test() {"
-    //   let result = exported_func(arg0, arg1, ..., argN-1);
-    //   return result;"
-    // }
+    /// Format the JS test code that loads and instantiates a Wasm module and
+    /// calls a Wasm exported function, making sure that it is compiled by
+    /// TurboFan:
+    ///
+    /// function test() {"
+    ///   let result = exported_func(arg0, arg1, ..., argN-1);
+    ///   return result;"
+    /// }
     #[inline]
     pub unsafe fn GetJSTestCode(
         ret: *mut string,
@@ -1959,22 +1996,22 @@ impl FastJSWasmCallTester {
         }
     }
 
-    // Format the JS test code that loads and instantiates a Wasm module and
-    // calls a Wasm exported function in a loop, and it's compiled with TurboFan:
-    //
-    // var b = 0;"
-    // var n = 0;"
-    // function test() {"
-    //   let result = 0;
-    //   for(var i = 0; i < 1e5; i++) {
-    //     result = exported_func(arg0 + b) + n;
-    //   }
-    //   return result;"
-    // }
-    //
-    // Here the Wasm function calls back into a JavaScript function that modifies
-    // the values of 'b' and 'n', triggering the lazy deoptimization of the 'test'
-    // function.
+    /// Format the JS test code that loads and instantiates a Wasm module and
+    /// calls a Wasm exported function in a loop, and it's compiled with TurboFan:
+    ///
+    /// var b = 0;"
+    /// var n = 0;"
+    /// function test() {"
+    ///   let result = 0;
+    ///   for(var i = 0; i < 1e5; i++) {
+    ///     result = exported_func(arg0 + b) + n;
+    ///   }
+    ///   return result;"
+    /// }
+    ///
+    /// Here the Wasm function calls back into a JavaScript function that modifies
+    /// the values of 'b' and 'n', triggering the lazy deoptimization of the 'test'
+    /// function.
     #[inline]
     pub unsafe fn GetJSTestCodeWithLazyDeopt(
         ret: *mut string,
@@ -2194,9 +2231,9 @@ impl FastJSWasmCallTester {
         core::mem::forget(_code);
     }
 
-    // Format a string that represents the set of arguments passed to a test
-    // function, in the form 'arg0, arg1, ..., argN-1'.
-    // The value of these args is set by GetJSTestCodeWithLazyDeopt.
+    /// Format a string that represents the set of arguments passed to a test
+    /// function, in the form 'arg0, arg1, ..., argN-1'.
+    /// The value of these args is set by GetJSTestCodeWithLazyDeopt.
     #[inline]
     pub unsafe fn ArgsToString(ret: *mut string, this: *mut Self, arity: usize) {
         rt::local!(string_stream, stringstream);
@@ -2859,6 +2896,10 @@ pub unsafe fn start_register_test_TestFastJSWasmCall_MismatchedArity() {
     rt::at_exit!(register_test_TestFastJSWasmCall_MismatchedArity.p());
 }
 
+// Lazy deoptimization tests
+
+// Lazy deoptimization tests
+
 pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(tester, FastJSWasmCallTester);
@@ -2870,6 +2911,13 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_RefResult() {
         *TestTestFastJSWasmCall_LazyDeopt_RefResult_kTypes.start() = [kRefType, kWasmI32.to_ValueType()];
         TestTestFastJSWasmCall_LazyDeopt_RefResult_kTypes_guard.end();
     }
+    // WasmRef ref_deopt(int32_t i32) {
+    //   static int count = 0;
+    //   if (++count == kDeoptLoopCount) {
+    //      callback(i32);
+    //   }
+    //   return (ExternRef)new WasmArrayNewDefault(type_index, 2);
+    // }
     if TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt_guard.begin() {
         {
             string::ctor_0(
@@ -2992,6 +3040,13 @@ pub static TestTestFastJSWasmCall_LazyDeopt_RefResult_sig_q_i: rt::Global<Signat
         reps_: TestTestFastJSWasmCall_LazyDeopt_RefResult_kTypes.p() as *const ValueType,
     });
 
+/// WasmRef ref_deopt(int32_t i32) {
+///   static int count = 0;
+///   if (++count == kDeoptLoopCount) {
+///      callback(i32);
+///   }
+///   return (ExternRef)new WasmArrayNewDefault(type_index, 2);
+/// }
 pub static TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt: rt::Global<ExportedFunction> = rt::Global::zeroed();
 
 pub static TestTestFastJSWasmCall_LazyDeopt_RefResult_k_ref_deopt_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -3064,7 +3119,7 @@ pub unsafe fn TestTestFastJSWasmCall_LazyDeopt_I64Result() {
             tester,
             t_2.live(),
             span_Local_Value::__Cr_new_T_456_04e8d::<1>(&raw mut args2),
-            v8_bigint(1524157877488187882),
+            /* (1234567890 + 1)*(1234567890 + 1)+1 */ v8_bigint(1524157877488187882),
             true,
         );
     }
@@ -3198,6 +3253,10 @@ pub unsafe fn start_register_test_TestFastJSWasmCall_LazyDeopt_VoidResult() {
     rt::at_exit!(register_test_TestFastJSWasmCall_LazyDeopt_VoidResult.p());
 }
 
+// Eager deoptimization tests
+
+// Eager deoptimization tests
+
 pub unsafe fn TestTestFastJSWasmCall_EagerDeopt() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(tester, FastJSWasmCallTester);
@@ -3241,6 +3300,10 @@ pub unsafe fn start_register_test_TestFastJSWasmCall_EagerDeopt() {
     );
     rt::at_exit!(register_test_TestFastJSWasmCall_EagerDeopt.p());
 }
+
+// Exception handling tests
+
+// Exception handling tests
 
 pub unsafe fn TestTestFastJSWasmCall_Unreachable() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
@@ -3439,6 +3502,10 @@ pub unsafe fn start_register_test_TestFastJSWasmCall_Trap_void() {
     );
     rt::at_exit!(register_test_TestFastJSWasmCall_Trap_void.p());
 }
+
+// BigInt
+
+// BigInt
 
 pub unsafe fn TestTestFastJSWasmCall_I64ArgExpectsBigInt() {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));

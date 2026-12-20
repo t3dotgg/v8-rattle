@@ -20,6 +20,8 @@ impl WasmEscapeAnalysis {
     }
 
     pub unsafe fn ReduceAllocateRaw(this: *mut Self, node: *mut Node) -> Reduction {
+        // TODO(manoskouk): Account for phis that still have uses.
+
         // Collect all value edges of {node} in this vector.
         let mut value_edges = __Cr_vector_Edge_bf4dd::new();
         let _value_edges = rt::guard(&raw mut value_edges);
@@ -82,8 +84,8 @@ impl WasmEscapeAnalysis {
     }
 }
 
-// Eliminate allocated objects with no uses other than as store targets.
-// Future work: Also exclude phis and renamings from uses.
+/// Eliminate allocated objects with no uses other than as store targets.
+/// Future work: Also exclude phis and renamings from uses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEscapeAnalysis {

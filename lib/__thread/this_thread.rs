@@ -25,6 +25,9 @@ pub unsafe fn sleep_for<const N: isize, const M: i64, const K: isize, const L: i
         op_cmp::<N>(__d, duration::<i64, ratio<1, N>>::zero()),
         _CmpUnspecifiedParam { _empty: 0 },
     ) {
+        // The standard guarantees a 64bit signed integer resolution for nanoseconds,
+        // so use INT64_MAX / 1e9 as cut-off point. Use a constant to avoid <climits>
+        // and issues with long double folding on PowerPC with GCC.
         let max =
             duration_rtf80 { __rep_: rt::f80_from_bits(0x89705f4100000000, 0x4020), _of: std::marker::PhantomData };
         let mut ns: nanoseconds;

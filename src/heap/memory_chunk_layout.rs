@@ -17,8 +17,8 @@ pub struct MemoryChunkLayout {
 }
 
 impl MemoryChunkLayout {
-    // Code pages have padding on the first page for code alignment, so the
-    // ObjectStartOffset will not be page aligned.
+    /// Code pages have padding on the first page for code alignment, so the
+    /// ObjectStartOffset will not be page aligned.
     #[inline]
     pub unsafe fn ObjectStartOffsetInCodePage() -> isize {
         // The instruction stream data (so after the header) should be aligned to

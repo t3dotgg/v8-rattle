@@ -6,7 +6,7 @@
 
 use crate::src::base::logging::V8_Fatal;
 
-// All the tiers of Wasm execution.
+/// All the tiers of Wasm execution.
 pub type ExecutionTier = i8;
 pub mod execution_tier {
     pub const kNone: i8 = 0;
@@ -25,9 +25,9 @@ pub unsafe fn ExecutionTierToString(tier: ExecutionTier) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-// {kForDebugging} is used for default tiered-down code, {kWithBreakpoints} if
-// the code also contains breakpoints, and {kForStepping} for code that is
-// flooded with breakpoints.
+/// {kForDebugging} is used for default tiered-down code, {kWithBreakpoints} if
+/// the code also contains breakpoints, and {kForStepping} for code that is
+/// flooded with breakpoints.
 pub type ForDebugging = i8;
 pub const kNotForDebugging: ForDebugging = 0;
 pub const kForDebugging: ForDebugging = 1;

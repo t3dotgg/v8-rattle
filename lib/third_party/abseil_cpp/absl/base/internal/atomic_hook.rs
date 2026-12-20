@@ -25,23 +25,27 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 
-// `AtomicHook` is a helper class, templatized on a raw function pointer type,
-// for implementing Abseil customization hooks.  It is a callable object that
-// dispatches to the registered hook.  Objects of type `AtomicHook` must have
-// static or thread storage duration.
-//
-// A default constructed object performs a no-op (and returns a default
-// constructed object) if no hook has been registered.
-//
-// Hooks can be pre-registered via constant initialization, for example:
-//
-// ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES static AtomicHook<void(*)()>
-//     my_hook(DefaultAction);
-//
-// and then changed at runtime via a call to `Store()`.
-//
-// Reads and writes guarantee memory_order_acquire/memory_order_release
-// semantics.
+// To workaround AtomicHook not being constant-initializable on some platforms,
+// prefer to annotate instances with `ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES`
+// instead of `ABSL_CONST_INIT`.
+
+/// `AtomicHook` is a helper class, templatized on a raw function pointer type,
+/// for implementing Abseil customization hooks.  It is a callable object that
+/// dispatches to the registered hook.  Objects of type `AtomicHook` must have
+/// static or thread storage duration.
+///
+/// A default constructed object performs a no-op (and returns a default
+/// constructed object) if no hook has been registered.
+///
+/// Hooks can be pre-registered via constant initialization, for example:
+///
+/// ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES static AtomicHook<void(*)()>
+///     my_hook(DefaultAction);
+///
+/// and then changed at runtime via a call to `Store()`.
+///
+/// Reads and writes guarantee memory_order_acquire/memory_order_release
+/// semantics.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicHook<T> {
@@ -62,12 +66,12 @@ pub type base_internal_AtomicHook_fn_7630f = AtomicHook<
 pub type base_internal_AtomicHook_fn_ec1d5 = AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>;
 
 impl base_internal_AtomicHook_fn_7630f {
-    // Stores the provided function pointer as the value for this hook.
-    //
-    // This is intended to be called once.  Multiple calls are legal only if the
-    // same function pointer is provided for each call.  The store is implemented
-    // as a memory_order_release operation, and read accesses are implemented as
-    // memory_order_acquire.
+    /// Stores the provided function pointer as the value for this hook.
+    ///
+    /// This is intended to be called once.  Multiple calls are legal only if the
+    /// same function pointer is provided for each call.  The store is implemented
+    /// as a memory_order_release operation, and read accesses are implemented as
+    /// memory_order_acquire.
     #[inline]
     pub unsafe fn Store(
         this: *mut Self,
@@ -82,15 +86,15 @@ impl base_internal_AtomicHook_fn_7630f {
         Self::DoStore(this, fn_);
     }
 
-    // Returns the registered callback, or nullptr if none has been registered.
-    // Useful if client code needs to conditionalize behavior based on whether a
-    // callback was registered.
-    //
-    // Note that atomic_hook.Load()() and atomic_hook() have different semantics:
-    // operator()() will perform a no-op if no callback was registered, while
-    // Load()() will dereference a null function pointer.  Prefer operator()() to
-    // Load()() unless you must conditionalize behavior on whether a hook was
-    // registered.
+    /// Returns the registered callback, or nullptr if none has been registered.
+    /// Useful if client code needs to conditionalize behavior based on whether a
+    /// callback was registered.
+    ///
+    /// Note that atomic_hook.Load()() and atomic_hook() have different semantics:
+    /// operator()() will perform a no-op if no callback was registered, while
+    /// Load()() will dereference a null function pointer.  Prefer operator()() to
+    /// Load()() unless you must conditionalize behavior on whether a hook was
+    /// registered.
     #[inline]
     pub unsafe fn Load(
         this: *const Self,
@@ -127,8 +131,8 @@ impl base_internal_AtomicHook_fn_7630f {
         *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
     }
 
-    // Store the given value.  Returns false if a different value was already
-    // stored to this object.
+    /// Store the given value.  Returns false if a different value was already
+    /// stored to this object.
     #[inline]
     pub unsafe fn DoStore(
         this: *mut Self,
@@ -154,8 +158,8 @@ impl base_internal_AtomicHook_fn_7630f {
 }
 
 impl base_internal_AtomicHook_fn_ec1d5 {
-    // Invokes the registered callback.  If no callback has yet been registered, a
-    // default-constructed object of the appropriate type is returned instead.
+    /// Invokes the registered callback.  If no callback has yet been registered, a
+    /// default-constructed object of the appropriate type is returned instead.
     #[inline]
     pub unsafe fn call_LogSeverity_32ec(
         this: *const Self,
@@ -186,7 +190,15 @@ impl base_internal_AtomicHook_fn_ec1d5 {
 }
 
 impl<T: Copy> AtomicHook<Option<T>> {
-    // Return the stored value, or DummyFunction if no value has been stored.
+    // Current versions of MSVC (as of September 2017) have a broken
+    // implementation of std::atomic<T*>:  Its constructor attempts to do the
+    // equivalent of a reinterpret_cast in a constexpr context, which is not
+    // allowed.
+    //
+    // This causes an issue when building with LLVM under Windows.  To avoid this,
+    // we use a less-efficient, intptr_t-based implementation on Windows.
+
+    /// Return the stored value, or DummyFunction if no value has been stored.
     #[inline]
     pub unsafe fn DoLoad(this: *const Self) -> Option<T> {
         __Cr___atomic_base_65f19::<Option<T>, __Cr___cxx_atomic_base_impl_4cd1b<Option<T>>>::__Cr_load_memory_order_const_a0a8f(&raw const (*this).hook_.base, memory_order_acquire)

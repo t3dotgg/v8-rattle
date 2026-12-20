@@ -18,6 +18,8 @@ use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::utils::PrintF;
 
 impl AllocationSiteContext {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn InitializeTraversal(this: *mut Self, site: Handle<AllocationSite>) {
         (*this).top_ = site;
@@ -83,8 +85,8 @@ impl AllocationSiteUsageContext {
     }
 }
 
-// AllocationSiteContext is the base class for walking and copying a nested
-// boilerplate with AllocationSite tracking support.
+/// AllocationSiteContext is the base class for walking and copying a nested
+/// boilerplate with AllocationSite tracking support.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteContext {
@@ -124,8 +126,8 @@ impl AllocationSiteContext {
     }
 }
 
-// AllocationSiteUsageContext aids in tracking AllocationSites for components of
-// a copied object literal.
+/// AllocationSiteUsageContext aids in tracking AllocationSites for components of
+/// a copied object literal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteUsageContext {

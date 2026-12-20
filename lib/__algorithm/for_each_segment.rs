@@ -12,6 +12,10 @@ use crate::lib::__algorithm::move_::__move_impl_call_Lambda;
 use crate::lib::__algorithm::move_backward::__move_backward_impl_call_Lambda;
 use crate::lib::deque::{__deque_iterator_31f5, __deque_iterator_fe89, __segmented_iterator_traits};
 
+// __for_each_segment is a utility function for optimizing iterating over segmented iterators linearly.
+// __first and __last are expected to be a segmented range. __func is expected to take a range of local iterators.
+// Anything that is returned from __func is ignored.
+
 #[inline]
 pub unsafe fn __for_each_segment_2658(
     __first: __deque_iterator_fe89,

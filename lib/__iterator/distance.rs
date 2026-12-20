@@ -191,6 +191,8 @@ pub unsafe fn __Cr_distance_T_T_73_268cb<T: Copy>(
     __Cr___distance_T_T_48_b371d::<T>(__first, __last)
 }
 
+// [range.iter.op.distance]
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ranges___distance {

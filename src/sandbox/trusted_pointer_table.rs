@@ -37,6 +37,10 @@ use crate::src::sandbox::trusted_pointer_tag::{
 };
 
 impl TrustedPointerTableEntry {
+    // Include the non-inl header before the rest of the headers.
+
+    /// Make this entry a "regular" entry, containing an absolute pointer to a
+    /// TrustedObject.
     #[inline]
     pub unsafe fn MakeTrustedPointerEntry(
         this: *mut Self,
@@ -56,6 +60,8 @@ impl TrustedPointerTableEntry {
         __atomic_base_0b20::store(&raw mut (*this).payload_.base, payload, memory_order_release);
     }
 
+    /// Make this entry a freelist entry, containing the index of the next entry
+    /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         let payload = TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::new::<
@@ -65,6 +71,7 @@ impl TrustedPointerTableEntry {
         __atomic_base_0b20::store(&raw mut (*this).payload_.base, payload, memory_order_relaxed);
     }
 
+    /// Make this entry a zapped entry. Zapped entries contain invalid pointers.
     #[inline]
     pub unsafe fn MakeZappedEntry(this: *mut Self) {
         let payload = TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::new::<
@@ -74,14 +81,22 @@ impl TrustedPointerTableEntry {
         __atomic_base_0b20::store(&raw mut (*this).payload_.base, payload, memory_order_relaxed);
     }
 
+    /// Retrieve the pointer stored in this entry. This entry must be tagged with
+    /// the given tag, otherwise an inaccessible pointer will be returned.
+    /// This entry must not be a freelist entry.
     #[inline]
     pub unsafe fn GetPointer(this: *const Self, tag_range: TagRange) -> usize {
         __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(&raw const (*this).payload_.base, memory_order_acquire)
             .Untag_TrustedPointerTagRange(tag_range)
     }
 
+    /// Store the given pointer in this entry while preserving the marking state.
+    /// This entry must not be a freelist entry.
     #[inline]
     pub unsafe fn SetPointer(this: *mut Self, pointer: usize, tag: TrustedPointerTag) {
+        // Currently, this method is only used when the mark bit is unset. If this
+        // ever changes, we'd need to check the marking state of the old entry and
+        // set the marking state of the new entry accordingly.
         let new_payload = TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::new::<
             { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kPayloadShift_f19e0 },
             { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagShift_0bc9d },
@@ -89,6 +104,7 @@ impl TrustedPointerTableEntry {
         __atomic_base_0b20::store(&raw mut (*this).payload_.base, new_payload, memory_order_release);
     }
 
+    /// Returns true if this entry contains a pointer with the given tag.
     #[inline]
     pub unsafe fn HasPointer(this: *const Self, tag_range: TagRange) -> bool {
         let payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -101,6 +117,8 @@ impl TrustedPointerTableEntry {
         payload.IsTaggedWithTagIn::<{ TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagMask_bf561 }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagShift_0bc9d }>(tag_range)
     }
 
+    /// Returns the payload if the tag matches either {tag_range} or
+    /// {kUnpublishedTrustedPointerTag}.
     #[inline]
     pub unsafe fn GetMaybeUnpublished(this: *const Self, tag_range: TagRange) -> usize {
         let payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -113,6 +131,8 @@ impl TrustedPointerTableEntry {
         payload.Untag_TrustedPointerTagRange(tag_range)
     }
 
+    /// Returns kNullAddress if this entry is unpublished, otherwise checks that
+    /// the payload matches {tag_range} and returns it.
     #[inline]
     pub unsafe fn GetIfPublished(this: *const Self, tag_range: TagRange) -> usize {
         let payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -125,11 +145,15 @@ impl TrustedPointerTableEntry {
         payload.Untag_TrustedPointerTagRange(tag_range)
     }
 
+    /// Returns the tag of this entry.
     #[inline]
     pub unsafe fn GetTag(this: *const Self) -> TrustedPointerTag {
         __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(&raw const (*this).payload_.base, memory_order_relaxed).ExtractTag::<{ TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagMask_bf561 }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagShift_0bc9d }>()
     }
 
+    /// Unpublish this entry by setting its tag to kUnpublishedTrustedPointerTag.
+    /// This way, the entry (and the object referenced by it) will not be
+    /// accessible from within the sandbox.
     #[inline]
     pub unsafe fn Unpublish(this: *mut Self) {
         let mut old_payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -155,6 +179,7 @@ impl TrustedPointerTableEntry {
         }
     }
 
+    /// Publish a currently unpublished entry by setting its tag to the given one.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, tag: TrustedPointerTag) {
         let mut old_payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -186,6 +211,7 @@ impl TrustedPointerTableEntry {
         }
     }
 
+    /// Returns true if this entry is a freelist entry.
     #[inline]
     pub unsafe fn IsFreelistEntry(this: *const Self) -> bool {
         let payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -195,11 +221,16 @@ impl TrustedPointerTableEntry {
         payload.ContainsFreelistLink()
     }
 
+    /// Get the index of the next entry on the freelist. This method may be
+    /// called even when the entry is not a freelist entry. However, the result
+    /// is only valid if this is a freelist entry. This behaviour is required
+    /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
         __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(&raw const (*this).payload_.base, memory_order_relaxed).ExtractFreelistLink::<{ TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagMask_bf561 }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagShift_0bc9d }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kFreeEntryTag_fd41d }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kPayloadMask_4b716 }, { TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kPayloadShift_f19e0 }>()
     }
 
+    /// Mark this entry as alive during garbage collection.
     #[inline]
     pub unsafe fn Mark(this: *mut Self) {
         let mut old_payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -215,6 +246,7 @@ impl TrustedPointerTableEntry {
         }
     }
 
+    /// Unmark this entry during sweeping.
     #[inline]
     pub unsafe fn Unmark(this: *mut Self) {
         let mut payload = __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(
@@ -227,6 +259,7 @@ impl TrustedPointerTableEntry {
         __atomic_base_0b20::store(&raw mut (*this).payload_.base, payload, memory_order_relaxed);
     }
 
+    /// Test whether this entry is currently marked as alive.
     #[inline]
     pub unsafe fn IsMarked(this: *const Self) -> bool {
         __atomic_base_0b20::__Cr_load_memory_order_const_a0a8f(&raw const (*this).payload_.base, memory_order_relaxed).HasMarkBitSet::<{ TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kMarkBit_9e23b }>()
@@ -234,6 +267,9 @@ impl TrustedPointerTableEntry {
 }
 
 impl TrustedPointerTable {
+    /// Retrieves the content of the entry referenced by the given handle.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Get(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
         let index = Self::HandleToIndex(this, handle);
@@ -243,6 +279,7 @@ impl TrustedPointerTable {
         )
     }
 
+    /// Allows kUnpublishedTrustedPointerTag in addition to the specified {tag}.
     #[inline]
     pub unsafe fn GetMaybeUnpublished(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
         let index = Self::HandleToIndex(this, handle);
@@ -250,6 +287,7 @@ impl TrustedPointerTable {
         TrustedPointerTableEntry::GetMaybeUnpublished(entry, tag_range)
     }
 
+    /// Returns kNullAddress if the entry is unpublished.
     #[inline]
     pub unsafe fn GetIfPublished(this: *const Self, handle: u32, tag_range: TagRange) -> usize {
         TrustedPointerTableEntry::GetIfPublished(
@@ -261,6 +299,10 @@ impl TrustedPointerTable {
         )
     }
 
+    /// Sets the content of the entry referenced by the given handle. Will preserve
+    /// the currently set tag.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Update(this: *mut Self, handle: u32, pointer: usize) {
         let index = Self::HandleToIndex(this, handle);
@@ -276,6 +318,9 @@ impl TrustedPointerTable {
         );
     }
 
+    /// Allocates a new entry in the table and initialize it.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
@@ -304,6 +349,9 @@ impl TrustedPointerTable {
         Self::IndexToHandle(this, index)
     }
 
+    /// Marks the specified entry as alive.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Mark(
         this: *mut Self,
@@ -321,6 +369,9 @@ impl TrustedPointerTable {
         ));
     }
 
+    /// Zaps the content of the entry referenced by the given handle.
+    ///
+    /// Accessing a zapped entry will return an invalid pointer.
     #[inline]
     pub unsafe fn Zap(this: *mut Self, handle: u32) {
         let index = Self::HandleToIndex(this, handle);
@@ -330,6 +381,11 @@ impl TrustedPointerTable {
         ));
     }
 
+    /// Publish the entry referenced by the given handle.
+    ///
+    /// The specified entry must currently be unpublished, and is therefore
+    /// inaccessible from within the sandbox. Calling this method will make the
+    /// entry accessible.
     #[inline]
     pub unsafe fn Publish(this: *mut Self, handle: u32, tag: TrustedPointerTag) {
         let index = Self::HandleToIndex(this, handle);
@@ -339,6 +395,7 @@ impl TrustedPointerTable {
         );
     }
 
+    /// Undo earlier publishing, making the entry inaccessible.
     #[inline]
     pub unsafe fn Unpublish(this: *mut Self, handle: u32) {
         let index = Self::HandleToIndex(this, handle);
@@ -348,6 +405,7 @@ impl TrustedPointerTable {
         ));
     }
 
+    /// Checks whether the given entry currently has the "unpublished" tag.
     #[inline]
     pub unsafe fn IsUnpublished(this: *const Self, handle: u32) -> bool {
         let index = Self::HandleToIndex(this, handle);
@@ -357,6 +415,11 @@ impl TrustedPointerTable {
         )
     }
 
+    /// Iterate over all active entries in the given space.
+    ///
+    /// The callback function will be invoked once for every entry that is
+    /// currently in use, i.e. has been allocated and not yet freed, and will
+    /// receive the handle and content of that entry.
     pub unsafe fn IterateActiveEntriesIn_Lambda(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
@@ -407,6 +470,7 @@ impl TrustedPointerTable {
         handle
     }
 
+    /// Ensure that the value is valid before storing it into this table.
     #[inline]
     pub unsafe fn Validate(this: *mut Self, pointer: usize, tag: TrustedPointerTag) {
         if IsTrustedSpaceMigrationInProgressForObjectsWithTag(tag) {
@@ -416,6 +480,8 @@ impl TrustedPointerTable {
             return;
         }
         if ReadOnlyHeap::Contains(pointer) {
+            // Only Code and UncompiledData are allowed to reside in the Read-Only Heap
+            // and have entries in the Trusted Pointer Table.
             rt::check!(
                 tag == kCodeTrustedPointerTag || tag == kUncompiledDataTrustedPointerTag,
                 V8_Fatal,
@@ -423,9 +489,12 @@ impl TrustedPointerTable {
             );
             return;
         }
+        // Entries must never point into the sandbox, as they couldn't be trusted in
+        // that case. This CHECK is a defense-in-depth mechanism to guarantee this.
         rt::check!(OutsideSandbox(pointer), V8_Fatal, c"OutsideSandbox(pointer)");
     }
 
+    /// Initializes all slots in the RO space from pre-existing artifacts.
     pub unsafe fn SetUpFromReadOnlyArtifacts(
         this: *mut Self,
         read_only_space: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
@@ -450,6 +519,12 @@ impl TrustedPointerTable {
         }
     }
 
+    /// Frees all unmarked entries in the given space.
+    ///
+    /// This method must only be called while mutator threads are stopped as it is
+    /// not safe to allocate table entries while a space is being swept.
+    ///
+    /// Returns the number of live entries after sweeping.
     pub unsafe fn Sweep(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<TrustedPointerTableEntry, 67108864>,
@@ -463,6 +538,12 @@ impl TrustedPointerTable {
         num_live_entries
     }
 
+    /// Verifies that all entries in the given space are valid.
+    ///
+    /// In practice, this means that every active entry must point to a valid
+    /// (e.g. not freed or corrupted) object of the expected type. As a general
+    /// rule, the table must be in a consistent state (and so pass verification)
+    /// whenever we can execute JS or Wasm code.
     pub unsafe fn Verify(
         this: *mut Self,
         mut isolate: *mut Isolate,
@@ -525,10 +606,10 @@ impl TrustedPointerTable_Verify_Lambda {
     }
 }
 
-// *
-// The entries of a TrustedPointerTable.
-//
-// Each entry contains an (absolute) pointer to a TrustedObject.
+/// *
+/// The entries of a TrustedPointerTable.
+///
+/// Each entry contains an (absolute) pointer to a TrustedObject.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerTableEntry {
@@ -539,8 +620,8 @@ impl TrustedPointerTableEntry {
     pub const IsWriteProtected: bool = false;
 }
 
-// TrustedPointerTable entries consist of a single pointer-sized word
-// containing a tag and marking bit together with the actual pointer.
+/// TrustedPointerTable entries consist of a single pointer-sized word
+/// containing a tag and marking bit together with the actual pointer.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerTableEntry_TrustedPointerTaggingScheme {
@@ -568,19 +649,19 @@ impl TrustedPointerTableEntry {
         TaggedPayload::<TrustedPointerTableEntry_TrustedPointerTaggingScheme>::internal_kTagAndMarkBitMask_733ab;
 }
 
-// *
-// A table containing (full) pointers to TrustedObjects.
-//
-// When the sandbox is enabled, a trusted pointer table (TPT) is used to safely
-// reference trusted heap objects located in one of the trusted spaces outside
-// of the sandbox. The TPT guarantees that every access to an object via a
-// trusted pointer (an index into the table) either results in an invalid
-// pointer or a valid pointer to a valid (live) object of the expected type.
-//
-// The TPT is very similar to the external pointer table (EPT), but is used to
-// reference V8 HeapObjects (located inside a V8 heap) rather than C++ objects
-// (typically located on one of the system heaps). As such, the garbage
-// collector needs to be aware of the table indirection.
+/// *
+/// A table containing (full) pointers to TrustedObjects.
+///
+/// When the sandbox is enabled, a trusted pointer table (TPT) is used to safely
+/// reference trusted heap objects located in one of the trusted spaces outside
+/// of the sandbox. The TPT guarantees that every access to an object via a
+/// trusted pointer (an index into the table) either results in an invalid
+/// pointer or a valid pointer to a valid (live) object of the expected type.
+///
+/// The TPT is very similar to the external pointer table (EPT), but is used to
+/// reference V8 HeapObjects (located inside a V8 heap) rather than C++ objects
+/// (typically located on one of the system heaps). As such, the garbage
+/// collector needs to be aware of the table indirection.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerTable {

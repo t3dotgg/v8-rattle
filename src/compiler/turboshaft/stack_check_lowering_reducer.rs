@@ -70,6 +70,8 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
         kind: JSStackCheckOp_Kind,
     ) -> V<None_> {
         if FlagValues::verify_write_barriers.to_bool() {
+            // The stack check/safepoint might trigger GC, so write barriers cannot be
+            // eliminated across it.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_340f2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IntPtrConstant_isize_dcd0d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::UintPtr(), 0);
         }
         match kind {
@@ -205,13 +207,14 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                 return GrowableStacksReducer_5e3e::ReduceWasmStackCheck(this as *mut GrowableStacksReducer_5e3e, kind);
             }
             let entry_call_descriptor = Linkage::GetStubCallDescriptor(
+                /* zone */
                 Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-                &WasmStackGuardDescriptor::new().base.base,
-                0,
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
+                /* stack parameter count */ 0,
+                Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
                 stub_call_mode::kCallWasmRuntimeStub,
-            ) as *const CallDescriptor;
+            ) as *const CallDescriptor; // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::Create(
                 entry_call_descriptor,
                 StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
@@ -251,13 +254,13 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
         }
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::GetStubCallDescriptor(
-            Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
-            &NoContextDescriptor::new().base.base,
-            0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            /* zone */ Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
+            /* descriptor */ &NoContextDescriptor::new().base.base,
+            /* stack parameter count */ 0,
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
-        ) as *const CallDescriptor;
+        ) as *const CallDescriptor; // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::Create(
             loop_call_descriptor,
             StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
@@ -316,6 +319,8 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
         kind: JSStackCheckOp_Kind,
     ) -> V<None_> {
         if FlagValues::verify_write_barriers.to_bool() {
+            // The stack check/safepoint might trigger GC, so write barriers cannot be
+            // eliminated across it.
             AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_6ff65(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IntPtrConstant_isize_80c64(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::UintPtr(), 0);
         }
         match kind {
@@ -457,13 +462,14 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                 return V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::turboshaft_ReduceWasmStackCheck_Kind_Kind_147_95f22(this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>, kind));
             }
             let entry_call_descriptor = Linkage::GetStubCallDescriptor(
+                /* zone */
                 Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-                &WasmStackGuardDescriptor::new().base.base,
-                0,
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
+                /* stack parameter count */ 0,
+                Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
                 stub_call_mode::kCallWasmRuntimeStub,
-            ) as *const CallDescriptor;
+            ) as *const CallDescriptor; // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::Create(
                 entry_call_descriptor,
                 StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
@@ -503,13 +509,13 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
         }
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::GetStubCallDescriptor(
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
-            &NoContextDescriptor::new().base.base,
-            0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            /* zone */ Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
+            /* descriptor */ &NoContextDescriptor::new().base.base,
+            /* stack parameter count */ 0,
+            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
-        ) as *const CallDescriptor;
+        ) as *const CallDescriptor; // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::Create(
             loop_call_descriptor,
             StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),

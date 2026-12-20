@@ -8,5 +8,7 @@
 //
 // From third_party/libc++/src/include/__math/roots.h
 
+// sqrt
+
 #[inline]
 pub unsafe fn sqrt(__x: f32) -> f32 { rt::math::sqrtf(__x) }

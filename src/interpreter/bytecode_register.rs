@@ -49,8 +49,8 @@ impl Register {
     }
 }
 
-// An interpreter Register which is located in the function's Register file
-// in its stack-frame. Register hold parameters, this, and expression values.
+/// An interpreter Register which is located in the function's Register file
+/// in its stack-frame. Register hold parameters, this, and expression values.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Register {
@@ -73,7 +73,7 @@ impl Register {
     #[inline]
     pub unsafe fn receiver() -> Self { Self::FromParameterIndex(0) }
 
-    // Returns an invalid register.
+    /// Returns an invalid register.
     #[inline]
     pub unsafe fn invalid_value() -> Self { Self::new(Self::kInvalidIndex) }
 
@@ -144,8 +144,8 @@ impl RegisterList {
     #[inline]
     pub unsafe fn new_Register(r: Register) -> Self { Self::new_i32(r.index(), 1) }
 
-    // Returns a new RegisterList which is a truncated version of this list, with
-    // |count| registers.
+    /// Returns a new RegisterList which is a truncated version of this list, with
+    /// |count| registers.
     #[inline]
     pub unsafe fn Truncate(this: *mut Self, new_count: i32) -> Self {
         Self::new_i32((*this).first_reg_index_, new_count)
@@ -181,7 +181,7 @@ impl RegisterList {
         Self { first_reg_index_: first_reg_index, register_count_: register_count }
     }
 
-    // Increases the size of the register list by one.
+    /// Increases the size of the register list by one.
     #[inline]
     pub unsafe fn IncrementRegisterCount(this: *mut Self) {
         (*this).register_count_ = (*this).register_count_.wrapping_add(1);
@@ -198,32 +198,39 @@ impl Register {
     #[inline]
     pub unsafe fn ToParameterIndex(self) -> i32 { Self::kFirstParamRegisterIndex.wrapping_sub(self.index()) }
 
+    /// Returns the register for the function's closure object.
     #[inline]
     pub unsafe fn function_closure() -> Self { Self::new(Self::kFunctionClosureRegisterIndex) }
 
     #[inline]
     pub unsafe fn is_function_closure(self) -> bool { self.index() == Self::kFunctionClosureRegisterIndex }
 
+    /// Returns the register which holds the current context object.
     #[inline]
     pub unsafe fn current_context() -> Self { Self::new(Self::kCurrentContextRegisterIndex) }
 
     #[inline]
     pub unsafe fn is_current_context(self) -> bool { self.index() == Self::kCurrentContextRegisterIndex }
 
+    /// Returns the register for the bytecode array.
     #[inline]
     pub unsafe fn bytecode_array() -> Self { Self::new(Self::kBytecodeArrayRegisterIndex) }
 
+    /// Returns the register for the saved bytecode offset.
     #[inline]
     pub unsafe fn bytecode_offset() -> Self { Self::new(Self::kBytecodeOffsetRegisterIndex) }
 
+    /// Returns the register for the cached feedback vector.
     #[inline]
     pub unsafe fn feedback_vector() -> Self { Self::new(Self::kFeedbackVectorRegisterIndex) }
 
-    // static
+    /// Returns a register that can be used to represent the accumulator
+    /// within code in the interpreter, but should never be emitted in
+    /// bytecode.
     #[inline]
     pub unsafe fn virtual_accumulator() -> Self { Self::new(Self::kCallerPCOffsetRegisterIndex) }
 
-    // static
+    /// Returns the register for the argument count.
     #[inline]
     pub unsafe fn argument_count() -> Self { Self::new(Self::kArgumentCountRegisterIndex) }
 }

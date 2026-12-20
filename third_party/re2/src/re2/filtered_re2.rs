@@ -47,6 +47,7 @@ impl FilteredRE2 {
         vector_RE2_ptr::__Cr_dtor_6810b(&raw mut (*this).re2_vec_);
     }
 
+    /// Movable.
     pub unsafe fn ctor_FilteredRE2_ref(this: *mut Self, other: *mut Self) {
         (*this).re2_vec_ = vector_RE2_ptr::__Cr_new_T_8c437(&raw mut (*other).re2_vec_);
         (*this).compiled_ = (*other).compiled_;
@@ -65,6 +66,9 @@ impl FilteredRE2 {
         this
     }
 
+    /// Uses RE2 constructor to create a RE2 object (re). Returns
+    /// re->error_code(). If error_code is other than NoError, then re is
+    /// deleted and not added to re2_vec_.
     pub unsafe fn Add(
         this: *mut Self,
         pattern: basic_string_view<i8, char_traits_i8>,
@@ -105,6 +109,12 @@ impl FilteredRE2 {
         code
     }
 
+    /// Prepares the regexps added by Add for filtering.  Returns a set
+    /// of strings that the caller should check for in candidate texts.
+    /// The returned strings are lowercased and distinct. When doing
+    /// string matching, it should be performed in a case-insensitive
+    /// way or the search text should be lowercased first.  Call after
+    /// all Add calls are done.
     pub unsafe fn Compile(this: *mut Self, atoms: *mut vector_string) {
         if (*this).compiled_ {
             {
@@ -133,6 +143,10 @@ impl FilteredRE2 {
         (*this).compiled_ = true;
     }
 
+    /// Returns the index of the first matching regexp.
+    /// Returns -1 on no match. Can be called prior to Compile.
+    /// Does not do any filtering: simply tries to Match the
+    /// regexps in a loop.
     pub unsafe fn SlowFirstMatch(this: *const Self, text: basic_string_view<i8, char_traits_i8>) -> i32 {
         let mut i: usize = 0;
         while i < vector_RE2_ptr::size(&raw const (*this).re2_vec_) {
@@ -144,6 +158,9 @@ impl FilteredRE2 {
         -1
     }
 
+    /// Returns the index of the first matching regexp.
+    /// Returns -1 on no match. Compile has to be called before
+    /// calling this.
     pub unsafe fn FirstMatch(
         this: *const Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -184,6 +201,8 @@ impl FilteredRE2 {
         -1
     }
 
+    /// Returns the indices of all matching regexps, after first clearing
+    /// matched_regexps.
     pub unsafe fn AllMatches(
         this: *const Self,
         text: basic_string_view<i8, char_traits_i8>,
@@ -210,10 +229,16 @@ impl FilteredRE2 {
         !vector_i32::empty(matching_regexps)
     }
 
+    /// Returns the indices of all potentially matching regexps after first
+    /// clearing potential_regexps.
+    /// A regexp is potentially matching if it passes the filter.
+    /// If a regexp passes the filter it may still not match.
+    /// A regexp that does not pass the filter is guaranteed to not match.
     pub unsafe fn AllPotentials(this: *const Self, atoms: *const vector_i32, potential_regexps: *mut vector_i32) {
         PrefilterTree::RegexpsGivenStrings((*this).prefilter_tree_.op_arrow(), atoms, potential_regexps);
     }
 
+    /// Useful for testing and debugging.
     pub unsafe fn RegexpsGivenStrings(
         this: *mut Self,
         matched_atoms: *const vector_i32,
@@ -222,6 +247,7 @@ impl FilteredRE2 {
         PrefilterTree::RegexpsGivenStrings((*this).prefilter_tree_.op_arrow(), matched_atoms, passed_regexps);
     }
 
+    /// Print prefilter.
     pub unsafe fn PrintPrefilter(this: *mut Self, regexpid: i32) {
         PrefilterTree::PrintPrefilter((*this).prefilter_tree_.op_arrow(), regexpid);
     }
@@ -230,10 +256,10 @@ impl FilteredRE2 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilteredRE2 {
-    // All the regexps in the FilteredRE2.
+    /// All the regexps in the FilteredRE2.
     pub re2_vec_: vector_RE2_ptr,
-    // Has the FilteredRE2 been compiled using Compile()
+    /// Has the FilteredRE2 been compiled using Compile()
     pub compiled_: bool,
-    // An AND-OR tree of string atoms used for filtering regexps.
+    /// An AND-OR tree of string atoms used for filtering regexps.
     pub prefilter_tree_: unique_ptr_PrefilterTree,
 }

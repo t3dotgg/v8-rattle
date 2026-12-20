@@ -6,11 +6,11 @@
 
 use crate::src::base::small_vector::SmallVector_TaskRunner_ptr_2;
 
-// Minimal SmallVector implementation. Uses inline storage first, switches to
-// dynamic storage when it overflows.
-// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
-// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
-// unless we specify alignment here.
+/// Minimal SmallVector implementation. Uses inline storage first, switches to
+/// dynamic storage when it overflows.
+/// The alignment is necessary for 32-bit MSVC: When passing SmallVector by
+/// value, it ends up being 4-byte aligned only (and so does `inline_storage`),
+/// unless we specify alignment here.
 impl rt::Destroy for SmallVector_TaskRunner_ptr_2 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallVector_TaskRunner_ptr_2) { SmallVector_TaskRunner_ptr_2::base_dtor_3888b(this) }

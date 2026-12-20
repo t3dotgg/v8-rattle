@@ -70,6 +70,11 @@ impl raw_hash_map_1f97 {
     ) -> pair<raw_hash_set_ae75_iterator, bool> {
         let res = raw_hash_set_ae75::find_or_prepare_insert_Scope_ptr(this as *mut raw_hash_set_ae75, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
             raw_hash_set_ae75::emplace_at_0368(
                 this as *mut raw_hash_set_ae75,
@@ -118,6 +123,11 @@ impl raw_hash_map_62c9 {
             k,
         );
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the
@@ -171,6 +181,11 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_view_Binding
     ) -> __Cr_pair_iterator_bool_0bab1 {
         let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_view_Binding_ptr>::container_internal_find_or_prepare_insert_string_view_string_view_ref_4048_7d0fb(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_view_Binding_ptr>, k);
         if res.second {
+            // Try to avoid using std::tuple since that slows compilation.
+            // (example: https://godbolt.org/z/nefW93T6K)
+
+            // Trick to avoid unnecessary
+            // template instantiations.
             // Common case: operator[]
             // Note: This has a different run-time performance characteristic than
             // the other branches, due to the usage of a temporary object. In the

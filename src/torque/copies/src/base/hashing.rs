@@ -13,7 +13,7 @@ use crate::src::torque::types::{
 };
 
 impl Hasher {
-    // Hash multiple values and combine their hashes.
+    /// Hash multiple values and combine their hashes.
     #[inline]
     pub unsafe fn Combine_const_Rule_ptr_usize_usize_usize(
         ts: *const Rule,
@@ -82,9 +82,9 @@ impl hash<UnionType> {
     pub unsafe fn call_UnionType_ref(self, v: *const UnionType) -> usize { crate::src::torque::types::hash_value(v) }
 }
 
-// TODO(clemensb): Depending on the types in this template the compiler might
-// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
-// switch callers to {Hasher::Combine}.
+/// TODO(clemensb): Depending on the types in this template the compiler might
+/// pick {hash_combine(size_t, size_t)} instead. Thus remove this template and
+/// switch callers to {Hasher::Combine}.
 #[inline(always)]
 pub unsafe fn hash_combine_const_Rule_ptr_usize_usize_usize(
     vs: *const Rule,

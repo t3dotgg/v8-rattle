@@ -74,8 +74,8 @@ impl AsyncFromSyncBuiltinsAssembler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { AsyncBuiltinsAssembler::dtor(this as *mut AsyncBuiltinsAssembler); }
 
-    // The 'next' and 'return' take an optional value parameter, and the 'throw'
-    // method take an optional reason parameter.
+    /// The 'next' and 'return' take an optional value parameter, and the 'throw'
+    /// method take an optional reason parameter.
     pub const kValueOrReasonArg: i32 = 0;
 
     #[inline]
@@ -148,8 +148,8 @@ impl AsyncFromSyncBuiltinsAssembler_Generate_AsyncFromSyncIteratorMethod_Lambda_
     }
 }
 
-// Synthetic Context for the AsyncFromSyncIterator rejection closure that
-// closes the underlying sync iterator.
+/// Synthetic Context for the AsyncFromSyncIterator rejection closure that
+/// closes the underlying sync iterator.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowContext {
@@ -164,11 +164,11 @@ impl AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowCont
 }
 
 impl AsyncFromSyncBuiltinsAssembler {
-    // This implements common steps found in various AsyncFromSyncIterator prototype
-    // methods followed by
-    // https://tc39.es/ecma262/#sec-asyncfromsynciteratorcontinuation. The
-    // differences between the various prototype methods are handled by the
-    // get_method and if_method_undefined callbacks.
+    /// This implements common steps found in various AsyncFromSyncIterator prototype
+    /// methods followed by
+    /// https://tc39.es/ecma262/#sec-asyncfromsynciteratorcontinuation. The
+    /// differences between the various prototype methods are handled by the
+    /// get_method and if_method_undefined callbacks.
     pub unsafe fn Generate_AsyncFromSyncIteratorMethod_function_fn_ref(
         this: *mut Self,
         args: *mut CodeStubArguments,
@@ -215,6 +215,8 @@ impl AsyncFromSyncBuiltinsAssembler {
         );
         let _maybe_close_sync_if_not_done_then_reject_promise =
             rt::guard(maybe_close_sync_if_not_done_then_reject_promise);
+        // At this time %AsyncFromSyncIterator% does not escape to user code, and so
+        // cannot be called with an incompatible receiver.
         CodeStubAssembler::FastCheck(
             &raw mut (*this).base.base.base,
             CodeStubAssembler::HasInstanceType(
@@ -531,6 +533,13 @@ impl AsyncFromSyncBuiltinsAssembler_Generate_AsyncFromSyncIteratorMethod_Lambda_
 }
 
 impl AsyncFromSyncBuiltinsAssembler {
+    /// Load "value" and "done" from an iterator result object. If an exception
+    /// is thrown at any point, jumps to the `if_exception` label with exception
+    /// stored in `var_exception`.
+    ///
+    /// Returns a Pair of Nodes, whose first element is the value of the "value"
+    /// property, and whose second element is the value of the "done" property,
+    /// converted to a Boolean if needed.
     pub unsafe fn LoadIteratorResult(
         this: *mut Self,
         context: TNode<Context>,
@@ -792,6 +801,7 @@ impl AsyncFromSyncBuiltinsAssembler {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.next
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFromSyncIteratorPrototypeNextAssembler {
@@ -809,6 +819,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncFromSyncBuiltinsAssembler::ctor(this as *mut AsyncFromSyncBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.next
     }
 
     pub unsafe fn GenerateAsyncFromSyncIteratorPrototypeNextImpl(this: *mut Self) {
@@ -865,6 +876,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
         index: Builtin_AsyncFromSyncIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.next
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -873,6 +885,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
         this: *mut Self,
         index: Builtin_AsyncFromSyncIteratorPrototypeNext_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.next
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -884,6 +897,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeNext(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.next
         rt::local!(assembler, AsyncFromSyncIteratorPrototypeNextAssembler);
         AsyncFromSyncIteratorPrototypeNextAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -923,6 +937,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler_GenerateAsyncFromSyncIteratorPr
     }
 }
 
+/// https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFromSyncIteratorPrototypeReturnAssembler {
@@ -940,6 +955,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncFromSyncBuiltinsAssembler::ctor(this as *mut AsyncFromSyncBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
     }
 
     pub unsafe fn GenerateAsyncFromSyncIteratorPrototypeReturnImpl(this: *mut Self) {
@@ -1001,6 +1017,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
         index: Builtin_AsyncFromSyncIteratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1009,6 +1026,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
         this: *mut Self,
         index: Builtin_AsyncFromSyncIteratorPrototypeReturn_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -1020,6 +1038,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeReturn(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
         rt::local!(assembler, AsyncFromSyncIteratorPrototypeReturnAssembler);
         AsyncFromSyncIteratorPrototypeReturnAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1078,6 +1097,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler_GenerateAsyncFromSyncIterator
     }
 }
 
+/// https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFromSyncIteratorPrototypeThrowAssembler {
@@ -1095,6 +1115,7 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncFromSyncBuiltinsAssembler::ctor(this as *mut AsyncFromSyncBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
     }
 
     pub unsafe fn GenerateAsyncFromSyncIteratorPrototypeThrowImpl(this: *mut Self) {
@@ -1156,6 +1177,7 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
         index: Builtin_AsyncFromSyncIteratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1164,6 +1186,7 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
         this: *mut Self,
         index: Builtin_AsyncFromSyncIteratorPrototypeThrow_InterfaceDescriptor_ParameterIndices,
     ) -> TNode<Int32T> {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
         CodeAssembler::UncheckedParameter::<Int32T>(&raw mut (*this).base.base.base.base.base_CodeAssembler, index)
     }
 
@@ -1175,6 +1198,7 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
 
 impl Generate {
     pub unsafe fn AsyncFromSyncIteratorPrototypeThrow(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
         rt::local!(assembler, AsyncFromSyncIteratorPrototypeThrowAssembler);
         AsyncFromSyncIteratorPrototypeThrowAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1209,6 +1233,11 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler_GenerateAsyncFromSyncIteratorP
         sync_iterator: TNode<JSReceiver>,
         if_exception: *mut CodeAssemblerLabel,
     ) {
+        // a. NOTE: If syncIterator does not have a `throw` method, close it to
+        //    give it a chance to clean up before we reject the capability.
+        // b. Let closeCompletion be NormalCompletion(~empty~).
+        // c. Let result be Completion(IteratorClose(syncIteratorRecord,
+        //    closeCompletion)).
         rt::local!(var_reject_value, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor::<{ PhiMachineRepresentationOf_Object }>(
             var_reject_value,
@@ -1238,6 +1267,8 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler_GenerateAsyncFromSyncIteratorP
                 (*this).context,
                 sync_iterator_record,
             );
+            // d. IfAbruptRejectPromise(result, promiseCapability).
+            // (Done below)
         }
         // e. NOTE: The next step throws a *TypeError* to indicate that there
         //    was a protocol violation: syncIterator does not have a `throw`
@@ -1288,6 +1319,15 @@ impl AsyncFromSyncIteratorCloseSyncAndRethrowAssembler {
     }
 
     pub unsafe fn GenerateAsyncFromSyncIteratorCloseSyncAndRethrowImpl(this: *mut Self) {
+        // https://tc39.es/ecma262/#sec-asyncfromsynciteratorcontinuation
+        //
+        // 13. [...]
+        //   a. Let closeIterator be a new Abstract Closure with parameters (error)
+        //      that captures syncIteratorRecord and performs the following steps
+        //      when called:
+        //        i. Return ? IteratorClose(syncIteratorRecord,
+        //           ThrowCompletion(error)).
+
         let error = Self::Parameter_Object(
             this,
             Builtin_AsyncFromSyncIteratorCloseSyncAndRethrow_InterfaceDescriptor::kError,

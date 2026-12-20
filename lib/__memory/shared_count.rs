@@ -10,6 +10,10 @@
 
 use crate::imports::{__Cr_dtor_18b25, __Cr_dtor_ae4bc, __release_weak, __shared_count_VTABLE, __shared_weak_count_VTABLE};
 
+// NOTE: Relaxed and acq/rel atomics (for increment and decrement respectively)
+// should be sufficient for thread safety.
+// See https://llvm.org/PR22803
+
 #[inline]
 pub unsafe fn __libcpp_atomic_refcount_increment_isize(__t: *mut isize) -> isize {
     rt::atomic_add_fetch(__t, 1isize, 0i32)

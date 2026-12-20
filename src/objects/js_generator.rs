@@ -203,7 +203,7 @@ impl JSGeneratorObject {
     pub const kRethrow: JSGeneratorObject_ResumeMode = 4;
     pub const kNextAllocSkipped: JSGeneratorObject_ResumeMode = 5;
 
-    // Magic sentinel values for the continuation.
+    /// Magic sentinel values for the continuation.
     pub const kGeneratorExecuting: i32 = -2;
 
     pub const kGeneratorClosed: i32 = -1;

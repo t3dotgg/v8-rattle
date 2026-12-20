@@ -643,6 +643,7 @@ impl HeapStatisticsCollectorTest_EmptyHeapDetailedStatisitcs_Test {
                 }
             }
             if op_eq_i8_char_traits_i8_allocator_i8(&raw const (*space_stats).name, c"LargePageSpace".as_ptr()) {
+                // Large page space has no free list.
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(vector_ElementOfImplCorpusType::empty(
@@ -2285,6 +2286,8 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithDiscardingOnNormalPage_Test 
             HeapStatistics::kBrief,
         );
         let _brief_stats = rt::guard(brief_stats);
+        // Do not enforce exact resident_size_bytes here as this is an implementation
+        // detail of the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_usize_usize(
@@ -2472,6 +2475,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
             HeapStatistics::kBrief,
         );
         let _brief_stats = rt::guard(brief_stats);
+        // Pooled memory, since it wasn't discarded by the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperNE_usize_u32(
@@ -2499,6 +2503,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 }
             }
         }
+        // Pooled memory is committed and resident.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -2553,6 +2558,7 @@ impl HeapStatisticsCollectorTest_BriefStatisticsWithoutDiscardingOnNormalPage_Te
                 }
             }
         }
+        // But not allocated.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_u32(
@@ -2840,6 +2846,8 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             HeapStatistics::kDetailed,
         );
         let _detailed_stats = rt::guard(detailed_stats);
+        // Do not enforce exact resident_size_bytes here as this is an implementation
+        // detail of the sweeper.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGT_usize_usize(
@@ -2902,6 +2910,8 @@ impl HeapStatisticsCollectorTest_DetailedStatisticsWithDiscardingOnNormalPage_Te
             if (*space_stats).committed_size_bytes == 0 {
                 continue;
             }
+            // We should find a single page here that contains memory that was
+            // discarded.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_usize(

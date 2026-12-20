@@ -132,15 +132,15 @@ impl vector_ScriptData {
         __exception_guard_noexceptions::<vector_ScriptData___destroy_vector>::__complete(&raw mut guard);
     }
 
-    //  Default constructs __n objects starting at __layout_.__end_ptr()
-    //  throws if construction throws
-    //  Precondition:  __n > 0
-    //  Precondition:  size() + __n <= capacity()
-    //  Postcondition:  size() == size() + __n
+    ///  Default constructs __n objects starting at __layout_.__end_ptr()
+    ///  throws if construction throws
+    ///  Precondition:  __n > 0
+    ///  Precondition:  size() + __n <= capacity()
+    ///  Postcondition:  size() == size() + __n
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_562cd(this: *mut Self, __n: usize) {
         let mut tx = vector_ScriptData__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const StackTrace_ScriptData != new_end {
@@ -173,7 +173,7 @@ impl vector_ScriptIdAndContext {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_f543d(this: *mut Self, __n: usize) {
         let mut tx = vector_ScriptIdAndContext__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const StackTrace_ScriptIdAndContext != new_end {
@@ -337,7 +337,7 @@ impl vector_4d61 {
         __n: usize,
     ) {
         let mut tx = vector_4d61__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __uninitialized_allocator_copy_a4ca(
             __vector_layout_1010::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -396,7 +396,7 @@ impl vector_DynamicScriptCompiledEvent {
             Self::size(this),
             *__vector_layout_f4aa::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_71aa::end(v as *mut __split_buffer_size_layout_71aa);
         allocator_traits::<allocator<DynamicScriptCompiledEvent>>::construct_ecf2(
@@ -478,7 +478,7 @@ impl vector_PersistentScriptData {
             Self::size(this),
             *__vector_layout_b097::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_ccc5::end(v as *mut __split_buffer_size_layout_ccc5);
         allocator_traits::<allocator<PersistentScriptData>>::construct_2897(
@@ -622,7 +622,7 @@ impl vector_SymbolVectorElem {
             Self::size(this),
             *__vector_layout_SymbolVectorElem_3c05::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_9ff2::end(v as *mut __split_buffer_size_layout_9ff2);
         allocator_traits::<allocator<RegexParser_SymbolVectorElem>>::construct_SymbolVectorElem_0ed8(
@@ -710,7 +710,7 @@ impl vector_Global_Object {
                 Self::size(this),
                 *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __vector_layout_Global_Object_2e10::__Cr___relocate_T_bdc1f(&raw mut (*this).__layout_, v);
         }
     }
@@ -727,7 +727,7 @@ impl vector_Global_Object {
             Self::size(this),
             *__vector_layout_Global_Object_2e10::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_f782::end(v as *mut __split_buffer_size_layout_f782);
         allocator_traits_allocator_Global_Object::__Cr_construct_T_T_T_361_bebeb(

@@ -91,7 +91,7 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
             allocation_type::kTrusted,
         );
         let mut i: usize = 0;
-        while i < size_of::<[i8; 18]>() {
+        while i < rt::len(BytecodeDecoderTest_DecodeBytecodeAndOperands_Test_TestBody_cases.p()) {
             {
                 // Generate reference string by prepending formatted bytes.
                 rt::local!(expected_ss, stringstream);
@@ -135,6 +135,7 @@ impl BytecodeDecoderTest_DecodeBytecodeAndOperands_Test {
                     constant_pool.internal_op_deref_const_a21ff(),
                     true,
                 );
+                // Compare.
                 let _cmp: bool = {
                     rt::temp!(t_1, string);
                     rt::temp!(t_2, string);

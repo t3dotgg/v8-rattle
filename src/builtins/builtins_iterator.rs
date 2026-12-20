@@ -82,9 +82,9 @@ use crate::src::runtime::runtime_debug::{
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 
-// Helper function to perform IteratorStep in C++.
-// Returns the result object (JSIteratorResult), or undefined if done.
-// https://tc39.es/ecma262/#sec-iteratorstep
+/// Helper function to perform IteratorStep in C++.
+/// Returns the result object (JSIteratorResult), or undefined if done.
+/// https://tc39.es/ecma262/#sec-iteratorstep
 #[inline]
 pub unsafe fn IteratorStep(
     isolate: *mut Isolate,
@@ -96,6 +96,7 @@ pub unsafe fn IteratorStep(
     // the following call to the generic next method has unfortunately about 30%
     // overhead over the CSA version in IteratorAssembler.
     let mut result = DirectHandle::<Object>::new();
+    // 1. Let result be ? IteratorNext(iteratorRecord).
     if !Execution::Call(
         isolate,
         next_method,
@@ -107,12 +108,12 @@ pub unsafe fn IteratorStep(
         return MaybeDirectHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(result.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kIteratorResultNotAnObject,
                     result,
                 )
@@ -166,7 +167,7 @@ pub unsafe fn IteratorStep(
     MaybeDirectHandle::<JSReceiver>::new_T_259::<JSReceiver>(result_obj)
 }
 
-// https://tc39.es/ecma262/#sec-iteratorclose
+/// https://tc39.es/ecma262/#sec-iteratorclose
 #[inline]
 pub unsafe fn IteratorClose(isolate: *mut Isolate, iterator: DirectHandle<JSReceiver>) {
     let mut completion_exception = DirectHandle::<Object>::new();
@@ -252,6 +253,17 @@ pub unsafe fn CloseFreshArrayIterator(
     IteratorClose(isolate, DirectHandle::<JSReceiver>::new_T_669::<JSArrayIterator>(iterator));
 }
 
+/// Helper for iterating over an iterable, with fast paths for iterables.
+/// Note: kAllowJSExecution allows the visitors to run JS code, but disables some
+/// of the fast cases.
+/// * The int_visitor will be used for Number values on SMI_ELEMENTS arrays and
+///   integral TypedArrays where the values fit into a machine integer.
+/// * The double_visitor will be used for any other Number.
+/// * The generic_visitor will be used for any non-Number value.
+/// * The optional max_count_out returns an upper bound on many iterations were
+///   performed. Deleted elements or holes might still be counted.
+/// * The optional max_count limits the number of iterations. It currently only
+///   supports limits above the largest uint32.
 pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
     isolate: *mut Isolate,
     items: DirectHandle<Object>,
@@ -266,6 +278,8 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
         generic_visitor: &raw mut generic_visitor,
         _of: std::marker::PhantomData,
     };
+    // TODO(olivf): Support a smaller limit. Needs additional counting in the case
+    // of holey arrays and deleted set elements.
     // Fast path for JSArray.
     // This corresponds to an optimized version of
     // CreateListIteratorRecord/IteratorNext for arrays where we know the length
@@ -376,6 +390,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                             FixedDoubleArray,
                         >(elements, SourceLocation::CurrentIfDebug());
                         while i < len {
+                            // V8_ENABLE_UNDEFINED_DOUBLE
                             if FixedDoubleArray::is_the_hole(
                                 double_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                 i,
@@ -1032,12 +1047,12 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
         }
     }
     if IsUndefined(iterator_fn.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSReceiver>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotIterable,
                     receiver,
                 )
@@ -1062,12 +1077,12 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(iterator_obj.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kNotAnIterator,
                     iterator_obj,
                 )
@@ -1239,6 +1254,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
+                                    // V8_ENABLE_UNDEFINED_DOUBLE
                                     if FixedDoubleArray::is_the_hole(
                                         double_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                         current_index,
@@ -1309,6 +1325,8 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
                                 IteratorClose(isolate, iterator);
                                 return MaybeDirectHandle::<Object>::new();
                             }
+                            // We had to abandon optimized iteration. Fall through and
+                            // continue normal iteration.
                         } else {
                             let num = FactoryBase::<Factory>::NewNumberFromUint::<0>(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1455,6 +1473,7 @@ pub unsafe fn IterableForEach_0_Lambda_Lambda_Lambda(
             if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::<Object>::new();
             }
+            // Done
             break;
         }
         let result_obj = result.ToHandleChecked();
@@ -1543,6 +1562,8 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
         generic_visitor: &raw mut generic_visitor,
         _of: std::marker::PhantomData,
     };
+    // TODO(olivf): Support a smaller limit. Needs additional counting in the case
+    // of holey arrays and deleted set elements.
     // Fast path for JSArray.
     // This corresponds to an optimized version of
     // CreateListIteratorRecord/IteratorNext for arrays where we know the length
@@ -2220,12 +2241,12 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
         }
     }
     if IsUndefined(iterator_fn.internal_op_deref_const_1a7e3()) {
-        let isolate__ = isolate;
+        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate__,
+            isolate_2,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSReceiver>(
-                    Isolate::factory(isolate__),
+                    Isolate::factory(isolate_2),
                     message_template::kNotIterable,
                     receiver,
                 )
@@ -2250,12 +2271,12 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
         return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
     }
     if !IsJSReceiver(iterator_obj.internal_op_deref_const_1a7e3()) {
-        let isolate___2 = isolate;
+        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate___2,
+            isolate_3,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate___2),
+                    Isolate::factory(isolate_3),
                     message_template::kNotAnIterator,
                     iterator_obj,
                 )
@@ -2433,6 +2454,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                                             elements,
                                             SourceLocation::CurrentIfDebug(),
                                         );
+                                    // V8_ENABLE_UNDEFINED_DOUBLE
                                     if FixedDoubleArray::is_the_hole(
                                         double_elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                         current_index,
@@ -2555,6 +2577,8 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
                                 IteratorClose(isolate, iterator);
                                 return MaybeDirectHandle::<Object>::new();
                             }
+                            // We had to abandon optimized iteration. Fall through and
+                            // continue normal iteration.
                         } else {
                             let num = FactoryBase::<Factory>::NewNumberFromUint::<0>(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -2607,6 +2631,7 @@ pub unsafe fn IterableForEach_1_Lambda_Lambda_Lambda(
             if Isolate::has_exception(isolate) {
                 return MaybeDirectHandle::<Object>::new();
             }
+            // Done
             break;
         }
         let result_obj = result.ToHandleChecked();

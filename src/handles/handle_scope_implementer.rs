@@ -81,7 +81,7 @@ impl HandleScopeImplementer {
                 .op_eq::<1>(context.base.base)
     }
 
-    // If there's a spare block, use it for growing the current scope.
+    /// If there's a spare block, use it for growing the current scope.
     #[inline]
     pub unsafe fn GetSpareOrNewBlock(this: *mut Self) -> *mut usize {
         let block: *mut usize =
@@ -118,6 +118,8 @@ impl HandleScopeImplementer {
         Isolate::set_last_entered_context(Isolate::FromHandleScopeImplementer(this), context);
     }
 
+    /// Returns the last entered context or an empty handle if no
+    /// contexts have been entered.
     #[inline]
     pub unsafe fn LastEnteredContext(this: *mut Self) -> DirectHandle<NativeContext> {
         if DetachableVectorBase::empty(&raw const (*this).entered_contexts_.base) {
@@ -167,6 +169,7 @@ impl HandleScopeImplementer {
         storage.offset(Self::ArchiveSpacePerThread() as isize)
     }
 
+    /// Threading support for handle data.
     pub unsafe fn ArchiveSpacePerThread() -> i32 { size_of::<Self>() as i32 }
 
     pub unsafe fn RestoreThread(this: *mut Self, storage: *mut i8) -> *mut i8 {
@@ -287,6 +290,11 @@ impl HandleScopeImplementer {
                 break;
             }
         }
+        // ph->blocks_ now contains the blocks installed on the HandleScope stack
+        // since BeginPersistentScope was called, but in reverse order.
+
+        // Switch first and last blocks, such that the last block is the one
+        // that is potentially half full.
         __Cr_swap_T_T_41_4e003::<*mut usize>(
             vector_usize_ptr::front(&raw mut (*ph.op_arrow()).blocks_),
             vector_usize_ptr::back(&raw mut (*ph.op_arrow()).blocks_),
@@ -300,26 +308,26 @@ impl HandleScopeImplementer {
     }
 }
 
-// This class is here in order to be able to declare it a friend of
-// HandleScope.  Moving these methods to be members of HandleScope would be
-// neat in some ways, but it would expose internal implementation details in
-// our public header file, which is undesirable.
-//
-// An isolate has a single instance of this class to hold the current thread's
-// data. In multithreaded V8 programs this data is copied in and out of storage
-// so that the currently executing thread always has its own copy of this
-// data.
+/// This class is here in order to be able to declare it a friend of
+/// HandleScope.  Moving these methods to be members of HandleScope would be
+/// neat in some ways, but it would expose internal implementation details in
+/// our public header file, which is undesirable.
+///
+/// An isolate has a single instance of this class to hold the current thread's
+/// data. In multithreaded V8 programs this data is copied in and out of storage
+/// so that the currently executing thread always has its own copy of this
+/// data.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScopeImplementer {
     pub blocks_: DetachableVector<*mut usize>,
-    // Used as a stack to keep track of entered contexts.
+    /// Used as a stack to keep track of entered contexts.
     pub entered_contexts_: DetachableVector_Tagged_NativeContext,
-    // Used as a stack to keep track of saved contexts.
+    /// Used as a stack to keep track of saved contexts.
     pub saved_contexts_: DetachableVector_Tagged_Context,
     pub spare_: *mut usize,
     pub last_handle_before_persistent_block_: *mut usize,
-    // This is only used for threading support.
+    /// This is only used for threading support.
     pub handle_scope_data_: HandleScopeData,
 }
 
@@ -387,4 +395,5 @@ impl HandleScopeImplementer {
     pub const kEnteredContextsOffset: usize = offset_of!(Self, entered_contexts_);
 }
 
+/// fit in one page
 pub const kHandleBlockSize: i32 = KB - 2;

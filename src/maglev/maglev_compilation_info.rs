@@ -202,6 +202,7 @@ impl MaglevCompilationInfo {
             MaglevCompilationHandleScope::ctor(compilation, isolate, this);
             let _compilation = rt::guard(compilation);
             Zone::New_CompilationDependencies(Self::zone(this), Self::broker(this), Self::zone(this));
+            // The deps register themselves in the heap broker.
             JSHeapBroker::AttachCompilationInfo_MaglevCompilationInfo(Self::broker(this), this);
             // Heap broker initialization may already use IsPendingAllocation.
             Heap::PublishMainThreadPendingAllocations(Isolate::heap(isolate));
@@ -333,6 +334,8 @@ pub unsafe fn CanonicalHandle_JSFunction(
 }
 
 impl MaglevCompilationInfo {
+    /// Must be called from within a MaglevCompilationHandleScope. Transfers owned
+    /// handles (e.g. shared_, function_) to the new scope.
     pub unsafe fn ReopenAndCanonicalizeHandlesInNewScope(this: *mut Self, isolate: *mut Isolate) {
         (*this).toplevel_function_ = CanonicalHandle_JSFunction(
             (*this).canonical_handles_.get(),
@@ -341,6 +344,8 @@ impl MaglevCompilationInfo {
         );
     }
 
+    /// Persistent and canonical handles are passed back and forth between the
+    /// Isolate, this info, and the LocalIsolate.
     pub unsafe fn set_persistent_handles(this: *mut Self, persistent_handles: *mut unique_ptr_PersistentHandles) {
         unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
             &raw mut (*this).ph_,
@@ -394,21 +399,21 @@ pub unsafe fn FlagsMightEnableMaglevTracing() -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilationFlags {
-    // If the feedback suggests that the result of an addition will be a safe
-    // integer (where Float64 can represent integers exactly), then we can
-    // speculate its range. During the truncation pass:
-    //
-    // 1. If Float64SpeculateSafeAdd CANNOT be truncated to Int32 (i.e., its
-    //    result is used as a Float64 or Tagged value), it's lowered to a
-    //    standard Float64Add.
-    // 2. If it CAN be truncated to Int32, we check if we should speculate:
-    //    - If the result is already known to be a safe integer (via range
-    //      analysis), we lower it to Int32Add (non-speculative).
-    //    - If we decide to speculate (e.g., at least one input is already a safe
-    //      integer or a Phi), we insert speculative truncations for the inputs
-    //      (which may eager deopt if an input isn't a safe integer) and
-    //      lower to Int32Add.
-    //    - Otherwise, we fall back to Float64Add.
+    /// If the feedback suggests that the result of an addition will be a safe
+    /// integer (where Float64 can represent integers exactly), then we can
+    /// speculate its range. During the truncation pass:
+    ///
+    /// 1. If Float64SpeculateSafeAdd CANNOT be truncated to Int32 (i.e., its
+    ///    result is used as a Float64 or Tagged value), it's lowered to a
+    ///    standard Float64Add.
+    /// 2. If it CAN be truncated to Int32, we check if we should speculate:
+    ///    - If the result is already known to be a safe integer (via range
+    ///      analysis), we lower it to Int32Add (non-speculative).
+    ///    - If we decide to speculate (e.g., at least one input is already a safe
+    ///      integer or a Phi), we insert speculative truncations for the inputs
+    ///      (which may eager deopt if an input isn't a safe integer) and
+    ///      lower to Int32Add.
+    ///    - Otherwise, we fall back to Float64Add.
     pub can_speculative_additive_safe_int: bool,
     pub trace_inlining: bool,
     pub trace_loop_peeling: bool,
@@ -430,6 +435,10 @@ pub struct CompilationFlags {
 impl CompilationFlags {
     #[inline]
     pub unsafe fn ForMaglev() -> Self {
+        // can_speculative_additive_safe_int
+        // trace_loop_peeling
+        // trace_escape_analysis
+        // enable_truncated_int32_phis
         Self {
             can_speculative_additive_safe_int: false,
             trace_inlining: (*v8_flags.p()).trace_maglev_inlining.to_bool(),
@@ -456,6 +465,10 @@ impl CompilationFlags {
 
     #[inline]
     pub unsafe fn ForTurbolev() -> Self {
+        // can_speculative_additive_safe_int
+        // TODO(victorgomes): Inline API calls are still not supported by
+        // Turbolev.
+        // is_inline_api_calls_enabled
         Self {
             can_speculative_additive_safe_int: Is64()
                 && (*v8_flags.p()).turbolev_additive_safe_int_feedback.to_bool()
@@ -487,7 +500,7 @@ pub struct MaglevCompilationInfo {
     pub zone_: __Cr_optional_695cf<Zone, __optional_move_base_Zone_0>,
     pub zone_ptr_: *mut Zone,
     pub broker_: *mut JSHeapBroker,
-    // Must be initialized late since it requires an initialized heap broker.
+    /// Must be initialized late since it requires an initialized heap broker.
     pub toplevel_compilation_unit_: *mut MaglevCompilationUnit,
     pub toplevel_function_: Handle<JSFunction>,
     pub function_name_: string,
@@ -495,43 +508,43 @@ pub struct MaglevCompilationInfo {
     pub osr_offset_: BytecodeOffset,
     pub trace_id_: u16,
     pub optimization_id_: i32,
-    // True if this MaglevCompilationInfo owns its broker and false otherwise. In
-    // particular, when used as Turboshaft front-end, this will use Turboshaft's
-    // broker.
+    /// True if this MaglevCompilationInfo owns its broker and false otherwise. In
+    /// particular, when used as Turboshaft front-end, this will use Turboshaft's
+    /// broker.
     pub owns_broker_: bool,
-    // When this MaglevCompilationInfo is created to be used in Turboshaft's
-    // frontend, {is_turbolev} is true.
+    /// When this MaglevCompilationInfo is created to be used in Turboshaft's
+    /// frontend, {is_turbolev} is true.
     pub is_turbolev_: bool,
-    // True if some inlinees were skipped due to total size constraints.
+    /// True if some inlinees were skipped due to total size constraints.
     pub could_not_inline_all_candidates_: bool,
     pub is_tracing_enabled_: bool,
     pub trace_json_enabled_: bool,
     pub graph_labeller_: unique_ptr_MaglevGraphLabeller,
-    // Produced off-thread during ExecuteJobImpl.
+    /// Produced off-thread during ExecuteJobImpl.
     pub code_generator_: unique_ptr_MaglevCodeGenerator,
     pub flags_: CompilationFlags,
     pub collect_source_positions_: bool,
-    // If enabled, the generated code can rely on the function context to be a
-    // constant (known at compile-time). This opens new optimization
-    // opportunities, but prevents code sharing between different function
-    // contexts.
+    /// If enabled, the generated code can rely on the function context to be a
+    /// constant (known at compile-time). This opens new optimization
+    /// opportunities, but prevents code sharing between different function
+    /// contexts.
     pub specialize_to_function_context_: bool,
-    // 1) PersistentHandles created via PersistentHandlesScope inside of
-    //    CompilationHandleScope.
-    // 2) Owned by MaglevCompilationInfo.
-    // 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
-    // 4) Back to MaglevCompilationInfo when exiting the LocalHeapScope.
-    //
-    // TODO(jgruber,v8:7700): Update this comment:
-    //
-    // In normal execution it gets destroyed when PipelineData gets destroyed.
-    // There is a special case in GenerateCodeForTesting where the JSHeapBroker
-    // will not be retired in that same method. In this case, we need to re-attach
-    // the PersistentHandles container to the JSHeapBroker.
+    /// 1) PersistentHandles created via PersistentHandlesScope inside of
+    ///    CompilationHandleScope.
+    /// 2) Owned by MaglevCompilationInfo.
+    /// 3) Owned by the broker's LocalHeap when entering the LocalHeapScope.
+    /// 4) Back to MaglevCompilationInfo when exiting the LocalHeapScope.
+    ///
+    /// TODO(jgruber,v8:7700): Update this comment:
+    ///
+    /// In normal execution it gets destroyed when PipelineData gets destroyed.
+    /// There is a special case in GenerateCodeForTesting where the JSHeapBroker
+    /// will not be retired in that same method. In this case, we need to re-attach
+    /// the PersistentHandles container to the JSHeapBroker.
     pub ph_: unique_ptr_PersistentHandles,
-    // Canonical handles follow the same path as described by the persistent
-    // handles above. The only difference is that is created in the
-    // CanonicalHandleScope(i.e step 1) is different).
+    /// Canonical handles follow the same path as described by the persistent
+    /// handles above. The only difference is that is created in the
+    /// CanonicalHandleScope(i.e step 1) is different).
     pub canonical_handles_: unique_ptr_CanonicalHandlesMap,
 }
 
@@ -548,29 +561,27 @@ impl MaglevCompilationInfo {
         function_name: *mut string,
     ) -> unique_ptr_MaglevCompilationInfo {
         // Doesn't use make_unique due to the private ctor.
-        {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::ctor(
-                p_1,
-                isolate,
-                function,
-                osr_offset,
-                __Cr_optional_15d95::<*mut JSHeapBroker>::__Cr_new_T_389_124fd(broker),
-                __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(specialize_to_function_context),
-                true,
-                {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                        t_2.p(),
-                        function_name,
-                    );
-                    t_2.live()
-                },
-                MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(shared),
-                MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(bytecode),
-            );
-            unique_ptr_MaglevCompilationInfo::new_165(p_1)
-        }
+        rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::ctor(
+            p_1,
+            isolate,
+            function,
+            osr_offset,
+            __Cr_optional_15d95::<*mut JSHeapBroker>::__Cr_new_T_389_124fd(broker),
+            __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(specialize_to_function_context),
+            /* is_turbolev= */ true,
+            {
+                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
+                    t_2.p(),
+                    function_name,
+                );
+                t_2.live()
+            },
+            MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(shared),
+            MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(bytecode),
+        );
+        unique_ptr_MaglevCompilationInfo::new_165(p_1)
     }
 
     #[inline]
@@ -580,27 +591,25 @@ impl MaglevCompilationInfo {
         osr_offset: BytecodeOffset,
     ) -> unique_ptr_MaglevCompilationInfo {
         // Doesn't use make_unique due to the private ctor.
-        {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::ctor(
-                p_1,
-                isolate,
-                function,
-                osr_offset,
-                __Cr_optional_15d95::<*mut JSHeapBroker>::__Cr_new_nullopt_t_f4201(nullopt),
-                __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt),
-                false,
-                {
-                    *t_2.p() =
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
-                    t_2.live()
-                },
-                MaybeHandle::<SharedFunctionInfo>::new(),
-                MaybeHandle::<BytecodeArray>::new(),
-            );
-            unique_ptr_MaglevCompilationInfo::new_165(p_1)
-        }
+        rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::ctor(
+            p_1,
+            isolate,
+            function,
+            osr_offset,
+            __Cr_optional_15d95::<*mut JSHeapBroker>::__Cr_new_nullopt_t_f4201(nullopt),
+            __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt),
+            false,
+            {
+                *t_2.p() =
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                t_2.live()
+            },
+            MaybeHandle::<SharedFunctionInfo>::new(),
+            MaybeHandle::<BytecodeArray>::new(),
+        );
+        unique_ptr_MaglevCompilationInfo::new_165(p_1)
     }
 
     #[inline]
@@ -678,11 +687,11 @@ impl MaglevCompilationInfo {
         (*this).could_not_inline_all_candidates_ = true;
     }
 
-    // Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
-    // Use DetachCanonicalHandles() to transfer ownership instead.
-    // We explicitly allow the JSHeapBroker to store the raw pointer as it is
-    // guaranteed that the MaglevCompilationInfo's lifetime exceeds the lifetime
-    // of the broker.
+    /// Storing the raw pointer to the CanonicalHandlesMap is generally not safe.
+    /// Use DetachCanonicalHandles() to transfer ownership instead.
+    /// We explicitly allow the JSHeapBroker to store the raw pointer as it is
+    /// guaranteed that the MaglevCompilationInfo's lifetime exceeds the lifetime
+    /// of the broker.
     #[inline]
     pub unsafe fn canonical_handles(this: *mut Self) -> *mut internal_IdentityMap_77165<*mut usize> {
         (*this).canonical_handles_.get()

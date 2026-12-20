@@ -419,7 +419,7 @@ impl IteratorsTest_CombinedHeapObjectIteratorNullPastEnd_Test {
     }
 }
 
-// An arbitrary object guaranteed to live on the non-read-only heap.
+/// An arbitrary object guaranteed to live on the non-read-only heap.
 pub unsafe fn CreateWritableObject(isolate: *mut crate::include::v8_isolate::Isolate) -> Tagged_Object {
     Tagged_Object::new_TaggedImpl_1_usize(
         Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&Object::New(isolate)), false)
@@ -1017,6 +1017,8 @@ impl IteratorsTest_SpaceIterator_Test {
             );
             let _it = rt::guard(it);
             while SpaceIterator::HasNext(it) {
+                // ReadOnlySpace is not actually a Space but is instead a BaseSpace, but
+                // ensure it's not been inserted incorrectly.
                 let _cmp =
                     CmpNEImpl_Space_ptr_BaseSpace_ptr(SpaceIterator::Next(it), read_only_space as *mut BaseSpace);
                 rt::check!(_cmp, V8_Fatal, c"it.Next() != reinterpret_cast<BaseSpace*>(read_only_space)");

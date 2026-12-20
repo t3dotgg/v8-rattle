@@ -11,9 +11,9 @@ impl AllocationResult<*mut i8> {
     pub unsafe fn new() -> Self { Self { ptr: std::ptr::null_mut::<i8>(), count: 0 } }
 }
 
-// Allocates at least `n * sizeof(T)` uninitialized storage but may allocate
-// more which is indicated by the return value. Mimics C++23
-// `allocate_at_least()`.
+/// Allocates at least `n * sizeof(T)` uninitialized storage but may allocate
+/// more which is indicated by the return value. Mimics C++23
+/// `allocate_at_least()`.
 pub unsafe fn AllocateAtLeast_i8(n: usize) -> AllocationResult<*mut i8> {
     let min_wanted_size = n.wrapping_mul(size_of::<i8>());
     let memory = Malloc(min_wanted_size) as *mut i8;

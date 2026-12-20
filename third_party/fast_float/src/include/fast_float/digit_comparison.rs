@@ -11,7 +11,7 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
     to_float_f64,
 };
 
-// 1e0 to 1e19
+/// 1e0 to 1e19
 pub static powers_of_ten_uint64: rt::Const<[usize; 20]> = rt::Const::new([
     1,
     10,
@@ -35,6 +35,10 @@ pub static powers_of_ten_uint64: rt::Const<[usize; 20]> = rt::Const::new([
     10000000000000000000,
 ]);
 
+/// calculate the exponent, in scientific notation, of the number.
+/// this algorithm is not even close to optimized, but it has no practical
+/// effect on performance: in order to have a faster algorithm, we'd need
+/// to slow down performance for faster algorithms, and this is still fast.
 #[inline(always)]
 pub unsafe fn scientific_exponent(mut mantissa: usize, mut exponent: i32) -> i32 {
     while mantissa >= 10000 {
@@ -52,7 +56,7 @@ pub unsafe fn scientific_exponent(mut mantissa: usize, mut exponent: i32) -> i32
     exponent
 }
 
-// this converts a native floating-point number to an extended-precision float.
+/// this converts a native floating-point number to an extended-precision float.
 #[inline(always)]
 pub unsafe fn to_extended_f64(value: f64) -> adjusted_mantissa {
     let exponent_mask: usize = 0x7ff0000000000000;
@@ -74,9 +78,9 @@ pub unsafe fn to_extended_f64(value: f64) -> adjusted_mantissa {
     am
 }
 
-// get the extended precision value of the halfway point between b and b+u.
-// we are given a native float that represents b, so we need to adjust it
-// halfway between b and b+u.
+/// get the extended precision value of the halfway point between b and b+u.
+/// we are given a native float that represents b, so we need to adjust it
+/// halfway between b and b+u.
 #[inline(always)]
 pub unsafe fn to_extended_halfway_f64(value: f64) -> adjusted_mantissa {
     let mut am = to_extended_f64(value);
@@ -86,7 +90,7 @@ pub unsafe fn to_extended_halfway_f64(value: f64) -> adjusted_mantissa {
     am
 }
 
-// round an extended-precision float to the nearest machine float.
+/// round an extended-precision float to the nearest machine float.
 #[inline(always)]
 pub unsafe fn fast_float_round_f64_Lambda_adjusted_mantissa_ref_Lambda_105_f07e7(
     am: *mut adjusted_mantissa,
@@ -287,8 +291,8 @@ pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
     }
 }
 
-// determine if any non-zero digits were truncated.
-// all characters must be valid digits.
+/// determine if any non-zero digits were truncated.
+/// all characters must be valid digits.
 #[inline(always)]
 pub unsafe fn is_truncated_u16_u16_ptr(mut first: *const u16, last: *const u16) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
@@ -381,7 +385,7 @@ pub unsafe fn round_up_bigint(big: *mut bigint, count: *mut usize) {
     *count = (*count).wrapping_add(1);
 }
 
-// parse the significant digits into a big integer
+/// parse the significant digits into a big integer
 #[inline]
 pub unsafe fn parse_mantissa_u16(
     result: *mut bigint,
@@ -589,11 +593,11 @@ impl positive_digit_comp_f64_Lambda_call_Lambda {
     }
 }
 
-// the scaling here is quite simple: we have, for the real digits `m * 10^e`,
-// and for the theoretical digits `n * 2^f`. Since `e` is always negative,
-// to scale them identically, we do `n * 2^f * 5^-f`, so we now have `m * 2^e`.
-// we then need to scale by `2^(f- e)`, and then the two significant digits
-// are of the same magnitude.
+/// the scaling here is quite simple: we have, for the real digits `m * 10^e`,
+/// and for the theoretical digits `n * 2^f`. Since `e` is always negative,
+/// to scale them identically, we do `n * 2^f * 5^-f`, so we now have `m * 2^e`.
+/// we then need to scale by `2^(f- e)`, and then the two significant digits
+/// are of the same magnitude.
 #[inline]
 pub unsafe fn negative_digit_comp_f64(bigmant: *mut bigint, am: adjusted_mantissa, exponent: i32) -> adjusted_mantissa {
     let real_digits = bigmant;
@@ -680,19 +684,19 @@ impl negative_digit_comp_f64_Lambda_call_Lambda {
     }
 }
 
-// parse the significant digits as a big integer to unambiguously round
-// the significant digits. here, we are trying to determine how to round
-// an extended float representation close to `b+h`, halfway between `b`
-// (the float rounded-down) and `b+u`, the next positive float. this
-// algorithm is always correct, and uses one of two approaches. when
-// the exponent is positive relative to the significant digits (such as
-// 1234), we create a big-integer representation, get the high 64-bits,
-// determine if any lower bits are truncated, and use that to direct
-// rounding. in case of a negative exponent relative to the significant
-// digits (such as 1.2345), we create a theoretical representation of
-// `b` as a big-integer type, scaled to the same binary exponent as
-// the actual digits. we then compare the big integer representations
-// of both, and use that to direct rounding.
+/// parse the significant digits as a big integer to unambiguously round
+/// the significant digits. here, we are trying to determine how to round
+/// an extended float representation close to `b+h`, halfway between `b`
+/// (the float rounded-down) and `b+u`, the next positive float. this
+/// algorithm is always correct, and uses one of two approaches. when
+/// the exponent is positive relative to the significant digits (such as
+/// 1234), we create a big-integer representation, get the high 64-bits,
+/// determine if any lower bits are truncated, and use that to direct
+/// rounding. in case of a negative exponent relative to the significant
+/// digits (such as 1.2345), we create a theoretical representation of
+/// `b` as a big-integer type, scaled to the same binary exponent as
+/// the actual digits. we then compare the big integer representations
+/// of both, and use that to direct rounding.
 #[inline]
 pub unsafe fn digit_comp_f64_u16(
     num: *mut parsed_number_string_t<u16>,

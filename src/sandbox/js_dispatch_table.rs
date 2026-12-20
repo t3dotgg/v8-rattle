@@ -41,6 +41,8 @@ use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::utils::utils::PrintF;
 
 impl JSDispatchEntry {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline]
     pub unsafe fn MakeJSDispatchEntry(
         this: *mut Self,
@@ -53,6 +55,21 @@ impl JSDispatchEntry {
         if mark_as_alive {
             payload |= Self::kMarkingBit;
         }
+        // Updates to code_object_/encoded_word_ must use release stores (paired with
+        // acquire loads in GetCodePointer()) so that background threads (such as
+        // concurrent marking) that read the Code pointer do not observe an
+        // uninitialized Code object on the heap.
+        //
+        // In addition, the parameter count (in encoded_word_ on 64-bit, or
+        // parameter_count_ on 32-bit) must be written before the release store to
+        // entrypoint_ (on 64-bit) / next_free_entry_ (on 32-bit) transitions the
+        // entry out of the freelist state. Because that final store uses release
+        // ordering (paired with the acquire load in
+        // IsFreelistOrUninitializedEntry()), preceding stores to the parameter count
+        // (even when relaxed) cannot be reordered past it, preventing concurrent
+        // readers in GetParameterCount() from observing a non-free entry with a stale
+        // parameter count.
+
         __atomic_base_usize_0::store(&raw mut (*this).encoded_word_.base.base, payload, memory_order_relaxed);
         __atomic_base_usize_0::store(
             &raw mut (*this).code_object_.base.base,
@@ -80,6 +97,10 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn GetCodePointer(this: *const Self) -> usize {
+        // Use acquire loads (paired with release stores in MakeJSDispatchEntry() and
+        // SetCodeAndEntrypointPointer()) to ensure the target Code object's fields on
+        // the heap are visible before dereferencing the returned pointer.
+
         __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).code_object_.base.base,
             memory_order_acquire,
@@ -96,6 +117,10 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn GetParameterCount(this: *const Self) -> u16 {
+        // Loading a pointer out of a freed or uninitialized entry will always result
+        // in an invalid pointer (e.g. upper bits set or nullptr). However, here we're
+        // just loading an integer (the parameter count), so we must ensure that we're
+        // not getting that from a freed or uninitialized (zero-filled) entry.
         rt::check!(!Self::IsFreelistOrUninitializedEntry(this), V8_Fatal, c"!IsFreelistOrUninitializedEntry()");
         let payload = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).encoded_word_.base.base,
@@ -106,6 +131,11 @@ impl JSDispatchEntry {
 }
 
 impl JSDispatchTable {
+    /// Retrieves the Code stored in the entry referenced by the given handle.
+    ///
+    /// TODO(saelo): in the future, we might store either a Code or a
+    /// BytecodeArray in the entries. At that point, this could be changed to
+    /// return a Tagged<Union<Code, BytecodeArray>>.
     #[inline]
     pub unsafe fn GetCode(
         this: *mut Self,
@@ -115,6 +145,7 @@ impl JSDispatchTable {
         JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index))
     }
 
+    /// NB: Callee must use WriteBarrier::ForJSDispatchHandle or similar.
     #[inline]
     pub unsafe fn SetCodeNoWriteBarrier(
         this: *mut Self,
@@ -131,6 +162,9 @@ impl JSDispatchTable {
         );
     }
 
+    /// Updates the entry referenced by the given handle to the given Code and its
+    /// entrypoint. The code must be compatible with the specified entry. In
+    /// particular, the two must use the same parameter count.
     #[inline]
     pub unsafe fn SetCode(
         this: *mut Self,
@@ -196,6 +230,7 @@ impl JSDispatchTable {
             V8_Fatal,
             c"IsCompatibleCode(new_code, GetParameterCount(handle))"
         );
+        // The object should be in old space to avoid creating old-to-new references.
         let index = Self::HandleToIndex(handle);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::SetCodeAndEntrypointPointer(
@@ -206,6 +241,8 @@ impl JSDispatchTable {
         );
     }
 
+    /// Execute a tiering builtin instead of the actual code. Leaves the Code
+    /// pointer untouched and changes only the entrypoint.
     #[inline]
     pub unsafe fn SetTieringRequest(
         this: *mut Self,
@@ -221,6 +258,7 @@ impl JSDispatchTable {
         );
     }
 
+    /// Check if and/or which tiering builtin is installed.
     #[inline]
     pub unsafe fn IsTieringRequested(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> bool {
         let index = Self::HandleToIndex(handle);
@@ -263,6 +301,7 @@ impl JSDispatchTable {
         entrypoint == EmbeddedData::InstructionStartOf(&EmbeddedData::FromBlob_Isolate_ptr(isolate), builtin)
     }
 
+    /// Resets the entrypoint to the code's entrypoint.
     #[inline]
     pub unsafe fn ResetTieringRequest(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let index = Self::HandleToIndex(handle);
@@ -279,6 +318,11 @@ impl JSDispatchTable {
         );
     }
 
+    /// Allocates a new entry in the table and initialize it.
+    ///
+    /// Note: If possible allocate dispatch handles through the factory.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
@@ -304,6 +348,9 @@ impl JSDispatchTable {
         parameter_count: u16,
         new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) -> optional_JSDispatchHandle {
+        // Disabled builtins should be replaced with the kIllegal by the caller.
+        // This DCHECK is just for convenience, next SBXCHECK(IsCompatibleCode())
+        // will catch disabled builtins anyway.
         rt::check!(
             Self::IsCompatibleCode(new_code, parameter_count),
             V8_Fatal,
@@ -340,6 +387,10 @@ impl JSDispatchEntry {
         new_entrypoint: usize,
         isolate: *mut Isolate,
     ) {
+        // Updates to code_object_/encoded_word_ must use release stores (paired with
+        // acquire loads in GetCodePointer()) so that background threads that read the
+        // new Code pointer do not observe an uninitialized Code object on the heap.
+
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, new_entrypoint, memory_order_relaxed);
         __atomic_base_usize_0::store(&raw mut (*this).code_object_.base.base, new_object, memory_order_release);
     }
@@ -349,6 +400,8 @@ impl JSDispatchEntry {
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, new_entrypoint, memory_order_relaxed);
     }
 
+    /// Make this entry a freelist entry, containing the index of the next entry
+    /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         let payload = Self::kFreeEntryTag | next_entry_index as usize;
@@ -361,11 +414,14 @@ impl JSDispatchEntry {
         );
     }
 
+    /// Helper to check if an entry is a freelist entry using an already-loaded
+    /// entrypoint value.
     #[inline]
     pub unsafe fn IsFreelistEntry_usize(this: *const Self, entrypoint: usize) -> bool {
         (entrypoint & Self::kFreeEntryTag) == Self::kFreeEntryTag
     }
 
+    /// Returns true if this entry is a freelist entry.
     #[inline]
     pub unsafe fn IsFreelistEntry(this: *const Self) -> bool {
         let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -375,6 +431,8 @@ impl JSDispatchEntry {
         Self::IsFreelistEntry_usize(this, entrypoint)
     }
 
+    /// Returns true if this entry is a freelist entry or an uninitialized
+    /// (zero-filled) entry.
     #[inline]
     pub unsafe fn IsFreelistOrUninitializedEntry(this: *const Self) -> bool {
         let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -384,6 +442,10 @@ impl JSDispatchEntry {
         entrypoint == kNullAddress || Self::IsFreelistEntry_usize(this, entrypoint)
     }
 
+    /// Get the index of the next entry on the freelist. This method may be
+    /// called even when the entry is not a freelist entry. However, the result
+    /// is only valid if this is a freelist entry. This behaviour is required
+    /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
         let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -402,6 +464,7 @@ impl JSDispatchEntry {
         __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(next_freelist_entry)
     }
 
+    /// Mark this entry as alive during garbage collection.
     #[inline]
     pub unsafe fn Mark(this: *mut Self) {
         __Cr___atomic_base_b8bb1::<usize>::fetch_or_usize(
@@ -411,6 +474,7 @@ impl JSDispatchEntry {
         );
     }
 
+    /// Unmark this entry during sweeping.
     #[inline]
     pub unsafe fn Unmark(this: *mut Self) {
         let mut value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -421,6 +485,7 @@ impl JSDispatchEntry {
         __atomic_base_usize_0::store(&raw mut (*this).encoded_word_.base.base, value, memory_order_relaxed);
     }
 
+    /// Test whether this entry is currently marked as alive.
     #[inline]
     pub unsafe fn IsMarked(this: *const Self) -> bool {
         let value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
@@ -432,6 +497,7 @@ impl JSDispatchEntry {
 }
 
 impl JSDispatchTable {
+    /// Retrieves the entrypoint of the entry referenced by the given handle.
     #[inline]
     pub unsafe fn GetEntrypoint(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
         let index = Self::HandleToIndex(handle);
@@ -441,6 +507,7 @@ impl JSDispatchTable {
         ))
     }
 
+    /// Returns the address of the Code object stored in the specified entry.
     #[inline]
     pub unsafe fn GetCodeAddress(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
         let index = Self::HandleToIndex(handle);
@@ -451,6 +518,7 @@ impl JSDispatchTable {
         ptr
     }
 
+    /// Retrieves the parameter count of the entry referenced by the given handle.
     #[inline]
     pub unsafe fn GetParameterCount(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u16 {
         let index = Self::HandleToIndex(handle);
@@ -460,6 +528,9 @@ impl JSDispatchTable {
         ))
     }
 
+    /// Marks the specified entry as alive.
+    ///
+    /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn Mark(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let index = Self::HandleToIndex(handle);
@@ -481,6 +552,11 @@ impl JSDispatchTable {
         JSDispatchEntry::IsMarked(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index))
     }
 
+    /// Iterate over all active entries in the given space.
+    ///
+    /// The callback function will be invoked once for every entry that is
+    /// currently in use, i.e. has been allocated and not yet freed, and will
+    /// receive the handle of that entry.
     pub unsafe fn internal_IterateActiveEntriesIn_Lambda_Space_ptr_Lambda_453_fd993(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -549,6 +625,12 @@ impl JSDispatchTable_IterateActiveEntriesIn_Lambda<ReadOnlyPromotionImpl_UpdateP
 }
 
 impl JSDispatchTable {
+    /// Frees all unmarked entries in the given space.
+    ///
+    /// This method must only be called while mutator threads are stopped as it is
+    /// not safe to allocate table entries while a space is being swept.
+    ///
+    /// Returns the number of live entries after sweeping.
     pub unsafe fn Sweep_Lambda(
         this: *mut Self,
         space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
@@ -565,8 +647,8 @@ impl JSDispatchTable {
         num_live_entries
     }
 
-    // LINT.IfChange(IsCompatibleCode)
-    // static
+    /// LINT.IfChange(IsCompatibleCode)
+    /// static
     #[inline]
     pub unsafe fn IsCompatibleCode(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>, parameter_count: u16) -> bool {
         if Code::entrypoint_tag(code.op_arrow()) != kJSEntrypointTag {
@@ -598,6 +680,12 @@ impl JSDispatchEntry {
 }
 
 impl JSDispatchTable {
+    /// Verifies that all entries in the given space are valid.
+    ///
+    /// In practice, this means that every active entry must point to a valid
+    /// (e.g. not freed or corrupted) object of the expected type. As a general
+    /// rule, the table must be in a consistent state (and so pass verification)
+    /// whenever we can execute JS or Wasm code.
     pub unsafe fn Verify(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -705,30 +793,68 @@ impl JSDispatchTable {
     }
 }
 
-// *
-// The entries of a JSDispatchTable.
-//
-// An entry contains all information to call a JavaScript function in a
-// sandbox-compatible way: the entrypoint and the parameter count (~= the
-// signature of the function). The entrypoint will always point to the current
-// code of the function, thereby enabling seamless tiering.
+/// *
+/// The entries of a JSDispatchTable.
+///
+/// An entry contains all information to call a JavaScript function in a
+/// sandbox-compatible way: the entrypoint and the parameter count (~= the
+/// signature of the function). The entrypoint will always point to the current
+/// code of the function, thereby enabling seamless tiering.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDispatchEntry {
-    // The first word contains the pointer to the (executable) entrypoint.
+    /// The first word contains the pointer to the (executable) entrypoint.
     pub entrypoint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    // On x64, the entry is 32 bytes to support full 57-bit (LA57) pointers.
+    // Following the entrypoint word, the second word contains the tagged Code
+    // object pointer, the third word contains the marking bit and 16-bit
+    // parameter count, and the fourth word is unused padding:
+    //
+    // +----------------------------------------------------------+
+    // | Bits 63 ... 0                                            |
+    // |  HeapObject pointer                                      |
+    // +----------------------+---------------+-------------------+
+    // | Bits 63 ... 17       | Bit 16        | Bits 15 ... 0     |
+    // |  Unused              |  Marking bit  |  Parameter count  |
+    // +----------------------+---------------+-------------------+
+    // | Bits 63 ... 0                                            |
+    // |  Padding (unused)                                        |
+    // +----------------------------------------------------------+
+    //
+    // On the other 64 bit architectures the second word of the entry contains (1)
+    // the pointer to the code object associated with this entry, (2) the marking
+    // bit of the entry in the LSB of the object pointer (which must be unused as
+    // the address must be aligned), and (3) the 16-bit parameter count. The
+    // parameter count is stored in the lower 16 bits and therefore the pointer is
+    // shifted to the left. The final format therefore looks as follows:
+    //
+    // +----------------------+---------------+-------------------+
+    // | Bits 63 ... 17       | Bit 16        | Bits 15 ... 0     |
+    // |  HeapObject pointer  |  Marking bit  |  Parameter count  |
+    // +----------------------+---------------+-------------------+
+    //
+    // On 32 bit architectures only the mark bit is shared with the pointer.
+    //
+    // +----------------------+---------------+
+    // | Bits 32 ... 1        | Bit 0         |
+    // |  HeapObject pointer  |  Marking bit  |
+    // +----------------------+---------------+
+    //
+    // TODO(olivf): Find a better format that allows us to write atomically to the
+    // individual parts and unify with 32 bit. For instance we could try to store
+    // the code pointer in some compressd format, such that it fits into 32 bits.
     pub code_object_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub encoded_word_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub padding_: usize,
 }
 
 impl JSDispatchEntry {
-    // We write-protect the JSDispatchTable on platforms that support it for
-    // forward-edge CFI.
+    /// We write-protect the JSDispatchTable on platforms that support it for
+    /// forward-edge CFI.
     pub const IsWriteProtected: bool = true;
 
-    // Constants for access from generated code.
-    // These are static_assert'ed to be correct in CheckFieldOffsets().
+    /// Constants for access from generated code.
+    /// These are static_assert'ed to be correct in CheckFieldOffsets().
     pub const kEntrypointOffset: usize = 0;
 
     pub const kCodeObjectOffset: usize = kSystemPointerSize as usize;
@@ -739,8 +865,11 @@ impl JSDispatchEntry {
 
     pub const kParameterCountMask: u32 = ((1i32 << Self::kMaxParameterCountBits) - 1) as u32;
 
-    // On x64, only the top byte is set so that it does not overlap with 57-bit
-    // user-space addresses (LA57).
+    // Freelist entries contain the index of the next free entry in their lower 32
+    // bits and are tagged with this tag.
+
+    /// On x64, only the top byte is set so that it does not overlap with 57-bit
+    /// user-space addresses (LA57).
     pub const kFreeEntryTag: usize = 0xff00000000000000;
 
     pub const kParameterCountOffset: usize = (2 * kSystemPointerSize) as usize;
@@ -752,27 +881,27 @@ impl JSDispatchEntry {
     pub const kMarkingBit: usize = (1i32 << Self::kMaxParameterCountBits) as usize;
 }
 
-// *
-// JSDispatchTable.
-//
-// The JSDispatchTable achieves two central goals:
-//
-// 1. It provides fine-grained forward-edge CFI for JavaScript function calls.
-// Both in the context of the V8 Sandbox and for process-wide CFI. For the
-// sandbox, this requires keeping the table outside of the sandbox and storing
-// both the function's entrypoints and its parameter count in it. That way, it
-// is guaranteed that every JSFunction call (1) lands at a valid JavaScript
-// entrypoint, and (2) uses the correct signature (~= parameter count). For
-// process-wide CFI, this table is write-protected using for example Intel
-// PKEYs. That way, even an attacker with an arbitrary, process-wide write
-// primitive cannot execute arbitrary code via JavaScript functions.
-//
-// 2. It enables cheap and fast tiering. When the JSDispatchTable is used, a
-// group of related JSFunctions (roughly those sharing the same SFI) share one
-// table entry. When the functions should tier up or down, only the entry needs
-// to be updated to point to the new code. Without such a table, every function
-// entrypoint would need to check if it needs to tier up or down, thereby
-// incurring some overhead on every function invocation.
+/// *
+/// JSDispatchTable.
+///
+/// The JSDispatchTable achieves two central goals:
+///
+/// 1. It provides fine-grained forward-edge CFI for JavaScript function calls.
+/// Both in the context of the V8 Sandbox and for process-wide CFI. For the
+/// sandbox, this requires keeping the table outside of the sandbox and storing
+/// both the function's entrypoints and its parameter count in it. That way, it
+/// is guaranteed that every JSFunction call (1) lands at a valid JavaScript
+/// entrypoint, and (2) uses the correct signature (~= parameter count). For
+/// process-wide CFI, this table is write-protected using for example Intel
+/// PKEYs. That way, even an attacker with an arbitrary, process-wide write
+/// primitive cannot execute arbitrary code via JavaScript functions.
+///
+/// 2. It enables cheap and fast tiering. When the JSDispatchTable is used, a
+/// group of related JSFunctions (roughly those sharing the same SFI) share one
+/// table entry. When the functions should tier up or down, only the entry needs
+/// to be updated to point to the new code. Without such a table, every function
+/// entrypoint would need to check if it needs to tier up or down, thereby
+/// incurring some overhead on every function invocation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDispatchTable {
@@ -783,12 +912,15 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: ExternalEntityTable::<JSDispatchEntry, 536870912>::new() } }
 
+    // Can be used to statically predict the handles if the pre allocated entries
+    // are in the overall first read only segment of the whole table.
+
     #[inline]
     pub unsafe fn GetStaticHandleForReadOnlySegmentEntry(index: i32) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
         Self::IndexToHandle((kInternalNullEntryIndex + 1).wrapping_add(index as u32))
     }
 
-    // The base address of this table, for use in JIT compilers.
+    /// The base address of this table, for use in JIT compilers.
     #[inline]
     pub unsafe fn base_address(this: *const Self) -> usize {
         SegmentedTableBase::base(&raw const (*this).base.base.base)

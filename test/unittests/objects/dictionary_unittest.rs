@@ -424,6 +424,15 @@ impl DictionaryTest {
         rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
         rt::check!(ObjectHashSet::Has(table.internal_op_arrow_const_e867b().op_arrow(), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), DirectHandle::<Object>::new_T_669::<JSObject>(a)), V8_Fatal, c"table->Has(isolate(), a)");
         rt::check!(!ObjectHashSet::Has(table.internal_op_arrow_const_e867b().op_arrow(), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), DirectHandle::<Object>::new_T_669::<JSObject>(b)), V8_Fatal, c"!table->Has(isolate(), b)");
+        // Keys that have been removed are mapped to the hole.
+        // TODO(cbruni): not implemented yet.
+        // bool was_present = false;
+        // table = HashSet::Remove(table, a, &was_present);
+        // CHECK(was_present);
+        // CHECK_EQ(0, table->NumberOfElements());
+        // CHECK(!table->Has(a));
+        // CHECK(!table->Has(b));
+
         // Keys should map back to their respective values and also should get
         // an identity hash code generated.
         for i in 0..100i32 {
@@ -699,8 +708,8 @@ impl ObjectHashTableTest {
     #[inline]
     pub unsafe fn new(o: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>) -> Self { Self { table_: o } }
 
-    // For every object, add a `->` operator which returns a pointer to this
-    // object. This will allow smoother transition between T and Tagged<T>.
+    /// For every object, add a `->` operator which returns a pointer to this
+    /// object. This will allow smoother transition between T and Tagged<T>.
     #[inline]
     pub unsafe fn op_arrow(this: *mut Self) -> *mut Self { this }
 

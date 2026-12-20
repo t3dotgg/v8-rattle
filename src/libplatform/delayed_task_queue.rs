@@ -25,11 +25,16 @@ impl DelayedTaskQueue {
 
     pub unsafe fn MonotonicallyIncreasingTime(this: *mut Self) -> f64 { rt::known((*this).time_function_)() }
 
+    /// Appends an immediate task to the queue. The queue takes ownership of
+    /// |task|. Tasks appended via this method will be run in order.
     pub unsafe fn Append(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1) {
         let _task = rt::guard(&raw mut task);
         queue_unique_ptr_Task::__Cr_push_T_ea41d(&raw mut (*this).task_queue_, &raw mut task);
     }
 
+    /// Appends a delayed task to the queue. There is no ordering guarantee
+    /// provided regarding delayed tasks, both with respect to other delayed tasks
+    /// and non-delayed tasks that were appended using Append().
     pub unsafe fn AppendDelayed(this: *mut Self, mut task: __Cr_unique_ptr_Task_abff1, delay_in_seconds: f64) {
         let _task = rt::guard(&raw mut task);
         let mut deadline = Self::MonotonicallyIncreasingTime(this) + delay_in_seconds;
@@ -40,6 +45,11 @@ impl DelayedTaskQueue {
         );
     }
 
+    /// Returns the next task to process, or the amount of time to wait until the
+    /// next delayed task.  Returns nullptr if the queue is terminated. Will return
+    /// either an immediate task posted using Append() or a delayed task where the
+    /// deadline has passed, according to the |time_function| provided in the
+    /// constructor.
     pub unsafe fn TryGetNext(this: *mut Self) -> DelayedTaskQueue_MaybeNextTask {
         loop {
             // Move delayed tasks that have hit their deadline to the main queue.
@@ -97,8 +107,8 @@ impl DelayedTaskQueue {
         }
     }
 
-    // Gets the next task from the delayed queue for which the deadline has passed
-    // according to |now|. Returns nullptr if no such task exists.
+    /// Gets the next task from the delayed queue for which the deadline has passed
+    /// according to |now|. Returns nullptr if no such task exists.
     pub unsafe fn PopTaskFromDelayedQueue(this: *mut Self, now: f64) -> __Cr_unique_ptr_Task_abff1 {
         if multimap_f64_unique_ptr_Task::empty(&raw const (*this).delayed_task_queue_) {
             return __Cr_unique_ptr_Task_abff1::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
@@ -116,14 +126,15 @@ impl DelayedTaskQueue {
         result
     }
 
+    /// Terminate the queue.
     pub unsafe fn Terminate(this: *mut Self) { (*this).terminated_ = true; }
 }
 
-// DelayedTaskQueue provides queueing for immediate and delayed tasks. It does
-// not provide any guarantees about ordering of tasks, except that immediate
-// tasks will be run in the order that they are posted.
-//
-// This class is not thread-safe, and should be guarded by a lock.
+/// DelayedTaskQueue provides queueing for immediate and delayed tasks. It does
+/// not provide any guarantees about ordering of tasks, except that immediate
+/// tasks will be run in the order that they are posted.
+///
+/// This class is not thread-safe, and should be guarded by a lock.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DelayedTaskQueue {

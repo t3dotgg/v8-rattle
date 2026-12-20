@@ -209,34 +209,34 @@ impl BasicBlockProfilerTest_ProfileDiamond_Test {
         RawMachineAssemblerTester_i32::GenerateCode(m as *mut RawMachineAssemblerTester_i32);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
-            BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
         }
         CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [1, 1, 1, 0, 0, 1, 0];
-            BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
         }
         BasicBlockProfilerTester::ResetCounts(m);
         CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 1);
         {
             let mut expected: [u32; 7] = [1, 0, 0, 1, 1, 1, 0];
-            BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
         }
         CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         {
             let mut expected: [u32; 7] = [2, 1, 1, 1, 1, 2, 0];
-            BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
         }
         // Set the counters very high, to verify that they saturate rather than
         // overflowing.
         let mut near_overflow: [u32; 7] =
             [u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, u32::MAX - 1, 0];
-        BasicBlockProfilerTester::SetCounts(m, size_of::<[i8; 7]>(), &raw mut near_overflow as *mut u32);
-        BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut near_overflow as *mut u32);
+        BasicBlockProfilerTester::SetCounts(m, rt::len(&raw const near_overflow), &raw mut near_overflow as *mut u32);
+        BasicBlockProfilerTester::Expect(m, rt::len(&raw const near_overflow), &raw mut near_overflow as *mut u32);
         CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         CallHelper::<i32>::Call_i32(m as *mut CallHelper<i32>, 0);
         let mut expected: [u32; 7] = [u32::MAX, u32::MAX, u32::MAX, u32::MAX - 1, u32::MAX - 1, u32::MAX, 0];
-        BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+        BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
     }
 }
 
@@ -382,11 +382,11 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
         RawMachineAssemblerTester_i32::GenerateCode(m as *mut RawMachineAssemblerTester_i32);
         {
             let mut expected: [u32; 7] = [0, 0, 0, 0, 0, 0, 0];
-            BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+            BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
         }
         let mut runs: [u32; 4] = [0, 1, 500, 10000];
         let mut i: usize = 0;
-        while i < size_of::<[i8; 4]>() {
+        while i < rt::len(&raw const runs) {
             {
                 BasicBlockProfilerTester::ResetCounts(m);
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -403,7 +403,7 @@ impl BasicBlockProfilerTest_ProfileLoop_Test {
                     1,
                     0,
                 ];
-                BasicBlockProfilerTester::Expect(m, size_of::<[i8; 7]>(), &raw mut expected as *mut u32);
+                BasicBlockProfilerTester::Expect(m, rt::len(&raw const expected), &raw mut expected as *mut u32);
             }
             i = i.wrapping_add(1);
         }

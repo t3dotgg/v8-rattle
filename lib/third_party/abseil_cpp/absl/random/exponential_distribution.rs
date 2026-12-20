@@ -21,9 +21,9 @@ use crate::lib::third_party::abseil_cpp::absl::random::internal::generate_real::
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
-// absl::exponential_distribution:
-// Generates a number conforming to an exponential distribution and is
-// equivalent to the standard [rand.dist.pois.exp] distribution.
+/// absl::exponential_distribution:
+/// Generates a number conforming to an exponential distribution and is
+/// equivalent to the standard [rand.dist.pois.exp] distribution.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct exponential_distribution<RealType> {
@@ -65,12 +65,13 @@ impl exponential_distribution<f64> {
         }
     }
 
-    // Generating functions
+    /// Generating functions
     #[inline]
     pub unsafe fn absl_call_FuzzingMockStream_FuzzingMockStream_ref_84_7a4d8(
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> f64 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_70030(
             this,
             g,
@@ -89,7 +90,7 @@ impl exponential_distribution<f64> {
                 g,
             ),
             0,
-        );
+        ); // U(-1, 0)
         // log1p(-x) is mathematically equivalent to log(1 - x) but has more
         // accuracy for x near zero.
         (*p).neg_inv_lambda_ * log1p(u)
@@ -110,6 +111,7 @@ impl exponential_distribution<f32> {
         this: *mut Self,
         g: *mut FuzzingMockStream,
     ) -> f32 {
+        // NOLINT(runtime/references)
         Self::absl_call_FuzzingMockStream_FuzzingMockStream_ref_param_type_ref_123_2190d(
             this,
             g,
@@ -128,7 +130,7 @@ impl exponential_distribution<f32> {
                 g,
             ),
             0,
-        );
+        ); // U(-1, 0)
         // log1p(-x) is mathematically equivalent to log(1 - x) but has more
         // accuracy for x near zero.
         (*p).neg_inv_lambda_ * crate::lib::__math::logarithms::log1p(u)

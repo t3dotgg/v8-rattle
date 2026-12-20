@@ -285,6 +285,7 @@ impl CodeGenTest_CompareWrapper_Test {
         rt::check!(_cmp, V8_Fatal, c"false == wInt32LessThanOrEqual.Int32Compare(-1, -2)");
         let _cmp = CmpEQImpl_bool_bool(false, wInt32LessThanOrEqual.Int32Compare(-1, -2));
         rt::check!(_cmp, V8_Fatal, c"false == wInt32LessThanOrEqual.Int32Compare(0xFFFFFFFF, 0xFFFFFFFE)");
+        // Unsigned comparisons.
         let _cmp = CmpEQImpl_bool_bool(false, wUint32LessThan.Int32Compare(0, 0));
         rt::check!(_cmp, V8_Fatal, c"false == wUint32LessThan.Int32Compare(0, 0)");
         let _cmp = CmpEQImpl_bool_bool(false, wUint32LessThan.Int32Compare(357, 357));
@@ -425,6 +426,7 @@ impl CodeGenTest_CompareWrapper_Test {
         rt::check!(_cmp, V8_Fatal, c"false == wFloat64LessThanOrEqual.Float64Compare(-inf, nan)");
         let _cmp = CmpEQImpl_bool_bool(false, wFloat64LessThanOrEqual.Float64Compare(nan, nan));
         rt::check!(_cmp, V8_Fatal, c"false == wFloat64LessThanOrEqual.Float64Compare(nan, nan)");
+        // Check inf handling.
         let _cmp = CmpEQImpl_bool_bool(false, wFloat64Equal.Float64Compare(inf, 0.0));
         rt::check!(_cmp, V8_Fatal, c"false == wFloat64Equal.Float64Compare(inf, 0.0)");
         let _cmp = CmpEQImpl_bool_bool(false, wFloat64Equal.Float64Compare(inf, 1.0));
@@ -473,6 +475,7 @@ impl CodeGenTest_CompareWrapper_Test {
         rt::check!(_cmp, V8_Fatal, c"true == wFloat64LessThanOrEqual.Float64Compare(inf, inf)");
         let _cmp = CmpEQImpl_bool_bool(true, wFloat64LessThanOrEqual.Float64Compare(-inf, inf));
         rt::check!(_cmp, V8_Fatal, c"true == wFloat64LessThanOrEqual.Float64Compare(-inf, inf)");
+        // Check -inf handling.
         let _cmp = CmpEQImpl_bool_bool(false, wFloat64Equal.Float64Compare(-inf, 0.0));
         rt::check!(_cmp, V8_Fatal, c"false == wFloat64Equal.Float64Compare(-inf, 0.0)");
         let _cmp = CmpEQImpl_bool_bool(false, wFloat64Equal.Float64Compare(-inf, 1.0));
@@ -521,6 +524,7 @@ impl CodeGenTest_CompareWrapper_Test {
         rt::check!(_cmp, V8_Fatal, c"false == wFloat64LessThanOrEqual.Float64Compare(inf, -inf)");
         let _cmp = CmpEQImpl_bool_bool(true, wFloat64LessThanOrEqual.Float64Compare(-inf, -inf));
         rt::check!(_cmp, V8_Fatal, c"true == wFloat64LessThanOrEqual.Float64Compare(-inf, -inf)");
+        // Check basic values.
         let _cmp = CmpEQImpl_bool_bool(true, wFloat64Equal.Float64Compare(0.0, 0.0));
         rt::check!(_cmp, V8_Fatal, c"true == wFloat64Equal.Float64Compare(0, 0)");
         let _cmp = CmpEQImpl_bool_bool(true, wFloat64Equal.Float64Compare(257.1, 257.1));
@@ -2283,6 +2287,8 @@ impl CodeGenTest_RunBinopTester_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { CodeGenTest::dtor(this as *mut CodeGenTest); }
 }
+
+// TODO(ahaas): run int64 tests on all platforms when supported.
 
 pub unsafe fn Add4(a: isize, b: isize, c: isize, d: isize) -> isize {
     // Operate on uint64_t values to avoid undefined behavior.

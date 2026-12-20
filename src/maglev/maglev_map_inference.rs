@@ -22,8 +22,8 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSet_MapRef_const_iterator};
 use crate::src::zone::zone_containers::SmallZoneVector_MapRef_8;
 
-// This class is a thin wrapper around fetching and using maps known for
-// `object`.
+/// This class is a thin wrapper around fetching and using maps known for
+/// `object`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapInference<ReducerT> {
@@ -34,7 +34,12 @@ pub struct MapInference<ReducerT> {
 }
 
 pub type MapInference_Variant = u32;
+/// Use possible_maps only if all are fresh, ie no stale unreliable maps
+/// exist. In this variant, no map checks are needed since we are fully
+/// protected by construction (by previous map checks, and by compilation
+/// dependencies).
 pub const kOnlyFresh: MapInference_Variant = 0;
+/// Use all forms of possible_maps. Map checks may have to be emitted.
 pub const kAll: MapInference_Variant = 1;
 
 impl MapInference<MaglevGraphBuilder> {
@@ -72,6 +77,7 @@ impl MapInference<MaglevGraphBuilder> {
         if !NodeInfo::maps_are_stale((*this).node_info_) {
             return ReduceResult::Done();
         }
+        // maps_are_stale implies the presence of unstable maps.
         // We've recorded stale unstable maps. Insert map checks.
         let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {
@@ -181,6 +187,7 @@ impl MapInference<MaglevReducer_MaglevGraphBuilder> {
         if !NodeInfo::maps_are_stale((*this).node_info_) {
             return ReduceResult::Done();
         }
+        // maps_are_stale implies the presence of unstable maps.
         // We've recorded stale unstable maps. Insert map checks.
         let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {
@@ -282,6 +289,7 @@ impl MapInference<MaglevReducer_MaglevGraphOptimizer> {
         if !NodeInfo::maps_are_stale((*this).node_info_) {
             return ReduceResult::Done();
         }
+        // maps_are_stale implies the presence of unstable maps.
         // We've recorded stale unstable maps. Insert map checks.
         let maps = NodeInfo::possible_maps((*this).node_info_);
         if !(*maps).is_empty() {

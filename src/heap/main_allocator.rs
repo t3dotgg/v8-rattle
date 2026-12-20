@@ -49,6 +49,8 @@ use crate::src::heap::sweeper::{Sweeper, Sweeper_SweepingMode, sweeper_sweeping_
 use crate::src::objects::heap_object::HeapObject;
 
 impl MainAllocator {
+    // Include the non-inl header before the rest of the headers.
+
     #[inline(always)]
     pub unsafe fn AllocateRaw(
         this: *mut Self,
@@ -75,6 +77,8 @@ impl MainAllocator {
         result
     }
 
+    /// Allocates an object from the linear allocation area. Assumes that the
+    /// linear allocation area is large enough to fit the object.
     #[inline(always)]
     pub unsafe fn AllocateFastUnaligned(
         this: *mut Self,
@@ -95,6 +99,10 @@ impl MainAllocator {
         AllocationResult::FromObject(obj)
     }
 
+    /// Tries to allocate an aligned object from the linear allocation area.
+    /// Returns nullptr if the linear allocation area does not fit the object.
+    /// Otherwise, returns the object pointer and writes the allocation size
+    /// (object size + alignment filler size) to the result_aligned_size_in_bytes.
     #[inline(always)]
     pub unsafe fn AllocateFastAligned(
         this: *mut Self,
@@ -140,7 +148,8 @@ impl MainAllocator {
         false
     }
 
-    // static
+    /// Calculates the actual amount of filler required for a given address at the
+    /// given alignment.
     #[inline(always)]
     pub unsafe fn GetFillToAlign(address: usize, alignment: AllocationAlignment) -> i32 {
         if alignment == kDoubleAligned && (address & kDoubleAlignmentMask as usize) != 0 {
@@ -273,6 +282,8 @@ impl MainAllocator {
     }
 
     pub unsafe fn AddAllocationObserver(this: *mut Self, observer: *mut AllocationObserver) {
+        // Adding an allocation observer may decrease the inline allocation limit, so
+        // we check here that we don't have an existing LAB.
         rt::check!(
             !AllocationCounter::IsStepInProgress(Self::allocation_counter(this)),
             V8_Fatal,
@@ -314,14 +325,14 @@ impl MainAllocator {
         LinearAllocationArea::ResetStart(Self::allocation_info(this));
     }
 
-    // Perform an allocation step when the step is reached. size_in_bytes is the
-    // actual size needed for the object (required for InvokeAllocationObservers).
-    // aligned_size_in_bytes is the size of the object including the filler right
-    // before it to reach the right alignment (required to DCHECK the start of the
-    // object). allocation_size is the size of the actual allocation which needs to
-    // be used for the accounting. It can be different from aligned_size_in_bytes in
-    // PagedSpace::AllocateRawAligned, where we have to overallocate in order to be
-    // able to align the allocation afterwards.
+    /// Perform an allocation step when the step is reached. size_in_bytes is the
+    /// actual size needed for the object (required for InvokeAllocationObservers).
+    /// aligned_size_in_bytes is the size of the object including the filler right
+    /// before it to reach the right alignment (required to DCHECK the start of the
+    /// object). allocation_size is the size of the actual allocation which needs to
+    /// be used for the accounting. It can be different from aligned_size_in_bytes in
+    /// PagedSpace::AllocateRawAligned, where we have to overallocate in order to be
+    /// able to align the allocation afterwards.
     pub unsafe fn InvokeAllocationObservers(
         this: *mut Self,
         soon_object: usize,
@@ -333,6 +344,8 @@ impl MainAllocator {
             return;
         }
         if allocation_size >= AllocationCounter::NextBytes(Self::allocation_counter(this)) {
+            // Only the first object in a LAB should reach the next step.
+            // Right now the LAB only contains that one object.
             // Ensure that there is a valid object
             Heap::CreateFillerObjectAt(
                 Self::space_heap(this),
@@ -348,9 +361,11 @@ impl MainAllocator {
                 size_in_bytes,
                 allocation_size,
             );
+            // Ensure that start/top/limit didn't change.
         }
     }
 
+    /// Slow path of allocation function
     #[inline(never)]
     pub unsafe fn AllocateRawSlow(
         this: *mut Self,
@@ -508,11 +523,18 @@ impl MainAllocator {
         LinearAllocationArea::SetLimit(Self::allocation_info(this), limit);
     }
 
+    /// When allocation observers are active we may use a lower limit to allow the
+    /// observers to 'interrupt' earlier than the natural limit. Given a linear
+    /// area bounded by [start, end), this function computes the limit to use to
+    /// allow proper observation based on existing observers. min_size specifies
+    /// the minimum size that the limited area should have.
     pub unsafe fn ComputeLimit(this: *const Self, start: usize, end: usize, min_size: usize) -> usize {
         // Use the full LAB when allocation observers aren't enabled.
         if !Self::SupportsAllocationObserver(this) {
             return end;
         }
+        // LABs with allocation observers are only used outside GC and on the main
+        // thread.
         if !Heap::IsInlineAllocationEnabled(Self::isolate_heap(this)) {
             // LABs are disabled, so we fit the requested area exactly.
             return start.wrapping_add(min_size);
@@ -520,6 +542,7 @@ impl MainAllocator {
         // When LABs are enabled, pick the largest possible LAB size by default.
         let mut step_size = end.wrapping_sub(start);
         if Heap::IsAllocationObserverActive(Self::isolate_heap(this)) {
+            // Ensure there are no unaccounted allocations.
             let step = AllocationCounter::NextBytes(Self::allocation_counter_const(this));
             // Generated code may allocate inline from the linear allocation area. To
             // make sure we can observe these allocations, we use a lower limit.
@@ -567,6 +590,10 @@ impl MainAllocator {
         !Self::in_gc(this) && LocalHeap::is_main_thread(Self::local_heap(this))
     }
 
+    /// Returns true when this LAB is used during GC and the space is in the heap
+    /// that is currently collected. This is needed because a GC can directly
+    /// promote new space objects into shared space (which might not be currently
+    /// collected in worker isolates).
     pub unsafe fn in_gc_for_space(this: *const Self) -> bool {
         Self::in_gc(this) && Self::isolate_heap(this) == Self::space_heap(this)
     }
@@ -698,6 +725,8 @@ impl PagedNewSpaceAllocatorPolicy {
                 MainAllocator::limit((*this).base.allocator_).wrapping_sub(MainAllocator::top((*this).base.allocator_)),
             );
             MainAllocator::ExtendLAB((*this).base.allocator_, MainAllocator::top((*this).base.allocator_));
+            // No need to write a filler to the remaining lab because it will either be
+            // reallocated if the lab can be extended or freed otherwise.
         }
         if !PagedSpaceAllocatorPolicy::EnsureAllocation(
             (*this).paged_space_allocator_policy_.op_arrow(),
@@ -730,6 +759,8 @@ impl PagedNewSpaceAllocatorPolicy {
     }
 
     pub unsafe fn WaitForSweepingForAllocation(this: *mut Self, size_in_bytes: i32, origin: AllocationOrigin) -> bool {
+        // This method should be called only when there are no more pages for main
+        // thread to sweep.
         if !(*v8_flags.p()).concurrent_sweeping.to_bool()
             || !Heap::sweeping_in_progress(AllocatorPolicy::space_heap(this as *const AllocatorPolicy))
         {
@@ -845,6 +876,7 @@ impl PagedSpaceAllocatorPolicy {
     }
 
     pub unsafe fn RefillLab(this: *mut Self, size_in_bytes: i32, origin: AllocationOrigin) -> bool {
+        // Allocation in this space has failed.
         if Self::TryExtendLAB(this, size_in_bytes) {
             return true;
         }
@@ -912,6 +944,7 @@ impl PagedSpaceAllocatorPolicy {
             ) as *mut PagedSpaceBase;
             let page = PagedSpaceBase::RemovePageSafe(main_space, size_in_bytes);
             if !page.is_null() {
+                // Make sure we don't evacuate into a black allocated page.
                 ((**((*this).space_ as *const *const PagedSpaceBase_vtable)).AddPage)((*this).space_, page);
                 if Self::TryAllocationFromFreeList(this, size_in_bytes as usize, origin) {
                     return true;
@@ -967,6 +1000,7 @@ impl PagedSpaceAllocatorPolicy {
         false
     }
 
+    /// Returns true if allocation may be possible after sweeping.
     pub unsafe fn ContributeToSweeping(this: *mut Self, max_pages: u32) -> bool {
         if !Heap::sweeping_in_progress_for_space(
             AllocatorPolicy::space_heap(this as *const AllocatorPolicy),
@@ -1032,6 +1066,7 @@ impl PagedSpaceAllocatorPolicy {
         rt::local!(guard, PagedSpaceBase_ConcurrentAllocationMutex);
         PagedSpaceBase_ConcurrentAllocationMutex::ctor(guard, (*this).space_);
         let _guard = rt::guard(guard);
+        // Don't free list allocate if there is linear space available.
         let mut new_node_size: usize = 0;
         let new_node = FreeList::Allocate(
             (*(*this).space_).base.base.free_list_.op_arrow(),
@@ -1043,6 +1078,9 @@ impl PagedSpaceAllocatorPolicy {
         if new_node.base.is_null() {
             return false;
         }
+        // The old-space-step might have finished sweeping and restarted marking.
+        // Verify that it did not turn the page of the new node into an evacuation
+        // candidate.
         // Mark the old linear allocation area with a free space map so it can be
         // skipped when scanning the heap.  This also puts it back in the free list
         // if it is big enough.
@@ -1098,6 +1136,8 @@ impl PagedSpaceAllocatorPolicy {
             __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
         );
         let page = NormalPage::FromAddress(current_top);
+        // No need to create a black allocation area since new space doesn't use
+        // black allocation.
         PagedSpaceBase::AddRangeToActiveSystemPages((*this).space_, page, current_limit, new_limit);
         true
     }
@@ -1323,11 +1363,11 @@ impl PagedNewSpaceAllocatorPolicy {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LinearAreaOriginalData {
-    // The top and the limit at the time of setting the linear allocation area.
-    // These values can be accessed by background tasks. Protected by mutex_.
+    /// The top and the limit at the time of setting the linear allocation area.
+    /// These values can be accessed by background tasks. Protected by mutex_.
     pub original_top_: usize,
     pub original_limit_: usize,
-    // Protects original_top_ and original_limit_.
+    /// Protects original_top_ and original_limit_.
     pub mutex_: Mutex,
 }
 
@@ -1346,17 +1386,17 @@ impl LinearAreaOriginalData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MainAllocator {
-    // The current main or background thread's LocalHeap. nullptr for GC threads.
+    /// The current main or background thread's LocalHeap. nullptr for GC threads.
     pub local_heap_: *mut LocalHeap,
     pub isolate_heap_: *mut Heap,
     pub space_: *mut SpaceWithLinearArea,
     pub allocation_counter_: __Cr_optional_695cf<AllocationCounter, __optional_move_base_AllocationCounter_0>,
     pub allocation_info_: *mut LinearAllocationArea,
-    // This memory is used if no LinearAllocationArea& is passed in as argument.
+    /// This memory is used if no LinearAllocationArea& is passed in as argument.
     pub owned_allocation_info_: LinearAllocationArea,
-    // Some spaces support "extending" of LABs (see supports_extending_lab()).
-    // This helps to avoid fragmentation on pages due to LAB allocation. It is
-    // also a fast path for allocation that avoids free list allocation.
+    /// Some spaces support "extending" of LABs (see supports_extending_lab()).
+    /// This helps to avoid fragmentation on pages due to LAB allocation. It is
+    /// also a fast path for allocation that avoids free list allocation.
     pub extended_limit_: usize,
     pub linear_area_original_data_:
         __Cr_optional_695cf<LinearAreaOriginalData, __optional_move_base_LinearAreaOriginalData_0>,
@@ -1436,6 +1476,7 @@ impl MainAllocator {
         )
     }
 
+    /// Checks whether the LAB is currently in use.
     #[inline(always)]
     pub unsafe fn IsLabValid(this: *const Self) -> bool {
         LinearAllocationArea::top((*this).allocation_info_) != kNullAddress
@@ -1471,7 +1512,7 @@ impl MainAllocator {
         )
     }
 
-    // Returns true when this LAB is used during GC.
+    /// Returns true when this LAB is used during GC.
     #[inline]
     pub unsafe fn in_gc(this: *const Self) -> bool { (*this).local_heap_.is_null() }
 
@@ -1484,8 +1525,8 @@ impl MainAllocator {
     #[inline]
     pub unsafe fn local_heap(this: *const Self) -> *mut LocalHeap { (*this).local_heap_ }
 
-    // The heap for the current thread (respectively LocalHeap). See comment for
-    // `space_heap()` as well.
+    /// The heap for the current thread (respectively LocalHeap). See comment for
+    /// `space_heap()` as well.
     #[inline]
     pub unsafe fn isolate_heap(this: *const Self) -> *mut Heap { (*this).isolate_heap_ }
 }

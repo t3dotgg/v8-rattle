@@ -402,8 +402,14 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
     InsertSyntheticTestCase, IsTrue, MakeAndRegisterTestInfo, ReportInvalidTestSuiteType,
 };
 
-// Input to a parameterized test name generator, describing a test parameter.
-// Consists of the parameter value and the integer parameter index.
+// Type and function utilities for implementing parameterized tests.
+
+// IWYU pragma: private, include "gtest/gtest.h"
+// IWYU pragma: friend gtest/.*
+// IWYU pragma: friend gmock/.*
+
+/// Input to a parameterized test name generator, describing a test parameter.
+/// Consists of the parameter value and the integer parameter index.
 impl rt::Destroy for TestParamInfo<path> {
     #[inline(always)]
     unsafe fn destroy(this: *mut TestParamInfo<path>) { TestParamInfo::<path>::dtor(this) }
@@ -420,8 +426,8 @@ impl TestParamInfo<path> {
     }
 }
 
-// Interface for iterating over elements provided by an implementation
-// of ParamGeneratorInterface<T>.
+/// Interface for iterating over elements provided by an implementation
+/// of ParamGeneratorInterface<T>.
 pub static ParamIteratorInterface_bool_VTABLE: rt::Const<(rt::VTable<ParamIteratorInterface_vtable<bool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -1720,7 +1726,7 @@ impl ParamIteratorInterface<ValueType> {
 }
 
 impl ParamIterator<bool> {
-    // ParamIterator assumes ownership of the impl_ pointer.
+    /// ParamIterator assumes ownership of the impl_ pointer.
     #[inline]
     pub unsafe fn new_ParamIterator_bool_ref(other: *const Self) -> Self {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
@@ -1752,7 +1758,7 @@ impl ParamIterator<bool> {
         )
     }
 
-    // Prefix version of operator++.
+    /// Prefix version of operator++.
     #[inline]
     pub unsafe fn internal_op_inc_4d29e(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
@@ -3315,8 +3321,8 @@ impl ParamIterator<CompileType> {
     }
 }
 
-// ParamGeneratorInterface<T> is the binary interface to access generators
-// defined in other translation units.
+/// ParamGeneratorInterface<T> is the binary interface to access generators
+/// defined in other translation units.
 pub static ParamGeneratorInterface_bool_VTABLE: rt::Const<(rt::VTable<ParamGeneratorInterface_vtable<bool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -5570,10 +5576,11 @@ impl ParamGenerator<ValueType> {
     }
 }
 
-// Generates values from a range of two comparable values. Can be used to
-// generate sequences of user-defined types that implement operator+() and
-// operator<().
-// This class is used in the Range() function.
+/// Generates values from a range of two comparable values. Can be used to
+/// generate sequences of user-defined types that implement operator+() and
+/// operator<().
+/// This class is used in the Range() function.
+/// class RangeGenerator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RangeGenerator_i32_i32 {
@@ -5581,8 +5588,8 @@ pub struct RangeGenerator_i32_i32 {
     pub begin_: i32,
     pub end_: i32,
     pub step_: i32,
-    // The index for the end() iterator. All the elements in the generated
-    // sequence are indexed (0-based) to aid iterator comparison.
+    /// The index for the end() iterator. All the elements in the generated
+    /// sequence are indexed (0-based) to aid iterator comparison.
     pub end_index_: i32,
 }
 
@@ -5667,6 +5674,7 @@ impl RangeGenerator_i32_i32 {
     }
 }
 
+/// class RangeGenerator::Iterator
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RangeGenerator_i32_i32_Iterator_ {
@@ -5751,6 +5759,8 @@ impl RangeGenerator_i32_i32_Iterator_ {
 
     #[inline]
     pub unsafe fn Equals(this: *const Self, other: *const ParamIteratorInterface<i32>) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::BaseGenerator(this)
                 == ((**(other as *const *const ParamIteratorInterface_vtable<i32>)).BaseGenerator)(other),
@@ -5796,10 +5806,11 @@ impl RangeGenerator_i32_i32_Iterator_ {
     }
 }
 
-// Generates values from a pair of STL-style iterators. Used in the
-// ValuesIn() function. The elements are copied from the source range
-// since the source can be located on the stack, and the generator
-// is likely to persist beyond that stack frame.
+/// Generates values from a pair of STL-style iterators. Used in the
+/// ValuesIn() function. The elements are copied from the source range
+/// since the source can be located on the stack, and the generator
+/// is likely to persist beyond that stack frame.
+/// class ValuesInIteratorRangeGenerator
 pub static ValuesInIteratorRangeGenerator_bool_VTABLE: rt::Const<(
     rt::VTable<ValuesInIteratorRangeGenerator_vtable<bool, vector_bool>>,
 )> = rt::Const::new((rt::VTable {
@@ -7583,6 +7594,7 @@ impl ValuesInIteratorRangeGenerator<ValueType, vector_ValueType> {
     }
 }
 
+/// class ValuesInIteratorRangeGenerator::Iterator
 pub static ValuesInIteratorRangeGenerator_bool_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<bool, __bit_iterator_vector_bool_1>>, )> = rt::Const::new((
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<bool, __bit_iterator_vector_bool_1> { destroy: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_dtor_f6994, delete: |p0| unsafe {
         ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_dtor_f6994(p0);
@@ -8083,13 +8095,13 @@ impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1
             as *mut ParamIteratorInterface<bool>
     }
 
-    // We need to use cached value referenced by iterator_ because *iterator_
-    // can return a temporary object (and of type other then T), so just
-    // having "return &*iterator_;" doesn't work.
-    // value_ is updated here and not in Advance() because Advance()
-    // can advance iterator_ beyond the end of the range, and we cannot
-    // detect that fact. The client code, on the other hand, is
-    // responsible for not calling Current() on an out-of-range iterator.
+    /// We need to use cached value referenced by iterator_ because *iterator_
+    /// can return a temporary object (and of type other then T), so just
+    /// having "return &*iterator_;" doesn't work.
+    /// value_ is updated here and not in Advance() because Advance()
+    /// can advance iterator_ beyond the end of the range, and we cannot
+    /// detect that fact. The client code, on the other hand, is
+    /// responsible for not calling Current() on an out-of-range iterator.
     #[inline]
     pub unsafe fn internal_Current_const_6b31a(this: *const Self) -> *const bool {
         if (*(this as *mut Self)).value_.get().is_null() {
@@ -8109,6 +8121,8 @@ impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1
         this: *const Self,
         other: *const ParamIteratorInterface<bool>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_c4359(this)
                 == Self::internal_BaseGenerator_const_c4359(other as *const Self),
@@ -8381,6 +8395,8 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
 
     #[inline]
     pub unsafe fn Equals(this: *const Self, other: *const ParamIteratorInterface<i32>) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_7ae4a(this)
                 == ((**(other as *const *const ParamIteratorInterface_vtable<i32>)).BaseGenerator)(other),
@@ -8419,6 +8435,8 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<i32>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_4f47c(this)
                 == Self::internal_BaseGenerator_const_4f47c(other as *const Self),
@@ -8461,6 +8479,8 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<i32>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_b49f6(this)
                 == Self::internal_BaseGenerator_const_b49f6(other as *const Self),
@@ -8503,6 +8523,8 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<i32>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_764d8(this)
                 == Self::internal_BaseGenerator_const_764d8(other as *const Self),
@@ -8648,6 +8670,8 @@ impl ValuesInIteratorRangeGenerator_path_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<path>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_77b7d(this)
                 == Self::internal_BaseGenerator_const_77b7d(other as *const Self),
@@ -8759,6 +8783,8 @@ impl ValuesInIteratorRangeGenerator_SharedFlag_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface_SharedFlag,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_6fb15(this)
                 == Self::internal_BaseGenerator_const_6fb15(other as *const Self),
@@ -8871,6 +8897,8 @@ impl ValuesInIteratorRangeGenerator_FlagAndName_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<FlagAndName>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_6b9f4(this)
                 == Self::internal_BaseGenerator_const_6b9f4(other as *const Self),
@@ -9092,6 +9120,8 @@ impl ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<u8>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_56d58(this)
                 == Self::internal_BaseGenerator_const_56d58(other as *const Self),
@@ -9130,6 +9160,8 @@ impl ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<u8>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_c7af2(this)
                 == Self::internal_BaseGenerator_const_c7af2(other as *const Self),
@@ -9172,6 +9204,8 @@ impl ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<u8>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_c924b(this)
                 == Self::internal_BaseGenerator_const_c924b(other as *const Self),
@@ -9313,6 +9347,8 @@ impl ValuesInIteratorRangeGenerator_MachineType_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<MachineType>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_45458(this)
                 == Self::internal_BaseGenerator_const_45458(other as *const Self),
@@ -9431,6 +9467,8 @@ impl ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<MicrotaskQueueTestConfig>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_ca87c(this)
                 == Self::internal_BaseGenerator_const_ca87c(other as *const Self),
@@ -9546,6 +9584,8 @@ impl ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<ElementAccess>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_0796a(this)
                 == Self::internal_BaseGenerator_const_0796a(other as *const Self),
@@ -9663,6 +9703,8 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c {
         this: *const Self,
         other: *const ParamIteratorInterface<SharedOperator>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_45dc3(this)
                 == Self::internal_BaseGenerator_const_45dc3(other as *const Self),
@@ -9769,6 +9811,8 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a {
         this: *const Self,
         other: *const ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_d0a24(this)
                 == Self::internal_BaseGenerator_const_d0a24(other as *const Self),
@@ -9882,6 +9926,8 @@ impl ValuesInIteratorRangeGenerator_PureOperator_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<PureOperator>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_70c23(this)
                 == Self::internal_BaseGenerator_const_70c23(other as *const Self),
@@ -9997,6 +10043,8 @@ impl ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<BinaryOperation>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_67c53(this)
                 == Self::internal_BaseGenerator_const_67c53(other as *const Self),
@@ -10115,6 +10163,8 @@ impl ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<LoadWithToInt64Extension>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_c0158(this)
                 == Self::internal_BaseGenerator_const_c0158(other as *const Self),
@@ -10220,6 +10270,8 @@ impl ValuesInIteratorRangeGenerator_MachInst2_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<MachInst2>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_03153(this)
                 == Self::internal_BaseGenerator_const_03153(other as *const Self),
@@ -10333,6 +10385,8 @@ impl ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<MemoryAccess>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_bd07a(this)
                 == Self::internal_BaseGenerator_const_bd07a(other as *const Self),
@@ -10444,6 +10498,8 @@ impl ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<AddOrSub128>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_56aed(this)
                 == Self::internal_BaseGenerator_const_56aed(other as *const Self),
@@ -10555,6 +10611,8 @@ impl ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<ArchShuffle>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_f6c41(this)
                 == Self::internal_BaseGenerator_const_f6c41(other as *const Self),
@@ -10666,6 +10724,8 @@ impl ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<BoundedLoop>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_934fa(this)
                 == Self::internal_BaseGenerator_const_934fa(other as *const Self),
@@ -10781,6 +10841,8 @@ impl ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<BoundedPartialLoop>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_dce69(this)
                 == Self::internal_BaseGenerator_const_dce69(other as *const Self),
@@ -10896,6 +10958,8 @@ impl ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<OverflowBinopOp>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_7fab5(this)
                 == Self::internal_BaseGenerator_const_7fab5(other as *const Self),
@@ -11011,6 +11075,8 @@ impl ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<ShuffleWithZeroInput>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_0df8f(this)
                 == Self::internal_BaseGenerator_const_0df8f(other as *const Self),
@@ -11126,6 +11192,8 @@ impl ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<SwizzleConstants>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_c08f4(this)
                 == Self::internal_BaseGenerator_const_c08f4(other as *const Self),
@@ -11239,6 +11307,8 @@ impl ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<TestCaseData>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_e8723(this)
                 == Self::internal_BaseGenerator_const_e8723(other as *const Self),
@@ -11350,6 +11420,8 @@ impl ValuesInIteratorRangeGenerator_CompileType_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<CompileType>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_9a237(this)
                 == Self::internal_BaseGenerator_const_9a237(other as *const Self),
@@ -11455,6 +11527,8 @@ impl ValuesInIteratorRangeGenerator_ValueType_Iterator_ {
         this: *const Self,
         other: *const ParamIteratorInterface<ValueType>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_54cda(this)
                 == Self::internal_BaseGenerator_const_54cda(other as *const Self),
@@ -11502,10 +11576,10 @@ impl ValuesInIteratorRangeGenerator_ValueType_Iterator_ {
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// Stores a parameter value and later creates tests parameterized with that
-// value.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// Stores a parameter value and later creates tests parameterized with that
+/// value.
 pub static ParameterizedTestFactory_9bc5_VTABLE: rt::Const<(
     rt::VTable<ParameterizedTestFactory_vtable<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>>,
 )> = rt::Const::new(
@@ -16980,10 +17054,10 @@ impl ParameterizedTestFactory<WasmUseCounterTest_StructNew_Test, CompileType> {
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// TestMetaFactoryBase is a base class for meta-factories that create
-// test factories for passing into MakeAndRegisterTestInfo function.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// TestMetaFactoryBase is a base class for meta-factories that create
+/// test factories for passing into MakeAndRegisterTestInfo function.
 pub static TestMetaFactoryBase_i32_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32, i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -17890,14 +17964,14 @@ pub static TestMetaFactoryBase_TrapHandlerStyle_VTABLE: rt::Const<(rt::VTable<Te
         },
     },));
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// TestMetaFactory creates test factories for passing into
-// MakeAndRegisterTestInfo function. Since MakeAndRegisterTestInfo receives
-// ownership of test factory pointer, same factory object cannot be passed
-// into that method twice. But ParameterizedTestSuiteInfo is going to call
-// it for each Test/Parameter value combination. Thus it needs meta factory
-// creator class.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// TestMetaFactory creates test factories for passing into
+/// MakeAndRegisterTestInfo function. Since MakeAndRegisterTestInfo receives
+/// ownership of test factory pointer, same factory object cannot be passed
+/// into that method twice. But ParameterizedTestSuiteInfo is going to call
+/// it for each Test/Parameter value combination. Thus it needs meta factory
+/// creator class.
 pub static TestMetaFactory_6466_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_6466_vtable>, )> = rt::Const::new((
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_6466_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_dtor_b5e10, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_dtor_b5e10(p0);
@@ -23019,13 +23093,14 @@ impl TestMetaFactory<WasmUseCounterTest_StructNew_Test, CompileType> {
     }
 }
 
-// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
-//
-// ParameterizedTestSuiteInfo accumulates tests obtained from TEST_P
-// macro invocations for a particular test suite and generators
-// obtained from INSTANTIATE_TEST_SUITE_P macro invocations for that
-// test suite. It registers tests with all values generated by all
-// generators when asked.
+/// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
+///
+/// ParameterizedTestSuiteInfo accumulates tests obtained from TEST_P
+/// macro invocations for a particular test suite and generators
+/// obtained from INSTANTIATE_TEST_SUITE_P macro invocations for that
+/// test suite. It registers tests with all values generated by all
+/// generators when asked.
+/// class ParameterizedTestSuiteInfo
 pub static ParameterizedTestSuiteInfo_RandomNumberGeneratorTest_VTABLE: rt::Const<(
     rt::VTable<ParameterizedTestSuiteInfo_vtable<RandomNumberGeneratorTest, i32>>,
 )> = rt::Const::new((rt::VTable {
@@ -23073,24 +23148,24 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_06767::new();
     }
 
-    // Test suite base name for display purposes.
+    /// Test suite base name for display purposes.
     #[inline]
     pub unsafe fn internal_GetTestSuiteName_const_4b928(this: *const Self) -> *const string {
         &raw const (*this).test_suite_name_
     }
 
-    // Test suite id to verify identity.
+    /// Test suite id to verify identity.
     #[inline]
     pub unsafe fn internal_GetTestSuiteTypeId_const_a2fd2(this: *const Self) -> *const rt::c_void {
         GetTypeId_RandomNumberGeneratorTest()
     }
 
-    // TEST_P macro uses AddTestPattern() to record information
-    // about a single test in a LocalTestInfo structure.
-    // test_suite_name is the base name of the test suite (without invocation
-    // prefix). test_base_name is the name of an individual test without
-    // parameter index. For the test SequenceA/FooTest.DoBar/1 FooTest is
-    // test suite base name and DoBar is test base name.
+    /// TEST_P macro uses AddTestPattern() to record information
+    /// about a single test in a LocalTestInfo structure.
+    /// test_suite_name is the base name of the test suite (without invocation
+    /// prefix). test_base_name is the name of an individual test without
+    /// parameter index. For the test SequenceA/FooTest.DoBar/1 FooTest is
+    /// test suite base name and DoBar is test base name.
     #[inline]
     pub unsafe fn AddTestPattern(
         this: *mut Self,
@@ -23110,18 +23185,19 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_eeb68::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_cb7ee(
+            __Cr_vector_shared_ptr_TestInfo_eeb68::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_cb7ee(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
         }
     }
 
-    // UnitTest class invokes this method to register tests in this test suite
-    // right before running tests in RUN_ALL_TESTS macro.
-    // This method should not be called more than once on any single
-    // instance of a ParameterizedTestSuiteInfoBase derived class.
-    // UnitTest has a guard to prevent from calling this method more than once.
+    /// UnitTest class invokes this method to register tests in this test suite
+    /// right before running tests in RUN_ALL_TESTS macro.
+    /// This method should not be called more than once on any single
+    /// instance of a ParameterizedTestSuiteInfoBase derived class.
+    /// UnitTest has a guard to prevent from calling this method more than once.
+    /// RegisterTests
     #[inline]
     pub unsafe fn internal_RegisterTests_54350(this: *mut Self) {
         let mut generated_instantiations = false;
@@ -23167,10 +23243,10 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_begin_const_6bf84(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_end_const_69aef(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<i32>::op_ne(&raw const begin_3, &raw const end_3) {
                         {
                             let param = ParamIterator::<i32>::internal_op_deref_const_2bee0(&raw const begin_3);
@@ -23207,12 +23283,13 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_49503(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23227,7 +23304,7 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                         }
                         ParamIterator::<i32>::internal_op_inc_9b1cc(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -23334,7 +23411,7 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_871e8::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_4d580(
+            __Cr_vector_shared_ptr_TestInfo_871e8::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_4d580(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -23386,10 +23463,10 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                 {
                     let mut begin_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_begin_const_e0086(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_end_const_ebd43(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<i32>::op_ne_ParamIterator_FunctionId_ref(&raw const begin_3, &raw const end_3)
                     {
                         {
@@ -23427,12 +23504,13 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_FunctionId(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23447,7 +23525,7 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                         }
                         ParamIterator::<i32>::internal_op_inc_eabb3(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -23532,7 +23610,7 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_fdbed::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_22ecc(
+            __Cr_vector_shared_ptr_TestInfo_fdbed::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_22ecc(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -23584,10 +23662,10 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<FlagAndName>);
                     ParamGenerator::<FlagAndName>::internal_begin_const_5dcae(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<FlagAndName>);
                     ParamGenerator::<FlagAndName>::internal_end_const_6a359(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<FlagAndName>::op_ne_ParamIterator_FlagAndName_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -23627,12 +23705,13 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<FlagAndName>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23647,7 +23726,7 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                         }
                         ParamIterator::<FlagAndName>::internal_op_inc_a2370(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -23732,7 +23811,7 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_57624::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_5ac10(
+            __Cr_vector_shared_ptr_TestInfo_57624::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_5ac10(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -23787,13 +23866,13 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<MicrotaskQueueTestConfig>);
                     ParamGenerator::<MicrotaskQueueTestConfig>::internal_end_const_67cf1(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<MicrotaskQueueTestConfig>::op_ne_ParamIterator_MicrotaskQueueTestConfig_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -23835,12 +23914,13 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<MicrotaskQueueTestConfig>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23855,7 +23935,7 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                         }
                         ParamIterator::<MicrotaskQueueTestConfig>::internal_op_inc_b4e46(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -23940,7 +24020,7 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_2531f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_998d8(
+            __Cr_vector_shared_ptr_TestInfo_2531f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_998d8(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -23995,13 +24075,13 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_ParameterType_i32>);
                     ParamGenerator::<tuple_ParameterType_i32>::internal_end_const_5a54f(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_ParameterType_i32>::op_ne_ParamIterator_tuple_ParameterType_i32_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -24043,12 +24123,13 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ParameterType_i32(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24063,7 +24144,7 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                         }
                         ParamIterator::<tuple_ParameterType_i32>::internal_op_inc_4f120(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -24148,7 +24229,7 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_f577d::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_873e1(
+            __Cr_vector_shared_ptr_TestInfo_f577d::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_873e1(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -24203,10 +24284,10 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<SharedOperator>);
                     ParamGenerator::<SharedOperator>::internal_end_const_31fd6(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<SharedOperator>::internal_op_ne_ParamIterator_SharedOperator_ref_const_ea061(
                         &raw const begin_3,
                         &raw const end_3,
@@ -24247,12 +24328,13 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_SharedOperator_SharedOperator_ref_1230_97d27(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24267,7 +24349,7 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                         }
                         ParamIterator::<SharedOperator>::internal_op_inc_cac84(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -24395,7 +24477,7 @@ impl
                 JSSharedOperatorTest,
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
             >::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_1a3bf::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_c501c(
+            __Cr_vector_shared_ptr_TestInfo_1a3bf::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_c501c(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -24450,12 +24532,12 @@ impl
                         ParamIterator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
                     );
                     ParamGenerator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_begin_const_8748a(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(
                         ParamIterator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
                     );
                     ParamGenerator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_end_const_005ac(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_op_ne_ParamIterator_SharedOperator_ref_const_7fd34(&raw const begin_3, &raw const end_3) {
                         {
                             let param = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_op_deref_const_7499f(&raw const begin_3);
@@ -24483,12 +24565,13 @@ impl
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_SharedOperator_SharedOperator_ref_1230_5b2bb(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24503,7 +24586,7 @@ impl
                         }
                         ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_op_inc_d1e33(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -24600,7 +24683,7 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_d5991::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_df9f9(
+            __Cr_vector_shared_ptr_TestInfo_d5991::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_df9f9(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -24652,10 +24735,10 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<tuple_ce01>);
                     ParamGenerator::<tuple_ce01>::internal_begin_const_5c7d8(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_ce01>);
                     ParamGenerator::<tuple_ce01>::internal_end_const_40fdb(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_ce01>::op_ne_ParamIterator_0959_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -24695,12 +24778,13 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_f6af(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24715,7 +24799,7 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                         }
                         ParamIterator::<tuple_ce01>::internal_op_inc_05252(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -24813,7 +24897,7 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_5d743::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_2a44e(
+            __Cr_vector_shared_ptr_TestInfo_5d743::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_2a44e(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -24865,10 +24949,10 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<tuple_d5eb>);
                     ParamGenerator::<tuple_d5eb>::internal_begin_const_fb21e(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_d5eb>);
                     ParamGenerator::<tuple_d5eb>::internal_end_const_e6d89(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_d5eb>::op_ne_ParamIterator_363e_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -24908,12 +24992,13 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_2f96(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24928,7 +25013,7 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                         }
                         ParamIterator::<tuple_d5eb>::internal_op_inc_7785e(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -25009,7 +25094,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_a7ce3::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_72b44(
+            __Cr_vector_shared_ptr_TestInfo_a7ce3::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_72b44(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -25061,10 +25146,10 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                 {
                     let mut begin_3 = rt::room!(ParamIterator<ElementAccess>);
                     ParamGenerator::<ElementAccess>::internal_begin_const_bf29c(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<ElementAccess>);
                     ParamGenerator::<ElementAccess>::internal_end_const_7bb0c(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<ElementAccess>::op_ne_ParamIterator_ElementAccess_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -25105,12 +25190,13 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_ElementAccess(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25125,7 +25211,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                         }
                         ParamIterator::<ElementAccess>::internal_op_inc_62e4a(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -25210,7 +25296,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_2534f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_500b4(
+            __Cr_vector_shared_ptr_TestInfo_2534f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_500b4(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -25262,10 +25348,10 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<PureOperator>);
                     ParamGenerator::<PureOperator>::internal_begin_const_c475f(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<PureOperator>);
                     ParamGenerator::<PureOperator>::internal_end_const_6f6ec(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<PureOperator>::op_ne_ParamIterator_PureOperator_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -25306,12 +25392,13 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_PureOperator(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25326,7 +25413,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                         }
                         ParamIterator::<PureOperator>::internal_op_inc_85e0f(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -25407,7 +25494,7 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_f3df1::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_f4436(
+            __Cr_vector_shared_ptr_TestInfo_f3df1::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_f4436(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -25459,10 +25546,10 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                 {
                     let mut begin_3 = rt::room!(ParamIterator<BoundedLoop>);
                     ParamGenerator::<BoundedLoop>::internal_begin_const_ba69c(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<BoundedLoop>);
                     ParamGenerator::<BoundedLoop>::internal_end_const_db071(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<BoundedLoop>::op_ne_ParamIterator_BoundedLoop_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -25502,12 +25589,13 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_BoundedLoop(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25522,7 +25610,7 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                         }
                         ParamIterator::<BoundedLoop>::internal_op_inc_98889(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -25603,7 +25691,7 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_70ab3::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_96681(
+            __Cr_vector_shared_ptr_TestInfo_70ab3::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_96681(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -25658,13 +25746,13 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<BoundedPartialLoop>);
                     ParamGenerator::<BoundedPartialLoop>::internal_end_const_323c1(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<BoundedPartialLoop>::op_ne_ParamIterator_BoundedPartialLoop_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -25705,12 +25793,13 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_BoundedPartialLoop(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25725,7 +25814,7 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                         }
                         ParamIterator::<BoundedPartialLoop>::internal_op_inc_8ab84(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -25833,7 +25922,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_cdd26::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_c1110(
+            __Cr_vector_shared_ptr_TestInfo_cdd26::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_c1110(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -25885,10 +25974,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                 {
                     let mut begin_3 = rt::room!(ParamIterator<MachineType>);
                     ParamGenerator::<MachineType>::internal_begin_const_07078(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<MachineType>);
                     ParamGenerator::<MachineType>::internal_end_const_34d99(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<MachineType>::op_ne_ParamIterator_MachineType_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -25928,12 +26017,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_MachineType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25948,7 +26038,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                         }
                         ParamIterator::<MachineType>::internal_op_inc_07027(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -26058,7 +26148,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_a3541::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_197bc(
+            __Cr_vector_shared_ptr_TestInfo_a3541::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_197bc(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -26113,10 +26203,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<BinaryOperation>);
                     ParamGenerator::<BinaryOperation>::internal_end_const_a503d(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<BinaryOperation>::op_ne_ParamIterator_BinaryOperation_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -26157,12 +26247,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_BinaryOperation(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26177,7 +26268,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                         }
                         ParamIterator::<BinaryOperation>::internal_op_inc_83513(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -26293,7 +26384,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                 TurboshaftInstructionSelectorChangeInt32ToInt64Test,
                 LoadWithToInt64Extension,
             >::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_632c0::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_defd6(
+            __Cr_vector_shared_ptr_TestInfo_632c0::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_defd6(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -26348,13 +26439,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<LoadWithToInt64Extension>);
                     ParamGenerator::<LoadWithToInt64Extension>::internal_end_const_425e6(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<LoadWithToInt64Extension>::op_ne_ParamIterator_LoadWithToInt64Extension_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -26396,12 +26487,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_LoadWithToInt64Extension(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26416,7 +26508,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                         }
                         ParamIterator::<LoadWithToInt64Extension>::internal_op_inc_0c0f9(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -26526,7 +26618,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_6d519::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_b4af7(
+            __Cr_vector_shared_ptr_TestInfo_6d519::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_b4af7(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -26578,10 +26670,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                 {
                     let mut begin_3 = rt::room!(ParamIterator<MachInst2>);
                     ParamGenerator::<MachInst2>::internal_begin_const_4f6f8(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<MachInst2>);
                     ParamGenerator::<MachInst2>::internal_end_const_20653(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<MachInst2>::op_ne_ParamIterator_MachInst2_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -26621,12 +26713,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<MachInst2>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26641,7 +26734,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                         }
                         ParamIterator::<MachInst2>::internal_op_inc_88fa6(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -26754,7 +26847,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_193a0::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_e97fc(
+            __Cr_vector_shared_ptr_TestInfo_193a0::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_e97fc(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -26806,10 +26899,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                 {
                     let mut begin_3 = rt::room!(ParamIterator<MemoryAccess>);
                     ParamGenerator::<MemoryAccess>::internal_begin_const_54756(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<MemoryAccess>);
                     ParamGenerator::<MemoryAccess>::internal_end_const_cda04(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<MemoryAccess>::op_ne_ParamIterator_MemoryAccess_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -26850,12 +26943,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_MemoryAccess(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26870,7 +26964,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                         }
                         ParamIterator::<MemoryAccess>::internal_op_inc_e44c0(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -26951,7 +27045,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_4a03c::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_a313b(
+            __Cr_vector_shared_ptr_TestInfo_4a03c::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_a313b(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -27003,10 +27097,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                 {
                     let mut begin_3 = rt::room!(ParamIterator<AddOrSub128>);
                     ParamGenerator::<AddOrSub128>::internal_begin_const_f7a1a(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<AddOrSub128>);
                     ParamGenerator::<AddOrSub128>::internal_end_const_3efb0(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<AddOrSub128>::op_ne_ParamIterator_AddOrSub128_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -27046,12 +27140,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_AddOrSub128(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27066,7 +27161,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                         }
                         ParamIterator::<AddOrSub128>::internal_op_inc_8d18e(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -27179,7 +27274,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_e28bd::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_9d472(
+            __Cr_vector_shared_ptr_TestInfo_e28bd::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_9d472(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -27231,10 +27326,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                 {
                     let mut begin_3 = rt::room!(ParamIterator<ArchShuffle>);
                     ParamGenerator::<ArchShuffle>::internal_begin_const_49a36(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<ArchShuffle>);
                     ParamGenerator::<ArchShuffle>::internal_end_const_85a79(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<ArchShuffle>::op_ne_ParamIterator_ArchShuffle_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -27274,12 +27369,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<ArchShuffle>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27294,7 +27390,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                         }
                         ParamIterator::<ArchShuffle>::internal_op_inc_cf8cb(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -27401,7 +27497,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_20c2f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_00311(
+            __Cr_vector_shared_ptr_TestInfo_20c2f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_00311(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -27456,10 +27552,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<OverflowBinopOp>);
                     ParamGenerator::<OverflowBinopOp>::internal_end_const_dfceb(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<OverflowBinopOp>::op_ne_ParamIterator_OverflowBinopOp_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -27500,12 +27596,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_OverflowBinopOp(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27520,7 +27617,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                         }
                         ParamIterator::<OverflowBinopOp>::internal_op_inc_656c2(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -27636,7 +27733,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                 TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
                 ShuffleWithZeroInput,
             >::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_fa185::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_758bc(
+            __Cr_vector_shared_ptr_TestInfo_fa185::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_758bc(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -27691,13 +27788,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<ShuffleWithZeroInput>);
                     ParamGenerator::<ShuffleWithZeroInput>::internal_end_const_e6cd4(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<ShuffleWithZeroInput>::op_ne_ParamIterator_ShuffleWithZeroInput_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -27739,12 +27836,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<ShuffleWithZeroInput>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27759,7 +27857,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                         }
                         ParamIterator::<ShuffleWithZeroInput>::internal_op_inc_d5c1f(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -27869,7 +27967,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_b8bd5::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_4ca7a(
+            __Cr_vector_shared_ptr_TestInfo_b8bd5::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_4ca7a(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -27924,10 +28022,10 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<SwizzleConstants>);
                     ParamGenerator::<SwizzleConstants>::internal_end_const_ce606(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<SwizzleConstants>::op_ne_ParamIterator_SwizzleConstants_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -27968,12 +28066,13 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<SwizzleConstants>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27988,7 +28087,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                         }
                         ParamIterator::<SwizzleConstants>::internal_op_inc_9dd38(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -28084,7 +28183,7 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_0092b::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_b8f11(
+            __Cr_vector_shared_ptr_TestInfo_0092b::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_b8f11(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -28136,10 +28235,10 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<path>);
                     ParamGenerator::<path>::internal_begin_const_83cee(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<path>);
                     ParamGenerator::<path>::internal_end_const_0bc1b(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<path>::op_ne_ParamIterator_path_ref(&raw const begin_3, &raw const end_3) {
                         {
                             let param = ParamIterator::<path>::internal_op_deref_const_668cf(&raw const begin_3);
@@ -28179,13 +28278,14 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, string);
                                 rt::temp!(t_7, CodeLocation);
                                 rt::temp!(t_9, path);
                                 string::__Cr_ctor_string_ref_366d5(t_5.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_5.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_5.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_path(t_6.p(), param);
                                     t_6.live()
                                 }), {
@@ -28203,7 +28303,7 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                         }
                         ParamIterator::<path>::internal_op_inc_8a831(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -28288,7 +28388,7 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_9e897::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_e1284(
+            __Cr_vector_shared_ptr_TestInfo_9e897::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_e1284(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -28343,13 +28443,13 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_i32_TestCaseData>);
                     ParamGenerator::<tuple_i32_TestCaseData>::internal_end_const_c4025(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_i32_TestCaseData>::op_ne_ParamIterator_tuple_i32_TestCaseData_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -28391,12 +28491,13 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_i32_TestCaseData(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28411,7 +28512,7 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                         }
                         ParamIterator::<tuple_i32_TestCaseData>::internal_op_inc_18fd4(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -28521,7 +28622,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_270d1::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_724ed(
+            __Cr_vector_shared_ptr_TestInfo_270d1::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_724ed(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -28576,13 +28677,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_ValueType_bool_SharedFlag>);
                     ParamGenerator::<tuple_ValueType_bool_SharedFlag>::internal_end_const_5da71(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_ValueType_bool_SharedFlag>::op_ne_ParamIterator_tuple_ValueType_bool_SharedFlag_ref(&raw const begin_3, &raw const end_3) {
                         {
                             let param = ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_deref_const_4de84(&raw const begin_3);
@@ -28610,12 +28711,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28630,7 +28732,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                         }
                         ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_inc_8230d(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -28740,7 +28842,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_1d077::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_15272(
+            __Cr_vector_shared_ptr_TestInfo_1d077::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_15272(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -28795,13 +28897,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_ValueType_SharedFlag>);
                     ParamGenerator::<tuple_ValueType_SharedFlag>::internal_end_const_e9feb(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while
                         ParamIterator::<tuple_ValueType_SharedFlag>::op_ne_ParamIterator_tuple_ValueType_SharedFlag_ref(
                             &raw const begin_3,
@@ -28845,12 +28947,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28865,7 +28968,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                         }
                         ParamIterator::<tuple_ValueType_SharedFlag>::internal_op_inc_c291b(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -28976,7 +29079,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                 FunctionBodyDecoderTestAtomicRMWInvalid,
                 tuple_ValueType_bool_SharedFlag,
             >::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_e6c2f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_4db9d(
+            __Cr_vector_shared_ptr_TestInfo_e6c2f::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_4db9d(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -29031,13 +29134,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_ValueType_bool_SharedFlag>);
                     ParamGenerator::<tuple_ValueType_bool_SharedFlag>::internal_end_const_5da71(
                         &raw mut end_3,
                         &raw const generator,
                     );
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_ValueType_bool_SharedFlag>::op_ne_ParamIterator_tuple_ValueType_bool_SharedFlag_ref(&raw const begin_3, &raw const end_3) {
                         {
                             let param = ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_deref_const_4de84(&raw const begin_3);
@@ -29065,12 +29168,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29085,7 +29189,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                         }
                         ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_inc_8230d(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -29166,7 +29270,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_434f9::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_51959(
+            __Cr_vector_shared_ptr_TestInfo_434f9::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_51959(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -29218,10 +29322,10 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                 {
                     let mut begin_3 = rt::room!(ParamIterator<u8>);
                     ParamGenerator::<u8>::internal_begin_const_45310(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<u8>);
                     ParamGenerator::<u8>::internal_end_const_25bd5(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<u8>::op_ne_ParamIterator_AddressType_ref(&raw const begin_3, &raw const end_3)
                     {
                         {
@@ -29259,12 +29363,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_AddressType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29279,7 +29384,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                         }
                         ParamIterator::<u8>::internal_op_inc_5ea94(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -29364,7 +29469,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_c208e::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_11253(
+            __Cr_vector_shared_ptr_TestInfo_c208e::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_11253(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -29416,10 +29521,10 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<u8>);
                     ParamGenerator::<u8>::internal_begin_const_45310(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<u8>);
                     ParamGenerator::<u8>::internal_end_const_25bd5(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<u8>::op_ne_ParamIterator_AddressType_ref(&raw const begin_3, &raw const end_3)
                     {
                         {
@@ -29457,12 +29562,13 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_AddressType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29477,7 +29583,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                         }
                         ParamIterator::<u8>::internal_op_inc_5ea94(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -29585,7 +29691,7 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                 >;
             CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_2.p(), code_location);
             ParameterizedTestSuiteInfo_TestInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>::ctor(p_1, test_base_name, meta_factory, t_2.live());
-            __Cr_vector_shared_ptr_TestInfo_88c5a::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_78e78(
+            __Cr_vector_shared_ptr_TestInfo_88c5a::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_78e78(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -29640,10 +29746,10 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                         &raw mut begin_3,
                         &raw const generator,
                     );
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<tuple_bool_bool>);
                     ParamGenerator::<tuple_bool_bool>::internal_end_const_c59f8(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<tuple_bool_bool>::op_ne_ParamIterator_tuple_bool_bool_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -29684,12 +29790,13 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_bool_bool(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29704,7 +29811,7 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                         }
                         ParamIterator::<tuple_bool_bool>::internal_op_inc_b9081(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -29799,7 +29906,7 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_4264b::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_3f1db(
+            __Cr_vector_shared_ptr_TestInfo_4264b::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_3f1db(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -29851,10 +29958,10 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_begin_const_962b9(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<i32>);
                     ParamGenerator::<i32>::internal_end_const_1109c(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<i32>::op_ne_ParamIterator_TrapHandlerStyle_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -29894,12 +30001,13 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_49503(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29914,7 +30022,7 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                         }
                         ParamIterator::<i32>::internal_op_inc_4671f(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -30010,7 +30118,7 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                 meta_factory,
                 t_2.live(),
             );
-            __Cr_vector_shared_ptr_TestInfo_1d6b5::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1088_dfd2b(
+            __Cr_vector_shared_ptr_TestInfo_1d6b5::__Cr_emplace_back_TestInfo_ptr_TestInfo_ptr_ref_1091_dfd2b(
                 &raw mut (*this).tests_,
                 &mut { p_1 },
             );
@@ -30062,10 +30170,10 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                 {
                     let mut begin_3 = rt::room!(ParamIterator<CompileType>);
                     ParamGenerator::<CompileType>::internal_begin_const_58f7c(&raw mut begin_3, &raw const generator);
-                    let ___begin0 = rt::guard(&raw mut begin_3);
+                    let _begin_3 = rt::guard(&raw mut begin_3);
                     let mut end_3 = rt::room!(ParamIterator<CompileType>);
                     ParamGenerator::<CompileType>::internal_end_const_6116c(&raw mut end_3, &raw const generator);
-                    let ___end0 = rt::guard(&raw mut end_3);
+                    let _end_3 = rt::guard(&raw mut end_3);
                     while ParamIterator::<CompileType>::op_ne_ParamIterator_CompileType_ref(
                         &raw const begin_3,
                         &raw const end_3,
@@ -30105,12 +30213,13 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                             }
                             string::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
+                            // No type parameter.
                             {
                                 rt::temp!(t_4, string);
                                 rt::temp!(t_5, string);
                                 rt::temp!(t_6, CodeLocation);
                                 string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_21667(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -30125,7 +30234,7 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                         }
                         ParamIterator::<CompileType>::internal_op_inc_6caf3(&raw mut begin_3);
                     }
-                }
+                } // for param
             }
         }
         if !generated_instantiations {
@@ -30146,8 +30255,8 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
 }
 
 impl ParameterizedTestSuiteRegistry {
-    // Looks up or creates and returns a structure containing information about
-    // tests and instantiations of a particular test suite.
+    /// Looks up or creates and returns a structure containing information about
+    /// tests and instantiations of a particular test suite.
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_RandomNumberGeneratorTest(
         this: *mut Self,
@@ -32459,6 +32568,7 @@ impl internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_bool_bool(ret: *mut ParamGenerator<bool>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_bool);
             Self::MakeVector_bool_0_1(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
@@ -32471,6 +32581,7 @@ impl internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5> {
         ret: *mut ParamGenerator_SharedFlag,
         this: *const Self,
     ) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_SharedFlag);
             Self::internal_MakeVector_SharedFlag_0_1_integer_sequence_usize_0_1_const_817_66a7b(
@@ -32546,6 +32657,7 @@ impl ValueArray_i32_i32_i32_i32_ed0c {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_i32_i32(ret: *mut ParamGenerator<i32>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_i32);
             Self::MakeVector_i32_0_1_2_3_4_5_6_7_8(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_70f9b<usize>));
@@ -32595,6 +32707,7 @@ impl internal_ValueArray_cb361<i32, FlatTupleBase_888a> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_i32_i32(ret: *mut ParamGenerator<i32>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_i32);
             Self::MakeVector_i32_0_1_2(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
@@ -32636,6 +32749,7 @@ impl ValueArray_SharedFlag_SharedFlag {
         ret: *mut ParamGenerator_SharedFlag,
         this: *const Self,
     ) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_SharedFlag);
             Self::internal_MakeVector_SharedFlag_0_1_integer_sequence_usize_0_1_const_817_27b76(
@@ -32684,6 +32798,7 @@ impl internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_FlagAndName_FlagAndName(ret: *mut ParamGenerator<FlagAndName>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_FlagAndName);
             Self::MakeVector_FlagAndName_0_1_2_3(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_6d1a1<usize>));
@@ -32748,6 +32863,7 @@ impl ValueArray_MachineType_7d2b {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_MachineType_MachineType(ret: *mut ParamGenerator<MachineType>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_MachineType);
             Self::MakeVector_MachineType_0_1_b6cd(
@@ -32812,6 +32928,7 @@ impl internal_ValueArray_b7f49<MicrotaskQueueTestConfig, FlatTupleBase_a171> {
         ret: *mut ParamGenerator<MicrotaskQueueTestConfig>,
         this: *const Self,
     ) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_MicrotaskQueueTestConfig);
             Self::MakeVector_MicrotaskQueueTestConfig_0_1_2_3(
@@ -32861,6 +32978,7 @@ impl internal_ValueArray_cb361<Runtime_FunctionId, FlatTupleBase_563e> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_FunctionId_FunctionId(ret: *mut ParamGenerator<i32>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_i32);
             Self::MakeVector_FunctionId_0_1_2(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
@@ -32903,6 +33021,7 @@ impl internal_ValueArray_a8cdf<WriteBarrierKind, FlatTupleBase_15f7> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_WriteBarrierKind_WriteBarrierKind(ret: *mut ParamGenerator<u8>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_JsType);
             Self::MakeVector_WriteBarrierKind_0_1(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
@@ -32944,6 +33063,7 @@ impl internal_ValueArray_a8cdf<AddressType, FlatTupleBase_7021> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_AddressType_AddressType(ret: *mut ParamGenerator<u8>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_JsType);
             Self::MakeVector_AddressType_0_1(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
@@ -32986,6 +33106,7 @@ impl internal_ValueArray_cb361<CompileType, FlatTupleBase_f6db> {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_CompileType_CompileType(ret: *mut ParamGenerator<CompileType>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_BigO);
             Self::MakeVector_CompileType_0_1_2(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_b668b<usize>));
@@ -33050,6 +33171,7 @@ impl ValueArray_fb8a {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_ValueType_ValueType(ret: *mut ParamGenerator<ValueType>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_ValueType);
             Self::MakeVector_ValueType_0_1_2_d88f(
@@ -33126,6 +33248,7 @@ impl ValueArray_0687 {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_ValueType_ValueType(ret: *mut ParamGenerator<ValueType>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_ValueType);
             Self::MakeVector_ValueType_0_1_2_3_4_5_6_7_8_9_10(
@@ -33197,6 +33320,7 @@ impl ValueArray_1235 {
 
     #[inline]
     pub unsafe fn to_ParamGenerator_ValueType_ValueType(ret: *mut ParamGenerator<ValueType>, this: *const Self) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_ValueType);
             Self::MakeVector_ValueType_0_1_2_3_4_5_6_7_8(
@@ -33252,6 +33376,7 @@ impl internal_ValueArray_a8cdf<TrapHandlerStyle, FlatTupleBase_ac4b> {
         ret: *mut ParamGenerator<i32>,
         this: *const Self,
     ) {
+        // NOLINT
         {
             rt::temp!(t_1, vector_i32);
             Self::MakeVector_TrapHandlerStyle_0_1(t_1.p(), this, rt::zeroed!(__Cr_integer_sequence_9525d<usize>));
@@ -33879,8 +34004,8 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
         (*this).base_
     }
 
-    // Advance should not be called on beyond-of-range iterators
-    // so no component iterators must be beyond end of range, either.
+    /// Advance should not be called on beyond-of-range iterators
+    /// so no component iterators must be beyond end of range, either.
     #[inline]
     pub unsafe fn internal_Advance_62b45(this: *mut Self) {
         // Advance the last iterator.
@@ -33908,6 +34033,8 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_bool_bool>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_961d5(this)
                 == Self::internal_BaseGenerator_const_961d5(other as *const Self),
@@ -34156,6 +34283,8 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_i32_TestCaseData>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_3604d(this)
                 == Self::internal_BaseGenerator_const_3604d(other as *const Self),
@@ -34392,6 +34521,8 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
 
     #[inline]
     pub unsafe fn Equals(this: *const Self, other: *const ParamIteratorInterface<tuple_d5eb>) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_cc5fc(this)
                 == Self::internal_BaseGenerator_const_cc5fc(other as *const Self),
@@ -34622,6 +34753,8 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_ce01>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_2996b(this)
                 == Self::internal_BaseGenerator_const_2996b(other as *const Self),
@@ -34853,6 +34986,8 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_016c>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_56a40(this)
                 == Self::internal_BaseGenerator_const_56a40(other as *const Self),
@@ -35088,6 +35223,8 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_ParameterType_i32>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_ecf62(this)
                 == Self::internal_BaseGenerator_const_ecf62(other as *const Self),
@@ -35367,6 +35504,8 @@ impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_se
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_ValueType_bool_SharedFlag>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(Self::BaseGenerator(this) == Self::BaseGenerator(other as *const Self)) {
             {
                 rt::temp!(t_1, GTestLog);
@@ -35647,6 +35786,8 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
         this: *const Self,
         other: *const ParamIteratorInterface<tuple_ValueType_SharedFlag>,
     ) -> bool {
+        // Having the same base generator guarantees that the other
+        // iterator is of the same type and we can downcast.
         if !IsTrue(
             Self::internal_BaseGenerator_const_748f3(this)
                 == Self::internal_BaseGenerator_const_748f3(other as *const Self),

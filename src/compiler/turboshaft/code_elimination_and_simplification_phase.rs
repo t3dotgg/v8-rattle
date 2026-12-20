@@ -18,6 +18,11 @@ impl CodeEliminationAndSimplificationPhase {
         rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
         let _scope = rt::guard(scope);
+        // We make sure that DuplicationOptimizationReducer runs after
+        // LoadStoreSimplificationReducer, so that it can optimize
+        // Loads/Stores produced by LoadStoreSimplificationReducer
+        // (which, for simplificy, doesn't use the Assembler helper
+        // methods, but only calls Next::ReduceLoad/Store).
         CopyingPhase_f7d0::Run(data, temp_zone);
     }
 }

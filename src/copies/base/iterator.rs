@@ -44,18 +44,18 @@ use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, ZoneSet_const_Block_ptr_BlockCmp, ZoneVector};
 
-// {Reversed} returns a container adapter usable in a range-based "for"
-// statement for iterating a reversible container in reverse order.
-//
-// Example:
-//
-//   std::vector<int> v = ...;
-//   for (int i : base::Reversed(v)) {
-//     // iterates through v from back to front
-//   }
-//
-// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
-// lifetime of a temporary would not extend to a range-based for loop using it.
+/// {Reversed} returns a container adapter usable in a range-based "for"
+/// statement for iterating a reversible container in reverse order.
+///
+/// Example:
+///
+///   std::vector<int> v = ...;
+///   for (int i : base::Reversed(v)) {
+///     // iterates through v from back to front
+///   }
+///
+/// The signature avoids binding to temporaries (T&& / const T&) on purpose. The
+/// lifetime of a temporary would not extend to a range-based for loop using it.
 pub unsafe fn Reversed_const_SmallVector_Move_16(
     t: *const SmallVector_Move_16,
 ) -> iterator_range<reverse_iterator<*mut ExceptionHandlerTrampolineBuilder_Move>> {
@@ -108,18 +108,18 @@ pub unsafe fn Reversed_Graph(t: *mut Graph) -> iterator_range<reverse_iterator<*
     make_iterator_range::<reverse_iterator<*const *mut BasicBlock>>(rbegin_Graph(t), rend_Graph(t))
 }
 
-// {IterateWithoutLast} returns a container adapter usable in a range-based
-// "for" statement for iterating all elements without the last in a forward
-// order. It performs a check whether the container is empty.
-//
-// Example:
-//
-//   std::vector<int> v = ...;
-//   for (int i : base::IterateWithoutLast(v)) {
-//     // iterates through v front to --back
-//   }
-//
-// The signature avoids binding to temporaries, see the remark in {Reversed}.
+/// {IterateWithoutLast} returns a container adapter usable in a range-based
+/// "for" statement for iterating all elements without the last in a forward
+/// order. It performs a check whether the container is empty.
+///
+/// Example:
+///
+///   std::vector<int> v = ...;
+///   for (int i : base::IterateWithoutLast(v)) {
+///     // iterates through v front to --back
+///   }
+///
+/// The signature avoids binding to temporaries, see the remark in {Reversed}.
 pub unsafe fn IterateWithoutLast_iterator_range_OpIndexIterator(
     t: *mut iterator_range<Graph_OpIndexIterator>,
 ) -> iterator_range<Graph_OpIndexIterator> {
@@ -160,9 +160,9 @@ pub unsafe fn IterateWithoutLast_9368(
     IterateWithoutLast_0203(&raw mut range_copy)
 }
 
-// {IterateWithoutFirst} returns a container adapter usable in a range-based
-// "for" statement for iterating all elements without the first in a forward
-// order. It performs a check whether the container is empty.
+/// {IterateWithoutFirst} returns a container adapter usable in a range-based
+/// "for" statement for iterating all elements without the first in a forward
+/// order. It performs a check whether the container is empty.
 pub unsafe fn IterateWithoutFirst_ZoneVector_Entry(
     t: *mut ZoneVector<BytecodeGenerator_ControlScope_DeferredCommands_Entry>,
 ) -> iterator_range<*mut BytecodeGenerator_ControlScope_DeferredCommands_Entry> {
@@ -320,16 +320,16 @@ impl TupleIterator_op_deref_Lambda<__tree_const_iterator_const_Block_ptr_9e07, *
     }
 }
 
-// `zip` creates an iterator_range from multiple containers. It can be used to
-// iterate over multiple containers at once. For instance:
-//
-//    std::vector<int> arr = { 2, 4, 6 };
-//    std::set<double> set = { 3.5, 4.5, 5.5 };
-//    for (auto [i, d] : base::zip(arr, set)) {
-//      std::cout << i << " and " << d << std::endl;
-//    }
-//
-// Prints "2 and 3.5", "4 and 4.5" and "6 and 5.5".
+/// `zip` creates an iterator_range from multiple containers. It can be used to
+/// iterate over multiple containers at once. For instance:
+///
+///    std::vector<int> arr = { 2, 4, 6 };
+///    std::set<double> set = { 3.5, 4.5, 5.5 };
+///    for (auto [i, d] : base::zip(arr, set)) {
+///      std::cout << i << " and " << d << std::endl;
+///    }
+///
+/// Prints "2 and 3.5", "4 and 4.5" and "6 and 5.5".
 pub unsafe fn zip_1200(
     containers: *const ZoneVector<MapRef>,
     containers_2: *const ZoneVector<OptionalRef<ObjectRef>>,

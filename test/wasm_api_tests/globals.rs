@@ -401,6 +401,7 @@ impl WasmCapiTest_Globals_Test {
         i = i.wrapping_add(1);
         let set_var_i64_export = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, i);
         i = i.wrapping_add(1);
+        // Try cloning.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
@@ -441,6 +442,7 @@ impl WasmCapiTest_Globals_Test {
                 }
             }
         }
+        // Check initial values.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {

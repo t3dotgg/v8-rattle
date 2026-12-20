@@ -1324,6 +1324,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                 }
             }
         }
+        // On 64-bit with a fixed contiguous subspace, the reservation is full.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -2100,6 +2101,7 @@ impl SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test {
                 }
             }
         }
+        // After sealing, reads still return the previously written values.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_u8(
@@ -2211,6 +2213,9 @@ impl SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// Tests that accessing freed segment memory immediately crashes.
+/// This is critical for sandbox security: freed table segments must be rendered
+/// inaccessible (e.g. PROT_NONE), preventing use-after-free exploits.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test {
@@ -2254,6 +2259,9 @@ impl SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Tests that accessing freed segment memory immediately crashes.
+        // This is critical for sandbox security: freed table segments must be rendered
+        // inaccessible (e.g. PROT_NONE), preventing use-after-free exploits.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -3294,6 +3302,9 @@ impl SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashe
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && AlwaysTrue() {
+                // Free seg1.
+                // Accessing seg2 still works normally.
+                // Accessing seg1 must crash.
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_1, Matcher_string_ref);
@@ -3903,6 +3914,8 @@ impl SegmentedTableBaseDeathTest_WriteToSealedReadOnlySegmentCrashes_Test {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && AlwaysTrue() {
+                // Read is allowed on sealed segment.
+                // Write to sealed segment must crash.
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_1, Matcher_string_ref);
@@ -4080,6 +4093,8 @@ impl SegmentedTableBaseDeathTest_WriteAfterUnsealScopeExitCrashes_Test {
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && AlwaysTrue() {
+                // After scope exit, reading still works.
+                // But writing now must crash.
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_1, Matcher_string_ref);
@@ -4319,6 +4334,7 @@ impl SegmentedTableBaseDeathTest_AllocateReadOnlySegmentBeyondLimitCrashes_Test 
         let mut jump: i32 = 0;
         loop {
             if jump == 0 && AlwaysTrue() {
+                // Second allocation exceeds kReadOnlySize (1 segment), must crash.
                 let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
                 if {
                     rt::temp!(t_1, Matcher_string_ref);

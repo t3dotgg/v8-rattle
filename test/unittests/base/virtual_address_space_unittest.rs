@@ -116,7 +116,7 @@ pub unsafe fn TestBasicPageAllocation(space: *mut VirtualAddressSpace) {
     let _allocations = rt::guard(&raw mut allocations);
     let alignment = VirtualAddressSpace::allocation_granularity(space);
     let mut i: usize = 0;
-    while i < size_of::<[i8; 21]>() {
+    while i < rt::len(TestBasicPageAllocation_allocation_sizes.p()) {
         'next: {
             let size = (*(TestBasicPageAllocation_allocation_sizes.p() as *const usize).add(i)).wrapping_mul(KB);
             if !IsAligned_usize_usize(size, VirtualAddressSpace::allocation_granularity(space)) {
@@ -217,6 +217,9 @@ pub unsafe fn TestBasicPageAllocation(space: *mut VirtualAddressSpace) {
         }
         i = i.wrapping_add(1);
     }
+    // Windows has an allocation granularity of 64KB and macOS could have 16KB, so
+    // we won't necessarily have managed to obtain all allocations, but we
+    // should've gotten all that are >= 64KB.
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         CmpHelperGE_usize_usize(
@@ -254,7 +257,7 @@ pub unsafe fn TestBasicPageAllocation(space: *mut VirtualAddressSpace) {
     }
 }
 
-// Allocation sizes in KB.
+/// Allocation sizes in KB.
 pub static TestBasicPageAllocation_allocation_sizes: rt::Const<[usize; 21]> =
     rt::Const::new([4, 8, 12, 16, 32, 64, 128, 256, 512, 768, 1024, 768, 512, 256, 128, 64, 32, 16, 12, 8, 4]);
 
@@ -262,7 +265,7 @@ pub unsafe fn TestPageAllocationAlignment(space: *mut VirtualAddressSpace) {
     // In multiples of the allocation_granularity.
     let size = VirtualAddressSpace::allocation_granularity(space);
     let mut i: usize = 0;
-    while i < size_of::<[i8; 7]>() {
+    while i < rt::len(TestPageAllocationAlignment_alignments.p()) {
         let alignment = (*(TestPageAllocationAlignment_alignments.p() as *const usize).add(i))
             .wrapping_mul(VirtualAddressSpace::allocation_granularity(space));
         let allocation: usize = ((**(space as *const *const VirtualAddressSpace_vtable)).AllocatePages)(
@@ -396,7 +399,7 @@ pub unsafe fn TestPageAllocationAlignment(space: *mut VirtualAddressSpace) {
     }
 }
 
-// In multiples of the allocation_granularity.
+/// In multiples of the allocation_granularity.
 pub static TestPageAllocationAlignment_alignments: rt::Const<[usize; 7]> = rt::Const::new([1, 2, 4, 8, 16, 32, 64]);
 
 pub unsafe fn TestParentSpaceCannotAllocateInChildSpace(
@@ -2515,6 +2518,7 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
+/// Test uses SignalSafeMapsParser, which is only available on Linux.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpaceTest_TestSubspaceNaming_Test {
@@ -2949,6 +2953,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
         Test::ctor(this as *mut Test);
         (*this).base.vptr =
             &raw const VirtualAddressSpaceTest_TestSubspaceNaming_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Test uses SignalSafeMapsParser, which is only available on Linux.
     }
 }
 

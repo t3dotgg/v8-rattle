@@ -5,9 +5,9 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::temporal_rs_AnyCalendarKind;
 
-// *
-// By and large one should not need to construct this type; it mostly exists
-// to represent calendar data found on other Temporal types, obtained via `.calendar()`.
+/// *
+/// By and large one should not need to construct this type; it mostly exists
+/// to represent calendar data found on other Temporal types, obtained via `.calendar()`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Calendar {
@@ -21,6 +21,8 @@ impl Calendar {
         basic_string_view::<i8, char_traits_i8>::new_T(result.data, result.len)
     }
 
+    /// *
+    /// Returns the kind of this calendar
     #[inline]
     pub unsafe fn kind(this: *const Self) -> temporal_rs_AnyCalendarKind {
         let result = temporal_rs_Calendar_kind(Self::AsFFI(this));

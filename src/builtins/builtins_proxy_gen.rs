@@ -356,6 +356,7 @@ impl CallProxyAssembler {
             throw_proxy_handler_revoked,
             goto_hint::kNone,
         );
+        // 3. Assert: Type(handler) is Object.
         // 4. Let target be the value of the [[ProxyTarget]] internal slot of O.
         let target = CodeStubAssembler::LoadObjectField(
             &raw mut (*this).base.base,
@@ -561,6 +562,7 @@ impl ConstructProxyAssembler {
             throw_proxy_handler_revoked,
             goto_hint::kNone,
         );
+        // 3. Assert: Type(handler) is Object.
         // 4. Let target be the value of the [[ProxyTarget]] internal slot of O.
         let target = CodeStubAssembler::LoadObjectField(
             &raw mut (*this).base.base,
@@ -640,6 +642,7 @@ impl ConstructProxyAssembler {
             __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base, trap_undefined);
+        // 6.a. Assert: target has a [[Construct]] internal method.
         // 6.b. Return ? Construct(target, argumentsList, newTarget).
         CodeAssembler::TailCallBuiltin_Builtin_TNode_Object_T_T_T_1481::<Object, Object, Int32T>(
             &raw mut (*this).base.base.base_CodeAssembler,
@@ -907,6 +910,7 @@ impl ProxiesCodeStubAssembler {
                     goto_hint::kNone,
                 );
                 CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, check_passed);
+                // 10.b.i. If trapResult is not undefined, throw a TypeError exception.
                 CodeStubAssembler::Bind(this as *mut CodeStubAssembler, continue_check);
                 CodeAssembler::GotoIfNot(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -1110,6 +1114,7 @@ impl ProxiesCodeStubAssembler {
             CodeStubAssembler::kReturnAccessorPair,
             CodeStubAssembler::kExpectingAnyReceiver,
         );
+        // 9.b. If targetDesc is not undefined, then (see 9.b.i. below).
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_found_value);
         // 9.b.i. If targetDesc.[[Configurable]] is false, throw a TypeError
         // exception.
@@ -1258,6 +1263,7 @@ impl ProxiesCodeStubAssembler {
             CodeStubAssembler::kReturnAccessorPair,
             CodeStubAssembler::kExpectingAnyReceiver,
         );
+        // 11. If targetDesc is undefined, return true.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_found_value);
         // 12. If targetDesc.[[Configurable]] is false, throw a TypeError exception.
         let non_configurable = CodeStubAssembler::IsSetWord32(
@@ -2122,7 +2128,7 @@ impl ProxiesCodeStubAssembler {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
     }
 
-    // For Torque, which has no type for the enum.
+    /// For Torque, which has no type for the enum.
     #[inline]
     pub unsafe fn CheckGetSetTrapResult(
         this: *mut Self,

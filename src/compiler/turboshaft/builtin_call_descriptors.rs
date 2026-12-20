@@ -4293,7 +4293,7 @@ pub const turboshaft_kCanTriggerLazyDeopt_ef2d7: bool = false;
 
 pub const turboshaft_kProperties_a4298: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 
-// Looking up a string key can internalize it in place into a ThinString.
+/// Looking up a string key can internalize it in place into a ThinString.
 pub const turboshaft_kEffects_ab3f3: OpEffects = OpEffects {
     produces: EffectDimensions { bits: 23 },
     consumes: EffectDimensions { bits: 109 },
@@ -4482,6 +4482,8 @@ pub struct builtin_NewArgumentsElements_Arguments<const B: i32> {
 }
 
 impl<const B: i32> builtin_NewArgumentsElements_Arguments<B> {
+    /// TODO(nicohartmann@): First argument should be replaced by a proper
+    /// RawPtr.
     #[inline]
     pub unsafe fn CollectArguments(
         this: *const Self,
@@ -4489,6 +4491,8 @@ impl<const B: i32> builtin_NewArgumentsElements_Arguments<B> {
         must_be_nullopt: bool,
         tag: IndexTag_0,
     ) {
+        // TODO(nicohartmann@): First argument should be replaced by a proper
+        // RawPtr.
         Self::turboshaft_CollectArgumentsImpl_V_Word64_ref_SmallVector_OpIndex_8_ref_bool_Ind_f8fd5(
             this,
             (*this).frame,
@@ -4506,6 +4510,8 @@ impl<const B: i32> builtin_NewArgumentsElements_Arguments<B> {
         p3: bool,
         p4: IndexTag_0,
     ) {
+        // TODO(nicohartmann@): First argument should be replaced by a proper
+        // RawPtr.
         SmallVector_OpIndex_8::push_back(args, arg.base);
         Self::CollectArguments_IndexTag_1(this, args, false, IndexTag::<1> { _empty: 0 });
     }
@@ -5101,8 +5107,8 @@ impl builtin_StringAdd_NoMapCheck {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
-    // This will only write in a fresh object, so the writes are not visible
-    // from Turboshaft, and CanAllocate is enough.
+    /// This will only write in a fresh object, so the writes are not visible
+    /// from Turboshaft, and CanAllocate is enough.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -5202,8 +5208,8 @@ impl builtin_StringEqual {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // If the strings aren't flat, StringEqual could flatten them, which will
-    // allocate new strings.
+    /// If the strings aren't flat, StringEqual could flatten them, which will
+    /// allocate new strings.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -5379,8 +5385,8 @@ impl builtin_StringIndexOf {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // StringIndexOf does a ToString on the receiver, which can allocate a new
-    // string.
+    /// StringIndexOf does a ToString on the receiver, which can allocate a new
+    /// string.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -5732,8 +5738,8 @@ impl builtin_StringFastLocaleCompare {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
-    // The bailout calls back into JS via String.prototype.localeCompare, so
-    // worst-case effects.
+    /// The bailout calls back into JS via String.prototype.localeCompare, so
+    /// worst-case effects.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -6195,7 +6201,7 @@ impl builtin_WasmRefFunc {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 
-    // TODO(nicohartmann@): Use more precise effects.
+    /// TODO(nicohartmann@): Use more precise effects.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
         consumes: EffectDimensions { bits: 111 },
@@ -9494,8 +9500,8 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
-    // This will only write in a fresh object, so the writes are not visible
-    // from Turboshaft, and CanAllocate is enough.
+    /// This will only write in a fresh object, so the writes are not visible
+    /// from Turboshaft, and CanAllocate is enough.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -9517,8 +9523,8 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
-    // This will only write in a fresh object, so the writes are not visible
-    // from Turboshaft, and CanAllocate is enough.
+    /// This will only write in a fresh object, so the writes are not visible
+    /// from Turboshaft, and CanAllocate is enough.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -9541,8 +9547,8 @@ impl BuiltinCallDescriptor_WasmJSStringEqual {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // If the strings aren't flat, StringEqual could flatten them, which will
-    // allocate new strings.
+    /// If the strings aren't flat, StringEqual could flatten them, which will
+    /// allocate new strings.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -9587,8 +9593,8 @@ impl BuiltinCallDescriptor_WasmStringIndexOf {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // StringIndexOf does a ToString on the receiver, which can allocate a new
-    // string.
+    /// StringIndexOf does a ToString on the receiver, which can allocate a new
+    /// string.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -9697,8 +9703,8 @@ impl BuiltinCallDescriptor_WasmGetOwnProperty {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 
-    // Can allocate a HeapNumber when it encounters a MutableHeapNumber. This
-    // won't happen in practice, but can-allocate verification detects it.
+    /// Can allocate a HeapNumber when it encounters a MutableHeapNumber. This
+    /// won't happen in practice, but can-allocate verification detects it.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 17 },
         consumes: EffectDimensions { bits: 100 },
@@ -10022,7 +10028,7 @@ impl BuiltinCallDescriptor_WasmStringToDouble {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -10045,9 +10051,9 @@ impl BuiltinCallDescriptor_WasmAllocateFixedArray {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
-    // Returns an uninitialized array whose elements are filled by later
-    // initializing stores, so the allocation must stay anchored (as for
-    // WasmAllocateDescriptorStruct) and not float across a trap.
+    /// Returns an uninitialized array whose elements are filled by later
+    /// initializing stores, so the allocation must stay anchored (as for
+    /// WasmAllocateDescriptorStruct) and not float across a trap.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 48 },
         consumes: EffectDimensions { bits: 112 },
@@ -10463,7 +10469,7 @@ impl BuiltinCallDescriptor_WasmStringFromDataSegment {
 
     pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
-    // No "CanReadMemory" because data segments are immutable.
+    /// No "CanReadMemory" because data segments are immutable.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
         consumes: EffectDimensions { bits: 108 },
@@ -10507,7 +10513,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureUtf8 {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -10530,7 +10536,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureWtf8 {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -10595,7 +10601,7 @@ impl BuiltinCallDescriptor_WasmStringIsUSVSequence {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
         consumes: EffectDimensions { bits: 108 },
@@ -10768,7 +10774,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterAdvance {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
         consumes: EffectDimensions { bits: 109 },
@@ -10791,7 +10797,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterRewind {
     pub const kProperties: Flags<u8, u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
-    // Can flatten the string, causing allocation.
+    /// Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
         consumes: EffectDimensions { bits: 109 },

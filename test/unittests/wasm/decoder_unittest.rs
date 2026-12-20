@@ -38520,7 +38520,7 @@ impl DecoderTest_ReadU32v_Bits_Test {
         rt::local!(data, [u8; 5]);
         // foreach value in above array
         let mut v: usize = 0;
-        while v < size_of::<[i8; 26]>() {
+        while v < rt::len(DecoderTest_ReadU32v_Bits_Test_TestBody_kVals.p()) {
             // foreach length 1...32
             let mut i: i32 = 1;
             while i <= 32 {
@@ -40771,7 +40771,7 @@ impl DecoderTest_ReadU64v_Bits_Test {
         rt::local!(data, [u8; 10]);
         // foreach value in above array
         let mut v: usize = 0;
-        while v < size_of::<[i8; 15]>() {
+        while v < rt::len(DecoderTest_ReadU64v_Bits_Test_TestBody_kVals.p()) {
             // foreach length 1...64
             let mut i: i32 = 1;
             while i <= 64 {
@@ -41067,7 +41067,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
         rt::local!(data, [u8; 10]);
         // foreach value in above array
         let mut v: usize = 0;
-        while v < size_of::<[i8; 15]>() {
+        while v < rt::len(DecoderTest_ReadI64v_Bits_Test_TestBody_kVals.p()) {
             // foreach length 1...64
             let mut i: i32 = 1;
             while i <= 64 {
@@ -41292,7 +41292,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
     pub unsafe fn dtor(this: *mut Self) { DecoderTest::dtor(this as *mut DecoderTest); }
 }
 
-// Exhaustive signedness test.
+/// Exhaustive signedness test.
 pub static DecoderTest_ReadI64v_Bits_Test_TestBody_kVals: rt::Const<[usize; 15]> = rt::Const::new([
     0xAABBCCDD11223344,
     0x33445566FFEEDDCC,
@@ -41968,6 +41968,14 @@ impl DecoderTest_FailOnNullData_Test {
     pub unsafe fn dtor(this: *mut Self) { DecoderTest::dtor(this as *mut DecoderTest); }
 }
 
+/// Exercises all LEB128 fast-path and fallback boundaries:
+/// - exact-sized heap buffers crossing 2-byte, 4-byte, and 8-byte SWAR
+///   thresholds (so ASan catches any out-of-bounds read past {end_});
+/// - trailing bytes (0x00, 0x7f, 0x80, 0xff) inside the wider SWAR load right
+///   after the terminating byte;
+/// - minimal and overlong encodings across extrema and bit-boundary widths for
+///   u32v, i32v, i33v, u64v, and i64v under both FullValidationTag and
+///   NoValidationTag.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
@@ -42009,6 +42017,14 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
         DecoderTest::ctor(this as *mut DecoderTest);
         *(this as *mut *const rt::Table) =
             &raw const DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Exercises all LEB128 fast-path and fallback boundaries:
+        // - exact-sized heap buffers crossing 2-byte, 4-byte, and 8-byte SWAR
+        //   thresholds (so ASan catches any out-of-bounds read past {end_});
+        // - trailing bytes (0x00, 0x7f, 0x80, 0xff) inside the wider SWAR load right
+        //   after the terminating byte;
+        // - minimal and overlong encodings across extrema and bit-boundary widths for
+        //   u32v, i32v, i33v, u64v, and i64v under both FullValidationTag and
+        //   NoValidationTag.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
@@ -42197,9 +42213,9 @@ pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBufferLimits3
 pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBufferLimits64: rt::Const<[u32; 12]> =
     rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16]);
 
-// Covers 0, all-ones (-1 / UINT*_MAX), signed max (0x7fff...), signed min
-// (0x8000...), and two complementary mixed bit patterns when right-shifted by
-// (64 - bits).
+/// Covers 0, all-ones (-1 / UINT*_MAX), signed max (0x7fff...), signed min
+/// (0x8000...), and two complementary mixed bit patterns when right-shifted by
+/// (64 - bits).
 pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kVals: rt::Const<[usize; 6]> = rt::Const::new([
     0,
     0xFFFFFFFFFFFFFFFF,
@@ -42209,8 +42225,8 @@ pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kVals: rt::Con
     0x55443322EEDDCCBB,
 ]);
 
-// Covers bit 1, bit 64, and every 7-bit LEB byte boundary (7*k and 7*k + 1,
-// including bit 56 at the top of the 8-byte SWAR load).
+/// Covers bit 1, bit 64, and every 7-bit LEB byte boundary (7*k and 7*k + 1,
+/// including bit 56 at the top of the 8-byte SWAR load).
 pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBitWidths64: rt::Const<[i32; 19]> =
     rt::Const::new([1, 7, 8, 14, 15, 21, 22, 28, 29, 35, 36, 42, 43, 49, 50, 56, 57, 63, 64]);
 
@@ -43847,6 +43863,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_753 {
     }
 }
 
+/// Exhaustively checks all 256 possible final-byte values at maximum LEB length
+/// (5th byte for 32/33-bit, 10th byte for 64-bit) across both the < 8-byte
+/// fallback path (buf_size == 5) and the >= 8-byte SWAR path (buf_size >= 8),
+/// verifying decoded values, NoValidationTag parity, and error messages.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
@@ -43890,6 +43910,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
         DecoderTest::ctor(this as *mut DecoderTest);
         *(this as *mut *const rt::Table) =
             &raw const DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Exhaustively checks all 256 possible final-byte values at maximum LEB length
+        // (5th byte for 32/33-bit, 10th byte for 64-bit) across both the < 8-byte
+        // fallback path (buf_size == 5) and the >= 8-byte SWAR path (buf_size >= 8),
+        // verifying decoded values, NoValidationTag parity, and error messages.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {

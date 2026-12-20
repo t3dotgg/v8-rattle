@@ -16,6 +16,8 @@ use crate::lib::__utility::pair::{pair_a803, pair_afad};
 use crate::lib::string::string;
 use crate::test_::unittests::copies::lib::__algorithm::adjacent_find::{__adjacent_find_5070, __adjacent_find_52a8};
 
+// unique
+
 #[inline]
 pub unsafe fn __unique_85c2(
     mut __first: __wrap_iter<*mut i8>,
@@ -29,10 +31,7 @@ pub unsafe fn __unique_85c2(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i8>;
-            __Cr_op_eq_T_T_bc68b::<i8>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<i8>(*__wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_i8_i8(*__first.op_deref(), *i.op_deref()) {
                 *(*__wrap_iter::<*mut i8>::__Cr_op_inc_0be8d(&raw mut __first)).op_deref() =
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<i8>(i);
@@ -57,10 +56,7 @@ pub unsafe fn __unique_cbb2(
         //      f     i
         let mut i = __first;
         __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i);
-        while !{
-            let p_1 = __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut string>;
-            __Cr_op_eq_T_T_bc68b::<string>(*p_1, __last)
-        } {
+        while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i), __last) {
             if !(*__pred).call_string_string(__first.op_deref(), i.op_deref()) {
                 let a_3 = _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<string>(i);
                 string::__Cr_op_assign_string_ref_7549b(

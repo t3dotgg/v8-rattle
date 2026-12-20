@@ -47,7 +47,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compa
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{FloatingPrinter, IntegralPrinter};
 
-// Arbitrary for bool.
+/// Arbitrary for bool.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArbitraryImpl_bool {
@@ -115,27 +115,30 @@ impl ArbitraryImpl_bool {
     pub unsafe fn GetRandomCorpusValue(this: *mut Self, prng: BitGenRef) -> bool { Self::Init(this, prng) }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const bool) { OkStatus(ret); }
+    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const bool) {
+        // Nothing to validate.
+        OkStatus(ret);
+    }
 
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
 }
 
-// Arbitrary for integers.
+/// Arbitrary for integers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArbitraryImpl<T> {
     pub base:
         DomainBase<ArbitraryImpl<T>, T, T, __Cr_vector_a38e9<T, allocator<T>>, __Cr_vector_a38e9<T, allocator<T>>>,
-    // Matched snapshots from table of recent compares.
-    // It's the "unverified" dictionary entries: the mutated
-    // value matched something in this snapshot, but not sure
-    // if it will lead to new coverage.
+    /// Matched snapshots from table of recent compares.
+    /// It's the "unverified" dictionary entries: the mutated
+    /// value matched something in this snapshot, but not sure
+    /// if it will lead to new coverage.
     pub temporary_dict_: IntegerDictionary<T>,
-    // Set of dictionary entries from previous `temporary_dict_`
-    // that leads to new coverage. This is based on a heuristic
-    // that such entries may lead to interesting behaviors even
-    // after the first new coverage it triggered.
+    /// Set of dictionary entries from previous `temporary_dict_`
+    /// that leads to new coverage. This is based on a heuristic
+    /// that such entries may lead to interesting behaviors even
+    /// after the first new coverage it triggered.
     pub permanent_dict_: IntegerDictionary<T>,
     pub permanent_dict_candidate_: __Cr_optional_15d95<T>,
 }
@@ -228,6 +231,7 @@ impl ArbitraryImpl<i8> {
                     &raw mut (*this).permanent_dict_candidate_,
                 );
             }
+            // Make sure Mutate really mutates.
             if *val != prev {
                 break;
             }
@@ -371,6 +375,7 @@ impl ArbitraryImpl<i32> {
                     &raw mut (*this).permanent_dict_candidate_,
                 );
             }
+            // Make sure Mutate really mutates.
             if *val != prev {
                 break;
             }
@@ -514,6 +519,7 @@ impl ArbitraryImpl<u8> {
                     &raw mut (*this).permanent_dict_candidate_,
                 );
             }
+            // Make sure Mutate really mutates.
             if *val != prev {
                 break;
             }
@@ -661,6 +667,7 @@ impl ArbitraryImpl<u32> {
                     &raw mut (*this).permanent_dict_candidate_,
                 );
             }
+            // Make sure Mutate really mutates.
             if *val != prev {
                 break;
             }
@@ -808,6 +815,7 @@ impl ArbitraryImpl<u16> {
                     &raw mut (*this).permanent_dict_candidate_,
                 );
             }
+            // Make sure Mutate really mutates.
             if *val != prev {
                 break;
             }
@@ -888,7 +896,10 @@ impl ArbitraryImpl_Init_Lambda<u16> {
 
 impl<T: Copy> ArbitraryImpl<T> {
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const T) { OkStatus(ret); }
+    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const T) {
+        // Nothing to validate.
+        OkStatus(ret);
+    }
 
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> IntegralPrinter { IntegralPrinter { _empty: 0 } }
@@ -896,7 +907,7 @@ impl<T: Copy> ArbitraryImpl<T> {
 
 pub const kPermanentDictMaxSize: usize = 512;
 
-// Arbitrary for floats.
+/// Arbitrary for floats.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArbitraryImpl_f64 {
@@ -969,6 +980,10 @@ impl ArbitraryImpl_f64 {
             if !isfinite_f64(*val) {
                 *val = Self::Init(this, prng);
             } else {
+                //
+                //
+                //
+                //
                 RunOne_Lambda_Lambda_Lambda_Lambda_BitGenRef_Lambda_Lambda_Lambda_Lambda_59(
                     prng,
                     ArbitraryImpl_f64_Mutate_Lambda_298 { val },
@@ -977,6 +992,7 @@ impl ArbitraryImpl_f64 {
                     ArbitraryImpl_f64_Mutate_Lambda_301 { val },
                 );
             }
+            // Make sure Mutate really mutates.
             if !(*val == prev || (isnan_f64(prev) && isnan_f64(*val))) {
                 break;
             }
@@ -984,7 +1000,10 @@ impl ArbitraryImpl_f64 {
     }
 
     #[inline]
-    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const f64) { OkStatus(ret); }
+    pub unsafe fn ValidateCorpusValue(ret: *mut Status, this: *const Self, p1: *const f64) {
+        // Nothing to validate.
+        OkStatus(ret);
+    }
 
     #[inline]
     pub unsafe fn GetPrinter(this: *const Self) -> FloatingPrinter { FloatingPrinter { _empty: 0 } }
@@ -1008,6 +1027,7 @@ pub struct ArbitraryImpl_f64_Mutate_Lambda_298 {
 }
 
 impl ArbitraryImpl_f64_Mutate_Lambda_298 {
+    ///
     #[inline]
     pub unsafe fn call(this: *const Self) { *(*this).val = *(*this).val / 2.0; }
 }
@@ -1019,6 +1039,7 @@ pub struct ArbitraryImpl_f64_Mutate_Lambda_299 {
 }
 
 impl ArbitraryImpl_f64_Mutate_Lambda_299 {
+    ///
     #[inline]
     pub unsafe fn call(this: *const Self) { *(*this).val = -*(*this).val; }
 }
@@ -1030,6 +1051,7 @@ pub struct ArbitraryImpl_f64_Mutate_Lambda_300 {
 }
 
 impl ArbitraryImpl_f64_Mutate_Lambda_300 {
+    ///
     #[inline]
     pub unsafe fn call(this: *const Self) { *(*this).val = *(*this).val + 1.0; }
 }
@@ -1045,7 +1067,7 @@ impl ArbitraryImpl_f64_Mutate_Lambda_301 {
     pub unsafe fn call(this: *const Self) { *(*this).val = *(*this).val * 3.0; }
 }
 
-// Arbitrary for containers.
+/// Arbitrary for containers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArbitraryImpl_string {

@@ -7,6 +7,8 @@
 use crate::gen_::include::inspector::Runtime::Exported;
 use crate::lib::__vector::vector::vector_JsType;
 
+// ------------- Types.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SearchMatch_vtable {

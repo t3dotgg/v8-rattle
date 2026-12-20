@@ -9,19 +9,19 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String_;
 
-// *
-// Create new error objects by calling the corresponding error object
-// constructor with the message.
+/// *
+/// Create new error objects by calling the corresponding error object
+/// constructor with the message.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Exception {
     pub _empty: u8,
 }
 
-// *
-// This is a part of experimental Api and might be changed without further
-// notice.
-// Do not use it.
+/// *
+/// This is a part of experimental Api and might be changed without further
+/// notice.
+/// Do not use it.
 pub type ExceptionContext = u32;
 pub mod exception_context {
     pub const kUnknown: u32 = 0;
@@ -44,10 +44,10 @@ pub mod exception_context {
     pub const kNamedEnumerator: u32 = 17;
 }
 
-// *
-// This is a part of experimental Api and might be changed without further
-// notice.
-// Do not use it.
+/// *
+/// This is a part of experimental Api and might be changed without further
+/// notice.
+/// Do not use it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExceptionPropagationMessage {
@@ -92,8 +92,8 @@ impl ExceptionPropagationMessage {
     pub unsafe fn GetExceptionContext(this: *const Self) -> ExceptionContext { (*this).exception_context_ }
 }
 
-// *
-// An external exception handler.
+/// *
+/// An external exception handler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryCatch {
@@ -111,16 +111,16 @@ impl rt::Destroy for TryCatch {
 }
 
 impl TryCatch {
-    // *
-    // There are cases when the raw address of C++ TryCatch object cannot be
-    // used for comparisons with addresses into the JS stack. The cases are:
-    // 1) ARM, ARM64 and MIPS simulators which have separate JS stack.
-    // 2) Address sanitizer allocates local C++ object in the heap when
-    //   UseAfterReturn mode is enabled.
-    // This method returns address that can be used for comparisons with
-    // addresses into the JS stack. When neither simulator nor ASAN's
-    // UseAfterReturn is enabled, then the address returned will be the address
-    // of the C++ try catch handler itself.
+    /// *
+    /// There are cases when the raw address of C++ TryCatch object cannot be
+    /// used for comparisons with addresses into the JS stack. The cases are:
+    /// 1) ARM, ARM64 and MIPS simulators which have separate JS stack.
+    /// 2) Address sanitizer allocates local C++ object in the heap when
+    ///   UseAfterReturn mode is enabled.
+    /// This method returns address that can be used for comparisons with
+    /// addresses into the JS stack. When neither simulator nor ASAN's
+    /// UseAfterReturn is enabled, then the address returned will be the address
+    /// of the C++ try catch handler itself.
     #[inline]
     pub unsafe fn JSStackComparableAddressPrivate(this: *mut Self) -> usize { (*this).js_stack_comparable_address_ }
 }

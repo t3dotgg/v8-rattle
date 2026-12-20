@@ -19,6 +19,14 @@
 
 use crate::imports::{__ctype_b_loc, __ctype_tolower_loc, __ctype_toupper_loc};
 
+// These are all the characteristics of characters.
+// If there get to be more than 16 distinct characteristics,
+// many things must be changed that use `unsigned short int's.
+//
+// The characteristics are stored always in network byte order (big
+// endian).  We define the bit value interpretations here dependent on the
+// machine's byte order.
+
 pub type Enum = u32;
 pub const _ISupper: Enum = 1 << 0 << 8;
 pub const _ISlower: Enum = 1 << 1 << 8;
@@ -33,6 +41,10 @@ pub const _IScntrl: Enum = (1 << 9) >> 8;
 pub const _ISpunct: Enum = (1 << 10) >> 8;
 pub const _ISalnum: Enum = (1 << 11) >> 8;
 
+/// The following names are all functions:
+/// int isCHARACTERISTIC(int c);
+/// which return nonzero iff C has CHARACTERISTIC.
+/// For the meaning of the characteristic names, see the `enum' above.
 #[inline]
 pub unsafe fn isalnum(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISalnum as u16) as i32 }
 
@@ -60,11 +72,13 @@ pub unsafe fn isupper(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isiz
 #[inline]
 pub unsafe fn isxdigit(__c: i32) -> i32 { (*(*__ctype_b_loc()).offset(__c as isize) & _ISxdigit as u16) as i32 }
 
+/// Return the lowercase version of C.
 #[inline]
 pub unsafe fn tolower(__c: i32) -> i32 {
     if __c >= -128 && __c < 256 { *(*__ctype_tolower_loc()).offset(__c as isize) } else { __c }
 }
 
+/// Return the uppercase version of C.
 #[inline]
 pub unsafe fn toupper(__c: i32) -> i32 {
     if __c >= -128 && __c < 256 { *(*__ctype_toupper_loc()).offset(__c as isize) } else { __c }

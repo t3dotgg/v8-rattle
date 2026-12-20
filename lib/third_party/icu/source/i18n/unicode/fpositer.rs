@@ -21,10 +21,10 @@ use crate::imports::icu_78_dtor_dc434;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::UVector32;
 
-// *
-// FieldPositionIterator returns the field ids and their start/limit positions generated
-// by a call to Format::format.  See Format, NumberFormat, DecimalFormat.
-// @stable ICU 4.4
+/// *
+/// FieldPositionIterator returns the field ids and their start/limit positions generated
+/// by a call to Format::format.  See Format, NumberFormat, DecimalFormat.
+/// @stable ICU 4.4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldPositionIterator {

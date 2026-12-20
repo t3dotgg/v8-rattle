@@ -11,13 +11,13 @@
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::include::v8_internal::StrongRootAllocator;
 use crate::lib::__algorithm::copy::{
-    __Cr___copy_T_T_T_122_18303, __Cr___copy_T_T_T_122_54d8b, __Cr___copy_T_T_T_122_651b5, __Cr___copy_T_T_T_122_99031,
-    __Cr___copy_T_T_T_122_e0bed, __Cr___copy_T_T_T_122_e380f,
+    __Cr___copy_T_T_T_122_18303, __Cr___copy_T_T_T_122_54d8b, __Cr___copy_T_T_T_122_651b5, __Cr___copy_T_T_T_122_79495,
+    __Cr___copy_T_T_T_122_99031, __Cr___copy_T_T_T_122_e380f,
 };
 use crate::lib::__algorithm::copy_n::{
     __Cr___copy_n_T_isize_T_35_0f65d, __Cr___copy_n_T_isize_T_35_135c9, __Cr___copy_n_T_isize_T_35_40b45,
     __Cr___copy_n_T_isize_T_35_9d6fd, __Cr___copy_n_T_isize_T_35_a3d21, __Cr___copy_n_T_isize_T_35_add29,
-    __Cr___copy_n_T_isize_T_35_d2fe7,
+    __Cr___copy_n_T_isize_T_35_d0743,
 };
 use crate::lib::__algorithm::fill_n::fill_n_T_usize_T_67;
 use crate::lib::__algorithm::move_::{__Cr_move__T_T_T_118_aa873, __Cr_move__T_T_T_118_c728d, __Cr_move__T_T_T_118_e2d17};
@@ -4913,6 +4913,9 @@ pub type vector_fn = __Cr_vector_a38e9<
 pub type vector_void_ptr = __Cr_vector_a38e9<*mut rt::c_void, allocator<*mut rt::c_void>>;
 
 impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
+    ///
+    /// [vector.cons], construct/copy/destroy
+    ///
     #[inline]
     pub unsafe fn new() -> Self {
         Self { __layout_: __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new(), _of: std::marker::PhantomData }
@@ -4990,7 +4993,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_ce009::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_67289(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_67289(this, __first, __last, n);
     }
 
     #[cfg(feature = "v8")]
@@ -5001,7 +5004,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_8171f::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_d8241(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_d8241(this, __first, __last, n);
     }
 
     #[cfg(feature = "v8")]
@@ -5015,7 +5018,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_d2a2d::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_4a00d(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_4a00d(this, __first, __last, n);
     }
 
     #[cfg(feature = "v8")]
@@ -5029,7 +5032,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_c1179::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_f9199(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_f9199(this, __first, __last, n);
     }
 
     #[cfg(feature = "unittests")]
@@ -5043,7 +5046,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = distance_iterator::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_iterator_iterator_usize_627_4b539(this, __first, __last, n);
+        Self::__Cr___init_with_size_iterator_iterator_usize_630_4b539(this, __first, __last, n);
     }
 
     #[cfg(feature = "v8")]
@@ -5054,7 +5057,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_f178b::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_195a1(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_195a1(this, __first, __last, n);
     }
 
     #[cfg(feature = "unittests")]
@@ -5065,7 +5068,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
         let n = __Cr_distance_T_T_73_8171f::<_Tp>(__first, __last) as usize;
-        Self::__Cr___init_with_size_T_T_usize_627_1cd0f::<N>(this, __first, __last, n);
+        Self::__Cr___init_with_size_T_T_usize_630_1cd0f::<N>(this, __first, __last, n);
     }
 
     #[inline]
@@ -5102,7 +5105,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc_const(&raw const (*__x).__layout_),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_d8241(
+        Self::__Cr___init_with_size_T_T_usize_630_d8241(
             this,
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr_const(&raw const (*__x).__layout_),
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr_const(&raw const (*__x).__layout_),
@@ -5125,7 +5128,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc_const(&raw const (*__x).__layout_),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_f7223(
+        Self::__Cr___init_with_size_T_T_usize_630_f7223(
             this,
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr_const(&raw const (*__x).__layout_),
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr_const(&raw const (*__x).__layout_),
@@ -5145,7 +5148,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc_const(&raw const (*__x).__layout_),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_1cd0f::<N>(
+        Self::__Cr___init_with_size_T_T_usize_630_1cd0f::<N>(
             this,
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr_const(&raw const (*__x).__layout_),
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr_const(&raw const (*__x).__layout_),
@@ -5165,7 +5168,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc_const(&raw const (*__x).__layout_),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_264e1(
+        Self::__Cr___init_with_size_T_T_usize_630_264e1(
             this,
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr_const(&raw const (*__x).__layout_),
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr_const(&raw const (*__x).__layout_),
@@ -5185,7 +5188,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc_const(&raw const (*__x).__layout_),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_addb3(
+        Self::__Cr___init_with_size_T_T_usize_630_addb3(
             this,
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr_const(&raw const (*__x).__layout_),
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr_const(&raw const (*__x).__layout_),
@@ -5200,7 +5203,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_d8241(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_d8241(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "torque_base")]
@@ -5213,7 +5216,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_f7223(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_f7223(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "redline")]
@@ -5223,7 +5226,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_1cd0f::<N>(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_1cd0f::<N>(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "v8")]
@@ -5233,7 +5236,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_addb3(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_addb3(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "v8")]
@@ -5243,7 +5246,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_264e1(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_264e1(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "torque_base")]
@@ -5284,7 +5287,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_a0e75(
+        Self::__Cr___assign_with_size_T_T_isize_994_a0e75(
             this,
             __first,
             __last,
@@ -5298,7 +5301,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_143b9(
+        Self::__Cr___assign_with_size_T_T_isize_994_143b9(
             this,
             __first,
             __last,
@@ -5312,7 +5315,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_bf101(
+        Self::__Cr___assign_with_size_T_T_isize_994_bf101(
             this,
             __first,
             __last,
@@ -5326,7 +5329,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_ef21b::<N>(
+        Self::__Cr___assign_with_size_T_T_isize_994_ef21b::<N>(
             this,
             __first,
             __last,
@@ -5343,7 +5346,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     ) where
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_04701(
+        Self::__Cr___assign_with_size_T_T_isize_994_04701(
             this,
             __first,
             __last,
@@ -5351,9 +5354,9 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
     }
 
-    //
-    // Iterators
-    //
+    ///
+    /// Iterators
+    ///
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _Tp> {
         Self::__make_iter(
@@ -5522,9 +5525,9 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         Self::end_const(this).__Cr_op_index_isize_const_bc3c7(-1)
     }
 
-    //
-    // [vector.data], data access
-    //
+    ///
+    /// [vector.data], data access
+    ///
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut _Tp {
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__data(&raw mut (*this).__layout_)
@@ -5535,13 +5538,16 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__data_const(&raw const (*this).__layout_)
     }
 
+    ///
+    /// [vector.modifiers], modifiers
+    ///
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_push_back_T_7444b(this: *mut Self, __x: _Tp)
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_2584d(this, __x);
+        Self::__Cr_emplace_back_T_1091_2584d(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -5550,7 +5556,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_dd895(this, __x);
+        Self::__Cr_emplace_back_T_1091_dd895(this, __x);
     }
 
     #[cfg(feature = "v8")]
@@ -5559,7 +5565,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_22289(this, __x);
+        Self::__Cr_emplace_back_T_1091_22289(this, __x);
     }
 
     #[cfg(feature = "v8")]
@@ -5568,7 +5574,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_2584d(this, __x);
+        Self::__Cr_emplace_back_T_1091_2584d(this, __x);
     }
 
     #[cfg(feature = "v8")]
@@ -5577,7 +5583,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_6fb65(this, __x);
+        Self::__Cr_emplace_back_T_1091_6fb65(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -5586,7 +5592,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_dd895(this, __x);
+        Self::__Cr_emplace_back_T_1091_dd895(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -5595,7 +5601,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_1833f(this, __x);
+        Self::__Cr_emplace_back_T_1091_1833f(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -5609,7 +5615,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             allocator<_Tp>,
             __Cr_vector_a38e9<_Tp, allocator<_Tp>>,
         >::__Cr_new_T_usize_f0ae5(this, 1);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_39e6f::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             tx.__pos_,
@@ -5625,7 +5631,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, 1);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_17111::<allocator<_Tp>, _Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             tx.__pos_,
@@ -5641,7 +5647,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, 1);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_17111::<allocator<_Tp>, _Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             tx.__pos_,
@@ -5657,7 +5663,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, 1);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_5c3b5::<allocator<_Tp>, _Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             tx.__pos_,
@@ -5684,7 +5690,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_T_T_1142_10d0d(this, __position, __x)
+        Self::__Cr_emplace_T_T_1147_10d0d(this, __position, __x)
     }
 
     #[cfg(feature = "torque_base")]
@@ -5699,7 +5705,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_T_T_1142_072fd(this, __position, __x)
+        Self::__Cr_emplace_T_T_1147_072fd(this, __position, __x)
     }
 
     #[cfg(feature = "v8")]
@@ -5714,12 +5720,12 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr_emplace_T_T_1142_6154b(this, __position, __x)
+        Self::__Cr_emplace_T_T_1147_6154b(this, __position, __x)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_insert_T_T_T_539_8ec91(
+    pub unsafe fn __Cr_insert_T_T_T_542_8ec91(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: *const _Tp,
@@ -5730,7 +5736,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr___insert_with_size_T_T_T_isize_1235_bbc81(
+        Self::__Cr___insert_with_size_T_T_T_isize_1240_bbc81(
             this,
             __position,
             __first,
@@ -5741,7 +5747,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_insert_T_T_T_539_c4e87(
+    pub unsafe fn __Cr_insert_T_T_T_542_c4e87(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: __wrap_iter<*mut _Tp>,
@@ -5752,7 +5758,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr___insert_with_size_T_T_T_isize_1235_50337(
+        Self::__Cr___insert_with_size_T_T_T_isize_1240_50337(
             this,
             __position,
             __first,
@@ -5763,7 +5769,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_insert_T_T_T_539_3e311(
+    pub unsafe fn __Cr_insert_T_T_T_542_3e311(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: __wrap_iter<*const _Tp>,
@@ -5774,7 +5780,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr___insert_with_size_T_T_T_isize_1235_0192b(
+        Self::__Cr___insert_with_size_T_T_T_isize_1240_0192b(
             this,
             __position,
             __first,
@@ -5785,7 +5791,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_insert_T_T_T_539_8b3f7(
+    pub unsafe fn __Cr_insert_T_T_T_542_8b3f7(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: *mut _Tp,
@@ -5796,7 +5802,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         __split_buffer__ConstructTransaction<_Tp, allocator<_Tp>, __Cr___split_buffer_03b59<_Tp>>: rt::Destroy,
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
-        Self::__Cr___insert_with_size_T_T_T_isize_1235_4073d(
+        Self::__Cr___insert_with_size_T_T_T_isize_1240_4073d(
             this,
             __position,
             __first,
@@ -5814,6 +5820,15 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
     }
 
+    ///  Allocate space for __n objects
+    ///  throws length_error if __n > max_size()
+    ///  throws (probably bad_alloc) if memory run out
+    ///  Precondition:  begin() == nullptr
+    ///  Precondition:  size() == 0
+    ///  Precondition:  capacity() == 0
+    ///  Precondition:  __n > 0
+    ///  Postcondition:  capacity() >= __n
+    ///  Postcondition:  size() == 0
     #[inline]
     pub unsafe fn __Cr___vallocate_usize_2350b(this: *mut Self, __n: usize) {
         if __n > Self::max_size(this) {
@@ -5850,7 +5865,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_d8241(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_d8241(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -5871,7 +5886,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_71325(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_71325(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -5880,7 +5895,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_f7223(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_f7223(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -5902,10 +5917,10 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             &raw mut guard,
             vector___destroy_vector::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::new(this),
         );
-        let ___guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(&raw mut guard);
         if __n > 0 {
             Self::__Cr___vallocate_usize_eafc9(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_d5d21(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_d5d21(this, __first, __last, __n);
         }
         __exception_guard_exceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -5913,7 +5928,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_67289(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_67289(
         this: *mut Self,
         __first: __hash_const_iterator<*mut __hash_node<_Tp, _Tp>>,
         __last: __hash_const_iterator<*mut __hash_node<_Tp, _Tp>>,
@@ -5934,7 +5949,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_61b69(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_61b69(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -5943,7 +5958,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_4a00d(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_4a00d(
         this: *mut Self,
         __first: __wrap_iter<*mut _Tp>,
         __last: __wrap_iter<*mut _Tp>,
@@ -5964,7 +5979,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_34147(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_34147(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -5973,7 +5988,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_f9199(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_f9199(
         this: *mut Self,
         __first: __wrap_iter<*const _Tp>,
         __last: __wrap_iter<*const _Tp>,
@@ -5994,7 +6009,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_fdf25(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_fdf25(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6003,7 +6018,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_1cd0f<const N: usize>(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_1cd0f<const N: usize>(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6024,7 +6039,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_92e59::<N>(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_92e59::<N>(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6033,7 +6048,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_264e1(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_264e1(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6054,7 +6069,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_f81b1(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_f81b1(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6063,7 +6078,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_addb3(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_addb3(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6084,7 +6099,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_c6e63(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_c6e63(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6093,7 +6108,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_iterator_iterator_usize_627_4b539(
+    pub unsafe fn __Cr___init_with_size_iterator_iterator_usize_630_4b539(
         this: *mut Self,
         __first: container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<_Tp>, _Tp>,
         __last: container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<_Tp>, _Tp>,
@@ -6114,7 +6129,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_iterator_iterator_usize_916_ffdbd(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_iterator_iterator_usize_919_ffdbd(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6123,7 +6138,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_195a1(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_195a1(
         this: *mut Self,
         __first: *mut _Tp,
         __last: *mut _Tp,
@@ -6144,7 +6159,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_4775b(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_4775b(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>,
@@ -6152,7 +6167,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_674_addc5(
+    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_677_addc5(
         this: *mut Self,
         __first: *const _Tp,
         __n: isize,
@@ -6162,7 +6177,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_674_0b1c7(
+    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_677_0b1c7(
         this: *mut Self,
         __first: __wrap_iter<*mut _Tp>,
         __n: isize,
@@ -6172,7 +6187,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_674_05a45(
+    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_677_05a45(
         this: *mut Self,
         __first: __wrap_iter<*const _Tp>,
         __n: isize,
@@ -6182,7 +6197,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_674_58909(
+    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_677_58909(
         this: *mut Self,
         __first: *mut _Tp,
         __n: isize,
@@ -6280,7 +6295,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         }
     }
 
-    //  Precondition:  __new_size > capacity()
+    ///  Precondition:  __new_size > capacity()
     #[inline]
     pub unsafe fn __Cr___recommend_usize_const_c7cfd(this: *const Self, __new_size: usize) -> usize {
         let ms = Self::max_size(this);
@@ -6307,12 +6322,12 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         2usize.wrapping_mul(cap).max(__new_size)
     }
 
-    //  Copy constructs __n objects starting at __layout_.__end_ptr() from __x
-    //  throws if construction throws
-    //  Precondition:  __n > 0
-    //  Precondition:  size() + __n <= capacity()
-    //  Postcondition:  size() == old size() + __n
-    //  Postcondition:  [i] == __x for all i in [size() - __n, __n)
+    ///  Copy constructs __n objects starting at __layout_.__end_ptr() from __x
+    ///  throws if construction throws
+    ///  Precondition:  __n > 0
+    ///  Precondition:  size() + __n <= capacity()
+    ///  Postcondition:  size() == old size() + __n
+    ///  Postcondition:  [i] == __x for all i in [size() - __n, __n)
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_T_68623(this: *mut Self, __n: usize, __x: *const _Tp)
@@ -6320,7 +6335,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const _Tp != new_end {
@@ -6341,7 +6356,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const _Tp != new_end {
@@ -6357,7 +6372,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_71325(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_71325(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6366,7 +6381,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_4c5fd::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6377,7 +6392,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_c6e63(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_c6e63(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6386,7 +6401,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_39eed::<_Tp>(
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6397,7 +6412,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_d5d21(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_d5d21(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6412,7 +6427,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         >::__Cr_new_T_usize_f0ae5(
             this, __n
         );
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_02f2f::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6422,7 +6437,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_61b69(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_61b69(
         this: *mut Self,
         __first: __hash_const_iterator<*mut __hash_node<_Tp, _Tp>>,
         __last: __hash_const_iterator<*mut __hash_node<_Tp, _Tp>>,
@@ -6431,7 +6446,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_58785::<_Tp>(
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6442,7 +6457,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_34147(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_34147(
         this: *mut Self,
         __first: __wrap_iter<*mut _Tp>,
         __last: __wrap_iter<*mut _Tp>,
@@ -6451,7 +6466,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_ca7af::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6462,7 +6477,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_4775b(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_4775b(
         this: *mut Self,
         __first: *mut _Tp,
         __last: *mut _Tp,
@@ -6471,7 +6486,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_19faf::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6482,7 +6497,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_fdf25(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_fdf25(
         this: *mut Self,
         __first: __wrap_iter<*const _Tp>,
         __last: __wrap_iter<*const _Tp>,
@@ -6491,7 +6506,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_ec447::<_Tp>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6502,7 +6517,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_92e59<const N: usize>(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_92e59<const N: usize>(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6511,7 +6526,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_eca37::<_Tp, N>(
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6522,7 +6537,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_f81b1(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_f81b1(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6531,7 +6546,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_652e5::<_Tp>(
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6542,7 +6557,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_iterator_iterator_usize_916_ffdbd(
+    pub unsafe fn __Cr___construct_at_end_iterator_iterator_usize_919_ffdbd(
         this: *mut Self,
         __first: container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<_Tp>, _Tp>,
         __last: container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<_Tp>, _Tp>,
@@ -6551,7 +6566,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         vector__ConstructTransaction<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>: rt::Destroy,
     {
         let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_iterator_iterator_T_370_4426f::<_Tp>(
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             __first,
@@ -6571,7 +6586,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     #[inline]
     pub unsafe fn __Cr___move_assign_T_true_type_a8407(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_7c13d(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__move_assign_without_allocator(
             &raw mut (*this).__layout_,
             &raw mut (*__c).__layout_,
@@ -6581,7 +6596,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
     #[inline]
     pub unsafe fn __Cr___move_assign_T_true_type_1e409(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_f44c3(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__move_assign_without_allocator(
             &raw mut (*this).__layout_,
             &raw mut (*__c).__layout_,
@@ -6636,9 +6651,12 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         this
     }
 
+    // The `_Iterator` in `*_with_size` functions can be input-only only if called from `*_range` (since C++23).
+    // Otherwise, `_Iterator` is a forward iterator.
+
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_a0e75(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_a0e75(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6650,15 +6668,15 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         if new_size <= Self::capacity(this) {
             let size: usize = Self::size(this);
             if new_size > size {
-                let mid = __Cr___copy_n_T_isize_T_35_d2fe7::<_Tp>(
+                let mid = __Cr___copy_n_T_isize_T_35_d0743::<_Tp>(
                     __first,
                     size as isize,
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_d5d21(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_d5d21(this, mid, __last, new_size.wrapping_sub(size));
             } else {
-                let m = __Cr___copy_T_T_T_122_e0bed::<_Tp>(
+                let m = __Cr___copy_T_T_T_122_79495::<_Tp>(
                     __first,
                     __last,
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
@@ -6669,13 +6687,13 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         } else {
             Self::__Cr___vdeallocate_f44c3(this);
             Self::__Cr___vallocate_usize_eafc9(this, Self::__Cr___recommend_usize_const_5b00f(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_d5d21(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_d5d21(this, __first, __last, new_size);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_143b9(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_143b9(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6693,7 +6711,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_71325(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_71325(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_18303::<_Tp>(
                     __first,
@@ -6706,13 +6724,13 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_71325(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_71325(this, __first, __last, new_size);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_bf101(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_bf101(
         this: *mut Self,
         __first: *mut _Tp,
         __last: *mut _Tp,
@@ -6730,7 +6748,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_4775b(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_4775b(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_651b5::<_Tp>(
                     __first,
@@ -6743,13 +6761,13 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_4775b(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_4775b(this, __first, __last, new_size);
         }
     }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_ef21b<const N: usize>(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_ef21b<const N: usize>(
         this: *mut Self,
         __first: *const _Tp,
         __last: *const _Tp,
@@ -6767,7 +6785,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_92e59::<N>(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_92e59::<N>(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_99031::<_Tp, N>(
                     __first,
@@ -6780,13 +6798,13 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_92e59::<N>(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_92e59::<N>(this, __first, __last, new_size);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_04701(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_04701(
         this: *mut Self,
         __first: __wrap_iter<*const _Tp>,
         __last: __wrap_iter<*const _Tp>,
@@ -6804,7 +6822,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_fdf25(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_fdf25(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_e380f::<_Tp>(
                     __first,
@@ -6817,7 +6835,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_fdf25(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_fdf25(this, __first, __last, new_size);
         }
     }
 
@@ -6866,7 +6884,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 Self::size(this),
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<_Tp>>(
                 &raw mut (*this).__layout_,
                 v,
@@ -6891,7 +6909,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 Self::size(this),
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<_Tp>>(
                 &raw mut (*this).__layout_,
                 v,
@@ -6913,7 +6931,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 Self::size(this),
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             // The Standard mandates shrink_to_fit() does not increase the capacity.
             // With equal capacity keep the existing buffer. This avoids extra work
             // due to swapping the elements.
@@ -6930,7 +6948,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_3f125(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_3f125(this: *mut Self, __args: _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -6941,7 +6959,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>,
@@ -6965,7 +6983,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_daf45(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_daf45(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -6976,7 +6994,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>,
@@ -7000,7 +7018,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_a932f(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_a932f(this: *mut Self, __args: _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7011,7 +7029,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end: *mut _Tp = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>,
@@ -7035,7 +7053,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_9e99d(this: *mut Self, __args: *const _Tp) -> *mut _Tp
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_9e99d(this: *mut Self, __args: *const _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7046,7 +7064,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>,
@@ -7070,7 +7088,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_b5f8f(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_b5f8f(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7081,7 +7099,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end: *mut _Tp = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<_Tp>, _Tp>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<_Tp>, _Tp>,
@@ -7105,7 +7123,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_2584d(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __Cr_emplace_back_T_1091_2584d(this: *mut Self, __args: _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7117,14 +7135,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             );
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_3f125(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_3f125(this, __args);
         }
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_6fb65(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __Cr_emplace_back_T_1091_6fb65(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7136,14 +7154,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             );
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_daf45(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_daf45(this, __args);
         }
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_dd895(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __Cr_emplace_back_T_1091_dd895(this: *mut Self, __args: _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7155,14 +7173,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             );
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_a932f(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_a932f(this, __args);
         }
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_22289(this: *mut Self, __args: *const _Tp) -> *mut _Tp
+    pub unsafe fn __Cr_emplace_back_T_1091_22289(this: *mut Self, __args: *const _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7174,14 +7192,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             );
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_9e99d(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_9e99d(this, __args);
         }
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_1833f(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __Cr_emplace_back_T_1091_1833f(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
     where
         __Cr___split_buffer_03b59<_Tp>: rt::Destroy,
     {
@@ -7193,7 +7211,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
             );
             __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_b5f8f(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_b5f8f(this, __args);
         }
         __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -7269,7 +7287,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         {
             let mut i = __from_s.offset(n);
             let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, rt::ptr_diff(__from_e, i) as usize);
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_17111::<allocator<_Tp>, _Tp>(
@@ -7304,7 +7322,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 this,
                 rt::ptr_diff(__from_e, i) as usize,
             );
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_39e6f::<_Tp>(
@@ -7335,7 +7353,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         {
             let mut i = __from_s.offset(n);
             let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, rt::ptr_diff(__from_e, i) as usize);
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_5c3b5::<allocator<_Tp>, _Tp>(
@@ -7362,7 +7380,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
         {
             let mut i = __from_s.offset(n);
             let mut tx = vector__ConstructTransaction::<_Tp, allocator<_Tp>, __Cr_vector_a38e9<_Tp, allocator<_Tp>>>::__Cr_new_T_usize_f0ae5(this, rt::ptr_diff(__from_e, i) as usize);
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<_Tp>>::__Cr_construct_T_T_T_361_5c3b5::<allocator<_Tp>, _Tp>(
@@ -7380,7 +7398,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_emplace_T_T_1142_072fd(
+    pub unsafe fn __Cr_emplace_T_T_1147_072fd(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __args: *mut _Tp,
@@ -7419,7 +7437,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 ) as usize,
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___split_buffer_03b59::<_Tp>::__Cr_emplace_back_T_943_0e60b(v, __args);
             p = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__Cr___relocate_with_pivot_T_T_81e75(
                 &raw mut (*this).__layout_,
@@ -7432,7 +7450,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_T_T_1142_10d0d(
+    pub unsafe fn __Cr_emplace_T_T_1147_10d0d(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __args: *const _Tp,
@@ -7469,7 +7487,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 ) as usize,
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___split_buffer_03b59::<_Tp>::__Cr_emplace_back_T_943_6e033(v, __args);
             p = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__Cr___relocate_with_pivot_T_T_a74f3::<
                 __Cr___split_buffer_03b59<_Tp>,
@@ -7480,7 +7498,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_T_T_1142_6154b(
+    pub unsafe fn __Cr_emplace_T_T_1147_6154b(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __args: *mut _Tp,
@@ -7517,7 +7535,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 ) as usize,
                 *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___split_buffer_03b59::<_Tp>::__Cr_emplace_back_T_943_4a6d1(v, __args);
             p = __Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__Cr___relocate_with_pivot_T_T_a74f3::<
                 __Cr___split_buffer_03b59<_Tp>,
@@ -7528,7 +7546,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1235_bbc81(
+    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1240_bbc81(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: *const _Tp,
@@ -7552,14 +7570,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = __Cr_next_T_isize_28_92ef5::<_Tp>(__first, dx);
-                    Self::__Cr___construct_at_end_T_T_usize_916_71325(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    Self::__Cr___construct_at_end_T_T_usize_919_71325(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_addc5(this, __first, dx, p);
+                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_addc5(this, __first, dx, p);
                     }
                 } else {
                     Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_addc5(this, __first, __n, p);
+                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_addc5(this, __first, __n, p);
                 }
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<_Tp>);
@@ -7572,7 +7590,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     ) as usize,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__Cr___construct_at_end_with_size_T_usize_796_e75c9(
                     v,
                     __first,
@@ -7588,7 +7606,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1235_50337(
+    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1240_50337(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: __wrap_iter<*mut _Tp>,
@@ -7612,14 +7630,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = __Cr_next_T_isize_28_989f9::<_Tp>(__first, dx);
-                    Self::__Cr___construct_at_end_T_T_usize_916_34147(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    Self::__Cr___construct_at_end_T_T_usize_919_34147(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_0b1c7(this, __first, dx, p);
+                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_0b1c7(this, __first, dx, p);
                     }
                 } else {
                     Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_0b1c7(this, __first, __n, p);
+                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_0b1c7(this, __first, __n, p);
                 }
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<_Tp>);
@@ -7632,7 +7650,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     ) as usize,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__Cr___construct_at_end_with_size_T_usize_796_9a187(
                     v,
                     __first,
@@ -7648,7 +7666,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1235_0192b(
+    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1240_0192b(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: __wrap_iter<*const _Tp>,
@@ -7672,14 +7690,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = __Cr_next_T_isize_28_0b063::<_Tp>(__first, dx);
-                    Self::__Cr___construct_at_end_T_T_usize_916_fdf25(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    Self::__Cr___construct_at_end_T_T_usize_919_fdf25(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_05a45(this, __first, dx, p);
+                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_05a45(this, __first, dx, p);
                     }
                 } else {
                     Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_05a45(this, __first, __n, p);
+                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_05a45(this, __first, __n, p);
                 }
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<_Tp>);
@@ -7692,7 +7710,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     ) as usize,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__Cr___construct_at_end_with_size_T_usize_796_f6c97(
                     v,
                     __first,
@@ -7708,7 +7726,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1235_4073d(
+    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1240_4073d(
         this: *mut Self,
         __position: __wrap_iter<*const _Tp>,
         __first: *mut _Tp,
@@ -7732,14 +7750,14 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = __Cr_next_T_isize_28_ca4eb::<_Tp>(__first, dx);
-                    Self::__Cr___construct_at_end_T_T_usize_916_4775b(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    Self::__Cr___construct_at_end_T_T_usize_919_4775b(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_58909(this, __first, dx, p);
+                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_58909(this, __first, dx, p);
                     }
                 } else {
                     Self::__Cr___move_range_T_T_T_0aa4f(this, p, old_last, p.offset(__n));
-                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_58909(this, __first, __n, p);
+                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_58909(this, __first, __n, p);
                 }
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<_Tp>);
@@ -7752,7 +7770,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     ) as usize,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__Cr___construct_at_end_with_size_T_usize_796_c55c3(
                     v,
                     __first,
@@ -7786,7 +7804,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     current_size,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__Cr___construct_at_end_usize_3c2b9(
                     v,
                     __new_size.wrapping_sub(current_size),
@@ -7824,7 +7842,7 @@ impl<_Tp: Copy> __Cr_vector_a38e9<_Tp, allocator<_Tp>> {
                     current_size,
                     *__Cr___vector_layout_98835::<_Tp, allocator<_Tp>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<_Tp>::__construct_at_end_usize_T(
                     v,
                     __new_size.wrapping_sub(current_size),
@@ -7884,11 +7902,11 @@ impl<T: Copy> __Cr_vector_a38e9<*mut T, allocator<*mut T>> {
         >::__complete(&raw mut guard);
     }
 
-    //  Default constructs __n objects starting at __layout_.__end_ptr()
-    //  throws if construction throws
-    //  Precondition:  __n > 0
-    //  Precondition:  size() + __n <= capacity()
-    //  Postcondition:  size() == size() + __n
+    ///  Default constructs __n objects starting at __layout_.__end_ptr()
+    ///  throws if construction throws
+    ///  Precondition:  __n > 0
+    ///  Precondition:  size() + __n <= capacity()
+    ///  Postcondition:  size() == size() + __n
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_c0441(this: *mut Self, __n: usize)
@@ -7901,7 +7919,7 @@ impl<T: Copy> __Cr_vector_a38e9<*mut T, allocator<*mut T>> {
             allocator<*mut T>,
             __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const *mut T != new_end {
@@ -7935,7 +7953,7 @@ impl<T: Copy> __Cr_vector_a38e9<*mut T, allocator<*mut T>> {
                     current_size,
                     *__Cr___vector_layout_98835::<*mut T, allocator<*mut T>>::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<*mut T>::__Cr___construct_at_end_usize_b7de5(
                     v,
                     __new_size.wrapping_sub(current_size),
@@ -7975,7 +7993,7 @@ impl vector_u16 {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_f33e3(this: *mut Self, __n: usize) {
         let mut tx = vector_u16__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const u16 != new_end {
@@ -8273,7 +8291,7 @@ impl<T: Copy>
                 >,
             >,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const __map_const_iterator<
@@ -8460,7 +8478,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc_const(&raw const (*__x).__layout_),
         ));
-        Self::__Cr___init_with_size_T_T_usize_627_e3a47(
+        Self::__Cr___init_with_size_T_T_usize_630_e3a47(
             this,
             __Cr___vector_layout_98835::<
                 __Cr_vector_a38e9<T, allocator<T>>,
@@ -8489,7 +8507,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
             __Cr_vector_a38e9<T, allocator<T>>,
             allocator<__Cr_vector_a38e9<T, allocator<T>>>,
         >::new();
-        Self::__Cr___init_with_size_T_T_usize_627_e3a47(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_e3a47(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[cfg(feature = "v8")]
@@ -8499,7 +8517,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
         vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
         __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_1836d(this, __x);
+        Self::__Cr_emplace_back_T_1091_1836d(this, __x);
     }
 
     #[cfg(feature = "v8")]
@@ -8508,7 +8526,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
     where
         __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_0cb4b(this, __x);
+        Self::__Cr_emplace_back_T_1091_0cb4b(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -8517,7 +8535,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
     where
         __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_95035(this, __x);
+        Self::__Cr_emplace_back_T_1091_95035(this, __x);
     }
 
     #[inline]
@@ -8533,7 +8551,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_e3a47(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_e3a47(
         this: *mut Self,
         __first: *const __Cr_vector_a38e9<T, allocator<T>>,
         __last: *const __Cr_vector_a38e9<T, allocator<T>>,
@@ -8574,7 +8592,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_159b3(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_159b3(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -8622,7 +8640,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
             allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const __Cr_vector_a38e9<T, allocator<T>> != new_end {
@@ -8657,7 +8675,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
             allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const __Cr_vector_a38e9<T, allocator<T>> != new_end {
@@ -8676,7 +8694,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_159b3(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_159b3(
         this: *mut Self,
         __first: *const __Cr_vector_a38e9<T, allocator<T>>,
         __last: *const __Cr_vector_a38e9<T, allocator<T>>,
@@ -8694,7 +8712,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
             allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_09ec1::<T>(
             __Cr___vector_layout_98835::<
                 __Cr_vector_a38e9<T, allocator<T>>,
@@ -8708,7 +8726,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_7d64b(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_7d64b(
         this: *mut Self,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -8725,7 +8743,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -8761,7 +8779,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_1057_5b38d(this: *mut Self) -> *mut __Cr_vector_a38e9<T, allocator<T>>
+    pub unsafe fn __Cr___emplace_back_slow_path_1060_5b38d(this: *mut Self) -> *mut __Cr_vector_a38e9<T, allocator<T>>
     where
         __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
@@ -8775,7 +8793,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -8810,7 +8828,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_T_1057_36503(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_T_1060_36503(
         this: *mut Self,
         __args: *mut *const T,
         __args_2: *mut *const T,
@@ -8829,7 +8847,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -8866,7 +8884,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_3ae0b(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_3ae0b(
         this: *mut Self,
         __args: *const __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -8884,7 +8902,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -8920,7 +8938,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_0b92f(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_0b92f(
         this: *mut Self,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -8937,7 +8955,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end: *mut __Cr_vector_a38e9<T, allocator<T>> = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -8973,7 +8991,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_0cb4b(
+    pub unsafe fn __Cr_emplace_back_T_1091_0cb4b(
         this: *mut Self,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -8997,14 +9015,14 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_7d64b(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_7d64b(this, __args);
         }
         __Cr___vector_layout_98835::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_1088_22537(this: *mut Self) -> *mut __Cr_vector_a38e9<T, allocator<T>>
+    pub unsafe fn __Cr_emplace_back_1091_22537(this: *mut Self) -> *mut __Cr_vector_a38e9<T, allocator<T>>
     where
         __Cr___split_buffer_03b59<__Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
@@ -9024,14 +9042,14 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_1057_5b38d(this);
+            Self::__Cr___emplace_back_slow_path_1060_5b38d(this);
         }
         __Cr___vector_layout_98835::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_T_1088_f2dd7(
+    pub unsafe fn __Cr_emplace_back_T_T_1091_f2dd7(
         this: *mut Self,
         __args: *mut *const T,
         __args_2: *mut *const T,
@@ -9058,14 +9076,14 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_T_1057_36503(this, __args, __args_2);
+            Self::__Cr___emplace_back_slow_path_T_T_1060_36503(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_1836d(
+    pub unsafe fn __Cr_emplace_back_T_1091_1836d(
         this: *mut Self,
         __args: *const __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -9090,14 +9108,14 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_3ae0b(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_3ae0b(this, __args);
         }
         __Cr___vector_layout_98835::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_95035(
+    pub unsafe fn __Cr_emplace_back_T_1091_95035(
         this: *mut Self,
         __args: *mut __Cr_vector_a38e9<T, allocator<T>>,
     ) -> *mut __Cr_vector_a38e9<T, allocator<T>>
@@ -9121,7 +9139,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__
                 allocator<__Cr_vector_a38e9<T, allocator<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_0b92f(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_0b92f(this, __args);
         }
         __Cr___vector_layout_98835::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -9148,7 +9166,7 @@ impl vector_BigO {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_abf5d(this: *mut Self, __n: usize) {
         let mut tx = vector_BigO__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const u32 != new_end {
@@ -9183,7 +9201,7 @@ impl vector_JsType {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_usize_8e571(this: *mut Self, __n: usize) {
         let mut tx = vector_JsType__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const u8 != new_end {
@@ -9211,7 +9229,7 @@ impl vector_JsType {
                     current_size,
                     *__vector_layout_JsType_allocator_JsType::__alloc(&raw mut (*this).__layout_),
                 );
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<u8>::__Cr___construct_at_end_usize_ae2cd(
                     v,
                     __new_size.wrapping_sub(current_size),
@@ -9293,7 +9311,7 @@ impl<T: Copy> __Cr_vector_a38e9<DirectHandleUnchecked<T>, allocator<DirectHandle
             allocator<DirectHandleUnchecked<T>>,
             __Cr_vector_a38e9<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const DirectHandleUnchecked<T> != new_end {
@@ -9330,7 +9348,7 @@ impl<T: Copy> __Cr_vector_a38e9<DirectHandleUnchecked<T>, allocator<DirectHandle
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<DirectHandleUnchecked<T>>);
                 __Cr___split_buffer_03b59::<DirectHandleUnchecked<T>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, __new_size), current_size, *__Cr___vector_layout_98835::<DirectHandleUnchecked<T>, allocator<DirectHandleUnchecked<T>>>::__alloc(&raw mut (*this).__layout_));
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<DirectHandleUnchecked<T>>::__Cr___construct_at_end_usize_adb45(
                     v,
                     __new_size.wrapping_sub(current_size),
@@ -9406,7 +9424,7 @@ impl<T: Copy> __Cr_vector_a38e9<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>
             allocator<LocalUnchecked<T>>,
             __Cr_vector_a38e9<LocalUnchecked<T>, allocator<LocalUnchecked<T>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const LocalUnchecked<T> != new_end {
@@ -9511,7 +9529,7 @@ impl<T: Copy>
             allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         >::new();
         let n = distance_iterator::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>(__first, __last) as usize;
-        Self::__Cr___init_with_size_iterator_iterator_usize_627_907ab(this, __first, __last, n);
+        Self::__Cr___init_with_size_iterator_iterator_usize_630_907ab(this, __first, __last, n);
     }
 
     #[inline]
@@ -9557,7 +9575,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >::__alloc_const(&raw const (*__x).__layout_),
         ));
-        Self::__Cr___init_with_size_T_T_usize_627_2ea97(
+        Self::__Cr___init_with_size_T_T_usize_630_2ea97(
             this,
             __Cr___vector_layout_98835::<
                 DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9582,11 +9600,11 @@ impl<T: Copy>
     where
         __Cr___split_buffer_03b59<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_ac05d(this, __x);
+        Self::__Cr_emplace_back_T_1091_ac05d(this, __x);
     }
 
     #[inline]
-    pub unsafe fn __Cr_insert_T_T_T_539_e05e3(
+    pub unsafe fn __Cr_insert_T_T_T_542_e05e3(
         this: *mut Self,
         __position: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         __first: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9609,7 +9627,7 @@ impl<T: Copy>
         >: rt::Destroy,
         __Cr___split_buffer_03b59<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>: rt::Destroy,
     {
-        Self::__Cr___insert_with_size_T_T_T_isize_1235_3b0e9(
+        Self::__Cr___insert_with_size_T_T_T_isize_1240_3b0e9(
             this,
             __position,
             __first,
@@ -9630,7 +9648,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___init_with_size_iterator_iterator_usize_627_907ab(
+    pub unsafe fn __Cr___init_with_size_iterator_iterator_usize_630_907ab(
         this: *mut Self,
         __first: container_internal_raw_hash_set_iterator_4711d<
             FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9686,7 +9704,7 @@ impl<T: Copy>
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_iterator_iterator_usize_916_a13bb(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_iterator_iterator_usize_919_a13bb(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -9701,7 +9719,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_2ea97(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_2ea97(
         this: *mut Self,
         __first: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
         __last: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9751,7 +9769,7 @@ impl<T: Copy>
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_bf43b(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_bf43b(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -9766,7 +9784,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_674_371b3(
+    pub unsafe fn __Cr___insert_assign_n_unchecked_T_isize_T_677_371b3(
         this: *mut Self,
         __first: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         __n: isize,
@@ -9814,7 +9832,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_iterator_iterator_usize_916_a13bb(
+    pub unsafe fn __Cr___construct_at_end_iterator_iterator_usize_919_a13bb(
         this: *mut Self,
         __first: container_internal_raw_hash_set_iterator_4711d<
             FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9844,7 +9862,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_iterator_iterator_T_370_8f58f::<T>(
             __Cr___vector_layout_98835::<
                 DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9857,7 +9875,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_bf43b(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_bf43b(
         this: *mut Self,
         __first: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
         __last: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9881,7 +9899,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_50ef7::<T>(
             __Cr___vector_layout_98835::<
                 DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9894,7 +9912,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_c8e3f(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_c8e3f(
         this: *mut Self,
         __first: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         __last: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9918,7 +9936,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_bab19::<T>(
             __Cr___vector_layout_98835::<
                 DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -9933,7 +9951,7 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn __Cr___move_assign_T_true_type_e83c5(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_e56f1(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __Cr___vector_layout_98835::<
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
             allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9941,7 +9959,7 @@ impl<T: Copy>
     }
 
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_9885d(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_9885d(
         this: *mut Self,
         __args: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
     ) -> *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>
@@ -9958,7 +9976,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -9989,7 +10007,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_ac05d(
+    pub unsafe fn __Cr_emplace_back_T_1091_ac05d(
         this: *mut Self,
         __args: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
     ) -> *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>
@@ -10003,7 +10021,7 @@ impl<T: Copy>
                 allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_9885d(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_9885d(this, __args);
         }
         __Cr___vector_layout_98835::<
             DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -10043,7 +10061,7 @@ impl<T: Copy>
                     allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
                 >,
             >::__Cr_new_T_usize_f0ae5(this, rt::ptr_diff(__from_e, i) as usize);
-            let ___tx = rt::guard(&raw mut tx);
+            let _tx = rt::guard(&raw mut tx);
             let mut pos = tx.__pos_;
             while i < __from_e {
                 allocator_traits::<allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::__Cr_construct_T_T_T_361_2ab55(*__Cr___vector_layout_98835::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>, allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::__alloc(&raw mut (*this).__layout_), pos, i);
@@ -10056,7 +10074,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1235_3b0e9(
+    pub unsafe fn __Cr___insert_with_size_T_T_T_isize_1240_3b0e9(
         this: *mut Self,
         __position: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
         __first: __wrap_iter<*const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>,
@@ -10104,19 +10122,19 @@ impl<T: Copy>
                 if __n > dx {
                     let m =
                         __Cr_next_T_isize_28_0b063::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>(__first, dx);
-                    Self::__Cr___construct_at_end_T_T_usize_916_c8e3f(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    Self::__Cr___construct_at_end_T_T_usize_919_c8e3f(this, m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
                         Self::__Cr___move_range_T_T_T_a11bd(this, p, old_last, p.offset(__n));
-                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_371b3(this, __first, dx, p);
+                        Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_371b3(this, __first, dx, p);
                     }
                 } else {
                     Self::__Cr___move_range_T_T_T_a11bd(this, p, old_last, p.offset(__n));
-                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_674_371b3(this, __first, __n, p);
+                    Self::__Cr___insert_assign_n_unchecked_T_isize_T_677_371b3(this, __first, __n, p);
                 }
             } else {
                 rt::local!(v, __Cr___split_buffer_03b59<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>);
                 __Cr___split_buffer_03b59::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(__n as usize)), rt::ptr_diff(p, __Cr___vector_layout_98835::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>, allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::__begin_ptr(&raw mut (*this).__layout_)) as usize, *__Cr___vector_layout_98835::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>, allocator<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::__alloc(&raw mut (*this).__layout_));
-                let ___v = rt::guard(v);
+                let _v = rt::guard(v);
                 __Cr___split_buffer_03b59::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::__Cr___construct_at_end_with_size_T_usize_796_ff545(v, __first, __n as usize);
                 p = __Cr___vector_layout_98835::<
                     DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
@@ -16004,7 +16022,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
                 >::__alloc_const(&raw const (*__x).__layout_),
             ),
         );
-        Self::__Cr___init_with_size_T_T_usize_627_48429(this, __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__begin_ptr_const(&raw const (*__x).__layout_), __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__end_ptr_const(&raw const (*__x).__layout_), Self::size(__x));
+        Self::__Cr___init_with_size_T_T_usize_630_48429(this, __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__begin_ptr_const(&raw const (*__x).__layout_), __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__end_ptr_const(&raw const (*__x).__layout_), Self::size(__x));
     }
 
     #[cfg(feature = "unittests")]
@@ -16029,7 +16047,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
                 >::__alloc_const(&raw const (*__x).__layout_),
             ),
         );
-        Self::__Cr___init_with_size_T_T_usize_627_27c19(this, __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__begin_ptr_const(&raw const (*__x).__layout_), __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__end_ptr_const(&raw const (*__x).__layout_), Self::size(__x));
+        Self::__Cr___init_with_size_T_T_usize_630_27c19(this, __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__begin_ptr_const(&raw const (*__x).__layout_), __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__end_ptr_const(&raw const (*__x).__layout_), Self::size(__x));
     }
 
     #[cfg(feature = "unittests")]
@@ -16038,7 +16056,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
     where
         __Cr___split_buffer_03b59<__Cr_list_f801f<T, allocator<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_c23a7(this, __x);
+        Self::__Cr_emplace_back_T_1091_c23a7(this, __x);
     }
 
     #[inline]
@@ -16048,7 +16066,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_48429(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_48429(
         this: *mut Self,
         __first: *const __Cr_list_f801f<T, allocator<T>>,
         __last: *const __Cr_list_f801f<T, allocator<T>>,
@@ -16086,7 +16104,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_0a3e3(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_0a3e3(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -16099,7 +16117,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_27c19(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_27c19(
         this: *mut Self,
         __first: *const __Cr_list_f801f<T, allocator<T>>,
         __last: *const __Cr_list_f801f<T, allocator<T>>,
@@ -16137,7 +16155,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_fa095(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_fa095(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -16172,7 +16190,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_0a3e3(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_0a3e3(
         this: *mut Self,
         __first: *const __Cr_list_f801f<T, allocator<T>>,
         __last: *const __Cr_list_f801f<T, allocator<T>>,
@@ -16190,7 +16208,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
             allocator<__Cr_list_f801f<T, allocator<T>>>,
             __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ =
             __Cr___uninitialized_allocator_copy_T_T_T_T_370_7b045::<T>(
                 __Cr___vector_layout_98835::<
@@ -16205,7 +16223,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_fa095(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_fa095(
         this: *mut Self,
         __first: *const __Cr_list_f801f<T, allocator<T>>,
         __last: *const __Cr_list_f801f<T, allocator<T>>,
@@ -16223,7 +16241,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
             allocator<__Cr_list_f801f<T, allocator<T>>>,
             __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ =
             __Cr___uninitialized_allocator_copy_T_T_T_T_370_7b49b::<T>(
                 __Cr___vector_layout_98835::<
@@ -16256,14 +16274,14 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
                     allocator<__Cr_list_f801f<T, allocator<T>>>,
                 >::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__Cr___relocate_T_33c2d(&raw mut (*this).__layout_, v);
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_403d9(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_403d9(
         this: *mut Self,
         __args: *mut __Cr_list_f801f<T, allocator<T>>,
     ) -> *mut __Cr_list_f801f<T, allocator<T>>
@@ -16272,7 +16290,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
     {
         rt::local!(v, __Cr___split_buffer_03b59<__Cr_list_f801f<T, allocator<T>>>);
         __Cr___split_buffer_03b59::<__Cr_list_f801f<T, allocator<T>>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_list_f801f<T, allocator<T>>>,
@@ -16301,7 +16319,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_c23a7(
+    pub unsafe fn __Cr_emplace_back_T_1091_c23a7(
         this: *mut Self,
         __args: *mut __Cr_list_f801f<T, allocator<T>>,
     ) -> *mut __Cr_list_f801f<T, allocator<T>>
@@ -16322,7 +16340,7 @@ impl<T: Copy> __Cr_vector_a38e9<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr
             );
             __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_403d9(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_403d9(this, __args);
         }
         __Cr___vector_layout_98835::<__Cr_list_f801f<T, allocator<T>>, allocator<__Cr_list_f801f<T, allocator<T>>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -16353,7 +16371,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
         >: rt::Destroy,
     {
         (*this).__layout_ = __Cr___vector_layout_98835::<pair<string, T>, allocator<pair<string, T>>>::new();
-        Self::__Cr___init_with_size_T_T_usize_627_8c085(this, __il.begin(), __il.end(), __il.size());
+        Self::__Cr___init_with_size_T_T_usize_630_8c085(this, __il.begin(), __il.end(), __il.size());
     }
 
     #[inline]
@@ -16368,7 +16386,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_8c085(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_8c085(
         this: *mut Self,
         __first: *const pair<string, T>,
         __last: *const pair<string, T>,
@@ -16405,7 +16423,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_729db(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_729db(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -16438,7 +16456,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_729db(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_729db(
         this: *mut Self,
         __first: *const pair<string, T>,
         __last: *const pair<string, T>,
@@ -16455,7 +16473,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
             allocator<pair<string, T>>,
             __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_6eba7::<T>(
             __Cr___vector_layout_98835::<pair<string, T>, allocator<pair<string, T>>>::__alloc(
                 &raw mut (*this).__layout_,
@@ -16468,7 +16486,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_string_ref_T_1057(
+    pub unsafe fn __emplace_back_slow_path_string_ref_T_1060(
         this: *mut Self,
         __args: *mut string,
         __args_2: *mut T,
@@ -16485,7 +16503,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end =
             __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::end(
@@ -16512,7 +16530,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_string_ref_T_1088(
+    pub unsafe fn emplace_back_string_ref_T_1091(
         this: *mut Self,
         __args: *mut string,
         __args_2: *mut T,
@@ -16536,7 +16554,7 @@ impl<T: Copy> __Cr_vector_a38e9<pair<string, T>, allocator<pair<string, T>>> {
                 1,
             );
         } else {
-            Self::__emplace_back_slow_path_string_ref_T_1057(this, __args, __args_2);
+            Self::__emplace_back_slow_path_string_ref_T_1060(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<pair<string, T>, allocator<pair<string, T>>>::__end_ptr(&raw mut (*this).__layout_)
             .sub(1)
@@ -16608,7 +16626,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
                     ),
                 ),
             );
-        Self::__Cr___init_with_size_T_T_usize_627_006d3(
+        Self::__Cr___init_with_size_T_T_usize_630_006d3(
             this,
             __Cr___vector_layout_98835::<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>::__begin_ptr_const(
                 &raw const (*__x).__layout_,
@@ -16626,7 +16644,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
     where
         __Cr___split_buffer_03b59<shared_ptr<T, U>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_a63f3(this, __x);
+        Self::__Cr_emplace_back_T_1091_a63f3(this, __x);
     }
 
     #[inline]
@@ -16659,7 +16677,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___init_with_size_T_T_usize_627_006d3(
+    pub unsafe fn __Cr___init_with_size_T_T_usize_630_006d3(
         this: *mut Self,
         __first: *const shared_ptr<T, U>,
         __last: *const shared_ptr<T, U>,
@@ -16696,7 +16714,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
         );
         if __n > 0 {
             Self::__Cr___vallocate_usize_2350b(this, __n);
-            Self::__Cr___construct_at_end_T_T_usize_916_e4b61(this, __first, __last, __n);
+            Self::__Cr___construct_at_end_T_T_usize_919_e4b61(this, __first, __last, __n);
         }
         __exception_guard_noexceptions::<
             vector___destroy_vector<
@@ -16729,7 +16747,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___construct_at_end_T_T_usize_916_e4b61(
+    pub unsafe fn __Cr___construct_at_end_T_T_usize_919_e4b61(
         this: *mut Self,
         __first: *const shared_ptr<T, U>,
         __last: *const shared_ptr<T, U>,
@@ -16746,7 +16764,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
             allocator<shared_ptr<T, U>>,
             __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         tx.__pos_ = __Cr___uninitialized_allocator_copy_T_T_T_T_370_3dee3::<T, U>(
             __Cr___vector_layout_98835::<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>::__alloc(
                 &raw mut (*this).__layout_,
@@ -16759,7 +16777,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_890ab(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_890ab(
         this: *mut Self,
         __args: *const shared_ptr<T, U>,
     ) -> *mut shared_ptr<T, U>
@@ -16775,7 +16793,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<shared_ptr<T, U>>,
@@ -16803,7 +16821,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_a63f3(
+    pub unsafe fn __Cr_emplace_back_T_1091_a63f3(
         this: *mut Self,
         __args: *const shared_ptr<T, U>,
     ) -> *mut shared_ptr<T, U>
@@ -16825,7 +16843,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<shared_ptr<T, U>, allocator<shared_ptr<
                 1,
             );
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_890ab(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_890ab(this, __args);
         }
         __Cr___vector_layout_98835::<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>::__end_ptr(
             &raw mut (*this).__layout_,
@@ -16885,7 +16903,7 @@ impl<T: Copy>
     where
         __Cr___split_buffer_03b59<__Cr_unique_ptr_80a71<[T; 0], *mut T>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_a5fdf(this, __x);
+        Self::__Cr_emplace_back_T_1091_a5fdf(this, __x);
     }
 
     #[inline]
@@ -16926,7 +16944,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_68c2f(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_68c2f(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_80a71<[T; 0], *mut T>,
     ) -> *mut __Cr_unique_ptr_80a71<[T; 0], *mut T>
@@ -16943,7 +16961,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_80a71<[T; 0], *mut T>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_unique_ptr_80a71<[T; 0], *mut T>>,
@@ -16985,7 +17003,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_a5fdf(
+    pub unsafe fn __Cr_emplace_back_T_1091_a5fdf(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_80a71<[T; 0], *mut T>,
     ) -> *mut __Cr_unique_ptr_80a71<[T; 0], *mut T>
@@ -17009,7 +17027,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_80a71<[T; 0], *mut T>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_68c2f(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_68c2f(this, __args);
         }
         __Cr___vector_layout_98835::<
             __Cr_unique_ptr_80a71<[T; 0], *mut T>,
@@ -17052,7 +17070,7 @@ impl<T: Copy>
     ) where
         __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_e9251(this, __x);
+        Self::__Cr_emplace_back_T_1091_e9251(this, __x);
     }
 
     #[cfg(feature = "torque_base")]
@@ -17063,7 +17081,7 @@ impl<T: Copy>
     ) where
         __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_046e7(this, __x);
+        Self::__Cr_emplace_back_T_1091_046e7(this, __x);
     }
 
     #[inline]
@@ -17117,7 +17135,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >::__Cr_new_T_usize_f0ae5(this, __n);
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>> != new_end {
@@ -17129,7 +17147,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_f602b(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_f602b(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17138,7 +17156,7 @@ impl<T: Copy>
     {
         rt::local!(v, __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>);
         __Cr___split_buffer_03b59::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>, allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -17173,7 +17191,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_4ea51(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_4ea51(
         this: *mut Self,
         __args: *mut *mut T,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17182,7 +17200,7 @@ impl<T: Copy>
     {
         rt::local!(v, __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>);
         __Cr___split_buffer_03b59::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>, allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -17217,7 +17235,7 @@ impl<T: Copy>
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_a8787(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_a8787(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17226,7 +17244,7 @@ impl<T: Copy>
     {
         rt::local!(v, __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>);
         __Cr___split_buffer_03b59::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_usize_usize_T_95699(v, Self::__Cr___recommend_usize_const_5b00f(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>, allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>> =
             __Cr___split_buffer_size_layout_1fc79::<
@@ -17262,7 +17280,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_1057_2178f(
+    pub unsafe fn __Cr___emplace_back_slow_path_1060_2178f(
         this: *mut Self,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
     where
@@ -17270,7 +17288,7 @@ impl<T: Copy>
     {
         rt::local!(v, __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>);
         __Cr___split_buffer_03b59::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>, allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -17305,7 +17323,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_e9251(
+    pub unsafe fn __Cr_emplace_back_T_1091_e9251(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17319,7 +17337,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_f602b(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_f602b(this, __args);
         }
         __Cr___vector_layout_98835::<
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
@@ -17330,7 +17348,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_d12f9(
+    pub unsafe fn __Cr_emplace_back_T_1091_d12f9(
         this: *mut Self,
         __args: *mut *mut T,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17344,7 +17362,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_4ea51(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_4ea51(this, __args);
         }
         __Cr___vector_layout_98835::<
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
@@ -17355,7 +17373,7 @@ impl<T: Copy>
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_046e7(
+    pub unsafe fn __Cr_emplace_back_T_1091_046e7(
         this: *mut Self,
         __args: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
@@ -17369,7 +17387,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_a8787(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_a8787(this, __args);
         }
         __Cr___vector_layout_98835::<
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
@@ -17380,7 +17398,7 @@ impl<T: Copy>
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_1088_3f12b(
+    pub unsafe fn __Cr_emplace_back_1091_3f12b(
         this: *mut Self,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
     where
@@ -17393,7 +17411,7 @@ impl<T: Copy>
                 allocator<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_1057_2178f(this);
+            Self::__Cr___emplace_back_slow_path_1060_2178f(this);
         }
         __Cr___vector_layout_98835::<
             __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
@@ -17464,7 +17482,7 @@ impl<T: Copy, U: Copy>
 
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_105(
+    pub unsafe fn __emplace_back_slow_path_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_106(
         this: *mut Self,
         __args: *mut string,
         __args_2: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
@@ -17485,7 +17503,7 @@ impl<T: Copy, U: Copy>
                 allocator<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
@@ -17517,7 +17535,7 @@ impl<T: Copy, U: Copy>
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_back_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_108(
+    pub unsafe fn emplace_back_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_109(
         this: *mut Self,
         __args: *mut string,
         __args_2: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
@@ -17535,7 +17553,7 @@ impl<T: Copy, U: Copy>
                 allocator<ParameterizedTestSuiteInfo_InstantiationInfo<T, U>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_105(
+            Self::__emplace_back_slow_path_string_ref_fn_ref_fn_ref_i8_ptr_ref_i32_ref_106(
                 this, __args, __args_2, __args_3, __args_4, __args_5,
             );
         }
@@ -17580,7 +17598,7 @@ impl<T: Copy> __Cr_vector_a38e9<Global<T>, allocator<Global<T>>> {
     }
 
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_Isolate_ptr_ref_T_1057(
+    pub unsafe fn __emplace_back_slow_path_Isolate_ptr_ref_T_1060(
         this: *mut Self,
         __args: *mut *mut crate::include::v8_isolate::Isolate,
         __args_2: *mut Local<T>,
@@ -17595,7 +17613,7 @@ impl<T: Copy> __Cr_vector_a38e9<Global<T>, allocator<Global<T>>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<Global<T>, allocator<Global<T>>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<Global<T>>, Global<T>>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<Global<T>>, Global<T>>,
@@ -17619,7 +17637,7 @@ impl<T: Copy> __Cr_vector_a38e9<Global<T>, allocator<Global<T>>> {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_Isolate_ptr_ref_T_1088(
+    pub unsafe fn emplace_back_Isolate_ptr_ref_T_1091(
         this: *mut Self,
         __args: *mut *mut crate::include::v8_isolate::Isolate,
         __args_2: *mut Local<T>,
@@ -17636,7 +17654,7 @@ impl<T: Copy> __Cr_vector_a38e9<Global<T>, allocator<Global<T>>> {
             );
             __Cr___vector_layout_98835::<Global<T>, allocator<Global<T>>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_Isolate_ptr_ref_T_1057(this, __args, __args_2);
+            Self::__emplace_back_slow_path_Isolate_ptr_ref_T_1060(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<Global<T>, allocator<Global<T>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -17688,7 +17706,7 @@ impl vector_SharedLibraryAddress {
             Self::size(this),
             *__Cr___vector_layout_b587_cb587::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_4cbd::end(v as *mut __split_buffer_size_layout_4cbd);
         allocator_traits::<allocator<OS_SharedLibraryAddress>>::construct_fe17(
@@ -17774,7 +17792,7 @@ impl<T: Copy> __Cr_vector_a38e9<ChunkedStream_Chunk<T>, allocator<ChunkedStream_
     }
 
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_T_usize_ref_usize_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_T_usize_ref_usize_ref_1060(
         this: *mut Self,
         __args: *mut *const T,
         __args_2: *mut usize,
@@ -17792,7 +17810,7 @@ impl<T: Copy> __Cr_vector_a38e9<ChunkedStream_Chunk<T>, allocator<ChunkedStream_
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<ChunkedStream_Chunk<T>>,
@@ -17820,7 +17838,7 @@ impl<T: Copy> __Cr_vector_a38e9<ChunkedStream_Chunk<T>, allocator<ChunkedStream_
     }
 
     #[inline]
-    pub unsafe fn emplace_back_T_usize_ref_usize_ref_1088(
+    pub unsafe fn emplace_back_T_usize_ref_usize_ref_1091(
         this: *mut Self,
         __args: *mut *const T,
         __args_2: *mut usize,
@@ -17836,7 +17854,7 @@ impl<T: Copy> __Cr_vector_a38e9<ChunkedStream_Chunk<T>, allocator<ChunkedStream_
                 1,
             );
         } else {
-            Self::__emplace_back_slow_path_T_usize_ref_usize_ref_1057(this, __args, __args_2, __args_3);
+            Self::__emplace_back_slow_path_T_usize_ref_usize_ref_1060(this, __args, __args_2, __args_3);
         }
         __Cr___vector_layout_98835::<ChunkedStream_Chunk<T>, allocator<ChunkedStream_Chunk<T>>>::__end_ptr(
             &raw mut (*this).__layout_,
@@ -17916,7 +17934,7 @@ impl<T: Copy> __Cr_vector_a38e9<Collector_Chunk<T>, allocator<Collector_Chunk<T>
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<Collector_Chunk<T>>,
@@ -18012,7 +18030,7 @@ impl<T: Copy> __Cr_vector_a38e9<JsonParser_JsonContinuation<T>, allocator<JsonPa
             }
             rt::local!(v, __Cr___split_buffer_03b59<JsonParser_JsonContinuation<T>>);
             __Cr___split_buffer_03b59::<JsonParser_JsonContinuation<T>>::__Cr_ctor_usize_usize_T_32af3(v, __n, Self::size(this), *__Cr___vector_layout_98835::<JsonParser_JsonContinuation<T>, allocator<JsonParser_JsonContinuation<T>>>::__alloc(&raw mut (*this).__layout_));
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __Cr___vector_layout_98835::<JsonParser_JsonContinuation<T>, allocator<JsonParser_JsonContinuation<T>>>::__Cr___relocate_T_ebe2b(&raw mut (*this).__layout_, v);
         }
     }
@@ -18027,7 +18045,7 @@ impl<T: Copy> __Cr_vector_a38e9<JsonParser_JsonContinuation<T>, allocator<JsonPa
     {
         rt::local!(v, __Cr___split_buffer_03b59<JsonParser_JsonContinuation<T>>);
         __Cr___split_buffer_03b59::<JsonParser_JsonContinuation<T>>::__Cr_ctor_usize_usize_T_32af3(v, Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)), Self::size(this), *__Cr___vector_layout_98835::<JsonParser_JsonContinuation<T>, allocator<JsonParser_JsonContinuation<T>>>::__alloc(&raw mut (*this).__layout_));
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<JsonParser_JsonContinuation<T>>,
@@ -18114,7 +18132,7 @@ impl<T: Copy>
             >,
         >: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_3c9a1(
+        Self::__Cr___assign_with_size_T_T_isize_994_3c9a1(
             this,
             __first,
             __last,
@@ -18124,7 +18142,7 @@ impl<T: Copy>
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_3c9a1(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_3c9a1(
         this: *mut Self,
         __first: *const pair<basic_string_view<i8, char_traits_i8>, T>,
         __last: *const pair<basic_string_view<i8, char_traits_i8>, T>,
@@ -18152,7 +18170,7 @@ impl<T: Copy>
                     >::__begin_ptr(&raw mut (*this).__layout_),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_f81b1(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_f81b1(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_54d8b::<basic_string_view<i8, char_traits_i8>, T>(
                     __first,
@@ -18168,7 +18186,7 @@ impl<T: Copy>
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_f81b1(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_f81b1(this, __first, __last, new_size);
         }
     }
 }
@@ -18186,7 +18204,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
     where
         __Cr___split_buffer_03b59<shared_ptr<T, *mut T>>: rt::Destroy,
     {
-        Self::__Cr_emplace_back_T_1088_0c095(this, __x);
+        Self::__Cr_emplace_back_T_1091_0c095(this, __x);
     }
 
     #[inline]
@@ -18213,13 +18231,13 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
     #[inline]
     pub unsafe fn __Cr___move_assign_T_true_type_cf8bd(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {
         Self::__Cr___vdeallocate_14361(this);
-        Self::__move_assign_alloc(this, __c);
+        Self::__move_assign_alloc(this, __c); // this can throw
         __Cr___vector_layout_98835::<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *mut T>>>::__move_assign_without_allocator(&raw mut (*this).__layout_, &raw mut (*__c).__layout_);
     }
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_2bd01(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_2bd01(
         this: *mut Self,
         __args: *mut shared_ptr<T, *mut T>,
     ) -> *mut shared_ptr<T, *mut T>
@@ -18235,7 +18253,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<shared_ptr<T, *mut T>>,
@@ -18263,7 +18281,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_8350f(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_8350f(
         this: *mut Self,
         __args: *mut shared_ptr<T, *mut T>,
     ) -> *mut shared_ptr<T, *mut T>
@@ -18279,7 +18297,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
                 &raw mut (*this).__layout_,
             ),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<shared_ptr<T, *mut T>>,
@@ -18307,7 +18325,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_0c095(
+    pub unsafe fn __Cr_emplace_back_T_1091_0c095(
         this: *mut Self,
         __args: *mut shared_ptr<T, *mut T>,
     ) -> *mut shared_ptr<T, *mut T>
@@ -18329,7 +18347,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
                 1,
             );
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_2bd01(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_2bd01(this, __args);
         }
         __Cr___vector_layout_98835::<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *mut T>>>::__end_ptr(
             &raw mut (*this).__layout_,
@@ -18339,7 +18357,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_abcdb(
+    pub unsafe fn __Cr_emplace_back_T_1091_abcdb(
         this: *mut Self,
         __args: *mut shared_ptr<T, *mut T>,
     ) -> *mut shared_ptr<T, *mut T>
@@ -18361,7 +18379,7 @@ impl<T: Copy> __Cr_vector_a38e9<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *
                 1,
             );
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_8350f(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_8350f(this, __args);
         }
         __Cr___vector_layout_98835::<shared_ptr<T, *mut T>, allocator<shared_ptr<T, *mut T>>>::__end_ptr(
             &raw mut (*this).__layout_,
@@ -18381,7 +18399,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
             __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>>,
         >: rt::Destroy,
     {
-        Self::__Cr___assign_with_size_T_T_isize_991_84d19(
+        Self::__Cr___assign_with_size_T_T_isize_994_84d19(
             this,
             __first,
             __last,
@@ -18415,7 +18433,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr___assign_with_size_T_T_isize_991_84d19(
+    pub unsafe fn __Cr___assign_with_size_T_T_isize_994_84d19(
         this: *mut Self,
         __first: *const pair<T, U>,
         __last: *const pair<T, U>,
@@ -18439,7 +18457,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
                     ),
                 )
                 .__in_;
-                Self::__Cr___construct_at_end_T_T_usize_916_c6e63(this, mid, __last, new_size.wrapping_sub(size));
+                Self::__Cr___construct_at_end_T_T_usize_919_c6e63(this, mid, __last, new_size.wrapping_sub(size));
             } else {
                 let m = __Cr___copy_T_T_T_122_54d8b::<T, U>(
                     __first,
@@ -18454,13 +18472,13 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
         } else {
             Self::__Cr___vdeallocate_7c13d(this);
             Self::__Cr___vallocate_usize_2350b(this, Self::__Cr___recommend_usize_const_c7cfd(this, new_size));
-            Self::__Cr___construct_at_end_T_T_usize_916_c6e63(this, __first, __last, new_size);
+            Self::__Cr___construct_at_end_T_T_usize_919_c6e63(this, __first, __last, new_size);
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_T_1057_dde93(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_T_1060_dde93(
         this: *mut Self,
         __args: T,
         __args_2: U,
@@ -18475,7 +18493,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<pair<T, U>, allocator<pair<T, U>>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<T, U>>, pair<T, U>>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair<T, U>>, pair<T, U>>,
@@ -18499,7 +18517,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_T_1088_e37cb(this: *mut Self, __args: T, __args_2: U) -> *mut pair<T, U>
+    pub unsafe fn __Cr_emplace_back_T_T_1091_e37cb(this: *mut Self, __args: T, __args_2: U) -> *mut pair<T, U>
     where
         __Cr___split_buffer_03b59<pair<T, U>>: rt::Destroy,
     {
@@ -18515,7 +18533,7 @@ impl<T: Copy, U: Copy> __Cr_vector_a38e9<pair<T, U>, allocator<pair<T, U>>> {
                 1,
             );
         } else {
-            Self::__Cr___emplace_back_slow_path_T_T_1057_dde93(this, __args, __args_2);
+            Self::__Cr___emplace_back_slow_path_T_T_1060_dde93(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<pair<T, U>, allocator<pair<T, U>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -18563,9 +18581,9 @@ impl<_Tp: Copy, _Allocator: Copy> __Cr_vector_e8887<_Tp, _Allocator> {
         )
     }
 
-    //
-    // [vector.capacity], capacity
-    //
+    ///
+    /// [vector.capacity], capacity
+    ///
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
         __Cr___vector_layout_a0653::<_Tp, _Allocator>::__size(&raw const (*this).__layout_)
@@ -18645,9 +18663,9 @@ impl<_Tp: Copy, _Allocator: Copy> __Cr_vector_a38e9<_Tp, _Allocator> {
         .min(isize::MAX as usize)
     }
 
-    //
-    // element access
-    //
+    ///
+    /// element access
+    ///
     #[inline]
     pub unsafe fn op_index(this: *mut Self, __n: usize) -> *mut _Tp {
         rt::check!(
@@ -18691,7 +18709,7 @@ impl<_Tp: Copy, _Allocator: Copy> __Cr_vector_a38e9<_Tp, _Allocator> {
             vector__ConstructTransaction::<_Tp, _Allocator, __Cr_vector_a38e9<_Tp, _Allocator>>::__Cr_new_T_usize_f0ae5(
                 this, __n,
             );
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const _Tp != new_end {
@@ -18708,7 +18726,7 @@ impl<_Tp: Copy, _Allocator: Copy> __Cr_vector_a38e9<_Tp, _Allocator> {
 impl vector_ElementOfImplCorpusType {
     #[inline]
     pub unsafe fn __Cr_push_back_usize_ref_dd770(this: *mut Self, __x: usize) {
-        Self::emplace_back_usize_ref_1088(this, __x);
+        Self::emplace_back_usize_ref_1091(this, __x);
     }
 
     #[inline]
@@ -18724,7 +18742,7 @@ impl vector_ElementOfImplCorpusType {
                 Self::size(this),
                 *__vector_layout_0051::__alloc(&raw mut (*this).__layout_),
             );
-            let ___v = rt::guard(v);
+            let _v = rt::guard(v);
             __vector_layout_0051::__Cr___relocate_T_1d32f::<__split_buffer_usize_3b9e>(&raw mut (*this).__layout_, v);
         }
     }
@@ -18748,7 +18766,7 @@ impl vector_MemoryRegion {
             Self::size(this),
             *__vector_layout_MemoryRegion_e210::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end =
             __Cr___split_buffer_size_layout_1e79_b1e79::end(v as *mut __Cr___split_buffer_size_layout_1e79_b1e79);
@@ -18800,7 +18818,7 @@ impl vector_string {
 
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i8_ptr_ref_1057(this: *mut Self, __args: *mut *mut i8) -> *mut string {
+    pub unsafe fn __emplace_back_slow_path_i8_ptr_ref_1060(this: *mut Self, __args: *mut *mut i8) -> *mut string {
         rt::local!(v, __Cr___split_buffer_03b59<string>);
         __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
             v,
@@ -18808,7 +18826,7 @@ impl vector_string {
             Self::size(this),
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
         allocator_traits::<allocator<string>>::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_dae2b(
@@ -18827,7 +18845,7 @@ impl vector_string {
 
     #[cfg(feature = "redline")]
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_1057_38f79<const N: usize>(
+    pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_1060_38f79<const N: usize>(
         this: *mut Self,
         __args: *const [i8; N],
     ) -> *mut string {
@@ -18838,7 +18856,7 @@ impl vector_string {
             Self::size(this),
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
         allocator_traits::<allocator<string>>::construct_allocator_string_ref_string_ptr_i8_array_ref_36::<N>(
@@ -18857,7 +18875,7 @@ impl vector_string {
 
     #[cfg(feature = "redline")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_string_view_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_string_view_ref_1060(
         this: *mut Self,
         __args: *mut basic_string_view<i8, char_traits_i8>,
     ) -> *mut string {
@@ -18868,7 +18886,7 @@ impl vector_string {
             Self::size(this),
             *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
         allocator_traits::<allocator<string>>::construct_T_string_ptr_string_view_ref_361(
@@ -18887,7 +18905,7 @@ impl vector_string {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_i8_ptr_ref_1088(this: *mut Self, __args: *mut *mut i8) -> *mut string {
+    pub unsafe fn emplace_back_i8_ptr_ref_1091(this: *mut Self, __args: *mut *mut i8) -> *mut string {
         if Self::size(this) != Self::capacity(this) {
             allocator_traits::<allocator<string>>::__Cr_construct_allocator_string_ref_string_ptr_i8_ptr_ref_361_dae2b(
                 *__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_),
@@ -18896,14 +18914,14 @@ impl vector_string {
             );
             __vector_layout_string_allocator_string::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_i8_ptr_ref_1057(this, __args);
+            Self::__emplace_back_slow_path_i8_ptr_ref_1060(this, __args);
         }
         __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn __Cr_emplace_back_i8_array_ref_1088_ea7bf<const N: usize>(
+    pub unsafe fn __Cr_emplace_back_i8_array_ref_1091_ea7bf<const N: usize>(
         this: *mut Self,
         __args: *const [i8; N],
     ) -> *mut string {
@@ -18915,14 +18933,14 @@ impl vector_string {
             );
             __vector_layout_string_allocator_string::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_i8_array_ref_1057_38f79::<N>(this, __args);
+            Self::__Cr___emplace_back_slow_path_i8_array_ref_1060_38f79::<N>(this, __args);
         }
         __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn emplace_back_string_view_ref_1088(
+    pub unsafe fn emplace_back_string_view_ref_1091(
         this: *mut Self,
         __args: *mut basic_string_view<i8, char_traits_i8>,
     ) -> *mut string {
@@ -18934,7 +18952,7 @@ impl vector_string {
             );
             __vector_layout_string_allocator_string::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_string_view_ref_1057(this, __args);
+            Self::__emplace_back_slow_path_string_view_ref_1060(this, __args);
         }
         __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -20873,7 +20891,7 @@ impl<_Allocator: Copy> __Cr_vector_e8887<i32, _Allocator> {
             vector__ConstructTransaction::<i32, _Allocator, __Cr_vector_e8887<i32, _Allocator>>::__Cr_new_T_usize_9782d(
                 this, __n,
             );
-        let ___tx = rt::guard(&raw mut tx);
+        let _tx = rt::guard(&raw mut tx);
         let new_end = tx.__new_end_;
         let mut pos = tx.__pos_;
         while pos as *const i32 != new_end {
@@ -20890,7 +20908,7 @@ impl<_Allocator: Copy> __Cr_vector_e8887<i32, _Allocator> {
 impl vector_i32 {
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_u32_ref_1057(this: *mut Self, __args: u32) -> *mut i32 {
+    pub unsafe fn __emplace_back_slow_path_u32_ref_1060(this: *mut Self, __args: u32) -> *mut i32 {
         rt::local!(v, __Cr___split_buffer_03b59<i32>);
         __Cr___split_buffer_03b59::<i32>::__Cr_ctor_usize_usize_T_32af3(
             v,
@@ -20898,7 +20916,7 @@ impl vector_i32 {
             Self::size(this),
             *__vector_layout_i32_allocator_i32::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_409a::end(v as *mut __split_buffer_size_layout_409a);
         allocator_traits::<allocator<i32>>::construct_allocator_i32_ref(
@@ -20917,7 +20935,7 @@ impl vector_i32 {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_u32_ref_1088(this: *mut Self, __args: u32) -> *mut i32 {
+    pub unsafe fn emplace_back_u32_ref_1091(this: *mut Self, __args: u32) -> *mut i32 {
         if Self::size(this) != Self::capacity(this) {
             allocator_traits::<allocator<i32>>::construct_allocator_i32_ref(
                 *__vector_layout_i32_allocator_i32::__alloc(&raw mut (*this).__layout_),
@@ -20926,7 +20944,7 @@ impl vector_i32 {
             );
             __vector_layout_i32_allocator_i32::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_u32_ref_1057(this, __args);
+            Self::__emplace_back_slow_path_u32_ref_1060(this, __args);
         }
         __vector_layout_i32_allocator_i32::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -20947,7 +20965,7 @@ impl vector_pair_Slot_Statement_ptr {
             Self::size(this),
             *__vector_layout_27ac::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_7087::end(v as *mut __split_buffer_size_layout_7087);
         allocator_traits::<allocator_pair_Slot_Statement_ptr>::__Cr_construct_T_T_T_T_361_81a7d::<
@@ -20988,7 +21006,7 @@ impl vector_pair_Slot_Statement_ptr {
 
 impl vector_pair_string_string {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i8_array_ref_i8_array_ref_1057<const N: usize, const M: usize>(
+    pub unsafe fn __emplace_back_slow_path_i8_array_ref_i8_array_ref_1060<const N: usize, const M: usize>(
         this: *mut Self,
         __args: *const [i8; N],
         __args_2: *const [i8; M],
@@ -21000,7 +21018,7 @@ impl vector_pair_string_string {
             Self::size(this),
             *__vector_layout_3c0c::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_a64d::end(v as *mut __split_buffer_size_layout_a64d);
         allocator_traits::<allocator_pair_string_string>::construct_allocator_pair_string_string_ref::<N, M>(
@@ -21016,7 +21034,7 @@ impl vector_pair_string_string {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_i8_array_ref_i8_array_ref_1088<const N: usize, const M: usize>(
+    pub unsafe fn emplace_back_i8_array_ref_i8_array_ref_1091<const N: usize, const M: usize>(
         this: *mut Self,
         __args: *const [i8; N],
         __args_2: *const [i8; M],
@@ -21030,7 +21048,7 @@ impl vector_pair_string_string {
             );
             __vector_layout_3c0c::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_i8_array_ref_i8_array_ref_1057::<N, M>(this, __args, __args_2);
+            Self::__emplace_back_slow_path_i8_array_ref_i8_array_ref_1060::<N, M>(this, __args, __args_2);
         }
         __vector_layout_3c0c::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21044,7 +21062,7 @@ impl<T: Copy>
     >
 {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_u32_ref_UnresolvedForwardRef_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_u32_ref_UnresolvedForwardRef_ref_1060(
         this: *mut Self,
         __args: u32,
         __args_2: *mut Deserializer_UnresolvedForwardRef<T>,
@@ -21062,7 +21080,7 @@ impl<T: Copy>
                 allocator<pair<u32, Deserializer_UnresolvedForwardRef<T>>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<pair<u32, Deserializer_UnresolvedForwardRef<T>>>,
@@ -21096,7 +21114,7 @@ impl<T: Copy>
     }
 
     #[inline]
-    pub unsafe fn emplace_back_u32_ref_UnresolvedForwardRef_ref_1088(
+    pub unsafe fn emplace_back_u32_ref_UnresolvedForwardRef_ref_1091(
         this: *mut Self,
         __args: u32,
         __args_2: *mut Deserializer_UnresolvedForwardRef<T>,
@@ -21111,7 +21129,7 @@ impl<T: Copy>
                 allocator<pair<u32, Deserializer_UnresolvedForwardRef<T>>>,
             >::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_u32_ref_UnresolvedForwardRef_ref_1057(this, __args, __args_2);
+            Self::__emplace_back_slow_path_u32_ref_UnresolvedForwardRef_ref_1060(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<
             pair<u32, Deserializer_UnresolvedForwardRef<T>>,
@@ -21136,7 +21154,7 @@ impl vector_b750 {
             Self::size(this),
             *__vector_layout_759e::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_031f::end(v as *mut __split_buffer_size_layout_031f);
         allocator_traits::<allocator_9892>::construct_allocator_9892_ref::<T>(
@@ -21175,7 +21193,7 @@ impl vector_b750 {
 #[cfg(feature = "testing")]
 impl vector_unique_ptr_SetupGlobalTask {
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_8223f<T: Copy>(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_8223f<T: Copy>(
         this: *mut Self,
         __args: *mut *mut T,
     ) -> *mut unique_ptr_SetupGlobalTask {
@@ -21186,7 +21204,7 @@ impl vector_unique_ptr_SetupGlobalTask {
             Self::size(this),
             *__vector_layout_0ef9::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_1cef::end(v as *mut __split_buffer_size_layout_1cef);
         allocator_traits::<allocator<unique_ptr_SetupGlobalTask>>::construct_allocator_unique_ptr_SetupGlobalTask_ref::<
@@ -21202,7 +21220,7 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_50577<T: Copy>(
+    pub unsafe fn __Cr_emplace_back_T_1091_50577<T: Copy>(
         this: *mut Self,
         __args: *mut *mut T,
     ) -> *mut unique_ptr_SetupGlobalTask {
@@ -21210,7 +21228,7 @@ impl vector_unique_ptr_SetupGlobalTask {
             allocator_traits::<allocator<unique_ptr_SetupGlobalTask>>::construct_allocator_unique_ptr_SetupGlobalTask_ref::<T>(*__vector_layout_0ef9::__alloc(&raw mut (*this).__layout_), __vector_layout_0ef9::__end_ptr(&raw mut (*this).__layout_), *__args);
             __vector_layout_0ef9::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_8223f::<T>(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_8223f::<T>(this, __args);
         }
         __vector_layout_0ef9::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21218,7 +21236,7 @@ impl vector_unique_ptr_SetupGlobalTask {
 
 impl vector_ElementOfImplCorpusType {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_usize_ref_1057(this: *mut Self, __args: usize) -> *mut usize {
+    pub unsafe fn __emplace_back_slow_path_usize_ref_1060(this: *mut Self, __args: usize) -> *mut usize {
         rt::local!(v, __split_buffer_usize_3b9e);
         __split_buffer_usize_3b9e::__Cr_ctor_usize_usize_allocator_usize_ref_0f961(
             v,
@@ -21226,7 +21244,7 @@ impl vector_ElementOfImplCorpusType {
             Self::size(this),
             *__vector_layout_0051::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__split_buffer_usize_3b9e, usize>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__split_buffer_usize_3b9e, usize>,
@@ -21246,7 +21264,7 @@ impl vector_ElementOfImplCorpusType {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_usize_ref_1088(this: *mut Self, __args: usize) -> *mut usize {
+    pub unsafe fn emplace_back_usize_ref_1091(this: *mut Self, __args: usize) -> *mut usize {
         if Self::size(this) != Self::capacity(this) {
             allocator_traits::<allocator<usize>>::__Cr_construct_T_T_T_361_17111::<allocator<usize>, usize>(
                 *__vector_layout_0051::__alloc(&raw mut (*this).__layout_),
@@ -21255,7 +21273,7 @@ impl vector_ElementOfImplCorpusType {
             );
             __vector_layout_0051::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_usize_ref_1057(this, __args);
+            Self::__emplace_back_slow_path_usize_ref_1060(this, __args);
         }
         __vector_layout_0051::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21264,7 +21282,7 @@ impl vector_ElementOfImplCorpusType {
 #[cfg(feature = "v8")]
 impl vector_1b58 {
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_T_1057_5527f<_Args0: Copy, const N: usize>(
+    pub unsafe fn __Cr___emplace_back_slow_path_T_1060_5527f<_Args0: Copy, const N: usize>(
         this: *mut Self,
         __args: _Args0,
     ) -> *mut DiscriminatedUnion_f0d8 {
@@ -21275,7 +21293,7 @@ impl vector_1b58 {
             Self::size(this),
             *__vector_layout_8292::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_5f93::end(v as *mut __split_buffer_size_layout_5f93);
         allocator_traits::<allocator<DiscriminatedUnion_f0d8>>::construct_allocator_f53f_ref::<_Args0, N>(
@@ -21293,7 +21311,7 @@ impl vector_1b58 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_T_1088_6089d<_Args0: Copy, const N: usize>(
+    pub unsafe fn __Cr_emplace_back_T_1091_6089d<_Args0: Copy, const N: usize>(
         this: *mut Self,
         __args: _Args0,
     ) -> *mut DiscriminatedUnion_f0d8 {
@@ -21305,7 +21323,7 @@ impl vector_1b58 {
             );
             __vector_layout_8292::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_T_1057_5527f::<_Args0, N>(this, __args);
+            Self::__Cr___emplace_back_slow_path_T_1060_5527f::<_Args0, N>(this, __args);
         }
         __vector_layout_8292::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21314,7 +21332,7 @@ impl vector_1b58 {
 #[cfg(feature = "v8")]
 impl vector_CoverageBlock {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i32_ref_i32_ref_u32_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_i32_ref_i32_ref_u32_ref_1060(
         this: *mut Self,
         __args: i32,
         __args_2: i32,
@@ -21327,7 +21345,7 @@ impl vector_CoverageBlock {
             Self::size(this),
             *__vector_layout_CoverageBlock_ddf2::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_794f::end(v as *mut __split_buffer_size_layout_794f);
         allocator_traits::<allocator<CoverageBlock>>::construct_allocator_CoverageBlock_ref(
@@ -21347,7 +21365,7 @@ impl vector_CoverageBlock {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_i32_ref_i32_ref_u32_ref_1088(
+    pub unsafe fn emplace_back_i32_ref_i32_ref_u32_ref_1091(
         this: *mut Self,
         __args: i32,
         __args_2: i32,
@@ -21363,7 +21381,7 @@ impl vector_CoverageBlock {
             );
             __vector_layout_CoverageBlock_ddf2::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_i32_ref_i32_ref_u32_ref_1057(this, __args, __args_2, __args_3);
+            Self::__emplace_back_slow_path_i32_ref_i32_ref_u32_ref_1060(this, __args, __args_2, __args_3);
         }
         __vector_layout_CoverageBlock_ddf2::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21383,7 +21401,7 @@ impl vector_CoverageScript {
             Self::size(this),
             *__vector_layout_CoverageScript_bc35::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_9810::end(v as *mut __split_buffer_size_layout_9810);
         allocator_traits::<allocator<CoverageScript>>::construct_allocator_CoverageScript_ref(
@@ -21441,7 +21459,7 @@ impl<T: Copy> __Cr_vector_a38e9<Deserializer_UnresolvedForwardRef<T>, allocator<
                 allocator<Deserializer_UnresolvedForwardRef<T>>,
             >::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<
             __Cr___split_buffer_03b59<Deserializer_UnresolvedForwardRef<T>>,
@@ -21504,7 +21522,7 @@ impl<T: Copy> __Cr_vector_a38e9<Deserializer_UnresolvedForwardRef<T>, allocator<
 #[cfg(feature = "v8")]
 impl<T: Copy> __Cr_vector_a38e9<Handle<T>, allocator<Handle<T>>> {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_T_Isolate_ptr_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_T_Isolate_ptr_ref_1060(
         this: *mut Self,
         __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
         __args_2: *mut Isolate,
@@ -21519,7 +21537,7 @@ impl<T: Copy> __Cr_vector_a38e9<Handle<T>, allocator<Handle<T>>> {
             Self::size(this),
             *__Cr___vector_layout_98835::<Handle<T>, allocator<Handle<T>>>::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<Handle<T>>, Handle<T>>::end(
             v as *mut __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<Handle<T>>, Handle<T>>,
@@ -21542,7 +21560,7 @@ impl<T: Copy> __Cr_vector_a38e9<Handle<T>, allocator<Handle<T>>> {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_T_Isolate_ptr_ref_1088(
+    pub unsafe fn emplace_back_T_Isolate_ptr_ref_1091(
         this: *mut Self,
         __args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
         __args_2: *mut Isolate,
@@ -21559,7 +21577,7 @@ impl<T: Copy> __Cr_vector_a38e9<Handle<T>, allocator<Handle<T>>> {
             );
             __Cr___vector_layout_98835::<Handle<T>, allocator<Handle<T>>>::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_T_Isolate_ptr_ref_1057(this, __args, __args_2);
+            Self::__emplace_back_slow_path_T_Isolate_ptr_ref_1060(this, __args, __args_2);
         }
         __Cr___vector_layout_98835::<Handle<T>, allocator<Handle<T>>>::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21579,7 +21597,7 @@ impl vector_Position {
             Self::size(this),
             *__vector_layout_Position_allocator_Position::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_2531::end(v as *mut __split_buffer_size_layout_2531);
         allocator_traits::<allocator<Position>>::construct_allocator_Position_ref(
@@ -21615,7 +21633,7 @@ impl vector_Position {
 #[cfg(feature = "v8")]
 impl vector_SpillSlotInfo {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i32_ref_u32_ref_bool_ref_1057(
+    pub unsafe fn __emplace_back_slow_path_i32_ref_u32_ref_bool_ref_1060(
         this: *mut Self,
         __args: i32,
         __args_2: u32,
@@ -21628,7 +21646,7 @@ impl vector_SpillSlotInfo {
             Self::size(this),
             *__vector_layout_SpillSlotInfo_b428::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_97c0::end(v as *mut __split_buffer_size_layout_97c0);
         allocator_traits::<allocator<StraightForwardRegisterAllocator_SpillSlotInfo>>::construct_allocator_SpillSlotInfo_ref(*__vector_layout_SpillSlotInfo_b428::__alloc(&raw mut (*this).__layout_), end, __args, __args_2, __args_3);
@@ -21641,7 +21659,7 @@ impl vector_SpillSlotInfo {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_i32_ref_u32_ref_bool_ref_1088(
+    pub unsafe fn emplace_back_i32_ref_u32_ref_bool_ref_1091(
         this: *mut Self,
         __args: i32,
         __args_2: u32,
@@ -21651,7 +21669,7 @@ impl vector_SpillSlotInfo {
             allocator_traits::<allocator<StraightForwardRegisterAllocator_SpillSlotInfo>>::construct_allocator_SpillSlotInfo_ref(*__vector_layout_SpillSlotInfo_b428::__alloc(&raw mut (*this).__layout_), __vector_layout_SpillSlotInfo_b428::__end_ptr(&raw mut (*this).__layout_), __args, __args_2, __args_3);
             __vector_layout_SpillSlotInfo_b428::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__emplace_back_slow_path_i32_ref_u32_ref_bool_ref_1057(this, __args, __args_2, __args_3);
+            Self::__emplace_back_slow_path_i32_ref_u32_ref_bool_ref_1060(this, __args, __args_2, __args_3);
         }
         __vector_layout_SpillSlotInfo_b428::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }
@@ -21672,7 +21690,7 @@ impl vector_WasmTag {
             Self::size(this),
             *__vector_layout_WasmTag_allocator_WasmTag::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_c7cd::end(v as *mut __split_buffer_size_layout_c7cd);
         allocator_traits::<allocator<WasmTag>>::construct_allocator_WasmTag_ref(
@@ -21714,7 +21732,7 @@ impl vector_WasmTag {
 #[cfg(feature = "v8")]
 impl vector_String16 {
     #[inline(never)]
-    pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_1057_e7f37<const N: usize>(
+    pub unsafe fn __Cr___emplace_back_slow_path_i8_array_ref_1060_e7f37<const N: usize>(
         this: *mut Self,
         __args: *const [i8; N],
     ) -> *mut String16 {
@@ -21725,7 +21743,7 @@ impl vector_String16 {
             Self::size(this),
             *__vector_layout_String16_allocator_String16::__alloc(&raw mut (*this).__layout_),
         );
-        let ___v = rt::guard(v);
+        let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_4428::end(v as *mut __split_buffer_size_layout_4428);
         allocator_traits::<allocator<String16>>::construct_allocator_String16_ref::<N>(
@@ -21743,7 +21761,7 @@ impl vector_String16 {
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_i8_array_ref_1088_405fd<const N: usize>(
+    pub unsafe fn __Cr_emplace_back_i8_array_ref_1091_405fd<const N: usize>(
         this: *mut Self,
         __args: *const [i8; N],
     ) -> *mut String16 {
@@ -21755,7 +21773,7 @@ impl vector_String16 {
             );
             __vector_layout_String16_allocator_String16::__change_size(&raw mut (*this).__layout_, 1);
         } else {
-            Self::__Cr___emplace_back_slow_path_i8_array_ref_1057_e7f37::<N>(this, __args);
+            Self::__Cr___emplace_back_slow_path_i8_array_ref_1060_e7f37::<N>(this, __args);
         }
         __vector_layout_String16_allocator_String16::__end_ptr(&raw mut (*this).__layout_).sub(1)
     }

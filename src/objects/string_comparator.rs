@@ -21,6 +21,8 @@ impl StringComparator_State {
         if !cons_string.base.is_null() {
             let mut offset: u32 = 0;
             string = ConsStringIterator::Next(&raw mut (*this).iter_, &raw mut offset);
+            // We are resetting the iterator with zero offset, so we should never have
+            // a per-segment offset.
             String_::VisitFlat_State(this, string, 0, access_guard);
         }
     }

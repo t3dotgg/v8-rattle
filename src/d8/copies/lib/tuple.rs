@@ -131,6 +131,8 @@ impl tuple_Global_Promise_67ea {
     }
 }
 
+// get
+
 #[inline]
 pub unsafe fn get_0_Global_Promise_0ea1(__t: *mut tuple_Global_Promise_67ea) -> *mut Global<Promise> {
     __tuple_leaf_0_Global_Promise_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_Global_Promise_0)

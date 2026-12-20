@@ -20,14 +20,17 @@ use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmFunction, WasmModule};
 use crate::src::wasm::wasm_opcodes::{WasmOpcode, kExprUnreachable};
 use crate::src::zone::zone::Zone;
 
-//
-// Configuration flags for aspects of behavior where we might want to change
-// our minds. {true} is the legacy DevTools behavior.
+///
+/// Configuration flags for aspects of behavior where we might want to change
+/// our minds. {true} is the legacy DevTools behavior.
 pub const kSkipFunctionTypesInTypeSection: bool = true;
 
 pub const kIndicesAsComments: NamesProvider_IndexAsComment = NamesProvider::kIndexAsComment;
 
 pub const kSkipDataSegmentNames: bool = true;
+
+//
+// Helpers.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -80,12 +83,16 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, mut n: usize) -> *mut StringBuilder
     sb
 }
 
+/// Just enough for a uint64.
 pub const op_shl_kBufferSize: usize = 20;
 
 #[inline]
 pub unsafe fn op_shl_ModuleTypeIndex(sb: *mut StringBuilder, index: ModuleTypeIndex) -> *mut StringBuilder {
     op_shl_u32(sb, index.base.index)
 }
+
+//
+// OffsetsProvider.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -204,12 +211,13 @@ impl OffsetsProvider {
 pub struct OffsetsProvider_RecGroup {
     pub offset: u32,
     pub start_type_index: u32,
+    /// Exclusive.
     pub end_type_index: u32,
 }
 
 impl OffsetsProvider_RecGroup {
-    // For convenience: built-in support for "maybe" values, useful at the
-    // end of iteration.
+    /// For convenience: built-in support for "maybe" values, useful at the
+    /// end of iteration.
     pub const kInvalid: u32 = !0;
 
     #[inline]
@@ -308,7 +316,7 @@ impl OffsetsProvider {
         (*this).num_imported_tags_ = (*module).num_imported_tags;
     }
 
-    // Unused by this tracer:
+    /// Unused by this tracer:
     #[inline]
     pub unsafe fn Bytes(this: *mut Self, start: *const u8, count: u32) {}
 
@@ -418,6 +426,9 @@ impl OffsetsProvider {
 #[inline]
 pub unsafe fn AllocateOffsetsProvider() -> unique_ptr_OffsetsProvider { make_unique_OffsetsProvider_0() }
 
+//
+// FunctionBodyDisassembler.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBodyDisassembler {
@@ -429,11 +440,11 @@ pub struct FunctionBodyDisassembler {
     pub used_types_: set_u32,
     pub label_stack_: __Cr_vector_LabelInfo_450ce,
     pub out_: *mut MultiLineStringBuilder,
-    // Labels use two different indexing systems: for looking them up in the
-    // name section, they're indexed by order of occurrence; for generating names
-    // like "$label0", the order in which they show up as targets of branch
-    // instructions is used for generating consecutive names.
-    // (This is legacy wasmparser behavior; we could change it.)
+    /// Labels use two different indexing systems: for looking them up in the
+    /// name section, they're indexed by order of occurrence; for generating names
+    /// like "$label0", the order in which they show up as targets of branch
+    /// instructions is used for generating consecutive names.
+    /// (This is legacy wasmparser behavior; we could change it.)
     pub label_occurrence_index_: u32,
     pub label_generation_index_: u32,
 }
@@ -531,6 +542,9 @@ impl FunctionBodyDisassembler {
         )
     }
 }
+
+//
+// ModuleDisassembler.
 
 #[repr(C)]
 #[derive(Clone, Copy)]

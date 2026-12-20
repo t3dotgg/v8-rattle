@@ -8,7 +8,7 @@ use crate::src::codegen::interface_descriptors::CallInterfaceDescriptor;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::code::Code;
 
-// Associates a body of code with an interface descriptor.
+/// Associates a body of code with an interface descriptor.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Callable {

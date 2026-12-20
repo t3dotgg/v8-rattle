@@ -80,7 +80,12 @@ impl AsyncFuzzerResolver {
     }
 
     #[inline]
-    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) { *(*this).done_ = true; }
+    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
+        *(*this).done_ = true;
+        // Keep {fuzzing_return_value_} at -1; while failed compilation is also
+        // somewhat interesting, we get this often enough via mutation, so no need
+        // to add this to the corpus.
+    }
 }
 
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]

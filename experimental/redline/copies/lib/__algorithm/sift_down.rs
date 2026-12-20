@@ -58,6 +58,7 @@ pub unsafe fn __sift_down_238f(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if TunableRegistry_All_Lambda::call(__comp, *__first.offset(child), top) {
             break;
         }
@@ -102,7 +103,7 @@ pub unsafe fn __sift_down_b259(
         vector_ElementOfImplCorpusType::__Cr_new_T_8c437(_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<
             vector_ElementOfImplCorpusType,
         >(__first.offset(__start)));
-    let ___top = rt::guard(&raw mut top);
+    let _top = rt::guard(&raw mut top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
         vector_ElementOfImplCorpusType::__Cr_op_assign_T_3184f(
@@ -127,6 +128,7 @@ pub unsafe fn __sift_down_b259(
             // right-child exists and is greater than left-child
             child = child.wrapping_add(1);
         }
+        // check if we are in heap-order
         if DataflowReducer_Reduce_Lambda::call_vector_usize_vector_usize(__comp, __first.offset(child), &raw const top)
         {
             break;

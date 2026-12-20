@@ -79,14 +79,14 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_79a49, raw_hash_set_2e8c_iterator,
 };
 
-// This class caches page live bytes during concurrent marking. This
-// avoids costly CAS operations on MutablePage::live_byte_count_ for
-// each traced object.
-//
-// Page live bytes are cached in a fixed-size hash map. In the case of
-// collisions the existing entry is simply written back to
-// MutablePage::live_byte_count_ with a CAS. Afterwards it can be
-// replaced with the new entry.
+/// This class caches page live bytes during concurrent marking. This
+/// avoids costly CAS operations on MutablePage::live_byte_count_ for
+/// each traced object.
+///
+/// Page live bytes are cached in a fixed-size hash map. In the case of
+/// collisions the existing entry is simply written back to
+/// MutablePage::live_byte_count_ with a CAS. Afterwards it can be
+/// replaced with the new entry.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryChunkLiveBytesMap {
@@ -346,8 +346,8 @@ impl ConcurrentMarkingVisitor {
         (*this).memory_chunk_typed_slots_map_ = memory_chunk_typed_slots_map;
     }
 
-    // Implements ephemeron semantics: Marks value if key is already reachable.
-    // Returns true if value was actually marked.
+    /// Implements ephemeron semantics: Marks value if key is already reachable.
+    /// Returns true if value was actually marked.
     #[inline]
     pub unsafe fn ProcessEphemeron(this: *mut Self, key: Tagged_HeapObject, value: Tagged_HeapObject) -> bool {
         if (*FullMarkingVisitorBase::<Self>::marking_state(this as *const FullMarkingVisitorBase<Self>))
@@ -539,7 +539,7 @@ impl ConcurrentMarking_JobTaskMajor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
 
-    // v8::JobTask overrides.
+    /// v8::JobTask overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         // Set the current isolate such that trusted pointer tables etc are
@@ -628,7 +628,7 @@ impl ConcurrentMarking_JobTaskMinor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { JobTask::dtor(this as *mut JobTask); }
 
-    // v8::JobTask overrides.
+    /// v8::JobTask overrides.
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
         // Set the current isolate such that trusted pointer tables etc are
@@ -677,6 +677,7 @@ impl ConcurrentMarking_MinorMarkingState {
         __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*this).active_markers_.base, 1, memory_order_relaxed);
     }
 
+    /// Returns true if all markers are done.
     #[inline(always)]
     pub unsafe fn MarkerDone(this: *mut Self) -> bool {
         __Cr___atomic_base_b8bb1::<i32>::fetch_sub(&raw mut (*this).active_markers_.base, 1, memory_order_relaxed) == 1
@@ -709,7 +710,7 @@ impl ConcurrentMarking {
         );
         let mut i: u32 = 0;
         while i <= max_tasks {
-            vector_unique_ptr_TaskState::__Cr_emplace_back_T_1088_e9251(
+            vector_unique_ptr_TaskState::__Cr_emplace_back_T_1091_e9251(
                 &raw mut (*this).task_state_,
                 &mut rt::scoped(make_unique_TaskState_0()).0,
             );
@@ -841,6 +842,7 @@ impl ConcurrentMarking {
                         MarkingWorklists_Local::PushOnHold(local_marking_worklists, object);
                     } else {
                         let map = HeapObject::map_AcquireLoadTag(object.op_arrow(), kAcquireLoad);
+                        // The marking worklist should never contain filler objects.
                         rt::check!(!IsFreeSpaceOrFillerMap(map), V8_Fatal, c"!IsFreeSpaceOrFillerMap(map)");
                         if is_per_context_mode {
                             let mut context: usize = 0;
@@ -1192,6 +1194,9 @@ impl ConcurrentMarking {
         jobs
     }
 
+    /// Schedules asynchronous job to perform concurrent marking at |priority|.
+    /// Objects in the heap should not be moved while these are active (can be
+    /// stopped safely via Stop() or PauseScope).
     pub unsafe fn TryScheduleJob(this: *mut Self, garbage_collector: GarbageCollector, mut priority: TaskPriority) {
         if garbage_collector == garbage_collector::MARK_COMPACTOR
             && !MarkCompactCollector::UseBackgroundThreadsInCycle(Heap::mark_compact_collector((*this).heap_))
@@ -1280,6 +1285,9 @@ impl ConcurrentMarking {
             ) > 0
     }
 
+    /// Schedules asynchronous job to perform concurrent marking at |priority| if
+    /// not already running, otherwise adjusts the number of workers running job
+    /// and the priority if different from the default kUserVisible.
     pub unsafe fn RescheduleJobIfNeeded(this: *mut Self, garbage_collector: GarbageCollector, priority: TaskPriority) {
         if garbage_collector == garbage_collector::MARK_COMPACTOR
             && !MarkCompactCollector::UseBackgroundThreadsInCycle(Heap::mark_compact_collector((*this).heap_))
@@ -1295,6 +1303,7 @@ impl ConcurrentMarking {
             return;
         }
         if Self::IsStopped(this) {
+            // This DCHECK is for the case that concurrent marking was paused.
             Self::TryScheduleJob(this, garbage_collector, priority);
         } else {
             if garbage_collector == garbage_collector::MARK_COMPACTOR {
@@ -1318,6 +1327,7 @@ impl ConcurrentMarking {
         }
     }
 
+    /// Waits for scheduled job to complete.
     pub unsafe fn Join(this: *mut Self) {
         if !(*this).job_handle_.to_bool()
             || !{
@@ -1341,6 +1351,7 @@ impl ConcurrentMarking {
         );
     }
 
+    /// Joins scheduled job for testing.
     pub unsafe fn JoinJobForTesting(this: *mut Self) {
         if !(*this).job_handle_.to_bool()
             || !{
@@ -1354,6 +1365,8 @@ impl ConcurrentMarking {
         ((**(this_2 as *const *const JobHandle_vtable)).Join)(this_2);
     }
 
+    /// Preempts ongoing job ASAP. Returns true if concurrent marking was in
+    /// progress, false otherwise.
     pub unsafe fn Pause(this: *mut Self) -> bool {
         if !(*this).job_handle_.to_bool()
             || !{
@@ -1368,6 +1381,7 @@ impl ConcurrentMarking {
         true
     }
 
+    /// Checks if all threads are stopped.
     pub unsafe fn IsStopped(this: *mut Self) -> bool {
         if !(*v8_flags.p()).concurrent_marking.to_bool() && !(*v8_flags.p()).parallel_marking.to_bool() {
             return true;
@@ -1387,6 +1401,7 @@ impl ConcurrentMarking {
         );
     }
 
+    /// Flushes native context sizes to the given table of the main thread.
     pub unsafe fn FlushNativeContexts(this: *mut Self, main_stats: *mut NativeContextStats) {
         let mut i: usize = 1;
         while i < vector_unique_ptr_TaskState::size(&raw const (*this).task_state_) {
@@ -1403,6 +1418,7 @@ impl ConcurrentMarking {
         }
     }
 
+    /// Flushes memory chunk data.
     pub unsafe fn FlushMemoryChunkData(this: *mut Self) {
         for task_state in rt::each(
             vector_unique_ptr_TaskState::begin(&raw mut (*this).task_state_).__i_,

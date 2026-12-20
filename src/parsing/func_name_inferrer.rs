@@ -22,6 +22,7 @@ impl FuncNameInferrer {
         (*this).scope_depth_ = 0;
     }
 
+    /// Pushes an enclosing the name of enclosing function onto names stack.
     pub unsafe fn PushEnclosingName(this: *mut Self, name: *const AstRawString) {
         // Enclosing name is a name of a constructor function. To check
         // that it is really a constructor, we check that it is not empty
@@ -34,6 +35,7 @@ impl FuncNameInferrer {
         }
     }
 
+    /// Pushes an encountered name onto names stack when in collection state.
     pub unsafe fn PushLiteralName(this: *mut Self, name: *const AstRawString) {
         if Self::IsOpen(this) && name != AstValueFactory::prototype_string((*this).ast_value_factory_) {
             SmallVector_Name_8::push_back(
@@ -68,6 +70,7 @@ impl FuncNameInferrer {
         }
     }
 
+    /// Constructs a full name in dotted notation from gathered names.
     pub unsafe fn MakeNameFromStack(this: *mut Self) -> *mut AstConsString {
         if SmallVector_Name_8::empty(&raw const (*this).names_stack_) {
             return AstValueFactory::empty_cons_string((*this).ast_value_factory_);
@@ -95,6 +98,7 @@ impl FuncNameInferrer {
         result
     }
 
+    /// Performs name inferring for added functions.
     pub unsafe fn InferFunctionsNames(this: *mut Self) {
         let func_name = Self::MakeNameFromStack(this);
         for func in rt::values(
@@ -107,16 +111,16 @@ impl FuncNameInferrer {
     }
 }
 
-// FuncNameInferrer is a stateful class that is used to perform name
-// inference for anonymous functions during static analysis of source code.
-// Inference is performed in cases when an anonymous function is assigned
-// to a variable or a property (see test-func-name-inference.cc for examples.)
-//
-// The basic idea is that during parsing of LHSs of certain expressions
-// (assignments, declarations, object literals) we collect name strings,
-// and during parsing of the RHS, a function literal can be collected. After
-// parsing the RHS we can infer a name for function literals that do not have
-// a name.
+/// FuncNameInferrer is a stateful class that is used to perform name
+/// inference for anonymous functions during static analysis of source code.
+/// Inference is performed in cases when an anonymous function is assigned
+/// to a variable or a property (see test-func-name-inference.cc for examples.)
+///
+/// The basic idea is that during parsing of LHSs of certain expressions
+/// (assignments, declarations, object literals) we collect name strings,
+/// and during parsing of the RHS, a function literal can be collected. After
+/// parsing the RHS we can infer a name for function literals that do not have
+/// a name.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncNameInferrer {
@@ -134,8 +138,8 @@ impl FuncNameInferrer {
     }
 }
 
-// To enter function name inference state, put a FuncNameInferrer::State
-// on the stack.
+/// To enter function name inference state, put a FuncNameInferrer::State
+/// on the stack.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncNameInferrer_State {
@@ -164,11 +168,11 @@ impl FuncNameInferrer_State {
 }
 
 impl FuncNameInferrer {
-    // Returns whether we have entered name collection state.
+    /// Returns whether we have entered name collection state.
     #[inline]
     pub unsafe fn IsOpen(this: *const Self) -> bool { (*this).scope_depth_ > 0 }
 
-    // Adds a function to infer name for.
+    /// Adds a function to infer name for.
     #[inline]
     pub unsafe fn AddFunction(this: *mut Self, func_to_infer: *mut FunctionLiteral) {
         if Self::IsOpen(this) {
@@ -183,7 +187,7 @@ impl FuncNameInferrer {
         }
     }
 
-    // Infers a function name and leaves names collection state.
+    /// Infers a function name and leaves names collection state.
     #[inline]
     pub unsafe fn Infer(this: *mut Self) {
         if !vector_FunctionLiteral_ptr::empty(&raw const (*this).funcs_to_infer_) {
@@ -206,7 +210,7 @@ pub struct FuncNameInferrer_Name {
 }
 
 impl FuncNameInferrer_Name {
-    // Needed for names_stack_.resize()
+    /// Needed for names_stack_.resize()
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { name_and_type_: PointerWithPayload_const_AstRawString_NameType_2::new() };

@@ -59,7 +59,7 @@ use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::runtime::runtime::Runtime;
 use rt::offset_of;
 
-// Describe fields of Context associated with the AsyncIterator unwrap closure.
+/// Describe fields of Context associated with the AsyncIterator unwrap closure.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueUnwrapContext {
@@ -73,6 +73,7 @@ impl ValueUnwrapContext {
 }
 
 impl AsyncBuiltinsAssembler {
+    /// Allocates an await context that stores the generator as extension.
     pub unsafe fn AllocateAwaitContext(
         this: *mut Self,
         native_context: TNode<NativeContext>,
@@ -216,6 +217,10 @@ impl AsyncBuiltinsAssembler_Await_Lambda {
 }
 
 impl AsyncBuiltinsAssembler {
+    /// Branches to |if_non_thenable| when |value| is guaranteed not to have a
+    /// "then" property and no promise hooks/debug are active. Falls through to
+    /// |if_slow| otherwise. Used to gate fast paths that skip promise/closure
+    /// allocation for non-thenable awaited/yielded values.
     pub unsafe fn BranchIfNonThenable(
         this: *mut Self,
         context: TNode<Context>,
@@ -313,6 +318,9 @@ impl AsyncBuiltinsAssembler {
         );
     }
 
+    /// Allocates an AsyncResumeTask, stores all fields, and enqueues it on
+    /// the microtask queue.  Used by both async generator yield and async
+    /// function await fast paths.
     pub unsafe fn EnqueueAsyncResumeTask(
         this: *mut Self,
         native_context: TNode<NativeContext>,
@@ -361,6 +369,8 @@ impl AsyncBuiltinsAssembler {
         );
     }
 
+    /// Perform steps to resume generator after `value` is resolved.
+    /// Returns the Promise-wrapped `value`.
     pub unsafe fn Await_function_fn_ref(
         this: *mut Self,
         context: TNode<Context>,
@@ -576,6 +586,10 @@ impl AsyncBuiltinsAssembler {
                 if_done,
                 branch_hint::kNone,
             );
+            // At this point, {value} doesn't have the initial promise prototype or
+            // the promise @@species protector was invalidated, but {value} could still
+            // have the %Promise% as its "constructor", so we need to check that as
+            // well.
             CodeStubAssembler::Bind(&raw mut (*this).base.base, if_slow_constructor);
             let value_constructor = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty(
                 &raw mut (*this).base.base,
@@ -628,6 +642,7 @@ impl AsyncBuiltinsAssembler {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, if_done);
             value = TypedCodeAssemblerVariable::<JSAny>::value(var_value);
         }
+        // Get or allocate resolve and reject handlers conditionally.
         rt::local!(var_on_resolve, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_on_resolve,
@@ -675,6 +690,9 @@ impl AsyncBuiltinsAssembler {
         );
         CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, if_load_closures_done);
         CodeStubAssembler::Bind(&raw mut (*this).base.base, if_load_closures_done);
+        // Deal with PromiseHooks and debug support in the runtime. This
+        // also allocates the throwaway promise, which is only needed in
+        // case of PromiseHooks or debugging.
         rt::local!(var_throwaway, TypedCodeAssemblerVariable<Object>);
         TypedCodeAssemblerVariable::<Object>::ctor_T::<{ PhiMachineRepresentationOf_Object }>(
             var_throwaway,
@@ -836,6 +854,10 @@ impl AsyncBuiltinsAssembler {
         TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
+    /// Optimized Await for async functions that lazily allocates closures on
+    /// first await and reuses them for subsequent awaits. This avoids per-await
+    /// allocation of the context and closures, and saves memory for async
+    /// functions that never suspend.
     pub unsafe fn AwaitWithReusableClosures(
         this: *mut Self,
         context: TNode<Context>,
@@ -868,6 +890,8 @@ impl AsyncBuiltinsAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
+    /// Lazily allocate closures on first await, then reuse them for
+    /// subsequent awaits.
     pub this_: *mut AsyncBuiltinsAssembler,
     pub async_function_object: *mut TNode<JSAsyncFunctionObject>,
 }
@@ -875,6 +899,8 @@ pub struct AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
 impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, native_context: TNode<NativeContext>) -> pair_TNode_JSFunction_3615 {
+        // Lazily allocate closures on first await, then reuse them for
+        // subsequent awaits.
         rt::local!(var_on_resolve, TypedCodeAssemblerVariable<JSFunction>);
         TypedCodeAssemblerVariable::<JSFunction>::ctor::<{ PhiMachineRepresentationOf_JSFunction }>(
             var_on_resolve,
@@ -975,6 +1001,8 @@ impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
 }
 
 impl AsyncBuiltinsAssembler {
+    /// Return a new built-in function object as defined in
+    /// Async Iterator Value Unwrap Functions
     pub unsafe fn CreateUnwrapClosure(
         this: *mut Self,
         native_context: TNode<NativeContext>,
@@ -1009,6 +1037,7 @@ impl AsyncBuiltinsAssembler {
     }
 }
 
+/// https://tc39.es/ecma262/#sec-async-iterator-value-unwrap-functions
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncIteratorValueUnwrapAssembler {
@@ -1024,6 +1053,7 @@ impl AsyncIteratorValueUnwrapAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         AsyncBuiltinsAssembler::ctor(this as *mut AsyncBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-async-iterator-value-unwrap-functions
     }
 
     pub unsafe fn GenerateAsyncIteratorValueUnwrapImpl(this: *mut Self) {
@@ -1058,6 +1088,7 @@ impl AsyncIteratorValueUnwrapAssembler {
         index: Builtin_AsyncIteratorValueUnwrap_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-async-iterator-value-unwrap-functions
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1067,6 +1098,7 @@ impl AsyncIteratorValueUnwrapAssembler {
         index: Builtin_AsyncIteratorValueUnwrap_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-async-iterator-value-unwrap-functions
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1076,6 +1108,7 @@ impl AsyncIteratorValueUnwrapAssembler {
 
 impl Generate {
     pub unsafe fn AsyncIteratorValueUnwrap(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-async-iterator-value-unwrap-functions
         rt::local!(assembler, AsyncIteratorValueUnwrapAssembler);
         AsyncIteratorValueUnwrapAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);

@@ -45,6 +45,10 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
 
 impl SmiStringCache {
+    // Include the non-inl header before the rest of the headers.
+
+    // Has to be the last include (doesn't have include guards):
+
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> u32 {
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
@@ -54,6 +58,7 @@ impl SmiStringCache {
         ) / Self::kEntrySize
     }
 
+    /// Returns entry index corresponding to given number.
     #[inline]
     pub unsafe fn GetEntryFor(this: *const Self, number: Tagged_Smi) -> InternalIndex {
         let hash = number.value() as u32;
@@ -61,7 +66,6 @@ impl SmiStringCache {
         InternalIndex::new((hash & mask) as usize)
     }
 
-    // static
     #[inline]
     pub unsafe fn GetEntryFor_Isolate_ptr(isolate: *mut Isolate, number: Tagged_Smi) -> InternalIndex {
         Self::GetEntryFor(
@@ -70,7 +74,8 @@ impl SmiStringCache {
         )
     }
 
-    // static
+    /// Attempt to find the number in a cache. In case of success, returns
+    /// the string representation of the number. Otherwise returns undefined.
     #[inline]
     pub unsafe fn Get(isolate: *mut Isolate, entry: InternalIndex, number: Tagged_Smi) -> Handle<Object> {
         let factory = Isolate::factory(isolate);
@@ -105,7 +110,8 @@ impl SmiStringCache {
         ))
     }
 
-    // static
+    /// Puts <number, string> entry to the cache, potentially overwriting
+    /// existing entry.
     #[inline]
     pub unsafe fn Set(
         isolate: *mut Isolate,
@@ -113,6 +119,8 @@ impl SmiStringCache {
         number: Tagged_Smi,
         string: DirectHandle<String_>,
     ) {
+        // Smi::zero() must never be put into this cache, one must read the value
+        // from preallocated_number_string_table instead.
         let mut cache =
             DirectHandle::<Self>::internal_new_T_674_f08ef(Factory::smi_string_cache(Isolate::factory(isolate)));
         let mut entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
@@ -152,7 +160,6 @@ impl SmiStringCache {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: u32) -> DirectHandle<Self> {
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
@@ -161,7 +168,8 @@ impl SmiStringCache {
         result
     }
 
-    // Clears all entried in the table.
+    /// Clears all entries in the table.
+    /// Clears all entried in the table.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         Relaxed_MemsetTagged_CompressedObjectSlot(
@@ -180,7 +188,6 @@ impl SmiStringCache {
 }
 
 impl DoubleStringCache {
-    // static
     #[inline]
     pub unsafe fn GetEntryFor(number_bits: usize, capacity: u32) -> InternalIndex {
         let hash = number_bits as u32 ^ (number_bits >> 32) as u32;
@@ -188,12 +195,13 @@ impl DoubleStringCache {
         InternalIndex::new((hash & mask) as usize)
     }
 
+    /// Returns entry index corresponding to given bitwise representation of
+    /// a double value.
     #[inline]
     pub unsafe fn GetEntryFor_const(this: *const Self, number_bits: usize) -> InternalIndex {
         Self::GetEntryFor(number_bits, Self::capacity(this))
     }
 
-    // static
     #[inline]
     pub unsafe fn GetEntryFor_Isolate_ptr(isolate: *mut Isolate, number_bits: usize) -> InternalIndex {
         Self::GetEntryFor_const(
@@ -202,7 +210,9 @@ impl DoubleStringCache {
         )
     }
 
-    // static
+    /// Attempt to find the number in a cache by given bitwise representation.
+    /// In case of success, returns the string representation of the number.
+    /// Otherwise returns undefined.
     #[inline]
     pub unsafe fn Get(isolate: *mut Isolate, entry_index: InternalIndex, number_bits: usize) -> Handle<Object> {
         let factory = Isolate::factory(isolate);
@@ -232,7 +242,8 @@ impl DoubleStringCache {
         ))
     }
 
-    // static
+    /// Puts <number, string> entry to the cache, potentially overwriting
+    /// existing entry. The number is given in bitwise representation.
     #[inline]
     pub unsafe fn Set(
         isolate: *mut Isolate,
@@ -274,7 +285,6 @@ impl DoubleStringCache {
         );
     }
 
-    // static
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: i32) -> DirectHandle<Self> {
         let xs = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Self>(
@@ -300,6 +310,7 @@ impl DoubleStringCache {
         DirectHandle::<Self>::internal_new_T_674_f08ef(internal_handle_T_Isolate_ptr_72_3c72b::<Self>(xs, isolate))
     }
 
+    /// Clears all entries in the table.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         let data = Self::begin(this) as *mut u32;
@@ -312,6 +323,7 @@ impl DoubleStringCache {
 }
 
 impl SmiStringCache {
+    /// Iterates the table and computes the number of occupied entries.
     pub unsafe fn GetUsedEntriesCount(this: *mut Self) -> u32 {
         let mut count: u32 = 0;
         let mut range_1 = InternalIndex_Range::new(Self::capacity(this) as usize);
@@ -332,10 +344,12 @@ impl SmiStringCache {
         count
     }
 
+    /// Prints contents of the cache with a comment.
     pub unsafe fn Print(this: *mut Self, comment: *const i8) {}
 }
 
 impl DoubleStringCache {
+    /// Iterates the table and computes the number of occupied entries.
     pub unsafe fn GetUsedEntriesCount(this: *mut Self) -> u32 {
         let mut count: u32 = 0;
         for entry in rt::each(Self::begin(this), Self::end(this)) {
@@ -346,6 +360,7 @@ impl DoubleStringCache {
         count
     }
 
+    /// Prints contents of the cache with a comment.
     pub unsafe fn Print(this: *mut Self, comment: *const i8) {}
 }
 
@@ -356,7 +371,7 @@ pub struct SmiStringCache {
 }
 
 impl SmiStringCache {
-    // Empty entries are initialized with this sentinel (both key and value).
+    /// Empty entries are initialized with this sentinel (both key and value).
     pub const kEmptySentinel: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 0 } };
 
     pub const kEntryKeyIndex: i32 = 0;
@@ -367,7 +382,7 @@ impl SmiStringCache {
 
     pub const kInitialSize: u32 = 128;
 
-    // Maximal allowed capacity in number of entries.
+    /// Maximal allowed capacity in number of entries.
     pub const kMaxCapacity: u32 = kMaxCapacity / Self::kEntrySize;
 }
 
@@ -387,7 +402,7 @@ pub struct DoubleStringCache_Entry {
 }
 
 impl DoubleStringCache {
-    // Empty entries are initialized with this sentinel (both key and value).
+    /// Empty entries are initialized with this sentinel (both key and value).
     pub const kEmptySentinel: Tagged_Smi = Tagged_Smi { base: TaggedImpl::<1, usize> { ptr_: 0 } };
 
     pub const kInitialSize: i32 = 128;

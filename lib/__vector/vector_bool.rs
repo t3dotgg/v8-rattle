@@ -83,6 +83,13 @@ impl vector_bool {
     #[inline]
     pub unsafe fn __throw_length_error() -> ! { __Cr___throw_length_error_i8_ptr_ab1ed(c"vector".as_ptr()) }
 
+    ///  Allocate space for __n objects
+    ///  throws length_error if __n > max_size()
+    ///  throws (probably bad_alloc) if memory run out
+    ///  Precondition:  __begin_ == __end_ == __cap_ == nullptr
+    ///  Precondition:  __n > 0
+    ///  Postcondition:  capacity() >= __n
+    ///  Postcondition:  size() == 0
     #[inline]
     pub unsafe fn __vallocate(this: *mut Self, __n: usize) {
         if __n > Self::max_size(this) {
@@ -126,7 +133,7 @@ impl vector_bool {
         if nmax / 64 <= amax { nmax } else { Self::__internal_cap_to_external(amax) }
     }
 
-    //  Precondition:  __new_size > capacity()
+    ///  Precondition:  __new_size > capacity()
     #[inline]
     pub unsafe fn __recommend(this: *const Self, __new_size: usize) -> usize {
         let ms = Self::max_size(this);
@@ -173,7 +180,7 @@ impl vector_bool {
                 Self::__throw_length_error();
             }
             let mut v = Self::new_allocator_bool_ref(Self::get_allocator(this));
-            let ___v = rt::guard(&raw mut v);
+            let _v = rt::guard(&raw mut v);
             Self::__vallocate(&raw mut v, __n);
             v.__size_ = (*this).__size_;
             __Cr_copy_n_T_usize_T_85_60261::<usize>(

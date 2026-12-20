@@ -65,6 +65,7 @@ pub unsafe fn BuiltinAssemblerOptions(isolate: *mut Isolate, builtin: Builtin) -
     let mut options = AssemblerOptions::Default_(isolate);
     rt::check!(!options.isolate_independent_code, V8_Fatal, c"!options.isolate_independent_code");
     rt::check!(!options.collect_win64_unwind_info, V8_Fatal, c"!options.collect_win64_unwind_info");
+    // V8_ENABLE_DRUMBRAKE
     if BuiltinLookup::IsWasmBuiltinId(builtin)
         || builtin == builtin::JSToWasmWrapper
         || builtin == builtin::JSToWasmHandleReturns
@@ -163,6 +164,7 @@ pub unsafe fn BuildWithMacroAssembler(
     MacroAssembler::CodeEntry(masm);
     rt::known(generator)(masm);
     let mut handler_table_offset: i32 = 0;
+    // JSEntry builtins are a special case and need to generate a handler table.
     if Builtins::IsJSEntryVariant(builtin) {
         handler_table_offset = HandlerTable::EmitReturnTableStart(masm as *mut Assembler);
         HandlerTable::EmitReturnEntry(
@@ -265,6 +267,8 @@ pub unsafe fn CompileJSLinkageCodeStubBuiltin(
     finalize_order: i32,
     scheduler: *mut CodeAssembler_BuiltinCompilationScheduler,
 ) {
+    // TODO(nicohartmann): Remove this once `BuildWithTurboshaftAssemblerJS` has
+    // an actual use.
     let mut job = Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob(
         isolate,
         builtin,
@@ -289,7 +293,7 @@ pub unsafe fn CompileJSLinkageCodeStubBuiltin(
     );
 }
 
-// Builder for builtins implemented in TurboFan with CallStub linkage.
+/// Builder for builtins implemented in TurboFan with CallStub linkage.
 pub unsafe fn CompileCSLinkageCodeStubBuiltin(
     isolate: *mut Isolate,
     builtin: Builtin,
@@ -300,6 +304,8 @@ pub unsafe fn CompileCSLinkageCodeStubBuiltin(
     finalize_order: i32,
     scheduler: *mut CodeAssembler_BuiltinCompilationScheduler,
 ) {
+    // TODO(nicohartmann): Remove this once `BuildWithTurboshaftAssemblerCS` has
+    // an actual use.
     let mut job = Pipeline::NewCSLinkageCodeStubBuiltinCompilationJob(
         isolate,
         builtin,
@@ -362,6 +368,7 @@ pub unsafe fn CompileBytecodeHandler(
         isolate,
         unique_ptr_TurbofanCompilationJob::new(&raw mut job),
     );
+    // TODO(nicohartmann): Remove once it has an unconditional use.
 }
 
 #[repr(C)]
@@ -379,7 +386,6 @@ impl CompileBytecodeHandler_Lambda {
 }
 
 impl SetupIsolateDelegate {
-    // static
     pub unsafe fn AddBuiltin(
         builtins: *mut Builtins,
         builtin: Builtin,
@@ -388,7 +394,6 @@ impl SetupIsolateDelegate {
         Builtins::set_code(builtins, builtin, code);
     }
 
-    // static
     pub unsafe fn PopulateWithPlaceholders(isolate: *mut Isolate) {
         // Fill the builtins list with placeholders. References to these placeholder
         // builtins are eventually replaced by the actual builtins. This is to
@@ -403,7 +408,6 @@ impl SetupIsolateDelegate {
         }
     }
 
-    // static
     pub unsafe fn ReplacePlaceholders(isolate: *mut Isolate) {
         // Replace references from all builtin code objects to placeholders.
         let builtins = Isolate::builtins(isolate);
@@ -497,7 +501,6 @@ impl SetupIsolateDelegate {
 pub const SetupIsolateDelegate_ReplacePlaceholders_kRelocMask: i32 = 30;
 
 impl SetupIsolateDelegate {
-    // static
     pub unsafe fn SetupBuiltinsInternal(isolate: *mut Isolate, compute_builtins_effects: bool) {
         let builtins = Isolate::builtins(isolate);
         let mut builtins_effects_analyzer: *mut BuiltinsEffectsAnalyzer =
@@ -522,15 +525,12 @@ impl SetupIsolateDelegate {
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Generated builtins are temporarily stored in this array to avoid data races
         // on the isolate's builtin table.
-        let mut generated_builtins: [Handle<Code>; crate::builtin_definitions::COUNT as usize] = {
-            rt::local!(v_2, [Handle<Code>; 2537]);
-            rt::construct_array(v_2 as *mut Handle<Code>, 2537usize, |e_3| *e_3 = Handle::<Code>::new());
-            *v_2
-        };
-        let install_generated_builtin = SetupIsolateDelegate_SetupBuiltinsInternal_Lambda {
-            generated_builtins: &raw mut generated_builtins,
-            isolate,
-        };
+        rt::local!(generated_builtins, [Handle<Code>; crate::builtin_definitions::COUNT as usize]);
+        rt::construct_array(generated_builtins as *mut Handle<Code>, rt::len(generated_builtins), |e_2| {
+            *e_2 = Handle::<Code>::new()
+        });
+        let install_generated_builtin =
+            SetupIsolateDelegate_SetupBuiltinsInternal_Lambda { generated_builtins, isolate };
         let mut builtins_built_without_job_count: i32 = 0;
         let mut job_creation_order: i32 = 0;
         let mut scheduler = CodeAssembler_BuiltinCompilationScheduler::new();
@@ -557,7 +557,7 @@ impl SetupIsolateDelegate {
                     }
                     _ => break 'next,
                 }
-                *(&raw mut generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize) =
+                *(generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize) =
                     internal_handle_T_Isolate_ptr_72_3c72b::<Code>(code, isolate);
                 builtins_built_without_job_count = builtins_built_without_job_count.wrapping_add(1);
             }
@@ -569,21 +569,21 @@ impl SetupIsolateDelegate {
             match Builtins::KindOf(builtin) {
                 Builtins::TFJ => {
                     {
-                        rt::temp!(t_4, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
-                        rt::temp!(t_5, __Cr_function_fn_101aa);
+                        rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
+                        rt::temp!(t_4, __Cr_function_fn_101aa);
                         CompileJSLinkageCodeStubBuiltin(
                             isolate,
                             builtin,
                             {
-                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_4.p(), crate::builtin_generators::ForCodeAssembler(builtin));
-                                t_4.live()
+                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_3.p(), crate::builtin_generators::ForCodeAssembler(builtin));
+                                t_3.live()
                             },
                             {
                                 __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
-                                    t_5.p(),
+                                    t_4.p(),
                                     install_generated_builtin,
                                 );
-                                t_5.live()
+                                t_4.live()
                             },
                             crate::builtin_table::ParameterCount(builtin),
                             name,
@@ -598,21 +598,21 @@ impl SetupIsolateDelegate {
                     // generic TF builtins (stub linkage) and IC builtins/handlers, it is
                     // always 1.
                     {
-                        rt::temp!(t_6, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
-                        rt::temp!(t_7, __Cr_function_fn_101aa);
+                        rt::temp!(t_5, __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>);
+                        rt::temp!(t_6, __Cr_function_fn_101aa);
                         CompileCSLinkageCodeStubBuiltin(
                             isolate,
                             builtin,
                             {
-                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_6.p(), crate::builtin_generators::ForCodeAssembler(builtin));
-                                t_6.live()
+                                __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_ctor_fn_void_fn_647_2003f(t_5.p(), crate::builtin_generators::ForCodeAssembler(builtin));
+                                t_5.live()
                             },
                             {
                                 __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
-                                    t_7.p(),
+                                    t_6.p(),
                                     install_generated_builtin,
                                 );
-                                t_7.live()
+                                t_6.live()
                             },
                             crate::builtin_table::Descriptor(builtin),
                             name,
@@ -624,7 +624,7 @@ impl SetupIsolateDelegate {
                 }
                 Builtins::BCH => {
                     {
-                        rt::temp!(t_8, __Cr_function_fn_101aa);
+                        rt::temp!(t_7, __Cr_function_fn_101aa);
                         CompileBytecodeHandler(
                             isolate,
                             builtin,
@@ -632,10 +632,10 @@ impl SetupIsolateDelegate {
                             crate::builtin_table::BytecodeOf(builtin),
                             {
                                 __Cr_function_fn_101aa::__Cr_ctor_Lambda_void_Lambda_647_044d2(
-                                    t_8.p(),
+                                    t_7.p(),
                                     install_generated_builtin,
                                 );
-                                t_8.live()
+                                t_7.live()
                             },
                             job_creation_order,
                             &raw mut scheduler,
@@ -668,7 +668,7 @@ impl SetupIsolateDelegate {
             Self::AddBuiltin(
                 builtins,
                 builtin,
-                (*(&raw mut generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize))
+                (*(generated_builtins as *mut Handle<Code>).offset(Builtins::ToInt(builtin) as isize))
                     .internal_op_deref_const_a21ff(),
             );
             op_inc(&raw mut builtin);
@@ -681,7 +681,7 @@ impl SetupIsolateDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetupIsolateDelegate_SetupBuiltinsInternal_Lambda {
-    pub generated_builtins: *mut [Handle<Code>; 2537],
+    pub generated_builtins: *mut [Handle<Code>; crate::builtin_definitions::COUNT as usize],
     pub isolate: *mut Isolate,
 }
 

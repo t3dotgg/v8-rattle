@@ -25,17 +25,17 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::match_::{EndsWith, StartsWith};
 
-// ConsumePrefix()
-//
-// Strips the `expected` prefix, if found, from the start of `str`.
-// If the operation succeeded, `true` is returned.  If not, `false`
-// is returned and `str` is not modified.
-//
-// Example:
-//
-//   absl::string_view input("abc");
-//   EXPECT_TRUE(absl::ConsumePrefix(&input, "a"));
-//   EXPECT_EQ(input, "bc");
+/// ConsumePrefix()
+///
+/// Strips the `expected` prefix, if found, from the start of `str`.
+/// If the operation succeeded, `true` is returned.  If not, `false`
+/// is returned and `str` is not modified.
+///
+/// Example:
+///
+///   absl::string_view input("abc");
+///   EXPECT_TRUE(absl::ConsumePrefix(&input, "a"));
+///   EXPECT_EQ(input, "bc");
 #[inline]
 pub unsafe fn ConsumePrefix(
     str_: *mut basic_string_view<i8, char_traits_i8>,
@@ -48,17 +48,17 @@ pub unsafe fn ConsumePrefix(
     true
 }
 
-// ConsumeSuffix()
-//
-// Strips the `expected` suffix, if found, from the end of `str`.
-// If the operation succeeded, `true` is returned.  If not, `false`
-// is returned and `str` is not modified.
-//
-// Example:
-//
-//   absl::string_view input("abcdef");
-//   EXPECT_TRUE(absl::ConsumeSuffix(&input, "def"));
-//   EXPECT_EQ(input, "abc");
+/// ConsumeSuffix()
+///
+/// Strips the `expected` suffix, if found, from the end of `str`.
+/// If the operation succeeded, `true` is returned.  If not, `false`
+/// is returned and `str` is not modified.
+///
+/// Example:
+///
+///   absl::string_view input("abcdef");
+///   EXPECT_TRUE(absl::ConsumeSuffix(&input, "def"));
+///   EXPECT_EQ(input, "abc");
 #[inline]
 pub unsafe fn ConsumeSuffix(
     str_: *mut basic_string_view<i8, char_traits_i8>,

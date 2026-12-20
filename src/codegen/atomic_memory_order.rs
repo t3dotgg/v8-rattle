@@ -7,8 +7,8 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 
-// Atomic memory orders supported by the compiler.
-// The numeric values must match the encoding in Wasm wire bytes.
+/// Atomic memory orders supported by the compiler.
+/// The numeric values must match the encoding in Wasm wire bytes.
 pub type AtomicMemoryOrder = u8;
 pub mod atomic_memory_order {
     pub const kSeqCst: u8 = 0;

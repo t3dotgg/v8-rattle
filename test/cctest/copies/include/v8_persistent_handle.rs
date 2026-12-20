@@ -26,6 +26,9 @@ impl PersistentBase<Object> {
             as *mut PhantomStdMapTraits_i32_Object_WeakCallbackDataType
     }
 
+    /// *
+    /// Returns the class ID previously assigned to this handle or 0 if no class ID
+    /// was previously assigned.
     #[inline(always)]
     pub unsafe fn WrapperClassId(this: *const Self) -> u16 {
         if (*this).base.IsEmpty() {

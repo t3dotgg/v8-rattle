@@ -280,11 +280,11 @@ use crate::src::objects::turboshaft_types::TurboshaftType;
 pub struct AssertTypesReducer_be4f {
     pub base: UniformReducerAdapter_fa3e,
     pub isolate_: *mut Isolate,
-    // We cannot emit type assertions in graphs that have lowered fast api
-    // calls that can throw, because a call to the type assertion builtin could
-    // be emitted between the throwing call and the branch to the handler. This
-    // will violate checks that we are not crossing runtime boundaries while an
-    // exception is still pending.
+    /// We cannot emit type assertions in graphs that have lowered fast api
+    /// calls that can throw, because a call to the type assertion builtin could
+    /// be emitted between the throwing call and the branch to the handler. This
+    /// will violate checks that we are not crossing runtime boundaries while an
+    /// exception is still pending.
     pub type_assertions_allowed_: bool,
 }
 

@@ -105,6 +105,13 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         );
     }
 
+    // This Reducer provides some helpers that are used during
+    // TurbolevGraphBuildingPhase to lower some Maglev operators. Depending on
+    // what we decide going forward (regarding SimplifiedLowering for instance),
+    // we could introduce new Simplified or JS operations instead of using these
+    // helpers to lower, and turn the helpers into regular REDUCE methods in the
+    // new simplified lowering or in MachineLoweringReducer.
+
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_728f { (this as *mut u8).sub(32) as *mut Assembler_728f }
 
@@ -249,6 +256,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         bound
                     } != 0
                 {
+                    // Deopt if this isn't a string.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIf_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_638d5(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_98f33(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kIsNotStringMask)), frame_state, deoptimize_reason::kWrongMap, feedback);
                     // Deopt if this isn't a thin string.
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_DeoptimizeIfNot_V_Word32_V_EagerFrameState_DeoptimizeReason_Fee_411a1(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_98f33(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(kThinStringTagBit)), frame_state, deoptimize_reason::kWrongMap, feedback);
@@ -343,8 +351,12 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         );
         let _done = rt::guard(done);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Object>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::RootEqual(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, construct_result, root_index::kUndefinedValue, (*this).isolate_), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(implicit_receiver));
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Object>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_IsSmi_V_Object_4e0bc(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, construct_result), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(implicit_receiver));
+        // Check if the type of the result is not an object in the ECMA sense.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Object>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(Self::JSAnyIsNotPrimitive(this, V::<HeapObject>::Cast_T::<Object>(construct_result)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Object>>::__Cr_new_T_617_7c417(construct_result));
+        // Throw away the result of the constructor invocation and use the
+        // implicit receiver as the result.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<
             Object,
         >(
@@ -384,7 +396,9 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         rt::local!(end, turboshaft_Label_12b82);
         turboshaft_Label_12b82::ctor_4949(end, this, kUnknown, SourceLocation::CurrentIfDebug());
         let _end = rt::guard(end);
+        // If the result is a smi, it is *not* an object in the ECMA sense.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_IsSmi_V_Object_4e0bc(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, construct_result), branch_hint::kFalse), do_throw, rt::zeroed!(__Cr_tuple_ae173));
+        // Check if the type of the result is not an object in the ECMA sense.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_917ae(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(Self::JSAnyIsNotPrimitive(this, V::<HeapObject>::Cast_T::<Object>(construct_result)), branch_hint::kTrue), end, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Label_ref_tuple_ref_5784_06c12(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, do_throw, rt::zeroed!(__Cr_tuple_ae173));
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_8765c(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, do_throw, SourceLocation::CurrentIfDebug());
@@ -406,6 +420,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
             &CallDescriptorBuilder_NoArguments { _empty: 0 },
             lazy_deopt_on_throw,
         );
+        // ThrowConstructorReturnedNonObject should not return.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Unreachable_4ab94(
             &raw mut (*Self::Asm(this))
                 .base_BlockOriginTrackingReducer_7550
@@ -458,7 +473,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         bound
                     } != 0
                 {
-                    let new_length_raw = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_43fe0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index), ConstOrV_Word32_u32::new(1));
+                    let new_length_raw = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_43fe0(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(index), ConstOrV_Word32_u32::new(1)); // This cannot overflow.
                     let new_length_tagged = AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_TagSmi_ConstOrV_Word32_u32_44aab(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(new_length_raw));
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object.base, new_length_tagged.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedSigned(), kNoWriteBarrier, offset_of!(JSArray, length_) as i32, false, kTrustedPointerNullTag);
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_Label_Smi_Label_Smi_ref_tuple_ConstOrV_Smi_Tagged_Smi_ref_7d93e(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Smi_Tagged_Smi::new_V_Smi_ref(new_length_tagged));
@@ -944,6 +959,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     .base,
                 &raw mut new_property_array,
             );
+        // Replace the old property array in {object}.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_StoreField_T_FieldAccess_ref_V_Any_3282_451ef::<JSObject>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, object, &AccessBuilder::ForJSObjectPropertiesOrHash(), V::<Any>::new_T::<PropertyArray>(initialized_new_property_array));
         initialized_new_property_array
     }
@@ -1076,8 +1092,11 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                     .base,
                 map,
             );
+        // Check if {value} is a JSArray
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_86687::<Boolean>(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_96e50(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(instance_types::JS_ARRAY_TYPE as u32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(true_bool));
+        // Check if {value} is not a JSProxy
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::ControlFlowHelper_GotoIfNot_Label_Boolean(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_96e50(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(instance_type), ConstOrV_Word32_u32::new(instance_types::JS_PROXY_TYPE as u32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_7c417(false_bool));
+        // {value} is a JSProxy, let the %ArrayIsArray runtime function dea with it.
         AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_6bfd9::<
             Boolean,
         >(

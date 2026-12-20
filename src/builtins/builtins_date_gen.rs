@@ -101,6 +101,9 @@ use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::union::{MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
 use rt::offset_of;
 
+// -----------------------------------------------------------------------------
+// ES6 section 20.3 Date Objects
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateBuiltinsAssembler {
@@ -155,6 +158,7 @@ impl DateBuiltinsAssembler {
             receiver_not_date,
             branch_hint::kNone,
         );
+        // Raise a TypeError if the receiver is not a date.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_not_date);
         CodeStubAssembler::ThrowTypeError(
             this as *mut CodeStubAssembler,
@@ -293,7 +297,9 @@ impl DateBuiltinsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getdate
     pub unsafe fn DatePrototypeGetDate(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getdate
         rt::local!(assembler, DatePrototypeGetDateAssembler);
         DatePrototypeGetDateAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -323,6 +329,7 @@ impl DatePrototypeGetDateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getdate
     }
 
     pub unsafe fn GenerateDatePrototypeGetDateImpl(this: *mut Self) {
@@ -350,6 +357,7 @@ impl DatePrototypeGetDateAssembler {
         index: Builtin_DatePrototypeGetDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getdate
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -359,6 +367,7 @@ impl DatePrototypeGetDateAssembler {
         index: Builtin_DatePrototypeGetDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getdate
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -367,7 +376,9 @@ impl DatePrototypeGetDateAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getday
     pub unsafe fn DatePrototypeGetDay(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getday
         rt::local!(assembler, DatePrototypeGetDayAssembler);
         DatePrototypeGetDayAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -397,6 +408,7 @@ impl DatePrototypeGetDayAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getday
     }
 
     pub unsafe fn GenerateDatePrototypeGetDayImpl(this: *mut Self) {
@@ -424,6 +436,7 @@ impl DatePrototypeGetDayAssembler {
         index: Builtin_DatePrototypeGetDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getday
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -433,6 +446,7 @@ impl DatePrototypeGetDayAssembler {
         index: Builtin_DatePrototypeGetDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getday
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -441,7 +455,9 @@ impl DatePrototypeGetDayAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getfullyear
     pub unsafe fn DatePrototypeGetFullYear(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getfullyear
         rt::local!(assembler, DatePrototypeGetFullYearAssembler);
         DatePrototypeGetFullYearAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -471,6 +487,7 @@ impl DatePrototypeGetFullYearAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getfullyear
     }
 
     pub unsafe fn GenerateDatePrototypeGetFullYearImpl(this: *mut Self) {
@@ -498,6 +515,7 @@ impl DatePrototypeGetFullYearAssembler {
         index: Builtin_DatePrototypeGetFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getfullyear
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -507,6 +525,7 @@ impl DatePrototypeGetFullYearAssembler {
         index: Builtin_DatePrototypeGetFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getfullyear
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -515,7 +534,9 @@ impl DatePrototypeGetFullYearAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.gethours
     pub unsafe fn DatePrototypeGetHours(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.gethours
         rt::local!(assembler, DatePrototypeGetHoursAssembler);
         DatePrototypeGetHoursAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -545,6 +566,7 @@ impl DatePrototypeGetHoursAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.gethours
     }
 
     pub unsafe fn GenerateDatePrototypeGetHoursImpl(this: *mut Self) {
@@ -572,6 +594,7 @@ impl DatePrototypeGetHoursAssembler {
         index: Builtin_DatePrototypeGetHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gethours
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -581,6 +604,7 @@ impl DatePrototypeGetHoursAssembler {
         index: Builtin_DatePrototypeGetHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gethours
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -589,7 +613,9 @@ impl DatePrototypeGetHoursAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getmilliseconds
     pub unsafe fn DatePrototypeGetMilliseconds(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmilliseconds
         rt::local!(assembler, DatePrototypeGetMillisecondsAssembler);
         DatePrototypeGetMillisecondsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -621,6 +647,7 @@ impl DatePrototypeGetMillisecondsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getmilliseconds
     }
 
     pub unsafe fn GenerateDatePrototypeGetMillisecondsImpl(this: *mut Self) {
@@ -648,6 +675,7 @@ impl DatePrototypeGetMillisecondsAssembler {
         index: Builtin_DatePrototypeGetMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmilliseconds
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -657,6 +685,7 @@ impl DatePrototypeGetMillisecondsAssembler {
         index: Builtin_DatePrototypeGetMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmilliseconds
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -665,7 +694,9 @@ impl DatePrototypeGetMillisecondsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getminutes
     pub unsafe fn DatePrototypeGetMinutes(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getminutes
         rt::local!(assembler, DatePrototypeGetMinutesAssembler);
         DatePrototypeGetMinutesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -695,6 +726,7 @@ impl DatePrototypeGetMinutesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getminutes
     }
 
     pub unsafe fn GenerateDatePrototypeGetMinutesImpl(this: *mut Self) {
@@ -722,6 +754,7 @@ impl DatePrototypeGetMinutesAssembler {
         index: Builtin_DatePrototypeGetMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getminutes
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -731,6 +764,7 @@ impl DatePrototypeGetMinutesAssembler {
         index: Builtin_DatePrototypeGetMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getminutes
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -739,7 +773,9 @@ impl DatePrototypeGetMinutesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getmonth
     pub unsafe fn DatePrototypeGetMonth(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmonth
         rt::local!(assembler, DatePrototypeGetMonthAssembler);
         DatePrototypeGetMonthAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -769,6 +805,7 @@ impl DatePrototypeGetMonthAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getmonth
     }
 
     pub unsafe fn GenerateDatePrototypeGetMonthImpl(this: *mut Self) {
@@ -796,6 +833,7 @@ impl DatePrototypeGetMonthAssembler {
         index: Builtin_DatePrototypeGetMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmonth
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -805,6 +843,7 @@ impl DatePrototypeGetMonthAssembler {
         index: Builtin_DatePrototypeGetMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getmonth
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -813,7 +852,9 @@ impl DatePrototypeGetMonthAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getseconds
     pub unsafe fn DatePrototypeGetSeconds(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getseconds
         rt::local!(assembler, DatePrototypeGetSecondsAssembler);
         DatePrototypeGetSecondsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -843,6 +884,7 @@ impl DatePrototypeGetSecondsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getseconds
     }
 
     pub unsafe fn GenerateDatePrototypeGetSecondsImpl(this: *mut Self) {
@@ -870,6 +912,7 @@ impl DatePrototypeGetSecondsAssembler {
         index: Builtin_DatePrototypeGetSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getseconds
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -879,6 +922,7 @@ impl DatePrototypeGetSecondsAssembler {
         index: Builtin_DatePrototypeGetSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getseconds
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -887,7 +931,9 @@ impl DatePrototypeGetSecondsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.gettime
     pub unsafe fn DatePrototypeGetTime(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettime
         rt::local!(assembler, DatePrototypeGetTimeAssembler);
         DatePrototypeGetTimeAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -917,6 +963,7 @@ impl DatePrototypeGetTimeAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.gettime
     }
 
     pub unsafe fn GenerateDatePrototypeGetTimeImpl(this: *mut Self) {
@@ -956,6 +1003,7 @@ impl DatePrototypeGetTimeAssembler {
         index: Builtin_DatePrototypeGetTime_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettime
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -965,6 +1013,7 @@ impl DatePrototypeGetTimeAssembler {
         index: Builtin_DatePrototypeGetTime_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettime
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -973,7 +1022,9 @@ impl DatePrototypeGetTimeAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.gettimezoneoffset
     pub unsafe fn DatePrototypeGetTimezoneOffset(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettimezoneoffset
         rt::local!(assembler, DatePrototypeGetTimezoneOffsetAssembler);
         DatePrototypeGetTimezoneOffsetAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1005,6 +1056,7 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.gettimezoneoffset
     }
 
     pub unsafe fn GenerateDatePrototypeGetTimezoneOffsetImpl(this: *mut Self) {
@@ -1032,6 +1084,7 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
         index: Builtin_DatePrototypeGetTimezoneOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettimezoneoffset
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1041,6 +1094,7 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
         index: Builtin_DatePrototypeGetTimezoneOffset_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.gettimezoneoffset
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1049,7 +1103,9 @@ impl DatePrototypeGetTimezoneOffsetAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcdate
     pub unsafe fn DatePrototypeGetUTCDate(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcdate
         rt::local!(assembler, DatePrototypeGetUTCDateAssembler);
         DatePrototypeGetUTCDateAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1079,6 +1135,7 @@ impl DatePrototypeGetUTCDateAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcdate
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCDateImpl(this: *mut Self) {
@@ -1106,6 +1163,7 @@ impl DatePrototypeGetUTCDateAssembler {
         index: Builtin_DatePrototypeGetUTCDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcdate
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1115,6 +1173,7 @@ impl DatePrototypeGetUTCDateAssembler {
         index: Builtin_DatePrototypeGetUTCDate_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcdate
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1123,7 +1182,9 @@ impl DatePrototypeGetUTCDateAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcday
     pub unsafe fn DatePrototypeGetUTCDay(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcday
         rt::local!(assembler, DatePrototypeGetUTCDayAssembler);
         DatePrototypeGetUTCDayAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1153,6 +1214,7 @@ impl DatePrototypeGetUTCDayAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcday
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCDayImpl(this: *mut Self) {
@@ -1180,6 +1242,7 @@ impl DatePrototypeGetUTCDayAssembler {
         index: Builtin_DatePrototypeGetUTCDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcday
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1189,6 +1252,7 @@ impl DatePrototypeGetUTCDayAssembler {
         index: Builtin_DatePrototypeGetUTCDay_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcday
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1197,7 +1261,9 @@ impl DatePrototypeGetUTCDayAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcfullyear
     pub unsafe fn DatePrototypeGetUTCFullYear(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcfullyear
         rt::local!(assembler, DatePrototypeGetUTCFullYearAssembler);
         DatePrototypeGetUTCFullYearAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1229,6 +1295,7 @@ impl DatePrototypeGetUTCFullYearAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcfullyear
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCFullYearImpl(this: *mut Self) {
@@ -1256,6 +1323,7 @@ impl DatePrototypeGetUTCFullYearAssembler {
         index: Builtin_DatePrototypeGetUTCFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcfullyear
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1265,6 +1333,7 @@ impl DatePrototypeGetUTCFullYearAssembler {
         index: Builtin_DatePrototypeGetUTCFullYear_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcfullyear
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1273,7 +1342,9 @@ impl DatePrototypeGetUTCFullYearAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutchours
     pub unsafe fn DatePrototypeGetUTCHours(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutchours
         rt::local!(assembler, DatePrototypeGetUTCHoursAssembler);
         DatePrototypeGetUTCHoursAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1303,6 +1374,7 @@ impl DatePrototypeGetUTCHoursAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutchours
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCHoursImpl(this: *mut Self) {
@@ -1330,6 +1402,7 @@ impl DatePrototypeGetUTCHoursAssembler {
         index: Builtin_DatePrototypeGetUTCHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutchours
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1339,6 +1412,7 @@ impl DatePrototypeGetUTCHoursAssembler {
         index: Builtin_DatePrototypeGetUTCHours_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutchours
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1347,7 +1421,9 @@ impl DatePrototypeGetUTCHoursAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcmilliseconds
     pub unsafe fn DatePrototypeGetUTCMilliseconds(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmilliseconds
         rt::local!(assembler, DatePrototypeGetUTCMillisecondsAssembler);
         DatePrototypeGetUTCMillisecondsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1379,6 +1455,7 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmilliseconds
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCMillisecondsImpl(this: *mut Self) {
@@ -1406,6 +1483,7 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
         index: Builtin_DatePrototypeGetUTCMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmilliseconds
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1415,6 +1493,7 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
         index: Builtin_DatePrototypeGetUTCMilliseconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmilliseconds
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1423,7 +1502,9 @@ impl DatePrototypeGetUTCMillisecondsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcminutes
     pub unsafe fn DatePrototypeGetUTCMinutes(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcminutes
         rt::local!(assembler, DatePrototypeGetUTCMinutesAssembler);
         DatePrototypeGetUTCMinutesAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1455,6 +1536,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcminutes
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCMinutesImpl(this: *mut Self) {
@@ -1482,6 +1564,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
         index: Builtin_DatePrototypeGetUTCMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcminutes
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1491,6 +1574,7 @@ impl DatePrototypeGetUTCMinutesAssembler {
         index: Builtin_DatePrototypeGetUTCMinutes_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcminutes
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1499,7 +1583,9 @@ impl DatePrototypeGetUTCMinutesAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcmonth
     pub unsafe fn DatePrototypeGetUTCMonth(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmonth
         rt::local!(assembler, DatePrototypeGetUTCMonthAssembler);
         DatePrototypeGetUTCMonthAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1529,6 +1615,7 @@ impl DatePrototypeGetUTCMonthAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmonth
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCMonthImpl(this: *mut Self) {
@@ -1556,6 +1643,7 @@ impl DatePrototypeGetUTCMonthAssembler {
         index: Builtin_DatePrototypeGetUTCMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmonth
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1565,6 +1653,7 @@ impl DatePrototypeGetUTCMonthAssembler {
         index: Builtin_DatePrototypeGetUTCMonth_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcmonth
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1573,7 +1662,9 @@ impl DatePrototypeGetUTCMonthAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.getutcseconds
     pub unsafe fn DatePrototypeGetUTCSeconds(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcseconds
         rt::local!(assembler, DatePrototypeGetUTCSecondsAssembler);
         DatePrototypeGetUTCSecondsAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1605,6 +1696,7 @@ impl DatePrototypeGetUTCSecondsAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcseconds
     }
 
     pub unsafe fn GenerateDatePrototypeGetUTCSecondsImpl(this: *mut Self) {
@@ -1632,6 +1724,7 @@ impl DatePrototypeGetUTCSecondsAssembler {
         index: Builtin_DatePrototypeGetUTCSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcseconds
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1641,6 +1734,7 @@ impl DatePrototypeGetUTCSecondsAssembler {
         index: Builtin_DatePrototypeGetUTCSeconds_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.getutcseconds
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1649,7 +1743,9 @@ impl DatePrototypeGetUTCSecondsAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype.valueof
     pub unsafe fn DatePrototypeValueOf(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype.valueof
         rt::local!(assembler, DatePrototypeValueOfAssembler);
         DatePrototypeValueOfAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1679,6 +1775,7 @@ impl DatePrototypeValueOfAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         DateBuiltinsAssembler::ctor(this as *mut DateBuiltinsAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype.valueof
     }
 
     pub unsafe fn GenerateDatePrototypeValueOfImpl(this: *mut Self) {
@@ -1718,6 +1815,7 @@ impl DatePrototypeValueOfAssembler {
         index: Builtin_DatePrototypeValueOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype.valueof
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1727,6 +1825,7 @@ impl DatePrototypeValueOfAssembler {
         index: Builtin_DatePrototypeValueOf_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype.valueof
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base.base_CodeAssembler, index, loc)
     }
 
@@ -1735,7 +1834,9 @@ impl DatePrototypeValueOfAssembler {
 }
 
 impl Generate {
+    /// https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
     pub unsafe fn DatePrototypeToPrimitive(state: *mut CodeAssemblerState) {
+        // https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
         rt::local!(assembler, DatePrototypeToPrimitiveAssembler);
         DatePrototypeToPrimitiveAssembler::ctor(assembler, state);
         let _assembler = rt::guard(assembler);
@@ -1765,6 +1866,7 @@ impl DatePrototypeToPrimitiveAssembler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, state: *mut CodeAssemblerState) {
         CodeStubAssembler::ctor(this as *mut CodeStubAssembler, state);
+        // https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
     }
 
     pub unsafe fn GenerateDatePrototypeToPrimitiveImpl(this: *mut Self) {
@@ -1943,6 +2045,7 @@ impl DatePrototypeToPrimitiveAssembler {
             hint_is_string,
         );
         CodeAssembler::Goto(&raw mut (*this).base.base_CodeAssembler, hint_is_invalid);
+        // Use the OrdinaryToPrimitive builtin to convert to a Number.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_number);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kNumber);
         let result = CodeAssembler::CallBuiltin::<Object>(
@@ -1952,6 +2055,7 @@ impl DatePrototypeToPrimitiveAssembler {
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
+        // Use the OrdinaryToPrimitive builtin to convert to a String.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_string);
         let builtin = Builtins::OrdinaryToPrimitive(ordinary_to_primitive_hint::kString);
         let result = CodeAssembler::CallBuiltin::<Object>(
@@ -1961,6 +2065,7 @@ impl DatePrototypeToPrimitiveAssembler {
             receiver,
         );
         CodeAssembler::Return_TNode_Object(&raw mut (*this).base.base_CodeAssembler, result);
+        // Raise a TypeError if the {hint} is invalid.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, hint_is_invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
@@ -1970,6 +2075,7 @@ impl DatePrototypeToPrimitiveAssembler {
             __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             __Cr_optional_15d95::<TNode<Object>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
+        // Raise a TypeError if the {receiver} is not a JSReceiver instance.
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, receiver_is_invalid);
         CodeStubAssembler::ThrowTypeError_optional_TNode_Object(
             this as *mut CodeStubAssembler,
@@ -1990,6 +2096,7 @@ impl DatePrototypeToPrimitiveAssembler {
         index: Builtin_DatePrototypeToPrimitive_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Context> {
+        // https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -1999,6 +2106,7 @@ impl DatePrototypeToPrimitiveAssembler {
         index: Builtin_DatePrototypeToPrimitive_InterfaceDescriptor_ParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
+        // https://tc39.es/ecma262/#sec-date.prototype-@@toprimitive
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 

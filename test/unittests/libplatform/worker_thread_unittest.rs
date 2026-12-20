@@ -64,7 +64,7 @@ impl MockTask {
         FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Die_23);
     }
 
-    // See issue v8:8185
+    /// See issue v8:8185
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
@@ -107,6 +107,8 @@ impl MockTask {
     }
 }
 
+/// Needs to be in v8::platform due to BlockUntilQueueEmptyForTesting
+/// being private.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WorkerThreadTest_PostSingleTask_Test {
@@ -195,6 +197,8 @@ impl WorkerThreadTest_PostSingleTask_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const WorkerThreadTest_PostSingleTask_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Needs to be in v8::platform due to BlockUntilQueueEmptyForTesting
+        // being private.
     }
 }
 

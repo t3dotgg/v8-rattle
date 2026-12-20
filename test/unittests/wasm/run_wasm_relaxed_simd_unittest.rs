@@ -84,10 +84,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-// FMOperation holds the params (a, b, c) for a Multiply-Add or
-// Multiply-Subtract operation, and the expected result if the operation was
-// fused, rounded only once for the entire operation, or unfused, rounded after
-// multiply and again after add/subtract.
+// Only used for qfma and qfms tests below.
+
+/// FMOperation holds the params (a, b, c) for a Multiply-Add or
+/// Multiply-Subtract operation, and the expected result if the operation was
+/// fused, rounded only once for the entire operation, or unfused, rounded after
+/// multiply and again after add/subtract.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FMOperation<T> {
@@ -102,7 +104,7 @@ pub const large_n_f64: f64 = 1e200;
 
 pub const large_n_f32: f32 = 1e20;
 
-// Fused Multiply-Add performs a * b + c.
+/// Fused Multiply-Add performs a * b + c.
 pub static qfma_array_f64: rt::Const<[FMOperation<f64>; 5]> = rt::Const::new([
     FMOperation::<f64> { a: 2.0, b: 3.0, c: 1.0, fused_result: 7.0, unfused_result: 7.0 },
     FMOperation::<f64> {
@@ -165,7 +167,7 @@ pub unsafe fn qfma_vector_f32() -> base_Vector_d161b<FMOperation<f32>> {
     base_ArrayVector_T_243_66e3b::<FMOperation<f32>, 5>(qfma_array_f32.p())
 }
 
-// Fused Multiply-Subtract performs -(a * b) + c.
+/// Fused Multiply-Subtract performs -(a * b) + c.
 pub static qfms_array_f64: rt::Const<[FMOperation<f64>; 5]> = rt::Const::new([
     FMOperation::<f64> { a: 2.0, b: 3.0, c: 1.0, fused_result: -5.0, unfused_result: -5.0 },
     FMOperation::<f64> {
@@ -487,6 +489,7 @@ pub unsafe fn RunWasm_F32x4Qfma(execution_tier: TestExecutionTier) {
         for i in 0..4i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<f32, 4>::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            // exact
             CheckFloatResult(x.a, x.b, expected, actual_lane, true);
         }
     }
@@ -745,6 +748,7 @@ pub unsafe fn RunWasm_F32x4Qfms(execution_tier: TestExecutionTier) {
         for i in 0..4i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<f32, 4>::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            // exact
             CheckFloatResult(x.a, x.b, expected, actual_lane, true);
         }
     }
@@ -1003,6 +1007,7 @@ pub unsafe fn RunWasm_F64x2Qfma(execution_tier: TestExecutionTier) {
         for i in 0..2i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<f64, 2>::op_index(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            // exact
             CheckDoubleResult(x.a, x.b, expected, actual_lane, true);
         }
     }
@@ -1261,6 +1266,7 @@ pub unsafe fn RunWasm_F64x2Qfms(execution_tier: TestExecutionTier) {
         for i in 0..2i32 {
             let actual_lane =
                 *__Cr_array_b7f31::<f64, 2>::op_index(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            // exact
             CheckDoubleResult(x.a, x.b, expected, actual_lane, true);
         }
     }
@@ -1314,7 +1320,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(scope_liftoff_only0, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(scope_liftoff_only0, &raw mut (*v8_flags.p()).liftoff_only, true);
-        let ___scope_liftoff_only0 = rt::guard(scope_liftoff_only0);
+        let _scope_liftoff_only0 = rt::guard(scope_liftoff_only0);
         let execution_tier = test_execution_tier::kLiftoff;
         rt::local!(r, WasmRunner_i32_f32_f32_f32);
         WasmRunner_i32_f32_f32_f32::wasm_ctor_TestExecutionTier_91_da8d6(r, execution_tier);
@@ -1327,6 +1333,9 @@ impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
         let value1: u8 = 0;
         let value2: u8 = 1;
         let value3: u8 = 2;
+        // Get the first arg from a local so that the register is blocked even
+        // after the arguments have been popped off the stack. This ensures that
+        // the first source register is not also the destination.
         WasmRunnerBase::Build_initializer_list_const_u8(
             r as *mut WasmRunnerBase,
             initializer_list::<u8> {
@@ -1377,6 +1386,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
             for i in 0..4i32 {
                 let actual_lane =
                     *__Cr_array_b7f31::<f32, 4>::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                // exact
                 CheckFloatResult(x.a, x.b, expected, actual_lane, true);
             }
         }
@@ -1439,8 +1449,8 @@ impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
     pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
 }
 
-// Helper to convert an array of T into an array of uint8_t to be used a v128
-// constants.
+/// Helper to convert an array of T into an array of uint8_t to be used a v128
+/// constants.
 pub unsafe fn as_uint8_u8_16(src: *const u8) -> __Cr_array_b7f31<u8, 16> {
     rt::local!(arr, __Cr_array_b7f31<u8, 16>);
     for i in 0..16usize {
@@ -3624,9 +3634,9 @@ pub unsafe fn RunWasm_F64x2RelaxedMax(execution_tier: TestExecutionTier) {
     RunF64x2BinOpTest(execution_tier, kExprF64x2RelaxedMax, Some(Maximum_f64));
 }
 
-// For relaxed trunc instructions, don't test out of range values.
-// FloatType comes later so caller can rely on template argument deduction and
-// just pass IntType.
+/// For relaxed trunc instructions, don't test out of range values.
+/// FloatType comes later so caller can rely on template argument deduction and
+/// just pass IntType.
 pub unsafe fn ShouldSkipTestingConstant_i32_f64(x: f64) -> bool {
     isnan_f64(x) || !IsValueInRangeForNumericType_i32_f64(x) || !PlatformCanRepresent::<f64>(x)
 }
@@ -5911,7 +5921,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize1 = rt::guard(scope_wasm_revectorize1);
+        let _scope_wasm_revectorize1 = rt::guard(scope_wasm_revectorize1);
         rt::local!(r, WasmRunner_i32_f32_f32_f32);
         WasmRunner_i32_f32_f32_f32::wasm_ctor_TestExecutionTier_91_da8d6(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -6002,7 +6012,9 @@ impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test {
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.add(4).offset(i as isize),
                 );
+                // exact
                 CheckFloatResult(x.a, x.b, expected, actual0, true);
+                // exact
                 CheckFloatResult(x.a, x.b, expected, actual1, true);
             }
         }
@@ -6118,7 +6130,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
+        let _scope_wasm_revectorize2 = rt::guard(scope_wasm_revectorize2);
         rt::local!(r, WasmRunner_i32_f32_f32_f32);
         WasmRunner_i32_f32_f32_f32::wasm_ctor_TestExecutionTier_91_da8d6(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -6209,7 +6221,9 @@ impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test {
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.add(4).offset(i as isize),
                 );
+                // exact
                 CheckFloatResult(x.a, x.b, expected, actual0, true);
+                // exact
                 CheckFloatResult(x.a, x.b, expected, actual1, true);
             }
         }
@@ -6325,7 +6339,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize3 = rt::guard(scope_wasm_revectorize3);
+        let _scope_wasm_revectorize3 = rt::guard(scope_wasm_revectorize3);
         rt::local!(r, WasmRunner_i32_f64_f64_f64);
         WasmRunner_i32_f64_f64_f64::wasm_ctor_TestExecutionTier_91_5a165(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -6416,7 +6430,9 @@ impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test {
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.add(2).offset(i as isize),
                 );
+                // exact
                 CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual0 as f32, true);
+                // exact
                 CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual1 as f32, true);
             }
         }
@@ -6532,7 +6548,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
+        let _scope_wasm_revectorize4 = rt::guard(scope_wasm_revectorize4);
         rt::local!(r, WasmRunner_i32_f64_f64_f64);
         WasmRunner_i32_f64_f64_f64::wasm_ctor_TestExecutionTier_91_5a165(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -6623,7 +6639,9 @@ impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test {
                     WasmRunnerBase::builder(r as *mut WasmRunnerBase),
                     memory.add(2).offset(i as isize),
                 );
+                // exact
                 CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual0 as f32, true);
+                // exact
                 CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual1 as f32, true);
             }
         }
@@ -6703,7 +6721,7 @@ pub unsafe fn RelaxedLaneSelectRevecTest_u8_16(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     let vector_gap = (16 / size_of::<u8>()) as i32;
     rt::local!(r, WasmRunner_i32_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32_i32::wasm_ctor_TestExecutionTier_91_be9b7(r, test_execution_tier::kTurbofan);
@@ -6865,7 +6883,7 @@ pub unsafe fn RelaxedLaneSelectRevecTest_u32_4(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     let vector_gap = (16 / size_of::<u32>()) as i32;
     rt::local!(r, WasmRunner_i32_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32_i32::wasm_ctor_TestExecutionTier_91_be9b7(r, test_execution_tier::kTurbofan);
@@ -7027,7 +7045,7 @@ pub unsafe fn RelaxedLaneSelectRevecTest_usize_2(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     let vector_gap = (16 / size_of::<usize>()) as i32;
     rt::local!(r, WasmRunner_i32_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32_i32::wasm_ctor_TestExecutionTier_91_be9b7(r, test_execution_tier::kTurbofan);
@@ -7189,7 +7207,7 @@ pub unsafe fn RelaxedLaneSelectRevecTest_u16_8(
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
+    let _scope_wasm_revectorize5 = rt::guard(scope_wasm_revectorize5);
     let vector_gap = (16 / size_of::<u16>()) as i32;
     rt::local!(r, WasmRunner_i32_i32_i32_i32_i32);
     WasmRunner_i32_i32_i32_i32_i32::wasm_ctor_TestExecutionTier_91_be9b7(r, test_execution_tier::kTurbofan);
@@ -7886,7 +7904,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize6 = rt::guard(scope_wasm_revectorize6);
+        let _scope_wasm_revectorize6 = rt::guard(scope_wasm_revectorize6);
         rt::local!(r, WasmRunner_i32_i8_i8_i32);
         WasmRunner_i32_i8_i8_i32::wasm_ctor_TestExecutionTier_91_2aaa5(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -8091,7 +8109,7 @@ impl RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test {
             &raw mut (*v8_flags.p()).wasm_revectorize,
             true,
         );
-        let ___scope_wasm_revectorize7 = rt::guard(scope_wasm_revectorize7);
+        let _scope_wasm_revectorize7 = rt::guard(scope_wasm_revectorize7);
         rt::local!(r, WasmRunner_i32_i8_i8);
         WasmRunner_i32_i8_i8::wasm_ctor_TestExecutionTier_91_762a6(r, test_execution_tier::kTurbofan);
         let _r = rt::guard(r);
@@ -8648,7 +8666,7 @@ pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_i32(trunc_op: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
+    let _scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
     rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
     wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);
@@ -8746,7 +8764,7 @@ pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_u32(trunc_op: WasmOpcode) {
         &raw mut (*v8_flags.p()).wasm_revectorize,
         true,
     );
-    let ___scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
+    let _scope_wasm_revectorize8 = rt::guard(scope_wasm_revectorize8);
     rt::local!(r, wasm_WasmRunner_97b6d<i32, f32>);
     wasm_WasmRunner_97b6d::<i32, f32>::wasm_ctor_TestExecutionTier_91_e7d5e(r, test_execution_tier::kTurbofan);
     let _r = rt::guard(r);

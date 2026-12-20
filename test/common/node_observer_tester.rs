@@ -13,7 +13,7 @@ use crate::src::compiler::node_observer::{
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::ZoneObject;
 
-// Helpers to test TurboFan compilation using the %ObserveNode intrinsic.
+/// Helpers to test TurboFan compilation using the %ObserveNode intrinsic.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObserveNodeScope {
@@ -35,6 +35,8 @@ impl ObserveNodeScope {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
+        // Checks that the code wrapped by %ObserveNode() was actually compiled in
+        // the test.
         rt::check!(
             NodeObserver::has_observed_changes(Isolate::node_observer((*this).isolate_)),
             V8_Fatal,

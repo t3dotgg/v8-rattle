@@ -17,8 +17,8 @@
 use crate::imports::AbslInternalSpinLockWake;
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
 
-// SpinLockWait() waits until it can perform one of several transitions from
-// "from" to "to".  It returns when it performs a transition where done==true.
+/// SpinLockWait() waits until it can perform one of several transitions from
+/// "from" to "to".  It returns when it performs a transition where done==true.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpinLockWaitTransition {
@@ -27,6 +27,10 @@ pub struct SpinLockWaitTransition {
     pub done: bool,
 }
 
+/// If possible, wake some thread that has called SpinLockDelay(w, ...). If `all`
+/// is true, wake all such threads. On some systems, this may be a no-op; on
+/// those systems, threads calling SpinLockDelay() will always wake eventually
+/// even if SpinLockWake() is never called.
 #[inline]
 pub unsafe fn SpinLockWake(w: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>, all: bool) {
     AbslInternalSpinLockWake(w, all);

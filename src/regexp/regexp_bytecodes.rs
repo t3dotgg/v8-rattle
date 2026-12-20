@@ -212,25 +212,25 @@ pub struct BytecodeOperandsTraits_3_3_3_4 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsTraits_052d7<const ops0: u8, const ops1: u8> {
+pub struct detail_BytecodeOperandsTraits_052d7<const OPS0: u8, const OPS1: u8> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsTraits_518bf<const ops0: u8, const ops1: u8> {
+pub struct detail_BytecodeOperandsTraits_518bf<const OPS0: u8, const OPS1: u8> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsTraits_e0a11<const ops0: u8> {
+pub struct detail_BytecodeOperandsTraits_e0a11<const OPS0: u8> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsTraits_35d2d<const ops2: u8> {
+pub struct detail_BytecodeOperandsTraits_35d2d<const OPS2: u8> {
     pub _empty: u8,
 }
 
@@ -242,7 +242,7 @@ pub struct BytecodeOperandsTraits_5_5_10_6_4_5_2_2_47d6 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsTraits_fea9f<const ops3: u8> {
+pub struct detail_BytecodeOperandsTraits_fea9f<const OPS3: u8> {
     pub _empty: u8,
 }
 
@@ -2485,7 +2485,7 @@ pub static BytecodeOperandNames_5_kNames: rt::Const<array_string_view_1> = rt::C
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_6a15d<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> {
+pub struct detail_BytecodeOperandsBase_6a15d<const BC: u8, const OpTypes0: u8, const OpTypes1: u8> {
     pub _empty: u8,
 }
 
@@ -2493,7 +2493,7 @@ pub type BytecodeOperandsBase_47_5_4 = detail_BytecodeOperandsBase_6a15d<47, 5, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_076af<const bc: u8, const OpTypes0: u8> {
+pub struct detail_BytecodeOperandsBase_076af<const BC: u8, const OpTypes0: u8> {
     pub _empty: u8,
 }
 
@@ -2501,7 +2501,7 @@ pub type BytecodeOperandsBase_9_7_5 = detail_BytecodeOperandsBase_6a15d<9, 7, 5>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_05177<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> {
+pub struct detail_BytecodeOperandsBase_05177<const BC: u8, const OpTypes0: u8, const OpTypes1: u8> {
     pub _empty: u8,
 }
 
@@ -2511,7 +2511,7 @@ pub type BytecodeOperandsBase_46_2_2_4 = detail_BytecodeOperandsBase_05177<46, 2
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_dbcd1<const bc: u8> {
+pub struct detail_BytecodeOperandsBase_dbcd1<const BC: u8> {
     pub _empty: u8,
 }
 
@@ -2583,13 +2583,13 @@ pub type BytecodeOperandsBase_7_7_1 = detail_BytecodeOperandsBase_6a15d<7, 7, 1>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_03665<const bc: u8, const OpTypes2: u8> {
+pub struct detail_BytecodeOperandsBase_03665<const BC: u8, const OpTypes2: u8> {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_d20ab<const bc: u8, const OpTypes3: u8> {
+pub struct detail_BytecodeOperandsBase_d20ab<const BC: u8, const OpTypes3: u8> {
     pub _empty: u8,
 }
 
@@ -2625,15 +2625,15 @@ impl detail_BytecodeOperandsBase_076af<36, 0> {
         BytecodeOperandNames_36::Name(op)
     }
 
-    // Calls |f| templatized by Operand for each Operand in the Operands list.
-    // Example:
-    // using Operands = BytecodeOperands<Bytecode::...>;
-    // size_t op_sizes = 0;
-    // Operands::ForEachOperand([]<auto op>() {
-    //   op_sizes += Operands::Size(op);
-    // });
-    // Note that this gets evaluated at compile time, so op_sizes in the example
-    // above is essentially a constant.
+    /// Calls |f| templatized by Operand for each Operand in the Operands list.
+    /// Example:
+    /// using Operands = BytecodeOperands<Bytecode::...>;
+    /// size_t op_sizes = 0;
+    /// Operands::ForEachOperand([]<auto op>() {
+    ///   op_sizes += Operands::Size(op);
+    /// });
+    /// Note that this gets evaluated at compile time, so op_sizes in the example
+    /// above is essentially a constant.
     #[inline]
     pub unsafe fn detail_ForEachOperand_Lambda_Lambda_ref_214_5d417(
         f: *mut RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<36>,
@@ -2668,8 +2668,8 @@ impl BytecodeOperandsBase_38_4_10 {
         );
     }
 
-    // Similar to ForEachOperand, but additionally provides the current index as
-    // a template argument. The index is a sequential index of operands.
+    /// Similar to ForEachOperand, but additionally provides the current index as
+    /// a template argument. The index is a sequential index of operands.
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_Lambda_ref_223_8150d(
         f: *mut BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda,
@@ -2758,7 +2758,7 @@ impl BytecodeOperandsBase_24_3_3_3_4 {
         );
     }
 
-    // Similar to above, but calls |f| only for operands of a given type.
+    /// Similar to above, but calls |f| only for operands of a given type.
     #[inline]
     pub unsafe fn ForEachOperandOfType_4_Lambda_ref(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<24>) {
         Self::detail_ForEachOperand_Lambda_Lambda_ref_214_01f04(
@@ -4104,18 +4104,18 @@ impl detail_BytecodeOperandsBase_076af<5, 7> {
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperandsBase_6a15d<bc, OpTypes0, OpTypes1> {
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperandsBase_6a15d<BC, OpTypes0, OpTypes1> {
     #[inline]
     pub unsafe fn ForEachOperand<const N: i32>(
-        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<bc, OpTypes0, OpTypes1>,
+        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<BC, OpTypes0, OpTypes1>,
     ) {
         let filtered_ops = tuple_e09b { __base_: __Cr___tuple_impl_a259d { _empty: 0 }, _of: std::marker::PhantomData };
-        __Cr_apply_Lambda_ref_T_1370_19b2b::<bc, OpTypes0, OpTypes1, N>(
+        __Cr_apply_Lambda_ref_T_1370_19b2b::<BC, OpTypes0, OpTypes1, N>(
             &mut detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_6f8f3::<
-                bc,
+                BC,
                 OpTypes0,
                 OpTypes1,
-                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<bc, OpTypes0, OpTypes1>,
+                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<BC, OpTypes0, OpTypes1>,
             > {
                 f,
             },
@@ -4124,9 +4124,9 @@ impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperan
     }
 
     #[inline]
-    pub unsafe fn ForEachOperandOfType<const N: i32>(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>) {
+    pub unsafe fn ForEachOperandOfType<const N: i32>(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>) {
         Self::ForEachOperand::<N>(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d::<
-            bc,
+            BC,
             OpTypes0,
             OpTypes1,
         > {
@@ -4163,18 +4163,18 @@ impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperan
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperandsBase_05177<bc, OpTypes0, OpTypes1> {
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperandsBase_05177<BC, OpTypes0, OpTypes1> {
     #[inline]
     pub unsafe fn ForEachOperand<const N: i32>(
-        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<bc, OpTypes0, OpTypes1>,
+        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<BC, OpTypes0, OpTypes1>,
     ) {
         let filtered_ops = tuple_ab11 { __base_: __Cr___tuple_impl_4d5b3 { _empty: 0 }, _of: std::marker::PhantomData };
-        __Cr_apply_Lambda_ref_T_1370_82b0d::<bc, OpTypes0, OpTypes1, N>(
+        __Cr_apply_Lambda_ref_T_1370_82b0d::<BC, OpTypes0, OpTypes1, N>(
             &mut detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_54685::<
-                bc,
+                BC,
                 OpTypes0,
                 OpTypes1,
-                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<bc, OpTypes0, OpTypes1>,
+                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<BC, OpTypes0, OpTypes1>,
             > {
                 f,
             },
@@ -4183,9 +4183,9 @@ impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperan
     }
 
     #[inline]
-    pub unsafe fn ForEachOperandOfType<const N: i32>(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>) {
+    pub unsafe fn ForEachOperandOfType<const N: i32>(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>) {
         Self::ForEachOperand::<N>(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1::<
-            bc,
+            BC,
             OpTypes0,
             OpTypes1,
         > {
@@ -4222,15 +4222,15 @@ impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8> detail_BytecodeOperan
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_076af<bc, 4> {
+impl<const BC: u8> detail_BytecodeOperandsBase_076af<BC, 4> {
     #[inline]
-    pub unsafe fn ForEachOperand(f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<bc>) {
+    pub unsafe fn ForEachOperand(f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<BC>) {
         let filtered_ops = __Cr_tuple_3e009 { __base_: __Cr___tuple_impl_44bd7 { _empty: 0 } };
-        __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ebc93::<bc>(
+        __Cr_apply_Lambda_ref_tuple_integral_constant_Operand_0_re_ebc93::<BC>(
             &mut detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_38abd::<
-                bc,
+                BC,
                 4,
-                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<bc>,
+                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<BC>,
             > {
                 f,
             },
@@ -4240,17 +4240,17 @@ impl<const bc: u8> detail_BytecodeOperandsBase_076af<bc, 4> {
 
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_75fe3(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, *mut Label>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, *mut Label>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-            bc,
+            BC,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, *mut Label>,
+            regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, *mut Label>,
         >::detail_call_integer_sequence_usize_0_const_225_b34f9(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-                bc,
+                BC,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, *mut Label>,
+                regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, *mut Label>,
             > {
                 f,
             },
@@ -4259,22 +4259,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_076af<bc, 4> {
     }
 
     #[inline]
-    pub unsafe fn ForEachOperandOfType(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>) {
-        Self::ForEachOperand(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b::<bc> { f });
+    pub unsafe fn ForEachOperandOfType(f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>) {
+        Self::ForEachOperand(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b::<BC> { f });
     }
 }
 
-impl<const bc: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_03665<bc, OpTypes2> {
+impl<const BC: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_03665<BC, OpTypes2> {
     #[inline]
     pub unsafe fn ForEachOperand<const N: i32, const M: i32>(
-        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<bc, OpTypes2>,
+        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<BC, OpTypes2>,
     ) {
         let filtered_ops = tuple_c3a7 { __base_: __Cr___tuple_impl_5f673 { _empty: 0 }, _of: std::marker::PhantomData };
-        __Cr_apply_Lambda_ref_T_1370_5cc45::<bc, OpTypes2, N, M>(
+        __Cr_apply_Lambda_ref_T_1370_5cc45::<BC, OpTypes2, N, M>(
             &mut detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_b08ad::<
-                bc,
+                BC,
                 OpTypes2,
-                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<bc, OpTypes2>,
+                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<BC, OpTypes2>,
             > {
                 f,
             },
@@ -4284,10 +4284,10 @@ impl<const bc: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_03665<bc, OpT
 
     #[inline]
     pub unsafe fn ForEachOperandOfType<const N: i32, const M: i32>(
-        f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+        f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
     ) {
         Self::ForEachOperand::<N, M>(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59::<
-            bc,
+            BC,
             OpTypes2,
         > {
             f,
@@ -4323,17 +4323,17 @@ impl<const bc: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_03665<bc, OpT
     }
 }
 
-impl<const bc: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_d20ab<bc, OpTypes3> {
+impl<const BC: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_d20ab<BC, OpTypes3> {
     #[inline]
     pub unsafe fn ForEachOperand<const N: i32, const M: i32>(
-        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<bc, OpTypes3>,
+        f: *mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<BC, OpTypes3>,
     ) {
         let filtered_ops = tuple_1b0e { __base_: __Cr___tuple_impl_880d1 { _empty: 0 }, _of: std::marker::PhantomData };
-        __Cr_apply_Lambda_ref_T_1370_ba005::<bc, OpTypes3, N, M>(
+        __Cr_apply_Lambda_ref_T_1370_ba005::<BC, OpTypes3, N, M>(
             &mut detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_83e3b::<
-                bc,
+                BC,
                 OpTypes3,
-                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<bc, OpTypes3>,
+                detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<BC, OpTypes3>,
             > {
                 f,
             },
@@ -4343,10 +4343,10 @@ impl<const bc: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_d20ab<bc, OpT
 
     #[inline]
     pub unsafe fn ForEachOperandOfType<const N: i32, const M: i32>(
-        f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+        f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
     ) {
         Self::ForEachOperand::<N, M>(&mut detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3::<
-            bc,
+            BC,
             OpTypes3,
         > {
             f,
@@ -4384,7 +4384,7 @@ impl<const bc: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_d20ab<bc, OpT
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_38abd<const bc: u8, const OpTypes0: u8, Func> {
+pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_38abd<const BC: u8, const OpTypes0: u8, Func> {
     pub f: *mut Func,
 }
 
@@ -4398,7 +4398,7 @@ pub type BytecodeOperandsBase_5_7_ForEachOperand_Lambda_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_6f8f3<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
     Func,
@@ -4417,7 +4417,7 @@ pub type detail_BytecodeOperandsBase_31_7_4_ForEachOperand_Lambda_Lambda_216_503
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_54685<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
     Func,
@@ -4459,7 +4459,7 @@ pub type detail_BytecodeOperandsBase_45_2_2_4_ForEachOperand_Lambda_Lambda_216_7
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_83e3b<const bc: u8, const OpTypes3: u8, Func> {
+pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_83e3b<const BC: u8, const OpTypes3: u8, Func> {
     pub f: *mut Func,
 }
 
@@ -4572,7 +4572,7 @@ pub type detail_BytecodeOperandsBase_19_9_4_ForEachOperand_Lambda_Lambda_216_5e2
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_b08ad<const bc: u8, const OpTypes2: u8, Func> {
+pub struct detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_b08ad<const BC: u8, const OpTypes2: u8, Func> {
     pub f: *mut Func,
 }
 
@@ -5142,17 +5142,17 @@ pub type detail_BytecodeOperandsBase_17_5_6_4_ForEachOperand_Lambda_Lambda_216_6
         RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<17>,
     >;
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8>
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8>
     detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_6f8f3<
-        bc,
+        BC,
         OpTypes0,
         OpTypes1,
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<bc, OpTypes0, OpTypes1>,
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<BC, OpTypes0, OpTypes1>,
     >
 {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self, ops: integral_constant<i32>, ops_2: integral_constant<i32>) {
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d::<bc, OpTypes0, OpTypes1>::call::<N>(
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d::<BC, OpTypes0, OpTypes1>::call::<N>(
             (*this).f,
         );
     }
@@ -5184,12 +5184,12 @@ impl BytecodeOperandsBase_9_7_5_ForEachOperand_Lambda_Lambda {
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8>
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8>
     detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_54685<
-        bc,
+        BC,
         OpTypes0,
         OpTypes1,
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<bc, OpTypes0, OpTypes1>,
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<BC, OpTypes0, OpTypes1>,
     >
 {
     #[inline]
@@ -5199,7 +5199,7 @@ impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8>
         ops_2: integral_constant<i32>,
         ops_3: integral_constant<i32>,
     ) {
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1::<bc, OpTypes0, OpTypes1>::call::<N>(
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1::<BC, OpTypes0, OpTypes1>::call::<N>(
             (*this).f,
         );
     }
@@ -5333,16 +5333,16 @@ impl detail_BytecodeOperandsBase_26_3_3_4_ForEachOperand_Lambda_Lambda_216_6b009
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_38abd<
-        bc,
+        BC,
         4,
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<bc>,
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<BC>,
     >
 {
     #[inline]
     pub unsafe fn call(this: *const Self, ops: integral_constant<i32>) {
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b::<bc>::call((*this).f);
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b::<BC>::call((*this).f);
     }
 }
 
@@ -5695,11 +5695,11 @@ impl BytecodeOperandsBase_7_7_1_ForEachOperand_Lambda_Lambda {
     }
 }
 
-impl<const bc: u8, const OpTypes2: u8>
+impl<const BC: u8, const OpTypes2: u8>
     detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_b08ad<
-        bc,
+        BC,
         OpTypes2,
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<bc, OpTypes2>,
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<BC, OpTypes2>,
     >
 {
     #[inline]
@@ -5712,8 +5712,8 @@ impl<const bc: u8, const OpTypes2: u8>
         ops_5: integral_constant<i32>,
         ops_6: integral_constant<i32>,
     ) {
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59::<bc, OpTypes2>::call::<N>((*this).f);
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59::<bc, OpTypes2>::call::<M>((*this).f);
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59::<BC, OpTypes2>::call::<N>((*this).f);
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59::<BC, OpTypes2>::call::<M>((*this).f);
     }
 }
 
@@ -5757,11 +5757,11 @@ impl detail_BytecodeOperandsBase_56_5_5_3_6_4_4_ForEachOperand_Lambda_Lambda_216
     }
 }
 
-impl<const bc: u8, const OpTypes3: u8>
+impl<const BC: u8, const OpTypes3: u8>
     detail_BytecodeOperandsBase_ForEachOperand_Lambda_216_83e3b<
-        bc,
+        BC,
         OpTypes3,
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<bc, OpTypes3>,
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<BC, OpTypes3>,
     >
 {
     #[inline]
@@ -5775,8 +5775,8 @@ impl<const bc: u8, const OpTypes3: u8>
         ops_6: integral_constant<i32>,
         ops_7: integral_constant<i32>,
     ) {
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3::<bc, OpTypes3>::call::<N>((*this).f);
-        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3::<bc, OpTypes3>::call::<M>((*this).f);
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3::<BC, OpTypes3>::call::<N>((*this).f);
+        detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3::<BC, OpTypes3>::call::<M>((*this).f);
     }
 }
 
@@ -6011,22 +6011,22 @@ impl BytecodeOperandsBase_5_7_ForEachOperand_Lambda_Lambda {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 5, 4> {
+impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 5, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_9201b(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             5,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
         >::detail_call_integer_sequence_usize_0_1_const_225_c1e0d(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 5,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
             > {
                 f,
             },
@@ -6035,20 +6035,20 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 5, 4> {
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8> detail_BytecodeOperandsBase_076af<bc, OpTypes0> {
+impl<const BC: u8, const OpTypes0: u8> detail_BytecodeOperandsBase_076af<BC, OpTypes0> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_f34cb(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-            bc,
+            BC,
             OpTypes0,
-            regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+            regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
         >::detail_call_integer_sequence_usize_0_const_225_e9f2d(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-                bc,
+                BC,
                 OpTypes0,
-                regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+                regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
             > {
                 f,
             },
@@ -6085,22 +6085,22 @@ impl<const bc: u8, const OpTypes0: u8> detail_BytecodeOperandsBase_076af<bc, OpT
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 7, 5> {
+impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 7, 5> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_1bc03(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, i32, __tuple_impl_8f24>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, i32, __tuple_impl_8f24>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             7,
             5,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, i32, __tuple_impl_8f24>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, i32, __tuple_impl_8f24>,
         >::detail_call_integer_sequence_usize_0_1_const_225_08159(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 7,
                 5,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, i32, __tuple_impl_8f24>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, i32, __tuple_impl_8f24>,
             > {
                 f,
             },
@@ -6109,22 +6109,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 7, 5> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 2, 2> {
+impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 2, 2> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_f894b(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-            bc,
+            BC,
             2,
             2,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_4a4e7(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-                bc,
+                BC,
                 2,
                 2,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
             > {
                 f,
             },
@@ -6133,22 +6133,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 2, 2> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 2, 4> {
+impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 2, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_12247(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             2,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
         >::detail_call_integer_sequence_usize_0_1_const_225_9291b(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 2,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
             > {
                 f,
             },
@@ -6157,22 +6157,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 2, 4> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 3, 4> {
+impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 3, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_c1bbf(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             3,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
         >::detail_call_integer_sequence_usize_0_1_const_225_b6299(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 3,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
             > {
                 f,
             },
@@ -6182,19 +6182,19 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 3, 4> {
 
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_eeb83(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u16, *mut Label, __tuple_impl_2582>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u16, *mut Label, __tuple_impl_2582>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             3,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u16, *mut Label, __tuple_impl_2582>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u16, *mut Label, __tuple_impl_2582>,
         >::detail_call_integer_sequence_usize_0_1_const_225_c37c1(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 3,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u16, *mut Label, __tuple_impl_2582>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u16, *mut Label, __tuple_impl_2582>,
             > {
                 f,
             },
@@ -6203,22 +6203,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 3, 4> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 3, 2> {
+impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 3, 2> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_739c5(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-            bc,
+            BC,
             3,
             2,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_bebd5(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-                bc,
+                BC,
                 3,
                 2,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
             > {
                 f,
             },
@@ -6227,22 +6227,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 3, 2> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 3, 3> {
+impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 3, 3> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_51049(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u16, __tuple_impl_3e9c>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u16, __tuple_impl_3e9c>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-            bc,
+            BC,
             3,
             3,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u16, __tuple_impl_3e9c>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u16, __tuple_impl_3e9c>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_458f5(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-                bc,
+                BC,
                 3,
                 3,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u16, __tuple_impl_3e9c>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u16, __tuple_impl_3e9c>,
             > {
                 f,
             },
@@ -6251,22 +6251,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 3, 3> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 7, 4> {
+impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 7, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_1d07d(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-            bc,
+            BC,
             7,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
         >::detail_call_integer_sequence_usize_0_1_const_225_6f537(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
-                bc,
+                BC,
                 7,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
             > {
                 f,
             },
@@ -6275,32 +6275,32 @@ impl<const bc: u8> detail_BytecodeOperandsBase_6a15d<bc, 7, 4> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_dbcd1<bc> {
+impl<const BC: u8> detail_BytecodeOperandsBase_dbcd1<BC> {
     #[inline]
-    pub unsafe fn ForEachOperandWithIndex(f: *mut regexp_BytecodeWriter_Emit_Lambda_114_78147<bc>) {
-        detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765::<bc>::call(
-            &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765::<bc> { f },
+    pub unsafe fn ForEachOperandWithIndex(f: *mut regexp_BytecodeWriter_Emit_Lambda_114_78147<BC>) {
+        detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765::<BC>::call(
+            &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765::<BC> { f },
             __Cr_integer_sequence_b4991::<usize> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 7, 1> {
+impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 7, 1> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_1c049(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-            bc,
+            BC,
             7,
             1,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_cdbb5(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-                bc,
+                BC,
                 7,
                 1,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
             > {
                 f,
             },
@@ -6309,22 +6309,22 @@ impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 7, 1> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 5, 6> {
+impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 5, 6> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_7061b(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-            bc,
+            BC,
             5,
             6,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_a72ef(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
-                bc,
+                BC,
                 5,
                 6,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
             > {
                 f,
             },
@@ -6333,20 +6333,20 @@ impl<const bc: u8> detail_BytecodeOperandsBase_05177<bc, 5, 6> {
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_076af<bc, 7> {
+impl<const BC: u8> detail_BytecodeOperandsBase_076af<BC, 7> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_9ab11(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-            bc,
+            BC,
             7,
-            regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+            regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
         >::detail_call_integer_sequence_usize_0_const_225_18b27(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b::<
-                bc,
+                BC,
                 7,
-                regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+                regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
             > {
                 f,
             },
@@ -6358,7 +6358,7 @@ impl<const bc: u8> detail_BytecodeOperandsBase_076af<bc, 7> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
     Func,
@@ -6376,7 +6376,7 @@ pub type BytecodeOperandsBase_53_7_4_ForEachOperandWithIndex_Lambda_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_8003b<const bc: u8, const OpTypes2: u8, Func>
+pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_8003b<const BC: u8, const OpTypes2: u8, Func>
 {
     pub f: *mut Func,
 }
@@ -6391,7 +6391,7 @@ pub type BytecodeOperandsBase_56_5_5_3_6_4_4_ForEachOperandWithIndex_Lambda_Lamb
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
     Func,
@@ -6442,7 +6442,7 @@ pub type BytecodeOperandsBase_17_5_6_4_ForEachOperandWithIndex_Lambda_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b<const bc: u8, const OpTypes0: u8, Func>
+pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b<const BC: u8, const OpTypes0: u8, Func>
 {
     pub f: *mut Func,
 }
@@ -6456,8 +6456,8 @@ pub type BytecodeOperandsBase_16_4_ForEachOperandWithIndex_Lambda_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765<const bc: u8> {
-    pub f: *mut regexp_BytecodeWriter_Emit_Lambda_114_78147<bc>,
+pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765<const BC: u8> {
+    pub f: *mut regexp_BytecodeWriter_Emit_Lambda_114_78147<BC>,
 }
 
 pub type BytecodeOperandsBase_23_3_2_4_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6508,8 +6508,8 @@ pub type BytecodeOperandsBase_34_4_ForEachOperandWithIndex_Lambda_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_ef5cf<const bc: u8, const OpTypes3: u8> {
-    pub f: *mut regexp_BytecodeWriter_Emit_Lambda_114_440fd<bc>,
+pub struct detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_ef5cf<const BC: u8, const OpTypes3: u8> {
+    pub f: *mut regexp_BytecodeWriter_Emit_Lambda_114_440fd<BC>,
 }
 
 pub type BytecodeOperandsBase_46_2_2_4_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6781,12 +6781,12 @@ pub type BytecodeOperandsBase_54_5_5_10_6_4_4_ForEachOperandWithIndex_Lambda_Lam
         BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda,
     >;
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         5,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
     >
 {
     #[inline]
@@ -6794,16 +6794,18 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_33a77((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_33a77((*this).f);
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8>
+impl<const BC: u8, const OpTypes0: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b<
-        bc,
+        BC,
         OpTypes0,
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
     >
 {
     #[inline]
@@ -6811,16 +6813,18 @@ impl<const bc: u8, const OpTypes0: u8>
         this: *const Self,
         p1: integer_sequence_usize_0,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bc, i32>::regexp_call_const_114_829e3((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<BC, i32>::regexp_call_const_114_829e3((*this).f);
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         7,
         5,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, i32, __tuple_impl_8f24>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, i32, __tuple_impl_8f24>,
     >
 {
     #[inline]
@@ -6828,21 +6832,23 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, i32, __tuple_impl_8f24>::regexp_call_const_114_ebe5b(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, i32, __tuple_impl_8f24>::regexp_call_const_114_ebe5b(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, i32, __tuple_impl_8f24>::regexp_call_const_114_3d84f(
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, i32, __tuple_impl_8f24>::regexp_call_const_114_3d84f(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-        bc,
+        BC,
         2,
         2,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
     >
 {
     #[inline]
@@ -6850,24 +6856,26 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_b668b<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_3344d(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_3344d(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_86415::<8>(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_86415::<8>(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_754d7::<12>(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_754d7::<12>(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         2,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
     >
 {
     #[inline]
@@ -6875,8 +6883,10 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_3075f((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_6a487::<8>((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_3075f((*this).f);
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_6a487::<8>((*this).f);
     }
 }
 
@@ -6886,17 +6896,19 @@ impl BytecodeOperandsBase_38_4_10_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda::regexp_call_0_0_const_114_a6521((*this).f);
         BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda::regexp_call_1_1_const_114_e6246((*this).f);
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         3,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u32, *mut Label, __tuple_impl_92d4>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u32, *mut Label, __tuple_impl_92d4>,
     >
 {
     #[inline]
@@ -6904,17 +6916,19 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_0dc39((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_6a487::<4>((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_0dc39((*this).f);
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u32, *mut Label, __tuple_impl_92d4>::regexp_call_const_114_6a487::<4>((*this).f);
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-        bc,
+        BC,
         3,
         2,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u32, __tuple_impl_eb53>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u32, __tuple_impl_eb53>,
     >
 {
     #[inline]
@@ -6922,24 +6936,26 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_b668b<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_11d73(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_11d73(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_86415::<4>(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_86415::<4>(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u32, __tuple_impl_eb53>::regexp_call_const_114_754d7::<8>(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u32, __tuple_impl_eb53>::regexp_call_const_114_754d7::<8>(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         3,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, u16, *mut Label, __tuple_impl_2582>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, u16, *mut Label, __tuple_impl_2582>,
     >
 {
     #[inline]
@@ -6947,17 +6963,19 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u16, *mut Label, __tuple_impl_2582>::regexp_call_const_114_c9a55((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, u16, *mut Label, __tuple_impl_2582>::regexp_call_const_114_47e3b((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u16, *mut Label, __tuple_impl_2582>::regexp_call_const_114_c9a55((*this).f);
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, u16, *mut Label, __tuple_impl_2582>::regexp_call_const_114_47e3b((*this).f);
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-        bc,
+        BC,
         3,
         3,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, u16, __tuple_impl_3e9c>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, u16, __tuple_impl_3e9c>,
     >
 {
     #[inline]
@@ -6965,23 +6983,25 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_b668b<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u16, __tuple_impl_3e9c>::regexp_call_const_114_bbaa5(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u16, __tuple_impl_3e9c>::regexp_call_const_114_bbaa5(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u16, __tuple_impl_3e9c>::regexp_call_const_114_d6af1(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u16, __tuple_impl_3e9c>::regexp_call_const_114_d6af1(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, u16, __tuple_impl_3e9c>::regexp_call_const_114_26acd(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, u16, __tuple_impl_3e9c>::regexp_call_const_114_26acd(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b<
-        bc,
+        BC,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, *mut Label>,
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, *mut Label>,
     >
 {
     #[inline]
@@ -6989,16 +7009,18 @@ impl<const bc: u8>
         this: *const Self,
         p1: integer_sequence_usize_0,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bc, *mut Label>::regexp_call_const_114_69d3f((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<BC, *mut Label>::regexp_call_const_114_69d3f((*this).f);
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63<
-        bc,
+        BC,
         7,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<bc, i32, *mut Label, __tuple_impl_fdf0>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
     >
 {
     #[inline]
@@ -7006,14 +7028,18 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_a0995((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<bc, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_a0995((*this).f);
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
     }
 }
 
 impl BytecodeOperandsBase_24_3_3_3_4_ForEachOperandWithIndex_Lambda_Lambda {
     #[inline]
     pub unsafe fn call_0_1_2_3(this: *const Self, p1: __Cr_integer_sequence_6d1a1<usize>) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda::call_0_0((*this).f);
         BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda::call_1_1((*this).f);
         BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda::call_2_2((*this).f);
@@ -7027,6 +7053,8 @@ impl BytecodeOperandsBase_19_9_4_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_19_c001_Lambda::regexp_call_0_0_const_114_a35d7((*this).f);
         BytecodeWriter_Emit_19_c001_Lambda::regexp_call_1_1_const_114_842a1((*this).f);
     }
@@ -7038,22 +7066,24 @@ impl BytecodeOperandsBase_8_7_7_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_8_i32_i32_Lambda::regexp_call_const_114_ebe5b((*this).f);
         BytecodeWriter_Emit_8_i32_i32_Lambda::regexp_call_1_1_const_114_be6c1((*this).f);
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765<bc> {
+impl<const BC: u8> detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_94765<BC> {
     #[inline]
     pub unsafe fn call(this: *const Self, p1: __Cr_integer_sequence_b4991<usize>) {}
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-        bc,
+        BC,
         7,
         1,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
     >
 {
     #[inline]
@@ -7061,24 +7091,26 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_b668b<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_a9825(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_a9825(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f<
-        bc,
+        BC,
         5,
         6,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<bc, i32, __tuple_impl_209a>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
     >
 {
     #[inline]
@@ -7086,23 +7118,25 @@ impl<const bc: u8>
         this: *const Self,
         p1: __Cr_integer_sequence_b668b<usize>,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_adef9(
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_adef9(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
             (*this).f,
         );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<bc, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8>
+impl<const BC: u8>
     detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_06a0b<
-        bc,
+        BC,
         7,
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613<bc, i32>,
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613<BC, i32>,
     >
 {
     #[inline]
@@ -7110,7 +7144,9 @@ impl<const bc: u8>
         this: *const Self,
         p1: integer_sequence_usize_0,
     ) {
-        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<bc, i32>::regexp_call_const_114_497cd((*this).f);
+        // Operand
+        // Index
+        regexp_BytecodeWriter_Emit_Lambda_114_b9613::<BC, i32>::regexp_call_const_114_497cd((*this).f);
     }
 }
 
@@ -7120,6 +7156,8 @@ impl BytecodeOperandsBase_11_7_8_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda::regexp_call_0_0_const_114_f37f2((*this).f);
         BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda::regexp_call_1_1_const_114_d7e47((*this).f);
     }
@@ -7131,6 +7169,8 @@ impl BytecodeOperandsBase_7_7_1_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: __Cr_integer_sequence_9525d<usize>,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_7_i32_i32_Lambda::regexp_call_const_114_ebe5b((*this).f);
         BytecodeWriter_Emit_7_i32_i32_Lambda::regexp_call_1_1_const_114_1a828((*this).f);
     }
@@ -7142,6 +7182,8 @@ impl BytecodeOperandsBase_54_5_5_10_6_4_4_ForEachOperandWithIndex_Lambda_Lambda 
         this: *const Self,
         p1: integer_sequence_usize_0_1_2_3_4_5,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda::regexp_call_0_0_const_114_4fa19((*this).f);
         BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda::regexp_call_1_1_const_114_7f216((*this).f);
         BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda::regexp_call_2_2_const_114_13f59((*this).f);
@@ -7157,6 +7199,8 @@ impl BytecodeOperandsBase_56_5_5_3_6_4_4_ForEachOperandWithIndex_Lambda_Lambda {
         this: *const Self,
         p1: integer_sequence_usize_0_1_2_3_4_5,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda::regexp_call_0_0_const_114_77a9f((*this).f);
         BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda::regexp_call_1_1_const_114_c2c8f((*this).f);
         BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda::regexp_call_2_2_const_114_dcc2b((*this).f);
@@ -7172,6 +7216,8 @@ impl detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_ef5cf<55, 2>
         this: *const Self,
         p1: __Cr_integer_sequence_67d9b<usize>,
     ) {
+        // Operand
+        // Index
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<55>::regexp_call_const_114_d31d1((*this).f);
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<55>::regexp_call_const_114_23a39((*this).f);
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<55>::regexp_call_const_114_5a141((*this).f);
@@ -7188,6 +7234,8 @@ impl detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_ef5cf<57, 3>
         this: *const Self,
         p1: __Cr_integer_sequence_67d9b<usize>,
     ) {
+        // Operand
+        // Index
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<57>::regexp_call_const_114_d31d1((*this).f);
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<57>::regexp_call_const_114_23a39((*this).f);
         regexp_BytecodeWriter_Emit_Lambda_114_440fd::<57>::regexp_call_const_114_5a141((*this).f);
@@ -7204,6 +7252,8 @@ impl BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4_ForEachOperandWithIndex_Lam
         this: *const Self,
         p1: integer_sequence_usize_0_1_2_3_4_5_6_7_8_9_10_11,
     ) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda::call_0_0((*this).f);
         BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda::call_1_1((*this).f);
         BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda::call_2_2((*this).f);
@@ -7222,6 +7272,8 @@ impl BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4_ForEachOperandWithIndex_Lam
 impl BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1_ForEachOperandWithIndex_Lambda_Lambda {
     #[inline]
     pub unsafe fn call_0_1_2_3_4_5_6_7_bf24(this: *const Self, p1: integer_sequence_usize_0_1_2_3_4_8db0) {
+        // Operand
+        // Index
         BytecodeWriter_Emit_60_i32_i32_68af_Lambda::call_0_0((*this).f);
         BytecodeWriter_Emit_60_i32_i32_68af_Lambda::call_1_1((*this).f);
         BytecodeWriter_Emit_60_i32_i32_68af_Lambda::call_2_2((*this).f);
@@ -7248,11 +7300,11 @@ impl BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1_ForEachOperandWithIndex_Lambda_La
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
 > {
-    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
 }
 
 pub type BytecodeOperandsBase_44_2_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
@@ -7261,11 +7313,11 @@ pub type BytecodeOperandsBase_44_2_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<
-    const bc: u8,
+    const BC: u8,
     const OpTypes0: u8,
     const OpTypes1: u8,
 > {
-    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
 }
 
 pub type BytecodeOperandsBase_17_5_6_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
@@ -7312,8 +7364,8 @@ pub type BytecodeOperandsBase_50_7_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<const bc: u8, const OpTypes3: u8> {
-    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<const BC: u8, const OpTypes3: u8> {
+    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
 }
 
 pub type BytecodeOperandsBase_53_7_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
@@ -7327,14 +7379,14 @@ pub type BytecodeOperandsBase_33_5_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<const bc: u8, const OpTypes2: u8> {
-    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<const BC: u8, const OpTypes2: u8> {
+    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<const bc: u8> {
-    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<bc>,
+pub struct detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<const BC: u8> {
+    pub f: *mut CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda<BC>,
 }
 
 pub type BytecodeOperandsBase_27_3_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
@@ -7391,32 +7443,32 @@ pub type BytecodeOperandsBase_29_7_1_4_ForEachOperandOfType_4_Lambda_ref_Lambda 
 pub type BytecodeOperandsBase_52_7_4_ForEachOperandOfType_4_Lambda_ref_Lambda =
     detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<52, 7, 4>;
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8>
-    detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<bc, OpTypes0, OpTypes1>
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8>
+    detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_10b8d<BC, OpTypes0, OpTypes1>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self) {
-        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<bc>::regexp_call_const_506_f5375::<OpTypes0, OpTypes1, N>(
+        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<BC>::regexp_call_const_506_f5375::<OpTypes0, OpTypes1, N>(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8, const OpTypes0: u8, const OpTypes1: u8>
-    detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<bc, OpTypes0, OpTypes1>
+impl<const BC: u8, const OpTypes0: u8, const OpTypes1: u8>
+    detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_db9c1<BC, OpTypes0, OpTypes1>
 {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self) {
-        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<bc>::regexp_call_const_506_cd8ab::<OpTypes0, OpTypes1, N>(
+        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<BC>::regexp_call_const_506_cd8ab::<OpTypes0, OpTypes1, N>(
             (*this).f,
         );
     }
 }
 
-impl<const bc: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<bc> {
+impl<const BC: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<BC> {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<bc>::regexp_call_const_506_ccb8f((*this).f);
+        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<BC>::regexp_call_const_506_ccb8f((*this).f);
     }
 }
 
@@ -7434,17 +7486,17 @@ impl detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_3344b<2> {
     }
 }
 
-impl<const bc: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<bc, OpTypes2> {
+impl<const BC: u8, const OpTypes2: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_8bd59<BC, OpTypes2> {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self) {
-        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<bc>::regexp_call_const_506_c6b5d::<OpTypes2, N>((*this).f);
+        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<BC>::regexp_call_const_506_c6b5d::<OpTypes2, N>((*this).f);
     }
 }
 
-impl<const bc: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<bc, OpTypes3> {
+impl<const BC: u8, const OpTypes3: u8> detail_BytecodeOperandsBase_ForEachOperandOfType_Lambda_236_070e3<BC, OpTypes3> {
     #[inline]
     pub unsafe fn call<const N: i32>(this: *const Self) {
-        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<bc>::regexp_call_const_506_0c3ab::<OpTypes3, N>((*this).f);
+        CodeGenerator_PreVisitBytecodes_Lambda_call_Lambda::<BC>::regexp_call_const_506_0c3ab::<OpTypes3, N>((*this).f);
     }
 }
 
@@ -7941,7 +7993,11 @@ pub static kOperandTypeSizes: rt::Const<[u8; 11]> = rt::Const::new([
 ]);
 
 impl Bytecodes {
-    // static
+    /// Calls |f| templatized by Bytecode. This allows the usage of the
+    /// functions template argument in other templates.
+    /// Example:
+    /// Bytecode bc = <runtime value>;
+    /// DispatchOnBytecode(bc, []<Bytecode bc>() { DoFancyStuff<bc>(); });
     pub unsafe fn regexp_DispatchOnBytecode_Lambda_Bytecode_Lambda_ref_334_0b8a5(
         bytecode: Bytecode,
         f: *mut RegExpBytecodeDisassembleSingle_Lambda,
@@ -8626,17 +8682,14 @@ impl Bytecodes {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    // static
     #[inline]
     pub unsafe fn Name_Bytecode(bytecode: Bytecode) -> *const i8 { Self::Name(Self::ToByte(bytecode)) }
 
-    // static
     #[inline]
     pub unsafe fn Name(bytecode: u8) -> *const i8 {
         *(kBytecodeNames.p() as *const *const i8).offset(bytecode as isize)
     }
 
-    // static
     #[inline]
     pub unsafe fn Size_Bytecode(bytecode: Bytecode) -> u8 { Self::Size(Self::ToByte(bytecode)) }
 
@@ -8644,7 +8697,6 @@ impl Bytecodes {
     #[inline(always)]
     pub unsafe fn Size(bytecode: u8) -> u8 { (*kBytecodeSizes.p())[bytecode as usize] }
 
-    // static
     #[inline]
     pub unsafe fn Size_BytecodeOperandType(type_: BytecodeOperandType) -> u8 {
         *(kOperandTypeSizes.p() as *const u8).offset(type_ as isize)
@@ -9324,7 +9376,7 @@ impl RegExpBytecodeDisassembleSingle_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<const bc: u8> {
+pub struct RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<const BC: u8> {
     pub os: *mut StdoutStream,
     pub pc: *mut *const u8,
     pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -9403,11 +9455,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<9> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<45> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_3038f<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_3038f<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_45_2_2_4::detail_Name_Operand_4c129(op),
+                BytecodeOperandsBase_45_2_2_4::detail_Name_Operand_4c129(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9418,11 +9470,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<45> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<46> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_8c833<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_8c833<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_46_2_2_4::detail_Name_Operand_5faef(op),
+                BytecodeOperandsBase_46_2_2_4::detail_Name_Operand_5faef(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9448,11 +9500,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<36> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<43> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_0b71b<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_0b71b<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_43_2_4::detail_Name_Operand_82238(op),
+                BytecodeOperandsBase_43_2_4::detail_Name_Operand_82238(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9567,11 +9619,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<22> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_636e7<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_636e7<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_22_3_2_4::detail_Name_Operand_8e9c6(op),
+                BytecodeOperandsBase_22_3_2_4::detail_Name_Operand_8e9c6(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9610,11 +9662,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<28> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<25> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_b0237<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_b0237<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_25_3_3_4::detail_Name_Operand_8adff(op),
+                BytecodeOperandsBase_25_3_3_4::detail_Name_Operand_8adff(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9666,11 +9718,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<27> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<26> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_0d2ff<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_0d2ff<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_26_3_3_4::detail_Name_Operand_e3f30(op),
+                BytecodeOperandsBase_26_3_3_4::detail_Name_Operand_e3f30(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9709,11 +9761,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<34> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<44> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_368d5<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_368d5<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_44_2_4::detail_Name_Operand_67522(op),
+                BytecodeOperandsBase_44_2_4::detail_Name_Operand_67522(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9961,11 +10013,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<23> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_c8bab<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_c8bab<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_23_3_2_4::detail_Name_Operand_023bd(op),
+                BytecodeOperandsBase_23_3_2_4::detail_Name_Operand_023bd(OP),
             ),
             c": ".as_ptr(),
         );
@@ -9976,11 +10028,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<23> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<24> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_64271<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_64271<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_24_3_3_3_4::Name(op),
+                BytecodeOperandsBase_24_3_3_3_4::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10060,11 +10112,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<19> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<8> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_bca0f<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_bca0f<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_8_7_7::detail_Name_Operand_3fae1(op),
+                BytecodeOperandsBase_8_7_7::detail_Name_Operand_3fae1(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10500,11 +10552,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<7> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<54> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_7faa3<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_7faa3<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_03665::<54, 10>::detail_Name_Operand_39d33(op),
+                detail_BytecodeOperandsBase_03665::<54, 10>::detail_Name_Operand_39d33(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10513,11 +10565,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<54> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_4b213<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_4b213<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_03665::<54, 10>::detail_Name_Operand_39d33(op),
+                detail_BytecodeOperandsBase_03665::<54, 10>::detail_Name_Operand_39d33(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10561,11 +10613,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<54> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<56> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_4dec3<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_4dec3<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_03665::<56, 3>::detail_Name_Operand_75c94(op),
+                detail_BytecodeOperandsBase_03665::<56, 3>::detail_Name_Operand_75c94(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10574,11 +10626,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<56> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_c13f7<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_c13f7<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_03665::<56, 3>::detail_Name_Operand_75c94(op),
+                detail_BytecodeOperandsBase_03665::<56, 3>::detail_Name_Operand_75c94(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10615,11 +10667,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<56> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<55> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_4e1bf<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_4e1bf<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<55, 2>::detail_Name_Operand_0914b(op),
+                detail_BytecodeOperandsBase_d20ab::<55, 2>::detail_Name_Operand_0914b(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10628,11 +10680,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<55> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_9806b<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_9806b<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<55, 2>::detail_Name_Operand_0914b(op),
+                detail_BytecodeOperandsBase_d20ab::<55, 2>::detail_Name_Operand_0914b(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10669,11 +10721,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<55> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<57> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_12e33<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_12e33<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(op),
+                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10682,11 +10734,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<57> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_2beeb<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_2beeb<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(op),
+                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10695,11 +10747,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<57> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_e00bd<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_e00bd<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(op),
+                detail_BytecodeOperandsBase_d20ab::<57, 3>::detail_Name_Operand_19e04(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10723,11 +10775,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<57> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<58> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_632a1<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_632a1<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<58, 10>::detail_Name_Operand_2e134(op),
+                detail_BytecodeOperandsBase_d20ab::<58, 10>::detail_Name_Operand_2e134(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10736,11 +10788,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<58> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_23ca5<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_23ca5<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                detail_BytecodeOperandsBase_d20ab::<58, 10>::detail_Name_Operand_2e134(op),
+                detail_BytecodeOperandsBase_d20ab::<58, 10>::detail_Name_Operand_2e134(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10797,11 +10849,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<58> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<60> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_3b2a1<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_3b2a1<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(op),
+                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10810,11 +10862,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<60> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_923b3<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_923b3<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(op),
+                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10823,11 +10875,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<60> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_3a5b7<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_3a5b7<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(op),
+                BytecodeOperandsBase_60_5_5_10_6_4_5_8cb1::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10858,11 +10910,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<60> {
 
 impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<59> {
     #[inline]
-    pub unsafe fn regexp_call_const_64_0b681<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_0b681<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Name(op),
+                BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -10871,11 +10923,11 @@ impl RegExpBytecodeDisassembleSingle_Lambda_call_Lambda<59> {
     }
 
     #[inline]
-    pub unsafe fn regexp_call_const_64_09af3<const op: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn regexp_call_const_64_09af3<const OP: i32, const N: i32>(this: *const Self) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr((*this).os as *mut ostream, c", ".as_ptr()),
-                BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Name(op),
+                BytecodeOperandsBase_59_5_5_2_2_6_2_2_2_2_4_4_4::Name(OP),
             ),
             c": ".as_ptr(),
         );
@@ -11030,6 +11082,8 @@ pub mod bytecode {
     pub const kSkipUntilGtOrNotBitInTable: u8 = 58;
     pub const kSkipUntilOneOfMasked: u8 = 59;
     pub const kSkipUntilOneOfMasked3: u8 = 60;
+    /// The COUNT_BYTECODE macro will turn this into kLast = -1 +1 +1... which will
+    /// evaluate to the same value as the last real bytecode.
     pub const kLast: u8 = 60;
 }
 
@@ -11048,8 +11102,8 @@ impl Bytecodes {
     #[inline]
     pub unsafe fn FromByte(byte: u8) -> Bytecode { byte }
 
-    // Extract the bytecode from the given `ptr`, which must point at the
-    // word32-aligned region containing the bytecode. Endian-ness independent.
+    /// Extract the bytecode from the given `ptr`, which must point at the
+    /// word32-aligned region containing the bytecode. Endian-ness independent.
     #[inline]
     pub unsafe fn FromPtr(ptr: *const rt::c_void) -> Bytecode { Self::FromByte(*(ptr as *const u8)) }
 

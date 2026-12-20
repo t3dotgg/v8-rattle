@@ -25,6 +25,7 @@ use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
 pub unsafe fn GetNormalPageSpaceName(ret: *mut string, index: usize) {
+    // Check that space is not a large object space.
     // Handle regular normal page spaces.
     if index < RawHeap::kNumberOfRegularSpaces {
         {
@@ -47,14 +48,14 @@ pub unsafe fn GetNormalPageSpaceName(ret: *mut string, index: usize) {
 }
 
 pub unsafe fn InitializeSpace(stats: *mut HeapStatistics, name: *mut string) -> *mut HeapStatistics_SpaceStatistics {
-    vector_SpaceStatistics::__Cr_emplace_back_1088_c8ef0(&raw mut (*stats).space_stats);
+    vector_SpaceStatistics::__Cr_emplace_back_1091_c8ef0(&raw mut (*stats).space_stats);
     let space_stats = vector_SpaceStatistics::back(&raw mut (*stats).space_stats);
     string::__Cr_op_assign_string_ref_7549b(&raw mut (*space_stats).name, name);
     space_stats
 }
 
 pub unsafe fn InitializePage(stats: *mut HeapStatistics_SpaceStatistics) -> *mut HeapStatistics_PageStatistics {
-    vector_PageStatistics::__Cr_emplace_back_1088_2c1b8(&raw mut (*stats).page_stats);
+    vector_PageStatistics::__Cr_emplace_back_1091_2c1b8(&raw mut (*stats).page_stats);
     let page_stats = vector_PageStatistics::back(&raw mut (*stats).page_stats);
     page_stats
 }
@@ -149,6 +150,9 @@ impl HeapStatisticsCollector {
             );
             __hash_map_iterator::<__hash_iterator<*mut __hash_node_9648>>::op_inc(&raw mut begin_1);
         }
+        // Resident set size may be smaller than the than the recorded size in
+        // `StatsCollector` due to discarded memory that is tracked on page level.
+        // This only holds before we account for pooled memory.
         let pooled_memory = NormalPageMemoryPool::PooledMemory(PageBackend::page_pool(HeapBase::page_backend(heap)));
         (*ret).committed_size_bytes = (*ret).committed_size_bytes.wrapping_add(pooled_memory);
         (*ret).resident_size_bytes = (*ret).resident_size_bytes.wrapping_add(pooled_memory);
@@ -242,10 +246,10 @@ pub struct HeapStatisticsCollector {
     pub current_stats_: *mut HeapStatistics,
     pub current_space_stats_: *mut HeapStatistics_SpaceStatistics,
     pub current_page_stats_: *mut HeapStatistics_PageStatistics,
-    // Index from type name to final index in `HeapStats::type_names`.
-    // Canonicalizing based on `const void*` assuming stable addresses. If the
-    // implementation of `NameProvider` decides to return different type name
-    // c-strings, the final outcome is less compact.
+    /// Index from type name to final index in `HeapStats::type_names`.
+    /// Canonicalizing based on `const void*` assuming stable addresses. If the
+    /// implementation of `NameProvider` decides to return different type name
+    /// c-strings, the final outcome is less compact.
     pub type_name_to_index_map_: unordered_map_const_void_ptr_usize,
 }
 

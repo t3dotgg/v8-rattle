@@ -95,6 +95,7 @@ impl ContextSerializer {
         Serializer::dtor(this as *mut Serializer);
     }
 
+    /// Serialize the objects reachable from a single object pointer.
     pub unsafe fn Serialize(
         this: *mut Self,
         o: *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
@@ -207,7 +208,13 @@ impl ContextSerializer {
         obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
-        if !Serializer::allow_active_isolate_for_testing(this as *const Serializer) {}
+        if !Serializer::allow_active_isolate_for_testing(this as *const Serializer) {
+            // When serializing a snapshot intended for real use, we should not end up
+            // at another native context.
+            // But in test scenarios there is no way to avoid this. Since we only
+            // serialize a single context in these cases, and this context does not
+            // have to be executable, we can simply ignore this.
+        }
         let raw = obj.internal_op_deref_const_34859();
         if Serializer::SerializeRoot(this as *mut Serializer, raw) {
             return;
@@ -233,6 +240,12 @@ impl ContextSerializer {
             );
             return;
         }
+        // Pointers from the context snapshot to the objects in the startup snapshot
+        // should go through the root array or through the startup object cache.
+        // If this is not the case you may have to add something to the root array.
+        // All the internalized strings that the context snapshot needs should be
+        // either in the root table or in the shared heap object cache.
+        // Function and object templates are not context specific.
         let instance_type =
             Map::instance_type(HeapObject::map(obj.internal_op_arrow_const_3ce6b().op_arrow()).op_arrow());
         if IsFeedbackVector_InstanceType(instance_type) {
@@ -399,6 +412,8 @@ impl ContextSerializer {
 pub unsafe fn DataIsEmpty(data: StartupData) -> bool { data.raw_size == 0 }
 
 impl ContextSerializer {
+    /// For JS API wrapper objects we serialize embedder-controled data for each
+    /// object.
     pub unsafe fn SerializeApiWrapperFields(this: *mut Self, js_object: DirectHandle<JSObject>) {
         let cpp_heap_pointer = CppHeapObjectWrapper::new(js_object.internal_op_deref_const_6bcd5())
             .GetCppHeapWrappable(
@@ -476,7 +491,7 @@ impl ContextSerializer {
         //    onto the result.
         for i in 0..embedder_fields_count {
             let mut slot = EmbedderDataSlot::new_Tagged_EmbedderDataArray(raw_obj, i);
-            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1088(
+            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1091(
                 &raw mut original_embedder_values,
                 slot.load_raw(
                     IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
@@ -579,6 +594,10 @@ impl ContextSerializer {
                 rt::operator_delete(data.data as *mut rt::c_void);
             }
         }
+        // 6) The content of the separate sink is appended eventually to the default
+        //    sink. The ensures that during deserialization, we call the deserializer
+        //    callback at the end, and can guarantee that the deserialized objects are
+        //    in a consistent state. See ContextSerializer::Serialize.
     }
 
     pub unsafe fn SerializeObjectWithEmbedderFields_JSObject_fn_f652(
@@ -611,7 +630,7 @@ impl ContextSerializer {
         //    onto the result.
         for i in 0..embedder_fields_count {
             let mut slot = EmbedderDataSlot::new(raw_obj, i);
-            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1088(
+            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1091(
                 &raw mut original_embedder_values,
                 slot.load_raw(
                     IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
@@ -714,6 +733,10 @@ impl ContextSerializer {
                 rt::operator_delete(data.data as *mut rt::c_void);
             }
         }
+        // 6) The content of the separate sink is appended eventually to the default
+        //    sink. The ensures that during deserialization, we call the deserializer
+        //    callback at the end, and can guarantee that the deserialized objects are
+        //    in a consistent state. See ContextSerializer::Serialize.
     }
 
     pub unsafe fn CheckRehashability(this: *mut Self, obj: Tagged_HeapObject) {
@@ -736,13 +759,13 @@ pub struct ContextSerializer {
     pub base: Serializer,
     pub startup_serializer_: *mut StartupSerializer,
     pub serialize_embedder_fields_: SerializeEmbedderFieldsCallback,
-    // Indicates whether we only serialized hash tables that we can rehash.
-    // TODO(yangguo): generalize rehashing, and remove this flag.
+    /// Indicates whether we only serialized hash tables that we can rehash.
+    /// TODO(yangguo): generalize rehashing, and remove this flag.
     pub can_be_rehashed_: bool,
     pub context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    // Used to store serialized data for embedder fields.
+    /// Used to store serialized data for embedder fields.
     pub embedder_fields_sink_: SnapshotByteSink,
-    // Used to store serialized data for API wrappers.
+    /// Used to store serialized data for API wrappers.
     pub api_wrapper_sink_: SnapshotByteSink,
 }
 

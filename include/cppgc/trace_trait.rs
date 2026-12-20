@@ -23,18 +23,18 @@ use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
     GCedWithInlinedArray, InlinedObject, InlinedObject_Inner, SimpleGCed,
 };
 
-// *
-// Describes how to trace an object, i.e., how to visit all Oilpan-relevant
-// fields of an object.
+/// *
+/// Describes how to trace an object, i.e., how to visit all Oilpan-relevant
+/// fields of an object.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceDescriptor {
-    // *
-    // Adjusted base pointer, i.e., the pointer to the class inheriting directly
-    // from GarbageCollected, of the object that is being traced.
+    /// *
+    /// Adjusted base pointer, i.e., the pointer to the class inheriting directly
+    /// from GarbageCollected, of the object that is being traced.
     pub base_object_payload: *const rt::c_void,
-    // *
-    // Callback for tracing the object.
+    /// *
+    /// Callback for tracing the object.
     pub callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
 }
 
@@ -44,11 +44,11 @@ pub struct TraceTraitFromInnerAddressImpl {
     pub _empty: u8,
 }
 
-// *
-// Trait specifying how the garbage collector processes an object of type T.
-//
-// Advanced users may override handling by creating a specialization for their
-// type.
+/// *
+/// Trait specifying how the garbage collector processes an object of type T.
+///
+/// Advanced users may override handling by creating a specialization for their
+/// type.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceTraitBase<T> {
@@ -84,11 +84,11 @@ pub type internal_TraceTraitBase_Inner_a0f52 = TraceTraitBase<InlinedObject_Inne
 pub type TraceTraitBase_InlinedObject_Small = TraceTraitBase<InlinedObject<SimpleGCed<64>>>;
 
 impl<T: Copy> TraceTraitBase<T> {
-    // *
-    // Accessor for retrieving a TraceDescriptor to process an object of type T.
-    //
-    // \param self The object to be processed.
-    // \returns a TraceDescriptor to process the object.
+    /// *
+    /// Accessor for retrieving a TraceDescriptor to process an object of type T.
+    ///
+    /// \param self The object to be processed.
+    /// \returns a TraceDescriptor to process the object.
     #[inline]
     pub unsafe fn internal_GetTraceDescriptor_void_ptr_7fd75(self_: *const rt::c_void) -> TraceDescriptor {
         internal_TraceTraitImpl_3a063::<T>::GetTraceDescriptor(self_)
@@ -101,11 +101,11 @@ impl TraceTraitBase<MicrotaskQueue> {
         internal_TraceTraitImpl_14d4b::<MicrotaskQueue>::internal_GetTraceDescriptor_void_ptr_a01a8(self_)
     }
 
-    // *
-    // Function invoking the tracing for an object of type T.
-    //
-    // \param visitor The visitor to dispatch to.
-    // \param self The object to invoke tracing on.
+    /// *
+    /// Function invoking the tracing for an object of type T.
+    ///
+    /// \param visitor The visitor to dispatch to.
+    /// \param self The object to invoke tracing on.
     #[inline]
     pub unsafe fn internal_Trace_Visitor_ptr_void_ptr_d68bf(visitor: *mut Visitor, self_: *const rt::c_void) {
         ((**(self_ as *const *const MicrotaskQueue_vtable)).Trace)(self_ as *const MicrotaskQueue, visitor);

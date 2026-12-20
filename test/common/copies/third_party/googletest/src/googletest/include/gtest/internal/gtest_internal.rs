@@ -89,39 +89,41 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 
 impl FloatingPoint<f64, usize> {
-    // # of bits in a number.
+    // Constants.
+
+    /// # of bits in a number.
     pub const internal_kBitCount_8e2d9: usize = 8 * size_of::<f64>();
 
-    // # of fraction bits in a number.
+    /// # of fraction bits in a number.
     pub const internal_kFractionBitCount_5bb55: usize = 53 - 1;
 
-    // # of exponent bits in a number.
+    /// # of exponent bits in a number.
     pub const internal_kExponentBitCount_39539: usize =
         Self::internal_kBitCount_8e2d9 - 1 - Self::internal_kFractionBitCount_5bb55;
 
-    // The mask for the sign bit.
+    /// The mask for the sign bit.
     pub const internal_kSignBitMask_04ab6: usize = 1 << (Self::internal_kBitCount_8e2d9 - 1);
 
-    // The mask for the fraction bits.
+    /// The mask for the fraction bits.
     pub const internal_kFractionBitMask_15885: usize = !0 >> (Self::internal_kExponentBitCount_39539 + 1);
 
-    // The mask for the exponent bits.
+    /// The mask for the exponent bits.
     pub const internal_kExponentBitMask_af648: usize =
         !(Self::internal_kSignBitMask_04ab6 | Self::internal_kFractionBitMask_15885);
 
-    // Returns the exponent bits of this number.
+    /// Returns the exponent bits of this number.
     #[inline]
     pub unsafe fn internal_exponent_bits_const_8ead5(self) -> usize {
         Self::internal_kExponentBitMask_af648 & self.bits_
     }
 
-    // Returns the fraction bits of this number.
+    /// Returns the fraction bits of this number.
     #[inline]
     pub unsafe fn internal_fraction_bits_const_68fa1(self) -> usize {
         Self::internal_kFractionBitMask_15885 & self.bits_
     }
 
-    // Returns true if and only if this is NAN (not a number).
+    /// Returns true if and only if this is NAN (not a number).
     #[inline]
     pub unsafe fn internal_is_nan_const_0a2e4(self) -> bool {
         // It's a NAN if the exponent bits are all ones and the fraction
@@ -130,12 +132,12 @@ impl FloatingPoint<f64, usize> {
             && self.internal_fraction_bits_const_68fa1() != 0
     }
 
-    // Returns true if and only if this number is at most kMaxUlps ULP's away
-    // from rhs.  In particular, this function:
-    //
-    //   - returns false if either number is (or both are) NAN.
-    //   - treats really large numbers as almost equal to infinity.
-    //   - thinks +0.0 and -0.0 are 0 ULP's apart.
+    /// Returns true if and only if this number is at most kMaxUlps ULP's away
+    /// from rhs.  In particular, this function:
+    ///
+    ///   - returns false if either number is (or both are) NAN.
+    ///   - treats really large numbers as almost equal to infinity.
+    ///   - thinks +0.0 and -0.0 are 0 ULP's apart.
     #[inline]
     pub unsafe fn AlmostEquals_Double_ref(self, rhs: *const Self) -> bool {
         // The IEEE standard says that any comparison operation involving
@@ -146,21 +148,21 @@ impl FloatingPoint<f64, usize> {
         Self::DistanceBetweenSignAndMagnitudeNumbers_usize(self.bits_, (*rhs).bits_) <= kMaxUlps as usize
     }
 
-    // Converts an integer from the sign-and-magnitude representation to
-    // the biased representation.  More precisely, let N be 2 to the
-    // power of (kBitCount - 1), an integer x is represented by the
-    // unsigned number x + N.
-    //
-    // For instance,
-    //
-    //   -N + 1 (the most negative number representable using
-    //          sign-and-magnitude) is represented by 1;
-    //   0      is represented by N; and
-    //   N - 1  (the biggest number representable using
-    //          sign-and-magnitude) is represented by 2N - 1.
-    //
-    // Read https://en.wikipedia.org/wiki/Signed_number_representations
-    // for more details on signed number representations.
+    /// Converts an integer from the sign-and-magnitude representation to
+    /// the biased representation.  More precisely, let N be 2 to the
+    /// power of (kBitCount - 1), an integer x is represented by the
+    /// unsigned number x + N.
+    ///
+    /// For instance,
+    ///
+    ///   -N + 1 (the most negative number representable using
+    ///          sign-and-magnitude) is represented by 1;
+    ///   0      is represented by N; and
+    ///   N - 1  (the biggest number representable using
+    ///          sign-and-magnitude) is represented by 2N - 1.
+    ///
+    /// Read https://en.wikipedia.org/wiki/Signed_number_representations
+    /// for more details on signed number representations.
     #[inline]
     pub unsafe fn SignAndMagnitudeToBiased_usize(sam: usize) -> usize {
         if (Self::internal_kSignBitMask_04ab6 & sam) != 0 {
@@ -172,8 +174,8 @@ impl FloatingPoint<f64, usize> {
         }
     }
 
-    // Given two numbers in the sign-and-magnitude representation,
-    // returns the distance between them as an unsigned number.
+    /// Given two numbers in the sign-and-magnitude representation,
+    /// returns the distance between them as an unsigned number.
     #[inline]
     pub unsafe fn DistanceBetweenSignAndMagnitudeNumbers_usize(sam1: usize, sam2: usize) -> usize {
         let biased1 = Self::SignAndMagnitudeToBiased_usize(sam1);
@@ -240,18 +242,18 @@ impl FloatingPoint<f32, u32> {
     }
 }
 
-// How many ULP's (Units in the Last Place) we want to tolerate when
-// comparing two numbers.  The larger the value, the more error we
-// allow.  A 0 value means that two numbers must be exactly the same
-// to be considered equal.
-//
-// The maximum error of a single floating-point operation is 0.5
-// units in the last place.  On Intel CPU's, all floating-point
-// calculations are done with 80-bit precision, while double has 64
-// bits.  Therefore, 4 should be enough for ordinary use.
-//
-// See the following article for more details on ULP:
-// https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/
+/// How many ULP's (Units in the Last Place) we want to tolerate when
+/// comparing two numbers.  The larger the value, the more error we
+/// allow.  A 0 value means that two numbers must be exactly the same
+/// to be considered equal.
+///
+/// The maximum error of a single floating-point operation is 0.5
+/// units in the last place.  On Intel CPU's, all floating-point
+/// calculations are done with 80-bit precision, while double has 64
+/// bits.  Therefore, 4 should be enough for ordinary use.
+///
+/// See the following article for more details on ULP:
+/// https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/
 pub const kMaxUlps: u32 = 4;
 
 pub static TypeIdHelper_IncrementalMarkingScheduleTest_dummy_: rt::Global<bool> = rt::Global::new(false);
@@ -264,9 +266,9 @@ pub static TypeIdHelper_WasmCapiCallbacksTest_dummy_: rt::Global<bool> = rt::Glo
 
 pub static TypeIdHelper_WasmCapiTest_dummy_: rt::Global<bool> = rt::Global::new(false);
 
-// GetTypeId<T>() returns the ID of type T.  Different values will be
-// returned for different types.  Calling the function twice with the
-// same type argument is guaranteed to return the same ID.
+/// GetTypeId<T>() returns the ID of type T.  Different values will be
+/// returned for different types.  Calling the function twice with the
+/// same type argument is guaranteed to return the same ID.
 pub unsafe fn GetTypeId_IncrementalMarkingScheduleTest() -> *const rt::c_void {
     // The compiler is required to allocate a different
     // TypeIdHelper<T>::dummy_ variable for each T used to instantiate
@@ -307,8 +309,8 @@ pub unsafe fn GetTypeId_WasmCapiTest() -> *const rt::c_void {
     TypeIdHelper_WasmCapiTest_dummy_.p() as *const rt::c_void
 }
 
-// This class provides implementation of TestFactoryBase interface.
-// It is used in TEST and TEST_F macros.
+/// This class provides implementation of TestFactoryBase interface.
+/// It is used in TEST and TEST_F macros.
 pub static TestFactoryImpl_4ff3_VTABLE: rt::Const<(
     rt::VTable<TestFactoryImpl_vtable<ActiveSystemPagesTest_AddFullBitset_Test>>,
 )> = rt::Const::new((rt::VTable {

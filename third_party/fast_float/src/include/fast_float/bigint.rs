@@ -7,13 +7,13 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{cpp
 
 pub const limb_bits: usize = 64;
 
-// vector-like type that is allocated on the stack. the entire
-// buffer is pre-allocated, and only the length changes.
+/// vector-like type that is allocated on the stack. the entire
+/// buffer is pre-allocated, and only the length changes.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stackvec_62 {
     pub data: [usize; 62],
-    // we never need more than 150 limbs
+    /// we never need more than 150 limbs
     pub length: u16,
 }
 
@@ -21,6 +21,7 @@ impl stackvec_62 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) { (*this).length = 0; }
 
+    /// create stack vector from existing limb span.
     #[inline]
     pub unsafe fn ctor_span_usize(this: *mut Self, s: span<usize>) {
         (*this).length = 0;
@@ -37,12 +38,14 @@ impl stackvec_62 {
         (&raw const (*this).data as *const usize).add(index)
     }
 
+    /// index from the end of the container
     #[inline]
     pub unsafe fn rindex(this: *const Self, index: usize) -> *const usize {
         let rindex = ((*this).length as usize).wrapping_sub(index).wrapping_sub(1);
         (&raw const (*this).data as *const usize).add(rindex)
     }
 
+    /// set the length, without bounds checking.
     #[inline]
     pub unsafe fn set_len(this: *mut Self, len: usize) { (*this).length = len as u16; }
 
@@ -55,12 +58,14 @@ impl stackvec_62 {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize { 62 }
 
+    /// append item to vector, without bounds checking
     #[inline]
     pub unsafe fn push_unchecked(this: *mut Self, value: usize) {
         *(&raw mut (*this).data as *mut usize).offset((*this).length as isize) = value;
         (*this).length = (*this).length.wrapping_add(1);
     }
 
+    /// append item to vector, returning if item was added
     #[inline]
     pub unsafe fn try_push(this: *mut Self, value: usize) -> bool {
         if Self::len(this) < Self::capacity(this) {
@@ -71,6 +76,7 @@ impl stackvec_62 {
         }
     }
 
+    /// add items to the vector, from a span, without bounds checking
     #[inline]
     pub unsafe fn extend_unchecked(this: *mut Self, s: span<usize>) {
         let ptr = (&raw mut (*this).data as *mut usize).offset((*this).length as isize);
@@ -78,6 +84,7 @@ impl stackvec_62 {
         Self::set_len(this, Self::len(this).wrapping_add(s.len()));
     }
 
+    /// try to add items to the vector, returning if items were added
     #[inline]
     pub unsafe fn try_extend(this: *mut Self, s: span<usize>) -> bool {
         if Self::len(this).wrapping_add(s.len()) <= Self::capacity(this) {
@@ -88,6 +95,9 @@ impl stackvec_62 {
         }
     }
 
+    /// resize the vector, without bounds checking
+    /// if the new size is longer than the vector, assign value to each
+    /// appended item.
     #[inline]
     pub unsafe fn resize_unchecked(this: *mut Self, new_len: usize, value: usize) {
         if new_len > Self::len(this) {
@@ -101,6 +111,7 @@ impl stackvec_62 {
         }
     }
 
+    /// try to resize the vector, returning if the vector was resized.
     #[inline]
     pub unsafe fn try_resize(this: *mut Self, new_len: usize, value: usize) -> bool {
         if new_len > Self::capacity(this) {
@@ -111,6 +122,9 @@ impl stackvec_62 {
         }
     }
 
+    /// check if any limbs are non-zero after the given index.
+    /// this needs to be done in reverse order, since the index
+    /// is relative to the most significant limbs.
     #[inline]
     pub unsafe fn nonzero(this: *const Self, mut index: usize) -> bool {
         while index < Self::len(this) {
@@ -122,6 +136,7 @@ impl stackvec_62 {
         false
     }
 
+    /// normalize the big integer, so most-significant zero limbs are removed.
     #[inline]
     pub unsafe fn normalize(this: *mut Self) {
         while Self::len(this) > 0 && *Self::rindex(this, 0) == 0 {
@@ -156,9 +171,15 @@ pub unsafe fn uint64_hi64_usize(r0: usize, r1: usize, truncated: *mut bool) -> u
     }
 }
 
+/// add two small integers, checking for overflow.
+/// we want an efficient operation. for msvc, where
+/// we don't have built-in intrinsics, this is still
+/// pretty fast.
 #[inline(always)]
 pub unsafe fn scalar_add(x: usize, y: usize, overflow: *mut bool) -> usize {
     let mut z: usize = 0;
+    // gcc and clang
+
     if !cpp20_and_in_constexpr() {
         *overflow = rt::add_overflow(x, y, &raw mut z);
         return z;
@@ -169,6 +190,7 @@ pub unsafe fn scalar_add(x: usize, y: usize, overflow: *mut bool) -> usize {
     z
 }
 
+/// multiply two small integers, getting both the high and low bits.
 #[inline(always)]
 pub unsafe fn scalar_mul(x: usize, y: usize, carry: *mut usize) -> usize {
     // GCC and clang both define it as an extension.
@@ -177,8 +199,8 @@ pub unsafe fn scalar_mul(x: usize, y: usize, carry: *mut usize) -> usize {
     z as usize
 }
 
-// add scalar value to bigint starting from offset.
-// used in grade school multiplication
+/// add scalar value to bigint starting from offset.
+/// used in grade school multiplication
 #[inline]
 pub unsafe fn small_add_from_62(vec: *mut stackvec_62, y: usize, start: usize) -> bool {
     let mut index = start;
@@ -197,11 +219,11 @@ pub unsafe fn small_add_from_62(vec: *mut stackvec_62, y: usize, start: usize) -
     true
 }
 
-// add scalar value to bigint.
+/// add scalar value to bigint.
 #[inline(always)]
 pub unsafe fn small_add_62(vec: *mut stackvec_62, y: usize) -> bool { small_add_from_62(vec, y, 0) }
 
-// multiply bigint by scalar value.
+/// multiply bigint by scalar value.
 #[inline]
 pub unsafe fn small_mul_62(vec: *mut stackvec_62, y: usize) -> bool {
     let mut carry: usize = 0;
@@ -218,8 +240,8 @@ pub unsafe fn small_mul_62(vec: *mut stackvec_62, y: usize) -> bool {
     true
 }
 
-// add bigint to bigint starting from index.
-// used in grade school multiplication
+/// add bigint to bigint starting from index.
+/// used in grade school multiplication
 #[inline]
 pub unsafe fn large_add_from_62(x: *mut stackvec_62, y: span<usize>, start: usize) -> bool {
     // the effective x buffer is from `xstart..x.len()`, so exit early
@@ -251,7 +273,7 @@ pub unsafe fn large_add_from_62(x: *mut stackvec_62, y: span<usize>, start: usiz
     true
 }
 
-// grade-school multiplication algorithm
+/// grade-school multiplication algorithm
 #[inline]
 pub unsafe fn long_mul_62(x: *mut stackvec_62, y: span<usize>) -> bool {
     let xs = span::<usize>::new_T(&raw mut (*x).data as *const usize, stackvec_62::len(x));
@@ -287,7 +309,7 @@ pub unsafe fn long_mul_62(x: *mut stackvec_62, y: span<usize>) -> bool {
     true
 }
 
-// grade-school multiplication algorithm
+/// grade-school multiplication algorithm
 #[inline]
 pub unsafe fn large_mul_62(x: *mut stackvec_62, y: span<usize>) -> bool {
     if y.len() == 1 {
@@ -349,14 +371,14 @@ pub static pow5_tables_large_power_of_5: rt::Const<[usize; 5]> = rt::Const::new(
     198276706040285095,
 ]);
 
-// big integer type. implements a small subset of big integer
-// arithmetic, using simple algorithms since asymptotically
-// faster algorithms are slower for a small number of limbs.
-// all operations assume the big-integer is normalized.
+/// big integer type. implements a small subset of big integer
+/// arithmetic, using simple algorithms since asymptotically
+/// faster algorithms are slower for a small number of limbs.
+/// all operations assume the big-integer is normalized.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct bigint {
-    // storage of the limbs, in little-endian order.
+    /// storage of the limbs, in little-endian order.
     pub vec: stackvec_62,
 }
 
@@ -375,6 +397,8 @@ impl bigint {
         stackvec_62::normalize(&raw mut (*this).vec);
     }
 
+    /// get the high 64 bits from the vector, and if bits were truncated.
+    /// this is to get the significant digits for the float.
     #[inline]
     pub unsafe fn hi64(this: *const Self, truncated: *mut bool) -> usize {
         if stackvec_62::len(&raw const (*this).vec) == 0 {
@@ -392,6 +416,12 @@ impl bigint {
         }
     }
 
+    /// compare two big integers, returning the large value.
+    /// assumes both are normalized. if the return value is
+    /// negative, other is larger, if the return value is
+    /// positive, this is larger, otherwise they are equal.
+    /// the limbs are stored in little-endian order, so we
+    /// must compare the limbs in ever order.
     #[inline]
     pub unsafe fn compare(this: *const Self, other: *const Self) -> i32 {
         if stackvec_62::len(&raw const (*this).vec) > stackvec_62::len(&raw const (*other).vec) {
@@ -414,8 +444,15 @@ impl bigint {
         }
     }
 
+    /// shift left each limb n bits, carrying over to the new limb
+    /// returns true if we were able to shift all the digits.
     #[inline]
     pub unsafe fn shl_bits(this: *mut Self, n: usize) -> bool {
+        // Internally, for each item, we shift left by n, and add the previous
+        // right shifted limb-bits.
+        // For example, we transform (for u8) shifted left 2, to:
+        //      b10100100 b01000010
+        //      b10 b10010001 b00001000
         let shl = n;
         let shr = limb_bits.wrapping_sub(shl);
         let mut prev: usize = 0;
@@ -434,6 +471,7 @@ impl bigint {
         true
     }
 
+    /// move the limbs left by `n` limbs.
     #[inline]
     pub unsafe fn shl_limbs(this: *mut Self, n: usize) -> bool {
         if n.wrapping_add(stackvec_62::len(&raw const (*this).vec)) > stackvec_62::capacity(&raw const (*this).vec) {
@@ -458,6 +496,7 @@ impl bigint {
         }
     }
 
+    /// move the limbs left by `n` bits.
     #[inline]
     pub unsafe fn shl(this: *mut Self, n: usize) -> bool {
         let rem = n % limb_bits;
@@ -475,6 +514,7 @@ impl bigint {
         true
     }
 
+    /// get the number of leading zeros in the bigint.
     #[inline]
     pub unsafe fn ctlz(this: *const Self) -> i32 {
         if stackvec_62::is_empty(&raw const (*this).vec) {
@@ -484,6 +524,7 @@ impl bigint {
         }
     }
 
+    /// get the number of bits in the bigint.
     #[inline]
     pub unsafe fn bit_length(this: *const Self) -> i32 {
         let lz = Self::ctlz(this);
@@ -496,9 +537,11 @@ impl bigint {
     #[inline]
     pub unsafe fn add(this: *mut Self, y: usize) -> bool { small_add_62(&raw mut (*this).vec, y) }
 
+    /// multiply as if by 2 raised to a power.
     #[inline]
     pub unsafe fn pow2(this: *mut Self, exp: u32) -> bool { Self::shl(this, exp as usize) }
 
+    /// multiply as if by 5 raised to a power.
     #[inline]
     pub unsafe fn pow5(this: *mut Self, mut exp: u32) -> bool {
         // multiply by a power of 5
@@ -519,6 +562,9 @@ impl bigint {
             exp = exp.wrapping_sub(small_step);
         }
         if exp != 0 {
+            // Work around clang bug https://godbolt.org/z/zedh7rrhc
+            // This is similar to https://github.com/llvm/llvm-project/issues/47746,
+            // except the workaround described there don't work here
             if !small_mul_62(
                 &raw mut (*this).vec,
                 *(pow5_tables_small_power_of_5.p() as *const usize).offset(exp as isize),
@@ -529,6 +575,7 @@ impl bigint {
         true
     }
 
+    /// multiply as if by 10 raised to a power.
     #[inline]
     pub unsafe fn pow10(this: *mut Self, exp: u32) -> bool {
         if !Self::pow5(this, exp) {

@@ -123,7 +123,7 @@ impl WasmImportWrapperCache {
         // Fall back to compile a new wrapper.
         rt::local!(parts, pair<WasmCompilationResult, WasmCode_Kind>);
         Self::CompileWrapper(parts, this, isolate, cache_key);
-        let unused_ = rt::guard(parts);
+        let _parts = rt::guard(parts);
         let result = __Cr_get_T_610_8d36b::<WasmCompilationResult, WasmCode_Kind>(parts);
         let code_kind = __Cr_get_T_610_04e97::<WasmCompilationResult, WasmCode_Kind>(parts);
         {

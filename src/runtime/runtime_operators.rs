@@ -22,14 +22,14 @@ pub unsafe fn __RT_impl_Runtime_Add(args: Arguments<0>, isolate: *mut Isolate) -
     let _scope = rt::scoped(HandleScope::new(isolate));
     let lhs = args.at::<Object>(0);
     let rhs = args.at::<Object>(1);
-    let mut result__ = DirectHandle::<Object>::new();
-    let isolate__ = isolate;
-    if !Object::Add(isolate, lhs, rhs).internal_To_T_const_289_0bbc7(&raw mut result__) {
+    let mut result = DirectHandle::<Object>::new();
+    let isolate_2 = isolate;
+    if !Object::Add(isolate, lhs, rhs).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
         );
     }
-    result__.internal_op_deref_const_1a7e3()
+    result.internal_op_deref_const_1a7e3()
 }
 
 pub unsafe fn Runtime_Equal(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {

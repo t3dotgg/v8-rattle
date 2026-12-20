@@ -16,7 +16,6 @@ use crate::src::copies::base::macros::RoundUp_64_u32;
 use crate::src::utils::utils::is_int32;
 
 impl JumpTableAssembler {
-    // static
     pub unsafe fn GenerateLazyCompileTable(
         base: usize,
         num_slots: u32,
@@ -45,6 +44,8 @@ impl JumpTableAssembler {
         FlushInstructionCache(base, lazy_compile_table_size as usize);
     }
 
+    /// Initializes the jump table starting at {base} with jumps to the lazy
+    /// compile table starting at {lazy_compile_table_start}.
     pub unsafe fn InitializeJumpsToLazyCompileTable(base: usize, num_slots: u32, lazy_compile_table_start: usize) {
         let jump_table_size = Self::SizeForNumberOfSlots(num_slots);
         rt::local!(jit_allocation, WritableJitAllocation);
@@ -62,6 +63,16 @@ impl JumpTableAssembler {
             let slot_offset = Self::JumpSlotIndexToOffset(slot_index) as i32;
             Self::SkipUntil(&raw mut jtasm, slot_offset);
             let target = lazy_compile_table_start.wrapping_add(Self::LazyCompileSlotIndexToOffset(slot_index) as usize);
+            // This function initializes the first jump table with jumps to the lazy
+            // compile table. Both get allocated in the constructor of the
+            // {NativeModule}, so they both should end up in the initial code space.
+            // Jumps within one code space can always be near jumps, so the following
+            // call to {EmitJumpSlot} should always succeed. If the call fails, then
+            // either the jump table allocation was changed incorrectly so that the lazy
+            // compile table was not within near-jump distance of the jump table
+            // anymore (e.g. the initial code space was too small to fit both tables),
+            // or the code space was allocated larger than the maximum near-jump
+            // distance.
             rt::check!(Self::EmitJumpSlot(&raw mut jtasm, target), V8_Fatal, c"jtasm.EmitJumpSlot(target)");
         }
         FlushInstructionCache(base, jump_table_size as usize);
@@ -77,6 +88,9 @@ impl JumpTableAssembler {
         (*this).pc_ = (*this).pc_.wrapping_add(size_of::<usize>());
     }
 
+    // The implementation is compact enough to implement it inline here. If it gets
+    // much bigger, we might want to split it in a separate file per architecture.
+
     pub unsafe fn EmitLazyCompileJumpSlot(this: *mut Self, func_index: u32, lazy_compile_target: usize) {
         // Use a push, because mov to an extended register takes 6 bytes.
         let displacement = lazy_compile_target
@@ -89,12 +103,13 @@ impl JumpTableAssembler {
     }
 }
 
-// Use a push, because mov to an extended register takes 6 bytes.
+/// Use a push, because mov to an extended register takes 6 bytes.
 pub static JumpTableAssembler_EmitLazyCompileJumpSlot_inst: rt::Const<
     [u8; JumpTableAssembler::kLazyCompileTableSlotSize as usize],
 > = rt::Const::new([0x68, 0, 0, 0, 0, 0xe9, 0, 0, 0, 0]);
 
 impl JumpTableAssembler {
+    /// Returns {true} if the jump fits in the jump table slot, {false} otherwise.
     pub unsafe fn EmitJumpSlot(this: *mut Self, target: usize) -> bool {
         let displacement = target.wrapping_sub(
             (*this)
@@ -105,7 +120,8 @@ impl JumpTableAssembler {
         if !is_int32(displacement) {
             return false;
         }
-        let mut inst: [u8; 8] = [0xe9, 0, 0, 0, 0, 0xcc, 0xcc, 0xcc];
+        let mut inst: [u8; 8] =
+            [0xe9, 0, 0, 0, /* near_jmp displacement */ 0, 0xcc, 0xcc, /* int3 * 3 */ 0xcc];
         let displacement32 = checked_cast_i32_CheckOnFailure_isize(displacement);
         (&raw mut inst[1] as *mut i32).write_unaligned(displacement32);
         // The jump table is updated live, so the write has to be atomic.
@@ -113,6 +129,7 @@ impl JumpTableAssembler {
         true
     }
 
+    /// Initially emit a far jump slot.
     pub unsafe fn EmitFarJumpSlot(this: *mut Self, target: usize) {
         Self::emit::<usize>(this, *(JumpTableAssembler_EmitFarJumpSlot_inst.p() as *const usize));
         Self::emit::<usize>(this, target);
@@ -124,8 +141,10 @@ pub static JumpTableAssembler_EmitFarJumpSlot_inst: rt::Const<
 > = rt::Const::new([0xff, 0x25, 2, 0, 0, 0, 0x66, 0x90, 0, 0, 0, 0, 0, 0, 0, 0]);
 
 impl JumpTableAssembler {
-    // static
+    /// Patch an existing far jump slot, and make sure that this updated eventually
+    /// becomes available to all execution units that might execute this code.
     pub unsafe fn PatchFarJumpSlot(jit_allocation: *mut WritableJitAllocation, slot: usize, target: usize) {
+        // The slot needs to be pointer-size aligned so we can atomically update it.
         // Offset of the target is at 8 bytes, see {EmitFarJumpSlot}.
         WritableJitAllocation::WriteValue_usize(
             jit_allocation,
@@ -133,6 +152,9 @@ impl JumpTableAssembler {
             target,
             kRelaxedStore,
         );
+        // The update is atomic because the address is properly aligned.
+        // Because of cache coherence, the data update will eventually be seen by all
+        // cores. It's ok if they temporarily jump to the old target.
     }
 
     pub unsafe fn SkipUntil(this: *mut Self, offset: i32) {
@@ -140,47 +162,47 @@ impl JumpTableAssembler {
     }
 }
 
-// The jump table is the central dispatch point for all (direct and indirect)
-// invocations in WebAssembly. It holds one slot per function in a module, with
-// each slot containing a dispatch to the currently published {WasmCode} that
-// corresponds to the function.
-//
-// Additionally to this main jump table, there exist special jump tables for
-// other purposes:
-// - the far stub table contains one entry per wasm runtime stub (see
-//   {WasmCode::RuntimeStubId}, which jumps to the corresponding embedded
-//   builtin, plus (if not the full address space can be reached via the jump
-//   table) one entry per wasm function.
-// - the lazy compile table contains one entry per wasm function which jumps to
-//   the common {WasmCompileLazy} builtin and passes the function index that was
-//   invoked.
-//
-// The main jump table is split into lines of fixed size, with lines laid out
-// consecutively within the executable memory of the {NativeModule}. The slots
-// in turn are consecutive within a line, but do not cross line boundaries.
-//
-//   +- L1 -------------------+ +- L2 -------------------+ +- L3 ...
-//   | S1 | S2 | ... | Sn | x | | S1 | S2 | ... | Sn | x | | S1  ...
-//   +------------------------+ +------------------------+ +---- ...
-//
-// The above illustrates jump table lines {Li} containing slots {Si} with each
-// line containing {n} slots and some padding {x} for alignment purposes.
-// Other jump tables are just consecutive.
-//
-// The main jump table will be patched concurrently while other threads execute
-// it. The code at the new target might also have been emitted concurrently, so
-// we need to ensure that there is proper synchronization between code emission,
-// jump table patching and code execution.
-// On Intel platforms, this all works out of the box because there is cache
-// coherency between i-cache and d-cache.
-// On ARM, it is safe because the i-cache flush after code emission executes an
-// "ic ivau" (Instruction Cache line Invalidate by Virtual Address to Point of
-// Unification), which broadcasts to all cores. A core which sees the jump table
-// update thus also sees the new code. Since the other core does not explicitly
-// execute an "isb" (Instruction Synchronization Barrier), it might still
-// execute the old code afterwards, which is no problem, since that code remains
-// available until it is garbage collected. Garbage collection itself is a
-// synchronization barrier though.
+/// The jump table is the central dispatch point for all (direct and indirect)
+/// invocations in WebAssembly. It holds one slot per function in a module, with
+/// each slot containing a dispatch to the currently published {WasmCode} that
+/// corresponds to the function.
+///
+/// Additionally to this main jump table, there exist special jump tables for
+/// other purposes:
+/// - the far stub table contains one entry per wasm runtime stub (see
+///   {WasmCode::RuntimeStubId}, which jumps to the corresponding embedded
+///   builtin, plus (if not the full address space can be reached via the jump
+///   table) one entry per wasm function.
+/// - the lazy compile table contains one entry per wasm function which jumps to
+///   the common {WasmCompileLazy} builtin and passes the function index that was
+///   invoked.
+///
+/// The main jump table is split into lines of fixed size, with lines laid out
+/// consecutively within the executable memory of the {NativeModule}. The slots
+/// in turn are consecutive within a line, but do not cross line boundaries.
+///
+///   +- L1 -------------------+ +- L2 -------------------+ +- L3 ...
+///   | S1 | S2 | ... | Sn | x | | S1 | S2 | ... | Sn | x | | S1  ...
+///   +------------------------+ +------------------------+ +---- ...
+///
+/// The above illustrates jump table lines {Li} containing slots {Si} with each
+/// line containing {n} slots and some padding {x} for alignment purposes.
+/// Other jump tables are just consecutive.
+///
+/// The main jump table will be patched concurrently while other threads execute
+/// it. The code at the new target might also have been emitted concurrently, so
+/// we need to ensure that there is proper synchronization between code emission,
+/// jump table patching and code execution.
+/// On Intel platforms, this all works out of the box because there is cache
+/// coherency between i-cache and d-cache.
+/// On ARM, it is safe because the i-cache flush after code emission executes an
+/// "ic ivau" (Instruction Cache line Invalidate by Virtual Address to Point of
+/// Unification), which broadcasts to all cores. A core which sees the jump table
+/// update thus also sees the new code. Since the other core does not explicitly
+/// execute an "isb" (Instruction Synchronization Barrier), it might still
+/// execute the old code afterwards, which is no problem, since that code remains
+/// available until it is garbage collected. Garbage collection itself is a
+/// synchronization barrier though.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableAssembler {
@@ -190,7 +212,7 @@ pub struct JumpTableAssembler {
 }
 
 impl JumpTableAssembler {
-    // Translate an offset into the continuous jump table to a jump table index.
+    /// Translate an offset into the continuous jump table to a jump table index.
     #[inline]
     pub unsafe fn SlotOffsetToIndex(slot_offset: u32) -> u32 {
         let line_index = slot_offset / Self::kJumpTableLineSize as u32;
@@ -200,7 +222,7 @@ impl JumpTableAssembler {
             .wrapping_add(line_offset / Self::kJumpTableSlotSize as u32)
     }
 
-    // Translate a jump table index to an offset into the continuous jump table.
+    /// Translate a jump table index to an offset into the continuous jump table.
     #[inline]
     pub unsafe fn JumpSlotIndexToOffset(slot_index: u32) -> u32 {
         let line_index = slot_index;
@@ -209,7 +231,7 @@ impl JumpTableAssembler {
         line_index.wrapping_mul(Self::kJumpTableLineSize as u32).wrapping_add(line_offset)
     }
 
-    // Determine the size of a jump table containing the given number of slots.
+    /// Determine the size of a jump table containing the given number of slots.
     #[inline]
     pub unsafe fn SizeForNumberOfSlots(slot_count: u32) -> u32 {
         slot_count
@@ -218,31 +240,31 @@ impl JumpTableAssembler {
             .wrapping_mul(Self::kJumpTableLineSize as u32)
     }
 
-    // Translate a far jump table index to an offset into the table.
+    /// Translate a far jump table index to an offset into the table.
     #[inline]
     pub unsafe fn FarJumpSlotIndexToOffset(slot_index: u32) -> u32 {
         slot_index.wrapping_mul(Self::kFarJumpTableSlotSize as u32)
     }
 
-    // Translate a far jump table offset to the index into the table.
+    /// Translate a far jump table offset to the index into the table.
     #[inline]
     pub unsafe fn FarJumpSlotOffsetToIndex(offset: u32) -> u32 { offset / Self::kFarJumpTableSlotSize as u32 }
 
-    // Determine the size of a far jump table containing the given number of
-    // slots.
+    /// Determine the size of a far jump table containing the given number of
+    /// slots.
     #[inline]
     pub unsafe fn SizeForNumberOfFarJumpSlots(num_runtime_slots: i32, num_function_slots: i32) -> u32 {
         let num_entries = num_runtime_slots.wrapping_add(num_function_slots);
         num_entries.wrapping_mul(Self::kFarJumpTableSlotSize) as u32
     }
 
-    // Translate a slot index to an offset into the lazy compile table.
+    /// Translate a slot index to an offset into the lazy compile table.
     #[inline]
     pub unsafe fn LazyCompileSlotIndexToOffset(slot_index: u32) -> u32 {
         slot_index.wrapping_mul(Self::kLazyCompileTableSlotSize as u32)
     }
 
-    // Determine the size of a lazy compile table.
+    /// Determine the size of a lazy compile table.
     #[inline]
     pub unsafe fn SizeForNumberOfLazyFunctions(slot_count: u32) -> u32 {
         slot_count.wrapping_mul(Self::kLazyCompileTableSlotSize as u32)
@@ -284,6 +306,8 @@ impl JumpTableAssembler {
         // First, try to patch the jump table slot.
         let mut jtasm = Self::new(WritableJumpTablePair::jump_table(jump_table_pair), jump_table_slot);
         if !Self::EmitJumpSlot(&raw mut jtasm, target) {
+            // If that fails, we need to patch the far jump table slot, and then
+            // update the jump table slot to jump to this far jump table slot.
             Self::PatchFarJumpSlot(WritableJumpTablePair::far_jump_table(jump_table_pair), far_jump_table_slot, target);
             rt::check!(
                 Self::EmitJumpSlot(&raw mut jtasm, far_jump_table_slot),
@@ -291,10 +315,13 @@ impl JumpTableAssembler {
                 c"jtasm.EmitJumpSlot(far_jump_table_slot)"
             );
         }
+        // We write nops here instead of skipping to avoid partial instructions in
+        // the jump table. Partial instructions can cause problems for the
+        // disassembler.
         FlushInstructionCache(jump_table_slot, Self::kJumpTableSlotSize as usize);
     }
 
-    // Instantiate a {JumpTableAssembler} for patching.
+    /// Instantiate a {JumpTableAssembler} for patching.
     #[inline]
     pub unsafe fn new(jit_allocation: *mut WritableJitAllocation, slot_addr: usize) -> Self {
         Self { jit_allocation_: jit_allocation, buffer_start_: slot_addr, pc_: slot_addr }

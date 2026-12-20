@@ -86,7 +86,7 @@ impl GCStackTest {
         Stack::SetStackStart(
             (*this).stack_.op_arrow(),
             crate::src::base::platform::platform::Stack::GetStackStart().to_void_ptr(),
-            true,
+            /* check_for_tls= */ true,
         );
     }
 
@@ -757,6 +757,10 @@ impl GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test {
     pub unsafe fn dtor(this: *mut Self) { GCStackTest::dtor(this as *mut GCStackTest); }
 }
 
+/// Prevent inlining as that would allow the compiler to prove that the parameter
+/// must not actually be materialized.
+///
+/// Parameter positions are explicit to test various calling conventions.
 #[inline(never)]
 pub unsafe fn RecursivelyPassOnParameterImpl(
     p1: *mut rt::c_void,
@@ -2380,6 +2384,8 @@ impl GCStackTest_IteratePointersFindsParameterNesting7_Test {
     pub unsafe fn dtor(this: *mut Self) { GCStackTest::dtor(this as *mut GCStackTest); }
 }
 
+// Disabled on msvc, due to miscompilation, see https://crbug.com/v8/10658.
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCStackTest_IteratePointersFindsParameterNesting8_Test {
@@ -2423,6 +2429,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting8_Test {
         GCStackTest::ctor(this as *mut GCStackTest);
         (*this).base.base.vptr =
             &raw const GCStackTest_IteratePointersFindsParameterNesting8_Test_VTABLE.0.0.slots as *const rt::Table;
+        // Disabled on msvc, due to miscompilation, see https://crbug.com/v8/10658.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
